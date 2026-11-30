@@ -13,6 +13,8 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,
+  // unpdf (lectura del oficio PDF) trae pdf.js con archivos .wasm: se carga tal cual en el servidor
+  serverExternalPackages: ['unpdf'],
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [

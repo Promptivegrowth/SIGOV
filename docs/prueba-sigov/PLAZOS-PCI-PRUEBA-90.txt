@@ -1,0 +1,6 @@
+PCI N°090- (ST1) plazos de vencimiento de atención en campo (DATOS FICTICIOS PARA PRUEBA):
+Día 1   :	martes, 1 de Diciembre de 2026
+Día 2   :	miércoles, 2 de Diciembre de 2026
+Día 3   :	jueves, 3 de Diciembre de 2026
+Día 7   :	lunes, 7 de Diciembre de 2026
+Día 14  :	lunes, 14 de Diciembre de 2026

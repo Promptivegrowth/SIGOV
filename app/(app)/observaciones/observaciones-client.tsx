@@ -22,6 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, SheetContent } from '@/components/ui/dialog'
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { ConfirmDialog } from '@/components/forms/form-dialog'
+import { DialogoMotivo } from '@/components/shared/dialogo-motivo'
 import { ProgramarObservacion } from '@/components/observaciones/programar-observacion'
 import { RegistrarObservacion } from '@/components/observaciones/registrar-observacion'
 import { codigoDeLado, etiquetaDeLado } from '@/lib/lados'
@@ -191,6 +192,7 @@ export function ObservacionesClient() {
 
   const refrescar = () => qc.invalidateQueries({ queryKey: ['observaciones-campo'] })
   const [registrando, setRegistrando] = React.useState(false)
+  const [quitarDeLista, setQuitarDeLista] = React.useState<any | null>(null)
 
   const cambiarEstado = async (o: any, nuevo: Estado, nota?: string) => {
     const { error } = await sb.from('observaciones_campo')
@@ -496,9 +498,9 @@ export function ObservacionesClient() {
               ) : (
                 <ul className="divide-y divide-border">
                   {visibles.map((o) => (
-                    <li key={o.id}>
+                    <li key={o.id} className="flex items-stretch">
                       <button onClick={() => elegir(o)}
-                        className={cn('hover:bg-secondary/40 flex w-full items-start gap-3 px-4 py-3 text-left', elegida === o.id && 'bg-primary/6')}>
+                        className={cn('hover:bg-secondary/40 flex min-w-0 flex-1 items-start gap-3 px-4 py-3 text-left', elegida === o.id && 'bg-primary/6')}>
                         <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: ESTADOS[o.estado as Estado]?.color }} />
                         <span className="min-w-0 flex-1">
                           <span className="block text-[13px] font-semibold">{o.descripcion}</span>
@@ -512,6 +514,11 @@ export function ObservacionesClient() {
                         </span>
                         <Badge className={ESTADOS[o.estado as Estado]?.className}>{ESTADOS[o.estado as Estado]?.label}</Badge>
                       </button>
+                      {/* Pedido de Elvis (30/11): quitar desde la lista, no solo al fondo de la ficha */}
+                      {(can.manage || (o.created_by === profile.id && o.estado === 'pendiente')) && (
+                        <button onClick={() => setQuitarDeLista(o)} aria-label="Quitar observación" title="Quitar observación (con motivo)"
+                          className="text-muted-foreground hover:text-destructive hover:bg-destructive/5 shrink-0 px-3"><Trash2 className="size-4" /></button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -521,6 +528,20 @@ export function ObservacionesClient() {
         </div>
       </PageBody>
 
+      <DialogoMotivo
+        abierto={!!quitarDeLista}
+        titulo="Quitar la observación"
+        descripcion={<p>«{quitarDeLista?.descripcion}» se quita con sus fotos{quitarDeLista?.plan_item_id ? ' y su partida programada (si aún no empezó)' : ''}. Las demás actividades del mismo punto se mantienen.</p>}
+        accion="Quitar"
+        alConfirmar={async (motivo) => {
+          const { error } = await sb.rpc('quitar_observacion_motivo' as any, { p_id: quitarDeLista.id, p_motivo: motivo } as any)
+          if (error) { toast.error(mensajeAmigable(error)); return false }
+          toast.success('Observación quitada', { description: 'Queda en la auditoría con el motivo.' })
+          if (abierta?.id === quitarDeLista.id) setAbierta(null)
+          refrescar()
+        }}
+        alCerrar={() => setQuitarDeLista(null)}
+      />
       {abierta && (
         <Ficha
           o={abierta}
@@ -582,10 +603,11 @@ function Ficha({ o, delPunto = [], alAbrirOtra, puedeGestionar, puedeEditar, alC
     toast.success('Foto quitada')
     await alActualizar()
   }
-  const quitarObservacion = async () => {
-    const { error } = await sb.rpc('quitar_observacion', { p_id: o.id } as any)
-    if (error) { toast.error(mensajeAmigable(error)); return }
-    toast.success('Observación quitada')
+  const [motivoObs, setMotivoObs] = React.useState(false)
+  const quitarObservacion = async (motivo: string) => {
+    const { error } = await sb.rpc('quitar_observacion_motivo' as any, { p_id: o.id, p_motivo: motivo } as any)
+    if (error) { toast.error(mensajeAmigable(error)); return false }
+    toast.success('Observación quitada', { description: 'Queda en la auditoría con el motivo.' })
     await alActualizar()
     alCerrar()
   }
@@ -673,7 +695,7 @@ function Ficha({ o, delPunto = [], alAbrirOtra, puedeGestionar, puedeEditar, alC
           )}
           {puedeEditar && (
             <div className="border-t border-border pt-4">
-              <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setQuitar({ tipo: 'obs' })}>
+              <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setMotivoObs(true)}>
                 <Trash2 className="size-4" />Quitar observación
               </Button>
             </div>
@@ -698,8 +720,15 @@ function Ficha({ o, delPunto = [], alAbrirOtra, puedeGestionar, puedeEditar, alC
         confirmLabel="Sí, quitar"
         onConfirm={async () => {
           if (quitar?.tipo === 'foto') await quitarFoto(quitar.llave)
-          else await quitarObservacion()
         }}
+      />
+      <DialogoMotivo
+        abierto={motivoObs}
+        titulo="Quitar la observación"
+        descripcion={<p>«{o.descripcion}» se quita con sus fotos{o.plan_item_id ? ' y su partida programada (si aún no empezó)' : ''}. Úsalo si se registró por error.</p>}
+        accion="Quitar"
+        alConfirmar={quitarObservacion}
+        alCerrar={() => setMotivoObs(false)}
       />
     </Dialog>
   )

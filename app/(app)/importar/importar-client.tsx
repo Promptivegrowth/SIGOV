@@ -16,13 +16,15 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/primitives'
 import { EmptyState } from '@/components/shared/misc'
 import {
   IMPORT_KINDS, autoMap, coerce, normKey, filaDeEncabezados,
   type ImportKind, type RowIssue,
+  actividadSugerida,
 } from '@/lib/import-schemas'
-import { cn, fmtDate, fmtNumber, fmtRelative, toISODate } from '@/lib/utils'
+import { cn, fmtDate, fmtNumber, fmtProgresiva, fmtRelative, toISODate } from '@/lib/utils'
 import { toast } from 'sonner'
 import Link from 'next/link'
 import { usePlazosPci, etiquetaPlazo } from '@/lib/hooks/use-plazos-pci'
@@ -33,6 +35,8 @@ import { FormularioPlazos, faltaEnPlazos, guardarPlazos, type ValorPlazos, type 
 
 /** «Detectar el PCI desde la columna del Excel» en vez de elegir uno. */
 const PCI_DESDE_EXCEL = '__excel__'
+// Pedido de Elvis (30/11): el control del PCI no trae columna de número; se crea uno nuevo con el número escrito
+const PCI_NUEVO = '__nuevo__'
 
 type Step = 'tipo' | 'archivo' | 'mapeo' | 'validacion' | 'resultado'
 
@@ -61,6 +65,9 @@ export function ImportarClient() {
   const [importing, setImporting] = React.useState(false)
   const [result, setResult] = React.useState<any>(null)
   const [pciId, setPciId] = React.useState<string>('')
+  const [codigoNuevo, setCodigoNuevo] = React.useState('')
+  // Las filas llevan su número de PCI: el de la columna o el del PCI nuevo
+  const usaCodigo = pciId === PCI_DESDE_EXCEL || pciId === PCI_NUEVO
   const { plazos } = usePlazosPci()
 
   const schema = kind ? IMPORT_KINDS[kind] : null
@@ -87,7 +94,7 @@ export function ImportarClient() {
         sb.from('units').select('id, code, symbol'),
         sb.from('asset_types').select('id, code, name'),
         // El control del PCI nombra el sector (2.1, 2.2…): su tramo
-        sb.from('service_sectors').select('code, section_id').eq('service_id', service.id),
+        sb.from('service_sectors').select('code, section_id, folder').eq('service_id', service.id),
       ])
       const toMap = (arr: any[], keys: string[]) => {
         const m = new Map<string, string>()
@@ -99,6 +106,13 @@ export function ImportarClient() {
         section: new Map([
           ...(sectores.data ?? []).filter((x: any) => x.code && x.section_id)
             .map((x: any) => [normKey(String(x.code)), x.section_id] as [string, string]),
+          // El sector también por su nombre: «LA OREJA» es el sector OA
+          // (carpeta SECTOR_OBRA_ADICIONAL_LA_OREJA_0+000_1+380)
+          ...(sectores.data ?? []).filter((x: any) => x.folder && x.section_id).flatMap((x: any) => {
+            const nombre = String(x.folder).replace(/^SECTOR_/i, '').replace(/_\d+\+\d+_\d+\+\d+$/, '')
+            return [nombre, nombre.replace(/^OBRA_ADICIONAL_/i, '')].filter((n) => !/^\d+(\.\d+)?$/.test(n))
+              .map((n) => [normKey(n.replace(/_/g, ' ')), x.section_id] as [string, string])
+          }),
           ...toMap(secs.data ?? [], ['code', 'name']),
         ]),
         // La cuadrilla por código, nombre o el nombre de su jefe o subjefe
@@ -151,6 +165,9 @@ export function ImportarClient() {
   // ── Lectura del archivo ───────────────────────────────────────────────
   const readFile = async (f: File) => {
     setFile(f)
+    // «PCI 65.xlsx» → PCI-2026-065 para el PCI nuevo (se puede corregir)
+    const num = /pci\D{0,3}(\d{1,4})/i.exec(f.name)?.[1]
+    if (num) setCodigoNuevo((c) => c || `PCI-${new Date().getFullYear()}-${num.padStart(3, '0')}`)
     const XLSX = await import('xlsx')
     const buf = await f.arrayBuffer()
     const wb = XLSX.read(buf, { cellDates: false })
@@ -204,6 +221,27 @@ export function ImportarClient() {
       // Sin columna de lado, el control del PCI lo escribe en la observación
       // («L.D. MENSAJE SUCIO», «Calzada / C.I.»)
       if (schema.key === 'pci' && !out.side) out.side = ladoDesdeTexto(out.notes)
+      // «Hasta Km» abreviado: «734» al lado de «1186732» es 1186+734 (control del PCI 65)
+      if (schema.key === 'pci' && out.prog_start_m != null && out.prog_end_m != null && out.prog_end_m < out.prog_start_m && out.prog_end_m < 1000) {
+        const completo = Math.floor(out.prog_start_m / 1000) * 1000 + out.prog_end_m
+        if (completo >= out.prog_start_m) {
+          advertencias.push({ row: filaExcel(i), field: 'Progresiva fin', message: `«${raw[mapping.prog_end_m]}» se leyó como ${fmtProgresiva(completo)} (mismo kilómetro que el inicio)` })
+          out.prog_end_m = completo
+        }
+      }
+      if (schema.key === 'pci' && out.prog_start_m != null && out.prog_end_m != null && out.prog_end_m < out.prog_start_m) {
+        problems.push({ row: filaExcel(i), field: 'Progresiva fin', message: `Termina (${fmtProgresiva(out.prog_end_m)}) antes de empezar (${fmtProgresiva(out.prog_start_m)})` })
+        rowOk = false
+      }
+      // Sin columna de actividad: se sugiere por el defecto (SP/SR/SI de la observación)
+      if (schema.key === 'pci' && !out.activity_code) {
+        const cod = actividadSugerida(out.description, out.notes)
+        const id = cod ? (lookups.data as any).activity.get(normKey(cod)) : null
+        if (id) {
+          out.activity_code = id
+          advertencias.push({ row: filaExcel(i), field: 'Actividad', message: `Sugerida por el defecto: ${cod} (revísala en la ficha si no corresponde)` })
+        }
+      }
       if (schema.key === 'pci' && out.item_number != null) {
         const clave = `${String(out.pci_code ?? '').trim()}|${out.item_number}`
         const antes = itemsVistos.get(clave)
@@ -225,7 +263,8 @@ export function ImportarClient() {
         })
         rowOk = false
       }
-      if (schema.key === 'pci' && pciId === PCI_DESDE_EXCEL && !out.pci_code) {
+      if (schema.key === 'pci' && pciId === PCI_NUEVO) out.pci_code = codigoNuevo.trim() || null
+      if (schema.key === 'pci' && usaCodigo && !out.pci_code) {
         problems.push({ row: filaExcel(i), field: 'N.º de PCI', message: 'Falta el número de PCI de la fila' })
         rowOk = false
       }
@@ -248,13 +287,13 @@ export function ImportarClient() {
     if (!schema) return
     if (schema.key !== 'pci') { void runImport('todo'); return }
     setImporting(true)
-    const codigos = pciId === PCI_DESDE_EXCEL
+    const codigos = usaCodigo
       ? [...new Set(valid.map((v) => String(v.pci_code).trim()))]
       : [(pcis.data ?? []).find((p: any) => p.id === pciId)?.code].filter(Boolean)
     const filas: { code: string; existe: boolean; repetidos: number; nuevos: number }[] = []
     for (const code of codigos) {
       const pci = (pcis.data ?? []).find((p: any) => normKey(p.code) === normKey(String(code)))
-      const delPci = pciId === PCI_DESDE_EXCEL ? valid.filter((v) => String(v.pci_code).trim() === code) : valid
+      const delPci = usaCodigo ? valid.filter((v) => String(v.pci_code).trim() === code) : valid
       const existentes = pci ? await numerosDeItemExistentes(sb, pci.id).catch(() => new Set<number>()) : new Set<number>()
       const repetidos = delPci.filter((v) => existentes.has(Number(v.item_number))).length
       filas.push({ code: String(code), existe: !!pci, repetidos, nuevos: delPci.length - repetidos })
@@ -305,7 +344,7 @@ export function ImportarClient() {
       // el PCI que no existe se crea como borrador con la fecha de recepción.
       const destinoDe = new Map<any, any>()
       if (schema.key === 'pci') {
-        if (pciId === PCI_DESDE_EXCEL) {
+        if (usaCodigo) {
           const codigos = [...new Set(valid.map((v) => String(v.pci_code).trim()))]
           for (const code of codigos) {
             let pci = (pcis.data ?? []).find((p: any) => normKey(p.code) === normKey(code))
@@ -489,7 +528,7 @@ export function ImportarClient() {
 
   // Un solo PCI destino: el oficio es por PCI. Con varios, cada uno se ajusta en su ficha.
   const codigosPci: string[] = schema?.key === 'pci'
-    ? (pciId === PCI_DESDE_EXCEL ? [...new Set(valid.map((v) => String(v.pci_code ?? '').trim()).filter(Boolean))]
+    ? (usaCodigo ? [...new Set(valid.map((v) => String(v.pci_code ?? '').trim()).filter(Boolean))]
       : [(pcis.data ?? []).find((p: any) => p.id === pciId)?.code].filter((x): x is string => !!x))
     : []
   const pciUnico: any = codigosPci.length === 1 ? (pcis.data ?? []).find((p: any) => normKey(p.code) === normKey(String(codigosPci[0]))) ?? null : null
@@ -610,6 +649,9 @@ export function ImportarClient() {
                         <SelectItem value={PCI_DESDE_EXCEL}>
                           Tomarlo de la columna «N.º de PCI» del Excel (crea los que falten)
                         </SelectItem>
+                        <SelectItem value={PCI_NUEVO}>
+                          Crear un PCI nuevo (el Excel no trae el número de PCI)
+                        </SelectItem>
                         {(pcis.data ?? []).map((p: any) => (
                           <SelectItem key={p.id} value={p.id}>
                             {p.code} · {p.title.slice(0, 50)}
@@ -617,6 +659,13 @@ export function ImportarClient() {
                         ))}
                       </SelectContent>
                     </Select>
+                    {pciId === PCI_NUEVO && (
+                      <label className="mt-2 block max-w-md space-y-1 text-[12.5px]">
+                        <span className="font-medium">Número del PCI nuevo *</span>
+                        <Input value={codigoNuevo} onChange={(e) => setCodigoNuevo(e.target.value)} placeholder="PCI-2026-065" className="h-9" />
+                        <span className="text-muted-foreground block">Se toma del nombre del archivo si lo trae («PCI 65.xlsx» → PCI-{new Date().getFullYear()}-065); corrígelo si hace falta. Si ya existe un PCI con ese número, los ítems van a ese PCI.</span>
+                      </label>
+                    )}
                     <div className="mt-3 border-t border-border pt-3">
                       <p className="mb-1 text-[13px] font-semibold">Oficio de notificación (PDF, opcional)</p>
                       <p className="text-muted-foreground mb-2 text-[12px]">Se guarda con el PCI para contrastar las fechas y queda en los Documentos de cada ítem.</p>
@@ -703,6 +752,17 @@ export function ImportarClient() {
                   mapeó automáticamente lo que reconoció; corrige lo que haga falta.
                 </p>
               </div>
+              {kind === 'pci' && pciId === PCI_NUEVO && (
+                <Card>
+                  <CardContent className="flex flex-wrap items-end gap-3 p-4">
+                    <label className="space-y-1 text-[12.5px]">
+                      <span className="block font-semibold">Número del PCI nuevo *</span>
+                      <Input value={codigoNuevo} onChange={(e) => setCodigoNuevo(e.target.value)} placeholder="PCI-2026-065" className="h-9 w-56" />
+                    </label>
+                    <p className="text-muted-foreground flex-1 text-[12px]">Tomado del nombre del archivo; corrígelo si hace falta. Todos los ítems de este Excel van a ese PCI (si ya existe, se agregan a él).</p>
+                  </CardContent>
+                </Card>
+              )}
 
               <Card>
                 <CardContent className="p-0">
@@ -749,7 +809,7 @@ export function ImportarClient() {
                   <ArrowLeft className="size-4" />
                   Otro archivo
                 </Button>
-                <Button onClick={validate} disabled={requiredMissing.length > 0} className="ml-auto">
+                <Button onClick={validate} disabled={requiredMissing.length > 0 || (kind === 'pci' && pciId === PCI_NUEVO && !codigoNuevo.trim())} className="ml-auto">
                   Validar {fmtNumber(rows.length)} filas
                   <ArrowRight className="size-4" />
                 </Button>
@@ -792,7 +852,7 @@ export function ImportarClient() {
                             Cambiar los plazos de {pciUnico.code} con esta importación (si no, conserva la versión vigente v{pciUnico.plazos_version ?? 1})
                           </label>
                         )}
-                        {aplicaPlazos && <FormularioPlazos valor={valorPlazos} cambiar={setValorPlazos} plazos={plazosImport} pideMotivo={pideMotivoPlazos} />}
+                        {aplicaPlazos && <FormularioPlazos valor={valorPlazos} cambiar={setValorPlazos} plazos={plazosImport} pideMotivo={pideMotivoPlazos} archivoOficio={oficio} pciCodigo={pciUnico?.code ?? codigosPci[0] ?? null} alLeerArchivo={(f) => setOficio((o) => o ?? f)} />}
                       </>
                     )}
                   </CardContent></Card>
@@ -929,7 +989,7 @@ export function ImportarClient() {
                           </label>
                         )}
                         {aplicaPlazos && (
-                          <FormularioPlazos valor={valorPlazos} cambiar={setValorPlazos} plazos={plazosImport} pideMotivo={pideMotivoPlazos} />
+                          <FormularioPlazos valor={valorPlazos} cambiar={setValorPlazos} plazos={plazosImport} pideMotivo={pideMotivoPlazos} archivoOficio={oficio} pciCodigo={pciUnico?.code ?? codigosPci[0] ?? null} alLeerArchivo={(f) => setOficio((o) => o ?? f)} />
                         )}
                       </>
                     )}

@@ -182,8 +182,11 @@ export function autoMap(headers: string[], fields: ImportField[]): Record<string
     if (map[f.key]) continue
     const candidates = [f.key, f.label, ...f.aliases].map(norm)
     // coincidencia parcial
+    // Una cabecera genérica y corta («FECHA», «KM») no se toma por parecido
+    // con un campo más específico («Fecha de recepción»): en el control del
+    // PCI «FECHA» es la de atención (Elvis, 30/11)
     const partial = headers.find(
-      (h) => !used.has(h) && candidates.some((c) => norm(h).includes(c) || c.includes(norm(h)))
+      (h) => !used.has(h) && candidates.some((c) => norm(h).includes(c) || (norm(h).length >= 6 && c.includes(norm(h))))
     )
     if (partial) {
       map[f.key] = partial
@@ -278,4 +281,29 @@ export function filaDeEncabezados(matriz: unknown[][], fields: ImportField[]): n
     if (celdas.filter((c) => nombres.has(c)).length >= 2) return i
   }
   return 0
+}
+
+/**
+ * Ronda 5 (controles de PCI de COVINCA, 30/11): el Excel no trae la
+ * actividad; se sugiere por el defecto y el tipo de señal de la observación
+ * (SP, SR, SI). Solo lo inequívoco: lo dudoso («Huecos», «Elementos
+ * faltantes»…) queda sin actividad para que la elija el supervisor.
+ * Es una sugerencia y se avisa fila por fila.
+ */
+const REGLAS_ACTIVIDAD: [RegExp, (obs: string) => string | null][] = [
+  [/deterioro de mensaje de las placas de senales/, (o) => (/\(sp\)/.test(o) ? 'COV-SV-001' : /\(sr\)/.test(o) ? 'COV-SV-004' : /\(si\)/.test(o) ? 'COV-SV-014' : null)],
+  [/(perdida o inutilidad|deterioro|geometria incorrecta) de las tachas reflectivas/, () => 'COV-SH-011'],
+  [/existencia de material suelto|suciedad y elementos extranos/, () => 'COV-SR-001'],
+  [/^residuos/, () => 'COV-DV-007'],
+  [/defensas metalicas/, () => 'COV-GV-001'],
+  [/barandas y parapetos/, () => 'COV-PP-018'],
+  [/delineadores/, () => 'COV-DL-003'],
+  [/erosiones y sedimentos/, () => 'COV-DV-005'],
+  [/existencia de obstaculos/, () => 'COV-SR-005'],
+]
+export function actividadSugerida(descripcion: string | null | undefined, observacion: string | null | undefined): string | null {
+  const d = String(descripcion ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+  const o = String(observacion ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  for (const [re, f] of REGLAS_ACTIVIDAD) if (re.test(d)) return f(o)
+  return null
 }

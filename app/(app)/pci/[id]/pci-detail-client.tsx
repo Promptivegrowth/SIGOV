@@ -3,7 +3,9 @@
 import { usePlazosPci, etiquetaPlazo } from '@/lib/hooks/use-plazos-pci'
 import * as React from 'react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
+import { Trash2 as IconoEliminar } from 'lucide-react'
+import { DialogoMotivo } from '@/components/shared/dialogo-motivo'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import {
@@ -78,6 +80,25 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
   // Por km para que la cuadrilla avance en orden por la vía (Elvis, 21/10)
   const [orden, setOrden] = React.useState<'item' | 'km_asc' | 'km_desc' | 'vence'>('item')
   const [lote, setLote] = React.useState(false)
+  // Pedido de Elvis (30/11): eliminar ítems o el PCI cargados por error (sin avance)
+  const [eliminar, setEliminar] = React.useState<'items' | 'pci' | null>(null)
+  const router = useRouter()
+  const eliminarItems = async (motivo: string) => {
+    const { data, error } = await sb.rpc('pci_items_eliminar' as any, { p_items: [...selected], p_motivo: motivo } as any)
+    if (error) { toast.error(mensajeAmigable(error)); return false }
+    const r = data as any
+    if (r.eliminados) toast.success(`${r.eliminados} ítems eliminados`, { description: 'Quedan en la auditoría con el motivo.' })
+    if (r.no_eliminados?.length) toast.warning(`No se eliminaron ${r.no_eliminados.length} ítems con avance`, { description: r.no_eliminados.slice(0, 8).join(', ') + (r.no_eliminados.length > 8 ? '…' : ''), duration: 12000 })
+    setSelected(new Set())
+    qc.invalidateQueries({ queryKey: ['pci-items', pciId] })
+  }
+  const eliminarPci = async (motivo: string) => {
+    const { data, error } = await sb.rpc('pci_eliminar' as any, { p_pci: pciId, p_motivo: motivo } as any)
+    if (error) { toast.error(mensajeAmigable(error), { duration: 12000 }); return false }
+    toast.success('PCI eliminado', { description: `${(data as any)?.items ?? 0} ítems dados de baja. Queda en la auditoría con el motivo.` })
+    qc.invalidateQueries({ queryKey: ['pcis'] })
+    router.push('/pci')
+  }
 
   const scrollRef = React.useRef<HTMLDivElement>(null)
 
@@ -372,6 +393,12 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
                 Fotos referenciales
               </Button>
             )}
+            {['admin', 'residente', 'supervisor'].includes(role) && p && (
+              <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setEliminar('pci')}>
+                <IconoEliminar className="size-4" />
+                Eliminar PCI
+              </Button>
+            )}
             <Button variant="outline" loading={exporting === 'pdf'} onClick={() => exportar('pdf')}>
               <Download className="size-4" />
               PDF
@@ -548,11 +575,31 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
                 {plazos.map((d) => <SelectItem key={d} value={String(d)}>{etiquetaPlazo(d)}</SelectItem>)}
               </SelectContent>
             </Select>
+            {['admin', 'residente', 'supervisor'].includes(role) && (
+              <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" onClick={() => setEliminar('items')}>
+                <IconoEliminar className="size-3.5" />Eliminar ítems
+              </Button>
+            )}
             <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
               Limpiar
             </Button>
           </div>
         )}
+        <DialogoMotivo
+          abierto={eliminar === 'items'}
+          titulo={`Eliminar ${selected.size} ítem${selected.size === 1 ? '' : 's'}`}
+          descripcion={<><p>Solo se eliminan los ítems <b>sin avance</b>: sin fotos, sin registros de campo, sin revisiones y sin publicar a COVINCA. Los que tengan avance se mantienen y se te indica cuáles.</p></>}
+          alConfirmar={eliminarItems}
+          alCerrar={() => setEliminar(null)}
+        />
+        <DialogoMotivo
+          abierto={eliminar === 'pci'}
+          titulo={`Eliminar ${p?.code ?? 'el PCI'}`}
+          descripcion={<><p>Se da de baja el PCI con todos sus ítems. Solo es posible si <b>ningún ítem tiene avance</b> (fotos, registros, revisiones o publicación); si alguno lo tiene, se te indica cuál.</p><p>Úsalo para una importación equivocada.</p></>}
+          accion="Eliminar PCI"
+          alConfirmar={eliminarPci}
+          alCerrar={() => setEliminar(null)}
+        />
 
         {/* Tabla virtualizada */}
         {items.isLoading ? (

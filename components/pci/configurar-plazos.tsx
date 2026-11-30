@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { etiquetaPlazo } from '@/lib/hooks/use-plazos-pci'
 import { cn, fmtDate, fmtDateTime, fmtNumber } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
+import { leerPlazosDelOficio, numeroDePci, type PlazosDelOficio } from '@/lib/oficio-plazos'
 
 /**
  * «Configuración de plazos» (maquetas 06/07 IMPORTACION_PLAZOS; guía 3.2).
@@ -45,8 +46,14 @@ export function faltaEnPlazos(v: ValorPlazos, plazos: PlazoItems[], pideMotivo: 
   return null
 }
 
-export function FormularioPlazos({ valor, cambiar, plazos, pideMotivo }: {
+export function FormularioPlazos({ valor, cambiar, plazos, pideMotivo, archivoOficio, pciCodigo, alLeerArchivo }: {
   valor: ValorPlazos; cambiar: (v: ValorPlazos) => void; plazos: PlazoItems[]; pideMotivo: boolean
+  /** El oficio ya adjuntado (paso Archivo de la importación) */
+  archivoOficio?: File | null
+  /** El PCI destino, para avisar si el oficio es de otro */
+  pciCodigo?: string | null
+  /** El PDF que se leyó: la importación lo adjunta al PCI como oficio */
+  alLeerArchivo?: (f: File) => void
 }) {
   const fijar = (c: Partial<ValorPlazos>) => cambiar({ ...valor, ...c })
   const total = plazos.reduce((s, p) => s + p.items, 0)
@@ -70,6 +77,8 @@ export function FormularioPlazos({ valor, cambiar, plazos, pideMotivo }: {
             <input type="checkbox" checked={valor.contrastado} onChange={(e) => fijar({ contrastado: e.target.checked })} className="size-4" />
             He contrastado las fechas con el oficio.
           </label>
+          <LectorDeOficio archivoOficio={archivoOficio} pciCodigo={pciCodigo} plazos={plazos} alLeerArchivo={alLeerArchivo}
+            alLeer={(f) => fijar({ fechas: { ...valor.fechas, ...f }, contrastado: false })} />
         </>
       ) : (
         <div className="flex flex-wrap items-end gap-3">
@@ -235,5 +244,67 @@ export function PlazosDelPci({ pciId, editable, alGuardar }: { pciId: string; ed
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/**
+ * Ronda 5 (pedido de Elvis, 30/11): las fechas del oficio se leen del PDF,
+ * de un .txt o del texto pegado, y llenan la tabla. La casilla «He
+ * contrastado» queda desmarcada: la confirma la persona, no el sistema.
+ */
+function LectorDeOficio({ archivoOficio, pciCodigo, plazos, alLeer, alLeerArchivo }: {
+  archivoOficio?: File | null; pciCodigo?: string | null; plazos: PlazoItems[]; alLeer: (fechas: Record<string, string>) => void
+  alLeerArchivo?: (f: File) => void
+}) {
+  const [leyendo, setLeyendo] = React.useState(false)
+  const [pegar, setPegar] = React.useState(false)
+  const [texto, setTexto] = React.useState('')
+  const [leido, setLeido] = React.useState<(PlazosDelOficio & { origen: string }) | null>(null)
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  const aplicar = (r: PlazosDelOficio, origen: string) => {
+    const usados = Object.fromEntries(Object.entries(r.fechas).filter(([k]) => plazos.some((p) => String(p.plazo) === k)))
+    if (!Object.keys(usados).length) { toast.error('El oficio no trae fechas para los plazos de este PCI'); return }
+    alLeer(usados); setLeido({ ...r, origen })
+    toast.success(`${Object.keys(usados).length} fechas leídas del oficio`, { description: 'Revísalas y marca «He contrastado las fechas con el oficio».' })
+  }
+  const leerArchivo = async (f: File) => {
+    setLeyendo(true)
+    try {
+      const fd = new FormData(); fd.append('archivo', f)
+      const res = await fetch('/api/oficio-plazos', { method: 'POST', body: fd })
+      const j = await res.json().catch(() => ({}))
+      if (!res.ok) { toast.error(j.error ?? 'No se pudo leer el oficio'); return }
+      aplicar(j, f.name)
+      if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) alLeerArchivo?.(f)
+    } catch (e) { toast.error(mensajeAmigable(e, 'No se pudo leer el oficio')) } finally { setLeyendo(false) }
+  }
+  const delPci = numeroDePci(pciCodigo)
+  const otroPci = leido?.pci && delPci && leido.pci !== delPci
+  const faltan = leido ? plazos.filter((p) => !leido.fechas[String(p.plazo)]) : []
+  return (
+    <div className="space-y-2 rounded-lg border border-dashed border-border p-3 text-[12.5px]">
+      <p className="font-semibold">Leer las fechas del oficio</p>
+      <div className="flex flex-wrap gap-2">
+        {archivoOficio && <Button size="sm" variant="outline" loading={leyendo} onClick={() => void leerArchivo(archivoOficio)}><FileText className="size-3.5" />Del oficio adjunto ({archivoOficio.name})</Button>}
+        <Button size="sm" variant="outline" loading={leyendo && !archivoOficio} onClick={() => inputRef.current?.click()}><FileText className="size-3.5" />Subir oficio (PDF o .txt)</Button>
+        <Button size="sm" variant="outline" onClick={() => setPegar(!pegar)}>Pegar el texto</Button>
+        <input ref={inputRef} type="file" accept="application/pdf,.pdf,text/plain,.txt" className="hidden"
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) void leerArchivo(f); e.target.value = '' }} />
+      </div>
+      {pegar && (
+        <div className="space-y-1.5">
+          <Textarea rows={4} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={'Día 1 : martes, 24 de Noviembre de 2026 — Día 7 : miércoles, 2 de Diciembre de 2026'} />
+          <Button size="sm" disabled={!texto.trim()} onClick={() => aplicar(leerPlazosDelOficio(texto), 'texto pegado')}>Leer fechas</Button>
+        </div>
+      )}
+      {leido && (
+        <div className="space-y-1">
+          <p className="text-success flex items-center gap-1.5"><CheckCircle2 className="size-3.5" />Leído de {leido.origen}{leido.pci ? ` · PCI N° ${leido.pci}` : ''}:</p>
+          <ul className="text-muted-foreground ml-5 list-disc">{leido.lineas.map((l) => <li key={l.plazo}>{l.texto} → {fmtDate(l.fecha)}</li>)}</ul>
+          {otroPci && <p className="text-warning flex items-center gap-1.5"><TriangleAlert className="size-3.5" />El oficio es del PCI N° {leido.pci}, pero el destino es {pciCodigo}. Revisa que sea el oficio correcto.</p>}
+          {faltan.length > 0 && <p className="text-warning flex items-center gap-1.5"><TriangleAlert className="size-3.5" />El oficio no trae fecha para {faltan.map((p) => etiquetaPlazo(p.plazo)).join(', ')}: complétala a mano.</p>}
+        </div>
+      )}
+    </div>
   )
 }
