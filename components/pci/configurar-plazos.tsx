@@ -300,7 +300,7 @@ function LectorDeOficio({ archivoOficio, pciCodigo, plazos, alLeer, alLeerArchiv
       {leido && (
         <div className="space-y-1">
           <p className="text-success flex items-center gap-1.5"><CheckCircle2 className="size-3.5" />Leído de {leido.origen}{leido.pci ? ` · PCI N° ${leido.pci}` : ''}:</p>
-          <ul className="text-muted-foreground ml-5 list-disc">{leido.lineas.map((l) => <li key={l.plazo}>{l.texto} → {fmtDate(l.fecha)}</li>)}</ul>
+          <ul className="text-muted-foreground ml-5 list-disc">{leido.lineas.map((l) => <li key={l.plazo}>{etiquetaPlazo(l.plazo)} → {new Date(l.fecha + 'T12:00:00').toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</li>)}</ul>
           {otroPci && <p className="text-warning flex items-center gap-1.5"><TriangleAlert className="size-3.5" />El oficio es del PCI N° {leido.pci}, pero el destino es {pciCodigo}. Revisa que sea el oficio correcto.</p>}
           {faltan.length > 0 && <p className="text-warning flex items-center gap-1.5"><TriangleAlert className="size-3.5" />El oficio no trae fecha para {faltan.map((p) => etiquetaPlazo(p.plazo)).join(', ')}: complétala a mano.</p>}
         </div>

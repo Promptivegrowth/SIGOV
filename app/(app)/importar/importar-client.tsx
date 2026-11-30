@@ -759,7 +759,7 @@ export function ImportarClient() {
                       <span className="block font-semibold">Número del PCI nuevo *</span>
                       <Input value={codigoNuevo} onChange={(e) => setCodigoNuevo(e.target.value)} placeholder="PCI-2026-065" className="h-9 w-56" />
                     </label>
-                    <p className="text-muted-foreground flex-1 text-[12px]">Tomado del nombre del archivo; corrígelo si hace falta. Todos los ítems de este Excel van a ese PCI (si ya existe, se agregan a él).</p>
+                    <p className="text-muted-foreground min-w-[220px] flex-1 basis-full text-[12px] sm:basis-0">Tomado del nombre del archivo; corrígelo si hace falta. Todos los ítems de este Excel van a ese PCI (si ya existe, se agregan a él).</p>
                   </CardContent>
                 </Card>
               )}
