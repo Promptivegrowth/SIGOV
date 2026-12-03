@@ -360,7 +360,7 @@ private fun ListaDeItems(estado: EstadoPci, vm: PciViewModel, alRegistrarFotos: 
         if (!general) {
             item {
                 Text(
-                    "A = Antes · D = Durante · DP = Después, con cuántas fotos lleva cada etapa. Con las tres el ítem pasa solo a «Por validar», a la revisión de COVINCA.",
+                    "A = Antes · D = Durante · DP = Después, con cuántas fotos lleva cada etapa. Con las tres el ítem pasa solo a «Por validar»: primero lo valida SERVICON y después se publica a COVINCA.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
@@ -741,8 +741,13 @@ private fun FichaDelItem(
                     "Falta la foto del " + (if (faltan.size == 1) faltan[0] else faltan.dropLast(1).joinToString(", ") + " y " + faltan.last()) +
                         ". Con las tres pasa solo a «Por validar»."
                 fotosPorEnviar > 0 ->
-                    "Ya tiene las tres fotos. ${if (fotosPorEnviar == 1) "1 foto sigue" else "$fotosPorEnviar fotos siguen"} en el teléfono: se envían solas al haber señal y entonces pasa a revisión de COVINCA."
-                else -> "Ya tiene las tres fotos: pasa a revisión de COVINCA."
+                    "Ya tiene las tres fotos. ${if (fotosPorEnviar == 1) "1 foto sigue" else "$fotosPorEnviar fotos siguen"} en el teléfono: se envían solas al haber señal y entonces pasa a validación de SERVICON."
+                // Ronda 6 (PCI-03): la etapa real; primero valida SERVICON y después se publica a COVINCA
+                etapaDe(item) == Etapa.PUBLICADO ->
+                    "Tiene sus tres fotos. Publicado v${item.versionPublicada ?: 0} a COVINCA: pendiente de su decisión."
+                etapaDe(item) == Etapa.VALIDADO_SIN_PUBLICAR ->
+                    "Tiene sus tres fotos y SERVICON ya lo validó: falta publicarlo a COVINCA."
+                else -> "Ya tiene las tres fotos: pasa a validación de SERVICON."
             },
             style = MaterialTheme.typography.bodySmall,
             color = if (cargandoFotos) MaterialTheme.colorScheme.onSurfaceVariant else if (faltan.isNotEmpty()) Marca.Naranja else Marca.VerdeBandera,

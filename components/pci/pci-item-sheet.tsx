@@ -125,8 +125,8 @@ export function PciItemSheet({
       'pci_levantar',
       { p_item: item.id, p_nota: notes.trim() || null },
       item.status === 'observado'
-        ? 'Ítem subsanado: vuelve a revisión de COVINCA'
-        : 'Ítem levantado: pendiente de validación COVINCA',
+        ? 'Ítem subsanado: vuelve a validación de SERVICON'
+        : 'Ítem levantado: pendiente de validación SERVICON',
     )
 
   const validar = (conforme: boolean) => {
@@ -138,7 +138,7 @@ export function PciItemSheet({
       'pci_validar',
       { p_item: item.id, p_conforme: conforme, p_nota: observacion.trim() || null },
       !conforme ? 'Ítem observado: vuelve a la cuadrilla'
-        : esCovinca ? 'Conforme COVINCA' : 'Validado por SERVICON: pasa a la revisión de COVINCA',
+        : esCovinca ? 'Conforme COVINCA' : 'Validado por SERVICON: queda por publicar a COVINCA',
     )
   }
 
