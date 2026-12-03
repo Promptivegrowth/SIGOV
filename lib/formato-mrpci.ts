@@ -122,13 +122,42 @@ export async function tablaPdf(nombre: string, tablas: Tabla[]) {
       lineas.forEach((l, i) => doc.text(l, 26 + i * ancho, y0 + 7))
       y0 += alto + 1
     }
-    const { columnas } = rejilla(t.cabecera)
+    const { columnas, merges } = rejilla(t.cabecera)
+    const bandas = new Set(t.bandas ?? [])
     // Los anchos del modelo se escalan para que la tabla entre completa en la página
     const disponible = W - 48
     const suma = (t.anchos ?? []).reduce((a, b) => a + b, 0)
     const factor = suma > disponible ? disponible / suma : 1
     const anchos = (t.anchos ?? []).map((a) => a * factor)
-    const bandas = new Set(t.bandas ?? [])
+    // Ronda 6 (REP-06): ninguna columna más angosta que una fecha, número o
+    // progresiva de sus celdas, ni que la palabra más larga de su encabezado
+    // (02/12/2026 o «practicidad» no se parten). Lo que falta se toma de las
+    // columnas con holgura, sin bajarlas de su propio mínimo.
+    if (anchos.length === columnas) {
+      const fuente = columnas > 24 ? 4.8 : 6.5
+      const pad = 1.6 * 2 + 1
+      const indivisible = /^(?:[0-9/:.,+%-]+[a-zA-Z³²]{0,3}|[A-Z]{1,5}[-_]?[0-9][0-9-]{0,12})$/
+      const minimo = Array<number>(columnas).fill(0)
+      doc.setFontSize(fuente)
+      doc.setFont('helvetica', 'bold')
+      for (const m of merges) if (m.c === m.c2) for (const w of pdfTxt(m.t).split(/\s+/)) minimo[m.c] = Math.max(minimo[m.c], doc.getTextWidth(w) + pad)
+      t.filas.forEach((f, i) => {
+        if (bandas.has(i)) return
+        f.forEach((v, c) => {
+          if (c >= columnas) return
+          doc.setFont('helvetica', esCalc(v) && v.negrita ? 'bold' : 'normal')
+          for (const w of pdfTxt(texto(v)).split(/\s+/)) if (w && indivisible.test(w)) minimo[c] = Math.max(minimo[c], doc.getTextWidth(w) + pad)
+        })
+      })
+      const falta = anchos.reduce((s, a, c) => s + Math.max(0, minimo[c] - a), 0)
+      if (falta > 0) {
+        const holgura = anchos.reduce((s, a, c) => s + Math.max(0, a - minimo[c]), 0)
+        const libre = Math.max(0, disponible - anchos.reduce((a, b) => a + b, 0))
+        const k = holgura > 0 ? Math.min(1, Math.max(0, falta - libre) / holgura) : 0
+        anchos.forEach((a, c) => { anchos[c] = a < minimo[c] ? minimo[c] : a - (a - minimo[c]) * k })
+      }
+      doc.setFont('helvetica', 'normal')
+    }
     autoTable(doc, {
       startY: y0 + 2, margin: { left: 24, right: 24 },
       head: t.cabecera.map((f) => f.map((c) => ({ content: pdfTxt(c.t), colSpan: c.cs, rowSpan: c.rs,

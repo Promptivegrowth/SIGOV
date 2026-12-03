@@ -25,7 +25,7 @@ export function NotificacionesClient() {
   const lista = useQuery({
     queryKey: ['notificaciones', service.id, profile.id, filtro],
     queryFn: async () => {
-      let c = sb.from('notifications').select('id, type, title, body, url, severity, read_at, created_at, actualizada_at, resuelta_at')
+      let c = sb.from('notifications').select('id, type, title, body, url, severity, read_at, created_at, actualizada_at, resuelta_at, data')
         .eq('profile_id', profile.id).eq('service_id', service.id).order('created_at', { ascending: false }).limit(100)
       if (filtro === 'vigentes') c = c.is('resuelta_at', null)
       return ((await c).data ?? []) as any[]
@@ -60,7 +60,7 @@ export function NotificacionesClient() {
                 <div className="min-w-0 flex-1 text-[13px]">
                   <p className={cn(!n.read_at && 'font-semibold')}>{n.title}</p>
                   {n.body && <p className="text-muted-foreground text-[12.5px]">{n.body}</p>}
-                  <p className="text-muted-foreground text-[11.5px]">{fmtDateTime(n.actualizada_at ?? n.created_at)}{n.resuelta_at ? ' · Atendida: ya no quedan ítems pendientes de este aviso' : ''}</p>
+                  <p className="text-muted-foreground text-[11.5px]">{fmtDateTime(n.actualizada_at ?? n.created_at)}{n.resuelta_at ? ` · Atendida: ${n.data?.resuelta_motivo ?? 'ya no quedan ítems pendientes de este aviso'}` : ''}</p>
                 </div>
                 {n.url && (
                   <Link href={n.resuelta_at ? String(n.url).split('?')[0] : n.url} onClick={() => !n.read_at && leer([n.id])}>

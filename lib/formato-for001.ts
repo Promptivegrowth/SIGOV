@@ -34,6 +34,19 @@ type Datos = {
   incompleto: string[]
 }
 
+/**
+ * Ronda 6 (REP-06): el subtramo, igual en PDF y Excel. Del dato oficial: el
+ * subtramo de la cuadrilla y, si no lo tiene, el de los sectores oficiales de
+ * sus progresivas (sector 1.2 → subtramo 1, la misma regla del F8 y la
+ * programación). Si no hay dato, se dice; nunca se asigna por suposición.
+ */
+export function subtramoDe(datos: Pick<Datos, 'cuadrilla' | 'registros'>): string {
+  if (datos.cuadrilla?.subtramo) return `SUBTRAMO ${datos.cuadrilla.subtramo}`
+  const deSectores = [...new Set(datos.registros.map((r) => r.sector_code).filter((c) => c && /^[0-9]+\./.test(c)).map((c) => String(c).split('.')[0]))]
+  if (deSectores.length) return deSectores.map((s) => `SUBTRAMO ${s}`).join(', ') + ' (según sector)'
+  return 'SIN SUBTRAMO REGISTRADO'
+}
+
 const TIPO_RECURSO: Record<string, string> = {
   equipo: 'Equipo', herramienta: 'Herramienta', epp: 'EPP', epc: 'EPC', material: 'Material', otro: 'Otro',
 }
@@ -292,7 +305,7 @@ export async function for001Pdf(datos: Datos, logo?: ArrayBuffer | null) {
   const sectores = [...new Set(registros.map((r) => r.sector_code).filter(Boolean))].join(', ')
   const campos: [string, string, number, number][] = [
     ['FECHA', fecha(parte.work_date), M + 4, y + 10],
-    ['SUB TRAMO', cuadrilla?.subtramo ? `SUBTRAMO ${cuadrilla.subtramo}` : '', M + 4, y + 16],
+    ['SUB TRAMO', subtramoDe(datos), M + 4, y + 16],
     ['CLIENTE', datos.cliente ?? 'COVINCA', M + 96, y + 4],
     ['COMPONENTE', componentes, M + 96, y + 10],
     ['ING. SUPERVISOR', datos.supervisor ?? '', M + 96, y + 16],
@@ -521,7 +534,7 @@ export async function for001Excel(datos: Datos, nombre: string) {
     ['ING. SUPERVISOR', datos.supervisor ?? ''],
     ['CUADRILLA', cuadrilla ? `${cuadrilla.code} · ${cuadrilla.name}` : ''],
     ['CAPATAZ', datos.jefe ?? ''],
-    ['SUB TRAMO', cuadrilla?.subtramo ? `SUBTRAMO ${cuadrilla.subtramo}` : ''],
+    ['SUB TRAMO', subtramoDe(datos)],
     ['SECTOR', [...new Set(registros.map((r) => r.sector_code).filter(Boolean))].join(', ')],
   ]
   hoja('II Ejecución', [

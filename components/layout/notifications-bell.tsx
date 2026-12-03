@@ -34,7 +34,7 @@ export function NotificationsBell() {
       const sb = createClient()
       const { data } = await sb
         .from('notifications')
-        .select('id, type, title, body, url, severity, read_at, created_at, actualizada_at, resuelta_at')
+        .select('id, type, title, body, url, severity, read_at, created_at, actualizada_at, resuelta_at, data')
         .order('created_at', { ascending: false })
         .limit(25)
       return data ?? []
@@ -136,7 +136,7 @@ export function NotificationsBell() {
                         {n.title}
                       </p>
                       {n.resuelta_at && (
-                        <p className="text-success mt-0.5 text-[11px] font-medium">Atendido {fmtRelative(n.resuelta_at)}: ya no quedan ítems pendientes de este aviso</p>
+                        <p className="text-success mt-0.5 text-[11px] font-medium">Atendido {fmtRelative(n.resuelta_at)}: {n.data?.resuelta_motivo ?? 'ya no quedan ítems pendientes de este aviso'}</p>
                       )}
                       {n.body && (
                         <p className="text-muted-foreground mt-0.5 line-clamp-2 text-[11px] leading-snug">

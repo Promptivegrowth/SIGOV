@@ -165,11 +165,17 @@ fun PantallaProgramacion(
                     )
                     Spacer(Modifier.height(12.dp))
                     Text("Sin partidas programadas", style = MaterialTheme.typography.titleMedium)
+                    // Ronda 6 (MR-02): semana sin publicar ≠ semana publicada sin partidas ese día
+                    val s = estado.semanaDelDia
                     Text(
-                        if (estado.esHoy) {
-                            "El supervisor todavía no publica el plan de hoy."
-                        } else {
-                            "Para ese día no hay nada programado."
+                        when {
+                            s != null && s.partidas == 0 ->
+                                "La semana ${s.semana.toString().padStart(2, '0')} está publicada (versión ${s.version}), pero no tiene partidas para tu cuadrilla."
+                            s != null ->
+                                "La semana ${s.semana.toString().padStart(2, '0')} está publicada (versión ${s.version}). Este día no tiene partidas para tu cuadrilla."
+                            !estado.semanaConsultada ->
+                                "Sin señal: no se pudo confirmar si la semana está publicada. Vuelve a abrir al recuperar la conexión."
+                            else -> "La semana de este día aún no está publicada por el supervisor. Un borrador no se muestra."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -287,13 +293,25 @@ private fun Resumen(estado: EstadoProgramacion) {
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            Modifier.padding(18.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Dato("Partidas", estado.items.size.toString())
-            Dato("Meta", cifra(estado.metaTotal))
-            Dato("Ejecutado", cifra(estado.ejecutadoTotal))
+        // Ronda 6 (MR-03): cumplimiento por partidas (culminadas / total) aparte del metrado
+        // físico; el metrado solo se suma si todas las partidas usan la misma unidad
+        val unidades = estado.items.map { it.unidad.orEmpty() }.distinct()
+        val culminadas = estado.items.count { it.status == "ejecutado" }
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Dato("Partidas", estado.items.size.toString())
+                Dato("Culminadas", "$culminadas/${estado.items.size}")
+                if (unidades.size == 1) {
+                    val u = unidades[0].let { if (it.isBlank()) "" else " $it" }
+                    Dato("Metrado físico", cifra(estado.ejecutadoTotal) + " / " + cifra(estado.metaTotal) + u)
+                }
+            }
+            Text(
+                if (unidades.size == 1) "Culminadas = cumplimiento por número de partidas. Metrado físico = lo registrado (por validar o validado) frente a la meta."
+                else "Las partidas tienen unidades distintas (" + unidades.filter { it.isNotBlank() }.joinToString(", ") + "): el metrado no se suma; míralo en cada partida.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -448,7 +466,7 @@ private fun Partida(
                 Text(
                     "Acumulado ${cifra(ej)} de ${cifra(mt)}$u · " +
                         (if (ej > mt) "exceso ${cifra(ej - mt)}$u" else "saldo ${cifra(mt - ej)}$u") +
-                        (if (mt > 0) " · ${"%.0f".format(ej / mt * 100)} %" else ""),
+                        (if (mt > 0) " · ${"%.0f".format(ej / mt * 100)} % avance físico" else ""),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),

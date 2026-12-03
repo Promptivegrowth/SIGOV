@@ -5,6 +5,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
+import { useSearchParams } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Map as MLMap } from 'maplibre-gl'
 import {
@@ -27,7 +28,7 @@ import { ProgramarObservacion } from '@/components/observaciones/programar-obser
 import { RegistrarObservacion } from '@/components/observaciones/registrar-observacion'
 import { codigoDeLado, etiquetaDeLado } from '@/lib/lados'
 import { descargarExcel, descargarPdf, type ReportMeta } from '@/lib/reports'
-import { cn, fmtDate, fmtNumber, toISODate } from '@/lib/utils'
+import { cn, fmtDate, fmtNumber, fmtMetrado, toISODate } from '@/lib/utils'
 import type { MapCanvasHandle } from '@/components/mapa/map-canvas'
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
@@ -57,7 +58,8 @@ const SIN_TIPO = 'Sin tipo de actividad'
 const categoriaDe = (o: any): string => o.activity_category ?? SIN_TIPO
 const tramoDe = (o: any) => (o.section_numero ? `Tramo ${o.section_numero}` : (o.section_code ?? '-'))
 const kmDe = (o: any) => (o.progresiva_txt ? o.progresiva_txt + (o.progresiva_fin_txt && o.progresiva_fin_m !== o.progresiva_m ? ' → ' + o.progresiva_fin_txt : '') : null)
-const metradoDe = (o: any) => (o.metrado != null ? `${fmtNumber(Number(o.metrado))}${o.unit_symbol ? ' ' + o.unit_symbol : ''}` : null)
+// Ronda 6 (OBS-01): el metrado tal como se guardó (0,50 m² no es «1 m²»)
+const metradoDe = (o: any) => (o.metrado != null ? `${fmtMetrado(o.metrado)}${o.unit_symbol ? ' ' + o.unit_symbol : ''}` : null)
 
 export function ObservacionesClient() {
   const { service, can, profile, role } = useSession()
@@ -189,6 +191,21 @@ export function ObservacionesClient() {
     if (o.lat != null && o.lng != null) mapaRef.current?.flyTo(o.lng, o.lat, 15)
     setAbierta(o)
   }
+
+  // Ronda 6 (OBS-02): el enlace «OBS-000NN» de la grilla (?id=) abre esa ficha exacta,
+  // en el estado que tenga (Programada, Atendida…), no el listado de Pendientes
+  const params = useSearchParams()
+  const idPedido = params.get('id')
+  const yaAbierto = React.useRef<string | null>(null)
+  React.useEffect(() => {
+    if (!idPedido || yaAbierto.current === idPedido || !datos.data) return
+    const o = datos.data.find((x: any) => x.id === idPedido)
+    if (!o) return
+    yaAbierto.current = idPedido
+    setEstado('todas')
+    elegir(o)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idPedido, datos.data])
 
   const refrescar = () => qc.invalidateQueries({ queryKey: ['observaciones-campo'] })
   const [registrando, setRegistrando] = React.useState(false)

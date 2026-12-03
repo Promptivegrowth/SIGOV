@@ -1,5 +1,7 @@
 'use client'
 
+import { useVolver } from '@/lib/hooks/use-volver'
+import { metradoPorUnidad, textoPorUnidad, totalUnico } from '@/lib/metrados'
 import { usePuede } from '@/lib/permisos'
 import { encolarOriginal } from '@/lib/offline/original'
 import * as React from 'react'
@@ -29,7 +31,7 @@ import { EvidenceGrid } from '@/components/campo/evidence-grid'
 import { ParteInforme } from '@/components/campo/parte-informe'
 import { HistorialDelParte } from '@/components/campo/historial-del-parte'
 import { WORK_ORDER_STATUS, EVIDENCE_PHASE } from '@/lib/constants'
-import { cn, fmtDate, fmtNumber, fmtProgresiva, parseProgresiva, uuid, fmtRelative } from '@/lib/utils'
+import { cn, fmtDate, fmtNumber, fmtProgresiva, parseProgresiva, uuid, fmtRelative, fmtMetrado } from '@/lib/utils'
 import { enqueue, enqueueBlob, getDeviceId } from '@/lib/offline/db'
 import { syncNow } from '@/lib/offline/sync'
 import { getGpsFix, haptic, camposDeCaptura, type SealedPhoto } from '@/lib/camera'
@@ -39,6 +41,7 @@ import { LADOS, etiquetaDeLado } from '@/lib/lados'
 
 export function ParteDetailClient({ orderId }: { orderId: string }) {
   const { service, profile, can, role, crew } = useSession()
+  const volver = useVolver('/campo')
   const qc = useQueryClient()
   const sb = React.useMemo(() => createClient(), [])
   const [entryOpen, setEntryOpen] = React.useState(false)
@@ -160,7 +163,9 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
   // comprueba que la cuadrilla esté a su cargo
   const puedeSubirFotos = isOwner || ['admin', 'supervisor', 'residente'].includes(role)
 
-  const totalMetrado = (entries.data ?? []).reduce((s: number, e: any) => s + Number(e.quantity ?? 0), 0)
+  // Ronda 6 (REP-05): el metrado se totaliza por unidad; con unidades mezcladas no hay un solo número
+  const porUnidad = metradoPorUnidad(entries.data ?? [], (e: any) => e.quantity, (e: any) => e.unit_symbol)
+  const unico = totalUnico(porUnidad)
   const totalFotos = (entries.data ?? []).reduce((s: number, e: any) => s + Number(e.evidence_count ?? 0), 0)
 
   // ── Enviar a validación ───────────────────────────────────────────────
@@ -230,11 +235,11 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
         description={o?.crews?.name}
         actions={
           <>
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/campo">
-                <ArrowLeft className="size-4" />
-                Volver
-              </Link>
+            {/* Ronda 6 (REP-04): vuelve a donde se abrió (Centro de reportes, Niveles,
+                bandeja…) con sus filtros; por enlace directo, a Reportes diarios */}
+            <Button variant="ghost" size="sm" onClick={volver} data-volver>
+              <ArrowLeft className="size-4" />
+              Volver
             </Button>
             {/* El parte completo como documento: es lo que el supervisor
                 necesita para validar y lo que se archiva del contrato. */}
@@ -292,9 +297,23 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
                 <div className="text-[17px] font-bold tabular-nums leading-none">{fmtNumber(entries.data?.length ?? 0)}</div>
                 <div className="text-muted-foreground text-[10.5px]">registros</div>
               </div>
-              <div className="text-right">
-                <div className="text-[17px] font-bold tabular-nums leading-none">{fmtNumber(totalMetrado, 1)}</div>
-                <div className="text-muted-foreground text-[10.5px]">metrado</div>
+              <div className="text-right" title={porUnidad.length > 1 ? `Metrado por unidad: ${textoPorUnidad(porUnidad)}` : undefined} data-metrado-parte>
+                {unico ? (
+                  <>
+                    <div className="text-[17px] font-bold tabular-nums leading-none">{fmtNumber(unico.valor, Number.isInteger(unico.valor) ? 0 : 2)} <span className="text-[11px] font-semibold">{unico.unidad}</span></div>
+                    <div className="text-muted-foreground text-[10.5px]">metrado</div>
+                  </>
+                ) : porUnidad.length > 1 ? (
+                  <>
+                    <div className="text-[13px] font-bold tabular-nums leading-tight">{textoPorUnidad(porUnidad)}</div>
+                    <div className="text-muted-foreground text-[10.5px]">metrado por unidad</div>
+                  </>
+                ) : (
+                  <>
+                    <div className="text-[17px] font-bold tabular-nums leading-none">—</div>
+                    <div className="text-muted-foreground text-[10.5px]">metrado</div>
+                  </>
+                )}
               </div>
               <div className="text-right">
                 <div className="text-[17px] font-bold tabular-nums leading-none">{fmtNumber(totalFotos)}</div>
@@ -309,7 +328,8 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
         {editable && (sinAdjuntos.data?.length ?? 0) > 0 && (
           <div className="bg-warning/10 border-warning/30 flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px]">
             <TriangleAlert className="text-warning mt-0.5 size-4 shrink-0" />
-            <p>Para enviar el reporte falta el adjunto de: <strong>{sinAdjuntos.data!.join(', ')}</strong>. Carga la foto del formato en Seguridad › Documentos del día.</p>
+            {/* Ronda 6 (SSOMA-01): la jornada del parte, no la de hoy, y quién lo carga */}
+            <p>Para enviar el reporte falta el adjunto de: <strong>{sinAdjuntos.data!.join(', ')}</strong> de la jornada del <strong>{fmtDate(o?.work_date)}</strong>. El jefe de cuadrilla lo carga desde este reporte en la app («Documentos de esta jornada»); el Encargado SSOMA o el Administrador también pueden regularizarlo en Seguridad › Documentos, en la celda de esa fecha.</p>
           </div>
         )}
         {o?.status === 'observado' && o.review_notes && (
@@ -412,7 +432,7 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
                       </div>
                       <div className="text-right">
                         <div className="text-[17px] font-bold tabular-nums leading-none">
-                          {fmtNumber(e.quantity, 1)}
+                          {fmtMetrado(e.quantity)}
                         </div>
                         <div className="text-muted-foreground text-[10.5px]">{e.unit_symbol}</div>
                       </div>

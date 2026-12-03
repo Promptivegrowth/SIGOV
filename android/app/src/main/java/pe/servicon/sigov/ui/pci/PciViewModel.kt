@@ -87,6 +87,26 @@ fun estadoDe(item: ItemPci): Estado = when {
     else -> Estado.POR_ATENDER
 }
 
+/**
+ * Ronda 6 (PCI-03): dentro de «Por validar», en qué etapa está: SERVICON aún no
+ * valida; validado sin publicar; o publicado (vN) esperando la decisión de COVINCA.
+ */
+enum class Etapa(val etiqueta: String) {
+    POR_VALIDAR_SERVICON("Por validar SERVICON"),
+    VALIDADO_SIN_PUBLICAR("Validado · sin publicar"),
+    PUBLICADO("Publicado · decisión COVINCA"),
+}
+
+fun etapaDe(item: ItemPci): Etapa? {
+    if (estadoDe(item) != Estado.CONFORMES) return null
+    val version = item.versionPublicada ?: 0
+    return when {
+        version > 0 && item.publicacionPendiente != true -> Etapa.PUBLICADO
+        item.validadoServicon -> Etapa.VALIDADO_SIN_PUBLICAR
+        else -> Etapa.POR_VALIDAR_SERVICON
+    }
+}
+
 /** Ya salió de la cuadrilla: por validar o conforme. Ninguno corre plazo. */
 fun yaAtendido(item: ItemPci): Boolean = estadoDe(item).let { it == Estado.CONFORMES || it == Estado.VALIDADOS }
 
@@ -160,6 +180,8 @@ data class EstadoPci(
     val estado: Estado = Estado.PENDIENTES,
     /** El filtro de dentro de un PCI, aparte del de la vista general. */
     val estadoDelPci: Estado = Estado.PENDIENTES,
+    /** Ronda 6 (PCI-03): la etapa de validación, dentro de «Por validar». */
+    val etapa: Etapa? = null,
     val plazo: Int? = null,
     val orden: OrdenPci = OrdenPci.VENCIMIENTO,
     val busqueda: String = "",
@@ -201,7 +223,10 @@ data class EstadoPci(
     /** Los ítems que se ven, en el orden elegido (por omisión, lo que vence antes). */
     val visibles: List<ItemPci>
         get() {
-            val filtrados = itemsEnVista.filter { cumple(it, estadoEnVista) && cumple(it, plazo) && coincide(it, busqueda) }
+            val filtrados = itemsEnVista.filter {
+                cumple(it, estadoEnVista) && cumple(it, plazo) && coincide(it, busqueda) &&
+                    (etapa == null || estadoEnVista != Estado.CONFORMES || etapaDe(it) == etapa)
+            }
             val porItem = compareBy<ItemPci> { it.pciCodigo }.thenBy { it.numero ?: Int.MAX_VALUE }
             return when (orden) {
                 OrdenPci.VENCIMIENTO -> filtrados.sortedWith(compareBy<ItemPci> { it.vence ?: "9999-12-31" }.then(porItem))
@@ -213,6 +238,7 @@ data class EstadoPci(
         }
 
     fun cuantos(e: Estado): Int = itemsEnVista.count { cumple(it, e) }
+    fun cuantos(e: Etapa): Int = itemsEnVista.count { etapaDe(it) == e }
     fun cuantos(p: Int): Int = itemsEnVista.count { cumple(it, p) && cumple(it, estadoEnVista) }
     /** Los chips de plazo de la vista: los plazos que existen y, si hay, los vencidos. */
     val plazosEnVista: List<Int> get() = plazosDe(itemsEnVista) + PLAZO_VENCIDOS
@@ -291,9 +317,10 @@ class PciViewModel @Inject constructor(
 
     /** Tocar un contador filtra por él; tocarlo otra vez vuelve a lo pendiente. */
     fun elegirContador(e: Estado) = _estado.update {
-        it.copy(estado = if (it.estado == e) Estado.PENDIENTES else e)
+        it.copy(estado = if (it.estado == e) Estado.PENDIENTES else e, etapa = null)
     }
-    fun filtrarEstadoDelPci(e: Estado) = _estado.update { it.copy(estadoDelPci = e) }
+    fun filtrarEstadoDelPci(e: Estado) = _estado.update { it.copy(estadoDelPci = e, etapa = null) }
+    fun filtrarEtapa(e: Etapa?) = _estado.update { it.copy(etapa = if (it.etapa == e) null else e) }
     fun filtrarPlazo(p: Int?) = _estado.update { it.copy(plazo = if (it.plazo == p) null else p) }
     fun buscar(texto: String) = _estado.update { it.copy(busqueda = texto) }
 
@@ -439,7 +466,7 @@ class PciViewModel @Inject constructor(
                 val cuadrilla = if (esVisor) null else sesion.cuadrilla()
                     ?: error("Tu usuario no dirige ninguna cuadrilla. Avisa al coordinador.")
                 val servicioId = cuadrilla?.servicioId ?: sesion.servicioId()
-                    ?: error("Tu usuario no está asignado a ningún contrato.")
+                    ?: error(sesion.motivoSinContrato())
                 val pcis = campo.pciDeLaCuadrilla(servicioId, cuadrilla?.id).filter { esVisor || it.activo }
                 // Las fotos del teléfono que aún no suben cuentan igual: el
                 // capataz las tomó y no tiene por qué volver a tomarlas

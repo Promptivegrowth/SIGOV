@@ -10,7 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import {
   ArrowLeft, TriangleAlert, Zap, Search, Camera, CircleCheck,
-  Download, Users, RotateCcw, ChevronDown, Send, Image as ImageIcon, ArrowUpDown, Gauge, UserCheck, Handshake,
+  Download, Users, RotateCcw, ChevronDown, Send, Image as ImageIcon, ArrowUpDown, Gauge, UserCheck, Handshake, Plus, FileText,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
@@ -28,9 +28,11 @@ import { PciItemSheet } from '@/components/pci/pci-item-sheet'
 import { FormDialog } from '@/components/forms/form-dialog'
 import { FotosReferencialesLote } from '@/components/pci/fotos-referenciales-lote'
 import { PlazosDelPci } from '@/components/pci/configurar-plazos'
+import { AnadirItemPci } from '@/components/pci/anadir-item'
 import { CuadrillasDelPci } from '@/components/pci/cuadrillas-del-pci'
 import { descargarPdf, descargarExcel, type ReportMeta } from '@/lib/reports'
-import { PCI_PRIORITY, SEMAFORO, estadoPci, type Semaforo } from '@/lib/constants'
+import { PCI_PRIORITY, SEMAFORO, estadoPci, publicadoPci, type Semaforo } from '@/lib/constants'
+import { etiquetaDeLado } from '@/lib/lados'
 import { cn, fmtDate, fmtNumber, truncate, toISODate } from '@/lib/utils'
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
@@ -44,8 +46,9 @@ import { mensajeAmigable } from '@/lib/errores'
 const ESTADOS_FILTRO = [
   { clave: 'pendiente', label: 'Por atender', color: '#94A3B8' },
   { clave: 'en_atencion', label: 'En ejecución', color: '#2563EB' },
-  { clave: 'por_validar', label: 'Por validar', color: '#0891B2' },
-  { clave: 'validado_servicon', label: 'Validado SERVICON', color: '#0E7490' },
+  { clave: 'por_validar', label: 'Por validar SERVICON', color: '#0891B2' },
+  { clave: 'validado_servicon', label: 'Validado · sin publicar', color: '#0E7490' },
+  { clave: 'publicado', label: 'Publicado · decisión COVINCA', color: '#155E75' },
   { clave: 'observado', label: 'Observado', color: '#7C3AED' },
   { clave: 'validado', label: 'Conforme COVINCA', color: '#16A34A' },
   { clave: 'por_revisar', label: 'Por revisar (COVINCA)', color: '#0891B2' },
@@ -54,6 +57,9 @@ const ESTADOS_FILTRO = [
 function coincideEstado(r: any, clave: string): boolean {
   const e = estadoPci(r).clave
   if (clave === 'por_validar') return e === 'levantado' || e === 'subsanado'
+  // Ronda 6 (PCI-03): validado sin publicar y publicado (pendiente de decisión) por separado
+  if (clave === 'validado_servicon') return e === 'validado_servicon' && !publicadoPci(r)
+  if (clave === 'publicado') return e === 'validado_servicon' && publicadoPci(r)
   if (clave === 'por_revisar') return ['levantado', 'subsanado', 'validado_servicon'].includes(e)
   return e === clave
 }
@@ -82,6 +88,8 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
   const [lote, setLote] = React.useState(false)
   // Pedido de Elvis (30/11): eliminar ítems o el PCI cargados por error (sin avance)
   const [eliminar, setEliminar] = React.useState<'items' | 'pci' | null>(null)
+  // Ronda 6 (PCI-05): alta manual de un ítem (borrador o publicado), solo para quien gestiona
+  const [anadir, setAnadir] = React.useState(false)
   const router = useRouter()
   const eliminarItems = async (motivo: string) => {
     const { data, error } = await sb.rpc('pci_items_eliminar' as any, { p_items: [...selected], p_motivo: motivo } as any)
@@ -259,7 +267,11 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
         item: i.item_number,
         descripcion: truncate(i.description, 120),
         tramo: i.section_name ?? '-',
-        progresiva: i.prog_start_txt ?? '-',
+        // Ronda 6 (PCI-04): inicio y fin como columnas distintas, km+mmm
+        inicio: i.prog_start_txt ?? '-',
+        fin: i.prog_end_txt ?? '-',
+        lado: i.side ? etiquetaDeLado(i.side) : '-',
+        longitud: i.longitud_km != null ? Number(i.longitud_km).toFixed(3) : '-',
         plazo: i.term_days + ' d',
         vence: fmtDate(i.due_date),
         semaforo: SEMAFORO[i.semaforo as Semaforo]?.label ?? i.semaforo,
@@ -270,13 +282,16 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
         fotos: i.evidence_count,
       }))
       const cols = [
-        { header: 'Item', key: 'item', align: 'right' as const, width: 8 },
-        { header: 'Descripcion', key: 'descripcion', width: 62 },
+        { header: 'Ítem', key: 'item', align: 'right' as const, width: 8 },
+        { header: 'Descripción', key: 'descripcion', width: 62 },
         { header: 'Tramo', key: 'tramo', width: 24 },
-        { header: 'Progresiva', key: 'progresiva', width: 14 },
+        { header: 'Inicio', key: 'inicio', width: 11 },
+        { header: 'Fin', key: 'fin', width: 11 },
+        { header: 'Lado', key: 'lado', width: 12 },
+        { header: 'Longitud (km)', key: 'longitud', align: 'right' as const, width: 11 },
         { header: 'Plazo', key: 'plazo', align: 'right' as const, width: 10 },
         { header: 'Vence', key: 'vence', width: 13 },
-        { header: 'Semaforo', key: 'semaforo', width: 14 },
+        { header: 'Semáforo', key: 'semaforo', width: 14 },
         { header: 'Estado', key: 'estado', width: 14 },
         { header: 'Cuadrilla', key: 'cuadrilla', width: 20 },
         { header: 'Encargado', key: 'encargado', width: 18 },
@@ -288,7 +303,7 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
         servicio: service.name,
         cliente: service.client_name,
         contrato: service.contract_code,
-        periodo: 'Notificado el ' + fmtDate(p?.notified_on) + ' - plazo base ' + (p?.default_days ?? 0) + ' dias',
+        periodo: 'Notificado el ' + fmtDate(p?.notified_on) + ' - plazo base ' + (p?.default_days ?? 0) + ' días',
         generadoPor: profile.full_name,
         // Lo que se filtró y cuántos ítems salen (OBS 9)
         filtros: [
@@ -305,7 +320,7 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
           landscape: true,
           kpis: [
             { label: 'Items', value: fmtNumber(filtered.length) },
-            { label: 'Por validar', value: fmtNumber((porEstado.por_validar ?? 0) + (porEstado.validado_servicon ?? 0)) },
+            { label: 'Por validar', value: fmtNumber((porEstado.por_validar ?? 0) + (porEstado.validado_servicon ?? 0) + (porEstado.publicado ?? 0)) },
             { label: 'Conformes COVINCA', value: fmtNumber(porEstado.validado ?? 0) },
             { label: 'Observados', value: fmtNumber(porEstado.observado ?? 0) },
             { label: 'Vencidos', value: fmtNumber(counts.vencido ?? 0) },
@@ -314,7 +329,7 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
         })
       } else {
         await descargarExcel('SIGOV_' + (p?.code ?? 'PCI') + '_' + stamp, meta, [
-          { name: 'Items PCI', columns: cols, rows },
+          { name: 'Ítems PCI', columns: cols, rows },
         ])
       }
       toast.success('Reporte generado')
@@ -330,7 +345,7 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
     queryFn: async () => {
       const { data } = await sb
         .from('crews')
-        .select('id, name, color')
+        .select('id, code, name, color')
         .eq('service_id', service.id)
         .is('deleted_at', null)
       return data ?? []
@@ -366,6 +381,18 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
               <Button variant="outline" asChild>
                 <Link href={`/apoyo-temporal?pci=${pciId}`}><Handshake className="size-4" />Apoyo temporal</Link>
               </Button>
+            )}
+            {/* Ronda 6 (PCI-05): las dos rutas de alta, solo si el rol puede ejecutarlas */}
+            {can.manage && p && (
+              <>
+                <Button variant="outline" onClick={() => setAnadir(true)} data-anadir-item>
+                  <Plus className="size-4" />
+                  Añadir ítem
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link href="/importar?kind=pci"><FileText className="size-4" />Importar Excel</Link>
+                </Button>
+              </>
             )}
             {can.manage && p && (
               <Button
@@ -544,7 +571,7 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
             </SelectContent>
           </Select>
           <span className="text-muted-foreground ml-auto text-[12px] tabular-nums">
-            {fmtNumber(filtered.length)} ítems · {fmtNumber(conReferencia)} con foto referencial
+            {fmtNumber(filtered.length)} {filtered.length === 1 ? 'ítem' : 'ítems'} · {fmtNumber(conReferencia)} con foto referencial
           </span>
         </div>
 
@@ -724,6 +751,17 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
         submitLabel="Reasignar"
         onSubmit={async (v) => { if (reasignar) await bulkAssign(reasignar.crewId, String(v.motivo).trim()) }}
       />
+
+      {p && can.manage && (
+        <AnadirItemPci
+          open={anadir}
+          onOpenChange={setAnadir}
+          pci={{ id: p.id, code: p.code, published_at: p.published_at, default_days: p.default_days }}
+          siguiente={Math.max(0, ...((items.data ?? []) as any[]).map((i) => Number(i.item_number) || 0)) + 1}
+          plazos={plazos}
+          crews={(crews.data ?? []) as any[]}
+        />
+      )}
 
       <PciItemSheet
         item={sheetItem}

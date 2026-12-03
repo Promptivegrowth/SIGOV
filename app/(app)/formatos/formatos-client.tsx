@@ -1,5 +1,6 @@
 'use client'
 
+import { VisorPdf } from '@/components/shared/visor-pdf'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -367,11 +368,7 @@ export function FormatosClient() {
               <X className="size-5 text-white" />
             </Button>
           </div>
-          <iframe
-            src={previa.url}
-            title={previa.titulo}
-            className="mx-4 mb-4 flex-1 rounded-lg border-0 bg-white"
-          />
+          <VisorPdf url={previa.url} nombre={previa.titulo} className="mx-4 mb-4 w-auto flex-1 border-0" />
         </div>
       )}
     </>

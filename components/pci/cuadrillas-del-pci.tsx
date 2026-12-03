@@ -90,7 +90,7 @@ export function CuadrillasDelPci({ pciId, items }: { pciId: string; items: any[]
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[12.5px] font-medium">{c.nombre}</span>
                   <span className="text-muted-foreground block text-[11px]">
-                    {c.total} ítems · {c.abiertos} pendientes{c.vencidos ? ` (${c.vencidos} vencidos)` : ''} · {activo ? 'visible para la cuadrilla' : 'pausado'}
+                    {c.total} {c.total === 1 ? 'ítem' : 'ítems'} · {c.abiertos} {c.abiertos === 1 ? 'pendiente' : 'pendientes'}{c.vencidos ? ` (${c.vencidos} ${c.vencidos === 1 ? 'vencido' : 'vencidos'})` : ''} · {activo ? 'visible para la cuadrilla' : 'pausado'}
                   </span>
                 </span>
                 <Switch

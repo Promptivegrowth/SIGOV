@@ -20,7 +20,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardAction }
 import { Button } from '@/components/ui/button'
 import { SkeletonKpi, SkeletonChart, SkeletonList } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
-import { fmtNumber, fmtDate, fmtRelative, truncate, cn } from '@/lib/utils'
+import { fmtNumber, fmtDate, fmtRelative, truncate, cn, fmtMetrado } from '@/lib/utils'
 import { PCI_PRIORITY, WORK_ORDER_STATUS } from '@/lib/constants'
 import { InicioUnico } from '@/components/inicio/inicio-unico'
 import { ControlSsoma } from '@/components/ssoma/control-ssoma'
@@ -510,7 +510,7 @@ function RecentActivity({ serviceId }: { serviceId: string }) {
                   </p>
                 </div>
                 <span className="shrink-0 text-right">
-                  <span className="block text-[13px] font-bold tabular-nums">{fmtNumber(e.quantity, 1)}</span>
+                  <span className="block text-[13px] font-bold tabular-nums">{fmtMetrado(e.quantity)}</span>
                   <span className="text-muted-foreground block text-[10px]">{e.unit_symbol}</span>
                 </span>
               </li>

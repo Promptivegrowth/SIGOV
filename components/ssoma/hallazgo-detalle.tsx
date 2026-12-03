@@ -59,7 +59,8 @@ export function HallazgoDetalle({ id }: { id: string }) {
   const { h, evidencias, historial, doc } = q.data
   const vencido = h.estado !== 'cerrado' && h.fecha_limite < new Date().toISOString().slice(0, 10)
   const puedeRevisar = ['ing_seguridad', 'admin'].includes(role)
-  const responsable = h.profiles?.full_name ?? h.responsable_texto ?? '—'
+  // Ronda 6 (SSOMA-02): sin usuario responsable se dice, en vez de un guion
+  const responsable = h.profiles?.full_name ?? (h.responsable_texto ? `${h.responsable_texto} (sin usuario: no recibe avisos)` : 'Sin asignar · no se envió aviso')
   const ultVersion = ((doc?.ssoma_documento_versiones ?? []) as any[]).sort((a, b) => b.version - a.version)[0]
   const vigenciaDoc = !ultVersion ? 'Pendiente de comprobar' : !ultVersion.vence_on ? 'No aplica' : ultVersion.vence_on < new Date().toISOString().slice(0, 10) ? `Vencido (${fmtDate(ultVersion.vence_on)})` : `Vigente hasta ${fmtDate(ultVersion.vence_on)}`
   const timeline = [...historial].reverse()
@@ -107,7 +108,7 @@ export function HallazgoDetalle({ id }: { id: string }) {
           </div>
           <div className="space-y-4">
             {h.estado !== 'cerrado' && !puedeRevisar && <Responder id={id} alCambiar={refrescar} />}
-            {h.estado !== 'cerrado' && puedeRevisar && <NuevaRevision id={id} vigencia={vigenciaDoc} alCambiar={refrescar} />}
+            {h.estado !== 'cerrado' && puedeRevisar && <NuevaRevision id={id} estado={h.estado} vigencia={vigenciaDoc} alCambiar={refrescar} />}
             {h.estado === 'cerrado' && <NotaSsoma>Hallazgo cerrado tras verificación. Se conserva el historial.</NotaSsoma>}
             <p className="text-muted-foreground flex items-center gap-2 text-[12px]"><RefreshCw className="size-3.5" />Sincronizado · {fmtDateTime(new Date())} · {profile.full_name}</p>
           </div>
@@ -117,7 +118,9 @@ export function HallazgoDetalle({ id }: { id: string }) {
   )
 }
 
-function NuevaRevision({ id, vigencia, alCambiar }: { id: string; vigencia: string; alCambiar: () => void }) {
+function NuevaRevision({ id, estado, vigencia, alCambiar }: { id: string; estado: string; vigencia: string; alCambiar: () => void }) {
+  // Ronda 6 (SSOMA-02): «vuelve a abierto» solo si había una subsanación enviada
+  const conSubsanacion = ['por_verificar', 'subsanacion_enviada'].includes(estado)
   const sb = React.useMemo(() => createClient(), [])
   const { service } = useSession()
   const [resultado, setResultado] = React.useState('')
@@ -142,10 +145,16 @@ function NuevaRevision({ id, vigencia, alCambiar }: { id: string; vigencia: stri
         const r = await adjuntarEvidenciaSsoma({ serviceId: service.id, objetoTipo: 'hallazgo', objetoId: id, archivo, descripcion: motivo || 'Evidencia de la verificación', borrador: borrador })
         evidencias = [r.id]
       }
-      const { error } = await sb.rpc('ssoma_revisar' as any, { p_objeto_tipo: 'hallazgo', p_objeto_id: id, p_resultado: resultado || null, p_motivo: motivo,
+      const { data: res, error } = await sb.rpc('ssoma_revisar' as any, { p_objeto_tipo: 'hallazgo', p_objeto_id: id, p_resultado: resultado || null, p_motivo: motivo,
         p_evidencias: evidencias, p_borrador: borrador, p_verificado: verificado } as any)
       if (error) throw error
-      toast.success(borrador ? 'Borrador guardado' : resultado === 'conforme' ? 'Hallazgo cerrado tras verificación' : 'Subsanación observada: el hallazgo vuelve a abierto')
+      const r = (res ?? {}) as any
+      const aviso = r.avisado === false ? ' No hay responsable con usuario: no se envió aviso.' : r.avisado ? ' Se avisó al responsable.' : ''
+      toast.success(borrador ? 'Borrador guardado'
+        : resultado === 'conforme' ? 'Hallazgo cerrado tras verificación'
+        : (r.estado_anterior ?? estado) === 'abierto' ? 'Observación registrada: el hallazgo sigue abierto'
+        : 'Subsanación observada: el hallazgo vuelve a abierto',
+        borrador || resultado === 'conforme' ? undefined : { description: aviso.trim() || undefined })
       setArchivo(null); if (!borrador) { setMotivo(''); setResultado(''); setVerificado(false) }
       alCambiar()
     } catch (e) { toast.error(mensajeAmigable(e)) } finally { setOcupado(false) }
@@ -155,7 +164,7 @@ function NuevaRevision({ id, vigencia, alCambiar }: { id: string; vigencia: stri
       <CardHeader className="pb-2"><CardTitle className="text-[14px]">Nueva revisión</CardTitle></CardHeader>
       <CardContent className="space-y-3 text-[12.5px]">
         {borr.data && <p className="bg-warning/10 text-warning rounded-md px-2 py-1 text-[11.5px]">Borrador recuperado del {fmtDateTime(borr.data.cuando)}.</p>}
-        <Elegir etiqueta="Resultado" valor={resultado} cambiar={setResultado} todos="Seleccionar" opciones={[['conforme', 'Conforme (cerrar)'], ['observado', 'Observado (vuelve a abierto)']]} />
+        <Elegir etiqueta="Resultado" valor={resultado} cambiar={setResultado} todos="Seleccionar" opciones={[['conforme', 'Conforme (cerrar)'], ['observado', conSubsanacion ? 'Observado (vuelve a abierto)' : 'Observado (sigue abierto)']]} />
         <label className="block"><span className="text-muted-foreground text-[12px]">Vigencia documental</span><Input readOnly value={vigencia} className="bg-secondary h-9" /></label>
         <label className="block space-y-1"><span className="font-medium">Motivo o detalle de la revisión</span>
           <Textarea rows={3} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ingrese el motivo o detalle de la revisión..." />

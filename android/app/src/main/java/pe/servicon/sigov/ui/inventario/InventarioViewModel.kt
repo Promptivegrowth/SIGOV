@@ -131,7 +131,7 @@ class InventarioViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 val servicioId = sesion.servicioId()
-                    ?: error("Tu usuario no está asignado a ningún contrato.")
+                    ?: error(sesion.motivoSinContrato())
                 val esVisor = sesion.perfil()?.role == "visor"
                 _estado.update { it.copy(soloConsulta = esVisor) }
 

@@ -16,6 +16,7 @@ import { descargarExcel, type ReportMeta } from '@/lib/reports'
 import { toast } from 'sonner'
 import { MOVIMIENTO, type TipoMovimiento, cifra, paraBuscar, hoyLima, useCuadrillas, Selector } from './comun'
 import { TablaKardex } from './almacen'
+import { ETIQUETA_KARDEX, tres } from './cuadrillas'
 import { mensajeAmigable } from '@/lib/errores'
 
 const haceDias = (n: number) => {
@@ -25,6 +26,12 @@ const haceDias = (n: number) => {
 }
 
 /**
+ * Ronda 6 (KARDEX-01): «Movimientos» muestra el almacén y, aparte, lo que
+ * pasa dentro de cada cuadrilla (consumo en campo, traslados, mermas,
+ * ajustes, saldo inicial). La entrega del almacén a una cuadrilla es un solo
+ * hecho: figura una vez, como salida del almacén (en la cuadrilla es su
+ * entrada, que se ve al elegir «Solo cuadrillas» o en la pestaña Cuadrillas).
+ *
  * Todos los movimientos del almacén: el kárdex del contrato.
  *
  * Responde lo que se pregunta cuando falta material o cuando audita el
@@ -46,6 +53,30 @@ export function MovimientosTab({ service, profileName, can }: {
   const [crewId, setCrewId] = React.useState('')
   const [q, setQ] = React.useState('')
   const [anulando, setAnulando] = React.useState<any>(null)
+  const [ambito, setAmbito] = React.useState<'todo' | 'almacen' | 'cuadrilla'>('todo')
+
+  const deCuadrillas = useQuery({
+    queryKey: ['kardex-cuadrilla', service.id, 'rango', desde, hasta],
+    enabled: ambito !== 'almacen',
+    queryFn: async () => {
+      const { data, error } = await sb.from('v_kardex_cuadrilla' as any).select('*')
+        .eq('service_id', service.id).gte('occurred_on', desde).lte('occurred_on', hasta)
+        .order('occurred_on', { ascending: false }).order('created_at', { ascending: false }).limit(2000)
+      if (error) throw error
+      return (data ?? []) as any[]
+    },
+  })
+  const filasCuadrilla = React.useMemo(() => {
+    const t = paraBuscar(q)
+    return (deCuadrillas.data ?? [])
+      // con «Almacén y cuadrillas», la entrega/devolución ya figura como movimiento del almacén
+      .filter((m: any) => ambito === 'cuadrilla' || !['entrega_almacen', 'devolucion'].includes(m.tipo))
+      .filter((m: any) => !crewId || m.crew_id === crewId)
+      // El tipo del almacén equivalente en la cuadrilla: «Salida» abarca consumo, traslado y merma
+      .filter((m: any) => !tipo || ({ salida: ['consumo', 'traslado', 'merma'], merma: ['merma'], ajuste: ['ajuste'], ingreso: ['saldo_inicial', 'traslado_recibido', 'entrega_almacen'], devolucion: ['devolucion'] } as Record<string, string[]>)[tipo]?.includes(m.tipo))
+      .filter((m: any) => !t || [m.supply_name, m.supply_code, m.crew_name, m.documento, m.notes, ETIQUETA_KARDEX[m.tipo]].some((x) => paraBuscar(x).includes(t)))
+  }, [deCuadrillas.data, ambito, crewId, tipo, q])
+  const filasAlmacen = ambito === 'cuadrilla' ? [] : null
 
   const movimientos = useQuery({
     queryKey: ['kardex', service.id, 'todo', desde, hasta],
@@ -82,7 +113,22 @@ export function MovimientosTab({ service, profileName, can }: {
       periodo: `Del ${fmtDate(desde)} al ${fmtDate(hasta)}`,
       generadoPor: profileName,
     }
-    await descargarExcel(`SIGOV_kardex_${desde}_${hasta}`, meta, [{
+    const hojaCuadrillas = ambito === 'almacen' ? [] : [{
+      name: 'Cuadrillas (campo)',
+      columns: [
+        { header: 'Fecha', key: 'fecha', width: 12 }, { header: 'Cuadrilla', key: 'cuadrilla', width: 28 },
+        { header: 'Movimiento', key: 'tipo', width: 22 }, { header: 'Código', key: 'codigo', width: 10 },
+        { header: 'Insumo', key: 'insumo', width: 40 }, { header: 'Entrada', key: 'entrada', width: 10 },
+        { header: 'Salida', key: 'salida', width: 10 }, { header: 'Unidad', key: 'unidad', width: 8 },
+        { header: 'Documento', key: 'documento', width: 16 }, { header: 'Nota', key: 'nota', width: 40 },
+      ],
+      rows: filasCuadrilla.map((m: any) => ({
+        fecha: m.occurred_on, cuadrilla: m.crew_name ?? '', tipo: ETIQUETA_KARDEX[m.tipo] ?? m.tipo, codigo: m.supply_code ?? '',
+        insumo: m.supply_name, entrada: Number(m.entrada) || '', salida: Number(m.salida) || '', unidad: m.unit_symbol ?? '',
+        documento: m.documento ?? '', nota: m.notes ?? '',
+      })),
+    }]
+    await descargarExcel(`SIGOV_kardex_${desde}_${hasta}`, meta, [...(ambito === 'cuadrilla' ? [] : [{
       name: 'Kárdex',
       columns: [
         { header: 'Fecha', key: 'fecha', width: 12 },
@@ -122,7 +168,7 @@ export function MovimientosTab({ service, profileName, can }: {
         registro: m.created_by_name ?? 'Carga inicial',
         registrado: new Date(m.created_at).toLocaleString('es-PE'),
       })),
-    }])
+    }]), ...hojaCuadrillas])
   }
 
   return (
@@ -133,6 +179,13 @@ export function MovimientosTab({ service, profileName, can }: {
         </Field>
         <Field label="Hasta" className="w-36">
           <Input type="date" value={hasta} min={desde} onChange={(e) => setHasta(e.target.value)} />
+        </Field>
+        <Field label="Alcance" className="w-52">
+          <Selector value={ambito} onChange={(v) => setAmbito(v as any)}>
+            <option value="todo">Almacén y cuadrillas</option>
+            <option value="almacen">Solo almacén</option>
+            <option value="cuadrilla">Solo cuadrillas (campo)</option>
+          </Selector>
         </Field>
         <Field label="Movimiento" className="w-40">
           <Selector value={tipo} onChange={setTipo}>
@@ -149,27 +202,59 @@ export function MovimientosTab({ service, profileName, can }: {
         <Field label="Buscar" className="min-w-48 flex-1">
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Insumo, pedido, guía, persona…" />
         </Field>
-        <Button variant="outline" onClick={exportar} disabled={!filas.length}>
+        <Button variant="outline" onClick={exportar} disabled={!(ambito === 'cuadrilla' ? 0 : filas.length) && !(ambito === 'almacen' ? 0 : filasCuadrilla.length)}>
           <FileSpreadsheet /> Excel
         </Button>
       </div>
 
-      {movimientos.isLoading && <SkeletonList rows={6} />}
-      {!movimientos.isLoading && filas.length === 0 && (
-        <EmptyState
-          icon={History}
-          title="Sin movimientos en este periodo"
-          description="Amplía las fechas o quita filtros. Los ingresos, entregas y ajustes aparecen aquí."
-        />
+      <p className="bg-info/8 text-info rounded-lg px-3 py-2 text-[12px]">
+        {ambito === 'todo' ? 'Almacén y cuadrillas: el almacén (ingresos, entregas a cuadrilla, devoluciones, ajustes) y lo que ocurre dentro de cada cuadrilla (consumo en campo, traslados, mermas, saldo inicial). Cada entrega del almacén figura una sola vez.'
+          : ambito === 'almacen' ? 'Solo almacén: no incluye el consumo en campo de las cuadrillas (míralo en «Solo cuadrillas» o en la pestaña Cuadrillas, que concilia con el Formato 8).'
+          : 'Solo cuadrillas: entradas desde el almacén, consumo en campo, traslados, mermas y ajustes de cada cuadrilla; es lo que recoge el Formato 8.'}
+      </p>
+
+      {filasAlmacen == null && (
+        <section className="space-y-1.5" data-ambito="almacen">
+          <h3 className="text-[13px] font-semibold">Almacén {!movimientos.isLoading && <span className="text-muted-foreground font-normal">· {filas.length} movimiento{filas.length === 1 ? '' : 's'}{filas.length >= 2000 && ' · se muestran los 2,000 más recientes: acorta el periodo'}</span>}</h3>
+          {movimientos.isLoading && <SkeletonList rows={4} />}
+          {!movimientos.isLoading && filas.length === 0 && (
+            <EmptyState icon={History} title="Sin movimientos de almacén en este periodo" description="Amplía las fechas o quita filtros. Los ingresos, entregas y ajustes del almacén aparecen aquí." />
+          )}
+          {!!filas.length && <TablaKardex filas={filas} conInsumo onAnular={can.admin ? setAnulando : undefined} />}
+        </section>
       )}
-      {!!filas.length && (
-        <>
-          <p className="text-muted-foreground text-[12px]">
-            {filas.length} movimiento{filas.length === 1 ? '' : 's'}
-            {filas.length >= 2000 && ' · se muestran los 2,000 más recientes: acorta el periodo'}
-          </p>
-          <TablaKardex filas={filas} conInsumo onAnular={can.admin ? setAnulando : undefined} />
-        </>
+
+      {ambito !== 'almacen' && (
+        <section className="space-y-1.5" data-ambito="cuadrilla">
+          <h3 className="text-[13px] font-semibold">Cuadrillas · campo {!deCuadrillas.isLoading && <span className="text-muted-foreground font-normal">· {filasCuadrilla.length} movimiento{filasCuadrilla.length === 1 ? '' : 's'}</span>}</h3>
+          {deCuadrillas.isLoading && <SkeletonList rows={3} />}
+          {!deCuadrillas.isLoading && filasCuadrilla.length === 0 && (
+            <EmptyState icon={History} title="Sin movimientos de cuadrilla en este periodo" description="El consumo en campo, los traslados y las mermas aparecen aquí." />
+          )}
+          {!!filasCuadrilla.length && (
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <table className="w-full text-[12.5px]">
+                <thead className="text-muted-foreground bg-muted/40 text-left text-[11px]"><tr>
+                  <th className="px-3 py-2">Fecha</th><th className="px-2 py-2">Cuadrilla</th><th className="px-2 py-2">Movimiento</th><th className="px-2 py-2">Insumo</th>
+                  <th className="px-2 py-2 text-right">Entrada</th><th className="px-3 py-2 text-right">Salida</th>
+                </tr></thead>
+                <tbody>
+                  {filasCuadrilla.map((k: any, i: number) => (
+                    <tr key={k.id + i} className="border-t border-border">
+                      <td className="px-3 py-2 whitespace-nowrap">{fmtDate(k.occurred_on)}</td>
+                      <td className="px-2 py-2">{k.crew_code ?? k.crew_name}</td>
+                      <td className="px-2 py-2">{ETIQUETA_KARDEX[k.tipo] ?? k.tipo}{k.documento && <span className="text-muted-foreground"> · {k.documento}</span>}
+                        {k.notes && <span className="text-muted-foreground block text-[11px]">{k.notes}</span>}</td>
+                      <td className="px-2 py-2">{k.supply_name} <span className="text-muted-foreground">{k.unit_symbol}</span></td>
+                      <td className="text-success px-2 py-2 text-right tabular-nums">{Number(k.entrada) ? tres(k.entrada) : ''}</td>
+                      <td className="text-destructive px-3 py-2 text-right tabular-nums">{Number(k.salida) ? tres(k.salida) : ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
 
       {anulando && (

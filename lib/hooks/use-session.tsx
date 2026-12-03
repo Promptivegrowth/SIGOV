@@ -28,6 +28,8 @@ export interface SessionService {
   modules: Record<string, boolean>
   created_at?: string
   role: Role
+  /** Ronda 6 (VIS-07): Visor autorizado a registrar la decisión del cliente */
+  revisor_cliente?: boolean
 }
 
 export interface SessionCrew {

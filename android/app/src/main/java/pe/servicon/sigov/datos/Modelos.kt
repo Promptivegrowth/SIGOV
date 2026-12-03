@@ -182,6 +182,10 @@ data class ItemPci(
     @SerialName("observado_entidad") val observadoEntidad: String? = null,
     @SerialName("observado_por_nombre") val observadoPorNombre: String? = null,
     @SerialName("observado_at") val observadoEn: String? = null,
+    /** Ronda 6 (PCI-03): versión publicada a COVINCA (0 = sin publicar) y su decisión. */
+    @SerialName("publicacion_version") val versionPublicada: Int? = 0,
+    @SerialName("publicacion_pendiente") val publicacionPendiente: Boolean? = false,
+    @SerialName("covinca_estado") val covincaEstado: String? = null,
 ) {
     val estaPendiente: Boolean get() = status == "pendiente"
     val estaEnAtencion: Boolean get() = status == "en_atencion"

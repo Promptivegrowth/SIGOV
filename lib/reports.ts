@@ -26,6 +26,11 @@ export interface ReportMeta {
   tramo?: string | null
   /** Cantidad de registros; si falta, se cuentan las filas de la tabla. */
   registros?: number
+  /**
+   * Ronda 6 (VIS-06): cuando las filas no son «registros» (p. ej. una tabla por
+   * plazo), el rótulo explícito de cada cifra: «Universo: 36 ítems · Vencidos: 6».
+   */
+  registrosTexto?: string
 }
 
 export const ORG_DEFAULT = { nombre: 'Grupo Servicon V&D EIRL', ruc: '' }
@@ -41,10 +46,11 @@ const ahora = () =>
   new Intl.DateTimeFormat('es-PE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Lima' }).format(new Date())
 
 /** Las líneas de contexto que lleva toda exportación (OBS 9). */
-function contexto(meta: ReportMeta, filas?: number) {
+function contexto(meta: ReportMeta, filas?: number, alcanceHoja?: string) {
   const n = meta.registros ?? filas
+  const cifras = alcanceHoja ?? meta.registrosTexto ?? (n != null ? `${fmtNumber(n)} registro${n === 1 ? '' : 's'}` : null)
   return {
-    generado: `Generado el ${ahora()} por ${meta.generadoPor || '—'}${n != null ? ` · ${fmtNumber(n)} registro${n === 1 ? '' : 's'}` : ''}`,
+    generado: `Generado el ${ahora()} por ${meta.generadoPor || '—'}${cifras ? ` · ${cifras}` : ''}`,
     filtros: meta.filtros ? `Filtros: ${meta.filtros}` : null,
     alcance: [
       meta.cuadrilla && `Cuadrilla: ${meta.cuadrilla}`,
@@ -294,8 +300,11 @@ function header(doc: any, meta: ReportMeta, logo?: { data: string; w: number; h:
   doc.setFontSize(7.8)
   doc.setTextColor(95, 100, 115)
   for (const l of [c.generado, c.filtros, c.alcance].filter(Boolean) as string[]) {
-    y += 4.2
-    doc.text(doc.splitTextToSize(l, W - 28).slice(0, 1), 14, y)
+    // Ronda 6 (VIS-06): las cifras rotuladas pueden ocupar dos líneas; no se cortan
+    for (const linea of doc.splitTextToSize(l, W - 28).slice(0, 2) as string[]) {
+      y += 4.2
+      doc.text(linea, 14, y)
+    }
   }
   return y + 6
 }
@@ -362,7 +371,11 @@ export interface FotoInforme {
   url: string
   titulo?: string
   pie?: string
+  /** Ronda 6 (REP-02): la fase, en una franja encima de la foto (rótulo del panel, no de la foto) */
+  fase?: { texto: string; tono: 'antes' | 'durante' | 'despues' }
 }
+
+const TONO_FASE: Record<string, [number, number, number]> = { antes: [180, 83, 9], durante: [29, 78, 216], despues: [4, 120, 87] }
 
 export interface FirmaInforme {
   url?: string | null
@@ -391,7 +404,9 @@ async function panelFotografico(doc: any, fotos: FotoInforme[], meta: ReportMeta
   const gap = 6
   const cellW = (W - 28 - gap) / cols
   const imgH = 52
-  const cellH = imgH + 16
+  // Con fase: una franja de 5 mm encima de cada foto y un renglón más de pie
+  const banda = utiles.some((x) => x.info.fase) ? 5 : 0
+  const cellH = imgH + 16 + banda + (banda ? 3 : 0)
 
   utiles.forEach((x, i) => {
     const col = i % cols
@@ -400,6 +415,17 @@ async function panelFotografico(doc: any, fotos: FotoInforme[], meta: ReportMeta
       y = header(doc, meta)
     }
     const px = 14 + col * (cellW + gap)
+    if (x.info.fase) {
+      const [r, g, b] = TONO_FASE[x.info.fase.tono] ?? [BRAND.r, BRAND.g, BRAND.b]
+      doc.setFillColor(r, g, b)
+      doc.rect(px, y, cellW, banda, 'F')
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8)
+      doc.setTextColor(255, 255, 255)
+      doc.text(x.info.fase.texto, px + cellW / 2, y + 3.6, { align: 'center' })
+    }
+    const y0 = y
+    y += banda
 
     // La foto, centrada y sin deformar dentro de su recuadro
     const rel = x.img!.w / x.img!.h
@@ -422,8 +448,9 @@ async function panelFotografico(doc: any, fotos: FotoInforme[], meta: ReportMeta
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(6.6)
     doc.setTextColor(110, 116, 132)
-    doc.text(doc.splitTextToSize(x.info.pie ?? '', cellW).slice(0, 2), px, y + imgH + 8)
+    doc.text(doc.splitTextToSize(x.info.pie ?? '', cellW).slice(0, banda ? 3 : 2), px, y + imgH + 8)
 
+    y = y0
     if (col === cols - 1) y += cellH
   })
 
@@ -497,6 +524,11 @@ async function bloqueFirmas(doc: any, firmas: FirmaInforme[], meta: ReportMeta, 
   })
 }
 
+/** Texto que la fuente estándar del PDF sí dibuja (sin flechas ni símbolos fuera de WinAnsi). */
+function textoPdf(v: any): any {
+  return typeof v === 'string' ? v.replace(/\s*[→⇒➔]\s*/g, ' – ') : v
+}
+
 export async function reportePdf(
   meta: ReportMeta,
   columns: { header: string; key: string; align?: 'left' | 'right' | 'center'; width?: number }[],
@@ -564,10 +596,36 @@ export async function reportePdf(
     ? await Promise.all(enTabla!.urls.map((u) => (u ? imagenParaPdf(u, 420) : Promise.resolve(null))))
     : []
 
+  // Ronda 6 (REP-06): ninguna columna más angosta que la palabra más larga de
+  // su encabezado ni que una fecha, hora, número o progresiva de sus celdas
+  // (02/12/2026 no se parte en dos renglones). Si las fijas no caben, se
+  // recortan las anchas de texto, nunca por debajo de ese mínimo.
+  const disponible = doc.internal.pageSize.getWidth() - 28
+  const indivisible = /^(?:[\d/:.,+\-–%]+[a-zA-Z³²]{0,3}|[A-Z]{1,5}[-_]?[0-9][0-9-]{0,12})$/
+  const minimos = columns.map((c, i) => {
+    if (i === colFoto) return 0
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(7.5)
+    let m = Math.max(0, ...String(c.header).split(/\s+/).map((w) => doc.getTextWidth(w)))
+    doc.setFont('helvetica', 'normal')
+    for (const r of rows.slice(0, 400)) {
+      for (const t of String(r[c.key] ?? '').split(/\s+/)) if (t && indivisible.test(t)) m = Math.max(m, doc.getTextWidth(t))
+    }
+    return m + 4.4
+  })
+  const anchos = columns.map((c, i) => (c.width ? Math.max(c.width, minimos[i]) : undefined))
+  const total = anchos.reduce<number>((s, a, i) => s + (a ?? minimos[i]), 0)
+  if (total > disponible) {
+    const holgura = anchos.reduce<number>((s, a, i) => s + (a != null ? a - minimos[i] : 0), 0)
+    const k = holgura > 0 ? Math.min(1, (total - disponible) / holgura) : 0
+    anchos.forEach((a, i) => { if (a != null) anchos[i] = a - (a - minimos[i]) * k })
+  }
+
   autoTable(doc, {
     startY: y,
     head: [columns.map((c) => c.header)],
-    body: rows.map((r, i) => columns.map((c, k) => (k === colFoto ? (fotosFila[i] ? '' : 'Sin foto') : r[c.key] ?? '—'))),
+    // La fuente del PDF no tiene flechas: «880+606 → 880+610» salía como «8 8 0 + 6 0 6 !’ …»
+    body: rows.map((r, i) => columns.map((c, k) => (k === colFoto ? (fotosFila[i] ? '' : 'Sin foto') : textoPdf(r[c.key] ?? '—')))),
     theme: 'grid',
     styles: { fontSize: 7.5, cellPadding: 2, lineColor: [224, 227, 235], lineWidth: 0.1 },
     headStyles: {
@@ -581,7 +639,7 @@ export async function reportePdf(
     columnStyles: Object.fromEntries(
       columns.map((c, i) => [i, {
         halign: c.align ?? 'left',
-        ...(c.width ? { cellWidth: c.width } : {}),
+        ...(anchos[i] != null ? { cellWidth: anchos[i] } : { minCellWidth: minimos[i] }),
         ...(i === colFoto ? { minCellHeight: 24 } : {}),
       }])
     ),
@@ -660,6 +718,8 @@ export async function excelBlob(
     name: string
     columns: { header: string; key: string; width?: number }[]
     rows: any[]
+    /** Ronda 6 (VIS-06): qué cuentan las filas de esta hoja («1 ítem publicado»). */
+    alcance?: string
     /** Una foto por fila dentro de la columna `key` (la URL de la fila i). */
     fotos?: { key: string; urls: (string | null)[] }
   }[]
@@ -710,7 +770,7 @@ export async function excelBlob(
     ['Contrato', meta.contrato || '-'],
     ['Periodo', meta.periodo],
     ['Filtros aplicados', meta.filtros || 'Sin filtros'],
-    ['Cantidad de registros', fmtNumber(total)],
+    [meta.registrosTexto ? 'Cifras del reporte' : 'Cantidad de registros', meta.registrosTexto ?? fmtNumber(total)],
     ['Cuadrilla', meta.cuadrilla || ''],
     ['Supervisor', meta.supervisor || ''],
     ['Tramo / subtramo', meta.tramo || ''],
@@ -748,7 +808,7 @@ export async function excelBlob(
     ws.getRow(1).height = 22
 
     ws.mergeCells('A2', `${String.fromCharCode(64 + Math.max(s.columns.length, 3))}2`)
-    const c = contexto(meta, s.rows.length)
+    const c = contexto(meta, s.rows.length, s.alcance)
     ws.getCell('A2').value = [
       `${meta.servicio} · Cliente: ${nombreCliente(meta.cliente)} · ${meta.periodo}`,
       c.generado, c.filtros, c.alcance,

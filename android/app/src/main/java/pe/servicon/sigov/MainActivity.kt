@@ -97,6 +97,13 @@ class MainActivity : ComponentActivity() {
                 }
                 val barra: BarraViewModel = hiltViewModel()
                 val pendientes by barra.pendientes.collectAsStateWithLifecycle(0)
+                // Ronda 6 (TR-09): sesión vencida → a «Entrar» con el aviso (no un falso «sin permiso»)
+                val vencida by barra.sesionVencida.collectAsStateWithLifecycle()
+                LaunchedEffect(vencida, ruta) {
+                    if (vencida && ruta != null && ruta != "arranque" && ruta != "acceso") {
+                        runCatching { nav.navigate("acceso") { popUpTo(nav.graph.id) { inclusive = true } } }
+                    }
+                }
                 // Trabajos es de la cuadrilla; el Visor COVINCA tiene sus fotos
                 // y los demás roles, solo Inicio y Perfil (Elvis, 17/11)
                 val rol by androidx.compose.runtime.produceState<String?>(null, ruta) { value = barra.rol() }
@@ -363,6 +370,13 @@ class MainActivity : ComponentActivity() {
                         PantallaParte(
                             alVolver = { nav.popBackStack() },
                             alTomarEvidencia = { registroId -> nav.navigate("evidencia/" + registroId) },
+                            // Ronda 6 (SSOMA-01): el formato se abre en la fecha de la jornada del parte
+                            alAbrirDocumento = { d ->
+                                nav.navigate(
+                                    "documento/${d.tipo}?vehiculo=${d.vehiculoId.orEmpty()}" +
+                                        "&titulo=${android.net.Uri.encode(d.titulo.orEmpty())}&fecha=${d.fecha}",
+                                )
+                            },
                         )
                     }
                     composable(

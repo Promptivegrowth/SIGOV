@@ -64,6 +64,10 @@ data class EstadoDocumento(
     val cargando: Boolean = true,
     val guardando: Boolean = false,
     val camara: Boolean = false,
+    /** Ronda 6 (SSOMA-01): el documento es de una jornada anterior (regularización). */
+    val jornadaAnterior: Boolean = false,
+    /** La jornada no admite adjuntos del jefe: por qué y quién regulariza. */
+    val cerrada: String? = null,
     val aviso: String? = null,
     val error: String? = null,
 )
@@ -90,14 +94,25 @@ class DocumentoViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 val cuadrilla = sesion.cuadrilla() ?: error("Tu usuario no dirige ninguna cuadrilla.")
-                val doc = documentos.delDia(cuadrilla.servicioId, cuadrilla.id, fecha).firstOrNull { it.clave == clave }
+                val delDia = documentos.delDia(cuadrilla.servicioId, cuadrilla.id, fecha)
+                val doc = delDia.firstOrNull { it.clave == clave }
                     ?: DocumentoDelDia(cuadrilla.id, fecha.toString(), tipo, vehiculo, null, titulo)
+                // Ronda 6 (SSOMA-01): la jornada es la del documento, no la de hoy.
+                // Con el reporte ya validado, el jefe no agrega adjuntos: regulariza SSOMA.
+                val hoy = Peru.hoy()
+                val cerrada = when {
+                    fecha.isAfter(hoy) -> "No se cargan documentos de una jornada futura."
+                    delDia.any { it.tipo == "reporte_diario" && it.estado == "validado" } && doc.estado != "observado" ->
+                        "La jornada del " + Peru.fechaLarga(fecha).replaceFirstChar { it.lowercase() } + " está cerrada: su reporte diario ya fue validado. " +
+                            "La regularización la hace el Encargado SSOMA o el Administrador en SIGOV web (Seguridad › Documentos)."
+                    else -> null
+                }
                 val remotas = doc.documentoId?.let { id ->
                     documentos.paginas(id).map { p -> Pagina(p.clientId, documentos.enlace(p.ruta) ?: "", false) }
                 } ?: emptyList()
                 val locales = documentos.paginasLocales(cuadrilla.id, fecha, clave)
                     .map { f -> Pagina(f.nameWithoutExtension, f, true) }
-                _estado.update { it.copy(documento = doc, paginas = remotas + locales, cargando = false) }
+                _estado.update { it.copy(documento = doc, paginas = remotas + locales, cargando = false, jornadaAnterior = fecha != hoy, cerrada = cerrada) }
             }.onFailure { f -> _estado.update { it.copy(cargando = false, error = f.enCristiano()) } }
         }
     }
@@ -157,7 +172,7 @@ fun PantallaDocumento(
     }
 
     val doc = estado.documento
-    val editable = doc?.estado != "conforme"
+    val editable = doc?.estado != "conforme" && estado.cerrada == null
 
     Scaffold(
         snackbarHost = { SnackbarHost(avisos) },
@@ -233,6 +248,28 @@ fun PantallaDocumento(
                 return@Column
             }
             doc?.let { EstadoDelDocumento(it) }
+
+            // Ronda 6 (SSOMA-01): se dice de qué jornada es y que la carga real queda con su fecha
+            if (estado.jornadaAnterior && estado.cerrada == null) {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .background(Marca.Azul.copy(alpha = 0.07f), RoundedCornerShape(10.dp))
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = Marca.Azul)
+                    Column {
+                        Text(
+                            "Regularización de la jornada del " + (doc?.fecha?.let { runCatching { Peru.fechaLarga(LocalDate.parse(it)).replaceFirstChar { c -> c.lowercase() } }.getOrNull() } ?: ""),
+                            style = MaterialTheme.typography.labelLarge, color = Marca.Azul,
+                        )
+                        Text(
+                            "La foto se registra en esa jornada. La fecha y hora reales de la carga (hoy) quedan guardadas y SSOMA la revisa como siempre.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
 
             if (doc?.estado == "observado" && !doc.observacion.isNullOrBlank()) {
                 Row(
@@ -312,6 +349,12 @@ fun PantallaDocumento(
                         style = MaterialTheme.typography.titleSmall,
                     )
                 }
+            } else if (estado.cerrada != null) {
+                Text(
+                    estado.cerrada!!,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Semaforo.Vencido,
+                )
             } else {
                 Text(
                     "SSOMA dio este documento por conforme.",

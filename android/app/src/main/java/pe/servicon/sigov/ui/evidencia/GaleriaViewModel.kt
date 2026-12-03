@@ -181,7 +181,7 @@ class GaleriaViewModel @Inject constructor(
                 val cuadrilla = if (esVisor) null else sesion.cuadrilla()
                     ?: error("Tu usuario no dirige ninguna cuadrilla. Avisa al coordinador.")
                 val fotos = evidencias.galeria(
-                    servicioId = cuadrilla?.servicioId ?: sesion.servicioId() ?: error("Tu usuario no está asignado a ningún contrato."),
+                    servicioId = cuadrilla?.servicioId ?: sesion.exigirServicio(),
                     cuadrillaId = cuadrilla?.id,
                     desde = _estado.value.desde.toString(),
                     hasta = _estado.value.hasta.toString(),

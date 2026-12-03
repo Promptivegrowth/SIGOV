@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDate, fmtNumber, fmtProgresiva } from '@/lib/utils'
+import { fmtDate, fmtNumber, fmtProgresiva, fmtMetrado } from '@/lib/utils'
 import { codigoDeLado } from './lados'
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -378,7 +378,7 @@ export function datosDeParte(parte: any, registros: any[], cab: Omit<Cabecera, '
       [fmtProgresiva(r.prog_start_m), r.prog_end_m ? fmtProgresiva(r.prog_end_m) : null]
         .filter(Boolean).join(' – '),
       r.side ? codigoDeLado(r.side) : '—',
-      fmtNumber(r.quantity, 1),
+      fmtMetrado(r.quantity),
       r.unit_symbol ?? '—',
       r.plan_item_id ? 'Programación' : r.pci_item_id ? 'PCI' : 'No programado',
       String(r.evidence_count ?? 0),

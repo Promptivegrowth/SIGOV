@@ -278,6 +278,20 @@ private fun ListaDeItems(estado: EstadoPci, vm: PciViewModel, alRegistrarFotos: 
                 }
             }
         }
+        // Ronda 6 (PCI-03): dentro de «Por validar», la etapa: SERVICON, sin publicar o publicado
+        if (estado.estadoEnVista == Estado.CONFORMES) {
+            item {
+                Fichas {
+                    Etapa.entries.forEach { e ->
+                        FilterChip(
+                            selected = estado.etapa == e,
+                            onClick = { vm.filtrarEtapa(e) },
+                            label = { Text("${e.etiqueta} · ${estado.cuantos(e)}") },
+                        )
+                    }
+                }
+            }
+        }
 
         item {
             OutlinedTextField(
@@ -658,6 +672,8 @@ private fun FichaDelItem(
                     else "Culminado por la cuadrilla con sus tres fotos: revisa las fotos y da tu conformidad u observa."
                 }
                 else if (item.esConforme) "Conforme COVINCA: sus fotos ya no se cambian."
+                // Ronda 6 (REP-03/VIS-07): lo publicado a COVINCA se conserva hasta que se publique otra versión
+                else if ((item.versionPublicada ?: 0) > 0) "Publicado v${item.versionPublicada} a COVINCA: las fotos publicadas se conservan tal cual. Si una salió mal, toma la nueva: SERVICON la valida y se publica como nueva versión."
                 else if (item.validadoServicon) "Validado por SERVICON: espera la conformidad de COVINCA. Si una foto salió mal, quítala y toma otra."
                 else "Culminado con sus tres fotos: lo valida SERVICON y da la conformidad COVINCA. Si una foto salió mal, quítala y toma otra.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -666,7 +682,7 @@ private fun FichaDelItem(
         }
 
         // Las fotos que ya se tomaron, por etapa (Elvis, 21/10)
-        FotosTomadas(fotos, cargandoFotos, quitables = !item.esConforme && !soloConsulta, alVer = alVerFoto, alQuitar = alQuitarFoto)
+        FotosTomadas(fotos, cargandoFotos, quitables = !item.esConforme && !soloConsulta, publicado = (item.versionPublicada ?: 0) > 0, alVer = alVerFoto, alQuitar = alQuitarFoto)
 
         // Visor COVINCA: consulta y su revisión, sin ejecutar (Elvis, 17/11)
         if (soloConsulta) {
@@ -711,13 +727,16 @@ private fun FichaDelItem(
                 },
             )
         }
-        val faltan = buildList {
-            if (item.fotosAntes == 0) add("antes")
-            if (item.fotosDurante == 0) add("durante")
-            if (item.fotosDespues == 0) add("después")
+        // Ronda 6 (PCI-03): mientras se buscan las fotos no se marca nada como faltante;
+        // al terminar, una etapa falta solo si no está ni en el conteo ni entre las fotos cargadas
+        val faltan = if (cargandoFotos) emptyList() else buildList {
+            if (item.fotosAntes == 0 && fotos.none { it.fase == "antes" }) add("antes")
+            if (item.fotosDurante == 0 && fotos.none { it.fase == "durante" }) add("durante")
+            if (item.fotosDespues == 0 && fotos.none { it.fase == "despues" }) add("después")
         }
         Text(
             when {
+                cargandoFotos -> "Cargando evidencias… las etapas se revisan cuando terminen de cargar."
                 faltan.isNotEmpty() && item.exigeEvidencia ->
                     "Falta la foto del " + (if (faltan.size == 1) faltan[0] else faltan.dropLast(1).joinToString(", ") + " y " + faltan.last()) +
                         ". Con las tres pasa solo a «Por validar»."
@@ -726,7 +745,7 @@ private fun FichaDelItem(
                 else -> "Ya tiene las tres fotos: pasa a revisión de COVINCA."
             },
             style = MaterialTheme.typography.bodySmall,
-            color = if (faltan.isNotEmpty()) Marca.Naranja else Marca.VerdeBandera,
+            color = if (cargandoFotos) MaterialTheme.colorScheme.onSurfaceVariant else if (faltan.isNotEmpty()) Marca.Naranja else Marca.VerdeBandera,
         )
 
         Text("Metrado ejecutado (opcional)", style = MaterialTheme.typography.titleSmall)
@@ -817,7 +836,8 @@ private fun SituacionDelPci(pciId: String?, vm: PciViewModel) {
         Text(
             listOf(
                 "${n("items")} ítems", "${n("por_atender")} por atender", "${n("en_ejecucion")} en ejecución",
-                "${n("por_validar") + n("validado_servicon")} por validar", "${n("observados")} observados", "${n("conformes")} conformes",
+                "${n("por_validar")} por validar SERVICON", "${n("validado_sin_publicar")} validados sin publicar",
+                "${n("publicado_por_decidir")} publicados por decidir COVINCA", "${n("observados")} observados", "${n("conformes")} conformes",
             ).joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
         )
@@ -921,11 +941,13 @@ private fun ubicacion(item: ItemPci): String =
 
 /** El estado dicho como en la propuesta, con el matiz que hace falta. */
 private fun etiquetaDe(item: ItemPci): String = when (estadoDe(item)) {
+    // Ronda 6 (PCI-03): cada etapa con su nombre; publicado no es conforme
     Estado.CONFORMES -> when {
-        item.validadoServicon -> "Validado SERVICON · por validar COVINCA"
-        item.status == "subsanado" -> "Subsanado · por validar"
-        item.estaLevantado -> "Por validar"
-        else -> "Por validar · por enviar"
+        !item.estaLevantado -> "Por validar · por enviar"
+        etapaDe(item) == Etapa.PUBLICADO -> "Publicado v" + (item.versionPublicada ?: 0) + " · pendiente de decisión COVINCA"
+        etapaDe(item) == Etapa.VALIDADO_SIN_PUBLICAR -> "Validado SERVICON · sin publicar"
+        item.status == "subsanado" -> "Subsanado · por validar SERVICON"
+        else -> "Por validar SERVICON"
     }
     Estado.VALIDADOS -> "Conforme COVINCA"
     Estado.OBSERVADOS -> item.observadoEntidad?.let { if (it == "COVINCA") "Observado por COVINCA" else "Observado por SERVICON" } ?: "Observado"
@@ -1071,11 +1093,21 @@ private fun FotosTomadas(
     fotos: List<pe.servicon.sigov.datos.FotoDelItem>,
     cargando: Boolean,
     quitables: Boolean,
+    /** Ronda 6: con el ítem publicado solo se quita lo que aún está en el teléfono (no lo publicado) */
+    publicado: Boolean = false,
     alVer: (pe.servicon.sigov.datos.FotoDelItem) -> Unit,
     alQuitar: (pe.servicon.sigov.datos.FotoDelItem) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Fotos tomadas", style = MaterialTheme.typography.titleSmall)
+        // Ronda 6 (PCI-03): «Cargando evidencias» antes de decir que falta una etapa
+        if (cargando) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                Text("Cargando evidencias…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            return@Column
+        }
         if (fotos.isEmpty()) {
             Text(
                 if (cargando) "Buscando las fotos…" else "Todavía no hay fotos de este ítem.",
@@ -1124,7 +1156,7 @@ private fun FotosTomadas(
                                         .padding(horizontal = 4.dp, vertical = 1.dp),
                                 )
                             }
-                            if (quitables) {
+                            if (quitables && (!publicado || f.porEnviar)) {
                                 Box(
                                     Modifier
                                         .align(Alignment.TopEnd)

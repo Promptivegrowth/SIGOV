@@ -5,7 +5,7 @@ import type { Map as MLMap } from 'maplibre-gl'
 import { useQuery } from '@tanstack/react-query'
 import { createClient } from '@/lib/supabase/client'
 import { MapCanvas, type MapCanvasHandle } from '@/components/mapa/map-canvas'
-import { fmtNumber } from '@/lib/utils'
+import { fmtNumber, fmtMetrado } from '@/lib/utils'
 
 /**
  * Mapa compacto del dashboard: tramos del servicio + registros de campo
@@ -75,7 +75,7 @@ export function MiniMap({ serviceId, from, to, crewId }: { serviceId: string; fr
             id: e.id,
             actividad: e.activity_name,
             color: e.activity_color ?? '#2b5bd1',
-            cantidad: `${fmtNumber(e.quantity, 1)} ${e.unit_symbol ?? ''}`,
+            cantidad: `${fmtMetrado(e.quantity)} ${e.unit_symbol ?? ''}`,
             cuadrilla: e.crew_name ?? '',
             fecha: e.work_date,
           },

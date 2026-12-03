@@ -36,6 +36,8 @@ fun MaterialesUsados(
     consumos: List<Consumo>,
     alAgregar: () -> Unit,
     alQuitar: (Consumo) -> Unit,
+    /** Ronda 6 (KARDEX-02): por qué no se puede anotar (parte enviado o validado). */
+    cerrado: String? = null,
 ) {
     Card(
         shape = RoundedCornerShape(14.dp),
@@ -48,13 +50,19 @@ fun MaterialesUsados(
                 Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = Marca.Azul, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Materiales usados", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                TextButton(onClick = alAgregar) {
-                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Anotar")
+                if (cerrado == null) {
+                    TextButton(onClick = alAgregar) {
+                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Anotar")
+                    }
                 }
             }
-            if (consumos.isEmpty()) {
+            cerrado?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            }
+            if (consumos.isEmpty() && cerrado == null) {
                 Text(
                     "Anota el material que la cuadrilla usó hoy: pintura, emulsión, tachas…",
                     style = MaterialTheme.typography.bodySmall,
@@ -64,7 +72,10 @@ fun MaterialesUsados(
             }
             // El acumulado del día por material (Elvis, 21/10: un panel por
             // señal, tres señales → «3 paneles»); cada actividad tiene el suyo
-            consumos.groupBy { it.insumoId to it.unidad }.values.forEach { grupo ->
+            // Ronda 6 (KARDEX-02): lo confirmado en la nube y lo anotado en el teléfono van en
+            // líneas separadas: lo local no se suma al confirmado ni al saldo de la cuadrilla
+            consumos.groupBy { Triple(it.insumoId, it.unidad, it.enviado) }.values
+                .sortedWith(compareBy({ it.first().nombre }, { !it.first().enviado })).forEach { grupo ->
                 val c = grupo.first()
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -76,6 +87,14 @@ fun MaterialesUsados(
                             else "Acumulado de ${grupo.size} anotaciones · " +
                                 grupo.mapNotNull { it.registroClientId ?: it.actividad }.distinct().size.let { n -> "$n actividad${if (n == 1) "" else "es"}" }
                         detalle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        // La referencia es la misma que ve el residente en el kárdex (APP-…):
+                        // un reintento con señal no crea otra, la nube no repite el client_id
+                        val refs = grupo.joinToString(", ") { "APP-" + it.clientId.take(8).uppercase() }
+                        Text(
+                            (if (c.enviado) "Confirmado en la nube" else "Anotado en el teléfono · por enviar (aún no cuenta en el saldo)") + " · Ref. $refs",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (c.enviado) Marca.VerdeBandera else pe.servicon.sigov.ui.theme.NaranjaOscuro,
+                        )
                     }
                     Text(
                         Numeros.tres(grupo.sumOf { it.cantidad }) + (c.unidad?.let { " $it" } ?: ""),
@@ -86,7 +105,7 @@ fun MaterialesUsados(
                         Icon(Icons.Outlined.CloudUpload, contentDescription = "Por enviar", tint = Marca.Naranja, modifier = Modifier.padding(start = 8.dp).size(18.dp))
                     }
                     // Uno solo se quita aquí; los acumulados, desde su actividad
-                    if (grupo.size == 1 && !c.enviado) {
+                    if (grupo.size == 1 && !c.enviado && cerrado == null) {
                         IconButton(onClick = { alQuitar(c) }) { Icon(Icons.Outlined.Close, contentDescription = "Quitar") }
                     }
                 }

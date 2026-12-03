@@ -117,6 +117,30 @@ class SesionRepositorio @Inject constructor(
             RecuerdoDeSesion.usuario = v
         }
 
+    /**
+     * Ronda 6 (TR-09): el servidor rechazó la sesión (venció y no se pudo
+     * renovar). No es falta de permiso: la app lleva a «Entrar» con ese aviso
+     * y, al reingresar con el mismo usuario, retoma su contrato.
+     */
+    private val _vencida = kotlinx.coroutines.flow.MutableStateFlow(recuerdo.getBoolean("vencida", false))
+    val vencida: StateFlow<Boolean> = _vencida
+    private fun marcarVencida(v: Boolean) {
+        recuerdo.edit().putBoolean("vencida", v).apply()
+        _vencida.value = v
+    }
+
+    /** Por qué no hay contrato, sin disfrazar una sesión vencida o la falta de señal de permiso. */
+    suspend fun motivoSinContrato(): String = when {
+        usuarioId() == null ->
+            "Tu sesión venció. Vuelve a entrar con tu usuario: lo guardado en el teléfono no se pierde y se retoma tu contrato."
+        !conexion.ahora() ->
+            "Sin señal no se pudo confirmar tu contrato. Conéctate un momento y vuelve a intentarlo: no es un problema de permisos."
+        else -> "Tu usuario no está asignado a ningún contrato. Pide al Administrador que te agregue en Gestión › Usuarios."
+    }
+
+    /** El contrato del usuario, o el motivo exacto por el que no se sabe. */
+    suspend fun exigirServicio(): String = servicioId() ?: error(motivoSinContrato())
+
     init {
         // Antes de que nadie pregunte nada: lo que el equipo ya sabía.
         RecuerdoDeSesion.usuario = recuerdo.getString("usuario_id", null)
@@ -173,6 +197,7 @@ class SesionRepositorio @Inject constructor(
         if (!rechazado) return recordado
 
         olvidar()
+        marcarVencida(true)
         return null
     }
 
@@ -190,6 +215,7 @@ class SesionRepositorio @Inject constructor(
         }
         supabase.auth.currentUserOrNull()?.id?.let { usuarioRecordado = it }
         recuerdo.edit().putString("correo", correo.trim()).apply()
+        marcarVencida(false)
         reportarAcceso(org.json.JSONObject().put("evento", "ingreso").put("plataforma", "android").put("dispositivo", dispositivo()),
             supabase.auth.currentSessionOrNull()?.accessToken)
         // El latido del equipo al entrar: el panel de sincronización lo ve desde el primer momento

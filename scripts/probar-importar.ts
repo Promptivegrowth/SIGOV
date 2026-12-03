@@ -79,7 +79,9 @@ caso('Progresivas y plazo', () => {
   assert.equal(coerce('1318+320', ini, {}).value, 1318320)
   const plazo = campos.find((f) => f.key === 'term_days')!
   assert.equal(coerce('7', plazo, {}).value, 7)
-  assert.equal(coerce('', plazo, {}).error, undefined) // sin plazo: se usa el del PCI
+  // Ronda 5 (CP-08): el plazo vacío en una fila se marca; el plazo base del PCI solo
+  // se usa si falta toda la columna (eso lo resuelve el importador, no la celda)
+  assert.match(coerce('', plazo, {}).error ?? '', /Plazo \(días\) vacío/)
 })
 
 caso('Un valor que no está en el catálogo es un error, aunque el campo sea opcional', () => {

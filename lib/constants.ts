@@ -267,9 +267,11 @@ export const PCI_ITEM_STATUS = {
  * un ítem por validar que SERVICON ya validó espera la conformidad de
  * COVINCA, y lo observado dice quién lo observó.
  */
-export function estadoPci(i: { status: string; validado_servicon_at?: string | null; observado_entidad?: string | null }) {
+export function estadoPci(i: { status: string; validado_servicon_at?: string | null; observado_entidad?: string | null; publicacion_version?: number | null; publicacion_pendiente?: boolean | null }) {
   if (['levantado', 'subsanado'].includes(i.status) && i.validado_servicon_at) {
-    return { clave: 'validado_servicon', label: 'Validado SERVICON · por validar COVINCA', className: 'bg-info/15 text-info' }
+    // Ronda 6 (PCI-03): validado sin publicar ≠ publicado (vN) esperando la decisión de COVINCA
+    if (publicadoPci(i)) return { clave: 'validado_servicon', label: `Publicado v${i.publicacion_version} · pendiente de decisión COVINCA`, className: 'bg-info/15 text-info' }
+    return { clave: 'validado_servicon', label: 'Validado SERVICON · sin publicar', className: 'bg-info/15 text-info' }
   }
   if (i.status === 'validado') return { clave: 'validado', label: 'Conforme COVINCA', className: PCI_ITEM_STATUS.validado.className }
   if (i.status === 'observado' && i.observado_entidad) {
@@ -277,6 +279,11 @@ export function estadoPci(i: { status: string; validado_servicon_at?: string | n
   }
   const st = PCI_ITEM_STATUS[i.status as keyof typeof PCI_ITEM_STATUS] ?? PCI_ITEM_STATUS.pendiente
   return { clave: i.status, label: st.label, className: st.className }
+}
+
+/** Ronda 6 (PCI-03): publicado a COVINCA y sin una nueva versión pendiente. */
+export function publicadoPci(i: { publicacion_version?: number | null; publicacion_pendiente?: boolean | null }) {
+  return Number(i.publicacion_version ?? 0) > 0 && !i.publicacion_pendiente
 }
 
 /** Quién observó, como lo pide el CASO 40. */

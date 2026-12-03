@@ -1,5 +1,6 @@
 'use client'
 
+import { VisorPdf } from '@/components/shared/visor-pdf'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -151,7 +152,7 @@ export function ConfigMarca() {
         </CardContent>
       </Card>
       <Card><CardContent className="p-2">
-        {previa ? <iframe src={previa} title="Vista previa" className="h-[560px] w-full rounded-lg border border-border" />
+        {previa ? <VisorPdf url={previa} nombre="Vista previa del formato" className="h-[560px]" />
           : <p className="text-muted-foreground grid h-[300px] place-items-center text-center text-[12.5px]">Pulsa «Vista previa» para ver cómo queda el documento<br />con el logo, el encabezado y el pie en edición.</p>}
       </CardContent></Card>
     </div>

@@ -26,7 +26,7 @@ import { panelJpg, type FilaPanel } from '@/lib/panel-jpg'
 import { usuarioDeCorreo } from '@/lib/usuario'
 import { mensajeAmigable } from '@/lib/errores'
 import { toast } from 'sonner'
-import { FAMILIAS, type Familia, type Columna } from './familias'
+import { FAMILIAS, rotuloEntrada, type Familia, type Columna } from './familias'
 
 /**
  * Centro de reportes (ADMIN_Reportes_WEB_V2 / MOVIL_V2; guía, función 15).
@@ -63,6 +63,23 @@ export function CentroReportes() {
     estado: sp.get('estado') ?? '',
     q: sp.get('q') ?? '',
   }
+  // Ronda 6 (REP-04): la última consulta de la pestaña se recuerda. Entrar desde el
+  // menú (sin nada en la URL) la recupera: familia, fechas, estado y selectores
+  const claveConsulta = `sigov:reportes:${service.id}`
+  const restaurada = React.useRef(false)
+  React.useEffect(() => {
+    if (restaurada.current) return
+    restaurada.current = true
+    if (sp.toString()) return
+    try {
+      const previa = sessionStorage.getItem(claveConsulta)
+      if (previa) router.replace(`${pathname}?${previa}`, { scroll: false })
+    } catch { /* sin sesión */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  React.useEffect(() => {
+    if (sp.toString()) try { sessionStorage.setItem(claveConsulta, sp.toString()) } catch { /* sin sesión */ }
+  }, [sp, claveConsulta])
   const poner = (cambios: Record<string, string | null>) => {
     const n = new URLSearchParams(sp.toString())
     for (const [k, v] of Object.entries(cambios)) (v ? n.set(k, v) : n.delete(k))
@@ -105,8 +122,15 @@ export function CentroReportes() {
   const [seleccion, setSeleccion] = React.useState<Set<number>>(new Set())
   const [porPagina, setPorPagina] = React.useState(10)
   const [pagina, setPagina] = React.useState(0)
-  React.useEffect(() => { setSeleccion(new Set()); setPagina(0); setOrden(null) }, [fam?.key, f.desde, f.hasta])
-  React.useEffect(() => { setPagina(0) }, [filtradas.length, porPagina])
+  React.useEffect(() => { setSeleccion(new Set()); setOrden(null) }, [fam?.key, f.desde, f.hasta])
+  // La página se recuerda por consulta: al volver de una ficha se ve la misma página
+  const clavePagina = `sigov:reportes-pag:${service.id}:${fam?.key}:${sp.toString()}:${porPagina}`
+  React.useEffect(() => {
+    let p = 0
+    try { p = Number(sessionStorage.getItem(clavePagina) ?? 0) || 0 } catch { /* sin sesión */ }
+    setPagina(p * porPagina < filtradas.length ? p : 0)
+  }, [clavePagina, filtradas.length, porPagina])
+  React.useEffect(() => { if (filtradas.length) try { sessionStorage.setItem(clavePagina, String(pagina)) } catch { /* sin sesión */ } }, [pagina]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const ordenadas = React.useMemo(() => {
     if (!orden || !fam) return filtradas
@@ -186,33 +210,52 @@ export function CentroReportes() {
 
   const fotosDe = async (rs: any[]): Promise<FilaPanel[]> => {
     const def = fam!.fotos!
-    const ids = rs.filter((r) => fam!.conFotos?.(r)).map(def.id)
+    const conFotos = rs.filter((r) => fam!.conFotos?.(r))
+    // Ronda 6 (REP-02): en Reportes diarios el bloque es la actividad, no el parte:
+    // dos actividades del mismo día salen en bloques separados, sin cruzar fotos
+    type Bloque = { clave: string; numero: string; titulo: string; lineas: string[]; detalle?: string }
+    let bloques: Bloque[]
+    let columna: 'pci_item_id' | 'work_entry_id'
+    if (def.tipo === 'parte') {
+      columna = 'work_entry_id'
+      bloques = []
+      const ids = conFotos.map(def.id)
+      for (let i = 0; i < ids.length; i += 150) {
+        const { data, error } = await sb.from('v_work_entries')
+          .select('id, work_order_id, work_date, crew_name, sector_code, activity_code, activity_name, unit_symbol, quantity, prog_start_m, prog_end_m, side, evidence_count, created_at, pci_code, pci_item_number')
+          .in('work_order_id', ids.slice(i, i + 150)).gt('evidence_count', 0).order('created_at')
+        if (error) throw error
+        for (const e of (data ?? []) as any[]) {
+          const r = rotuloEntrada(e)
+          bloques.push({ clave: e.id, numero: String(e.id).slice(0, 6), titulo: r.titulo, lineas: r.lineas })
+        }
+      }
+    } else {
+      columna = def.tipo === 'pci' ? 'pci_item_id' : 'work_entry_id'
+      bloques = conFotos.map((r) => ({ clave: def.id(r), numero: def.tipo === 'pci' ? String(r.item) : def.id(r).slice(0, 6),
+        titulo: def.titulo(r), lineas: def.lineas?.(r) ?? [], detalle: def.detalle(r) }))
+    }
     const porId = new Map<string, any[]>()
-    for (let i = 0; i < ids.length; i += 150) {
-      const parte = ids.slice(i, i + 150)
-      let q: any
-      if (def.tipo === 'pci') q = sb.from('v_evidences').select('id, phase, storage_path, taken_at, created_at, pci_item_id').in('pci_item_id', parte).eq('autorizacion_pendiente', false)
-      else if (def.tipo === 'entrada') q = sb.from('v_evidences').select('id, phase, storage_path, taken_at, created_at, work_entry_id').in('work_entry_id', parte)
-      else q = sb.from('evidences').select('id, phase, storage_path, taken_at, created_at, work_entries!inner(work_order_id)').in('work_entries.work_order_id', parte).is('deleted_at', null)
+    const claves = bloques.map((b) => b.clave)
+    for (let i = 0; i < claves.length; i += 150) {
+      let q: any = sb.from('v_evidences').select('id, phase, storage_path, taken_at, created_at, pci_item_id, work_entry_id').in(columna, claves.slice(i, i + 150))
+      if (def.tipo === 'pci') q = q.eq('autorizacion_pendiente', false)
       const { data, error } = await q
       if (error) throw error
-      for (const e of (data ?? []) as any[]) {
-        const k = def.tipo === 'pci' ? e.pci_item_id : def.tipo === 'entrada' ? e.work_entry_id : e.work_entries?.work_order_id
-        porId.set(k, [...(porId.get(k) ?? []), e])
-      }
+      for (const e of (data ?? []) as any[]) porId.set(e[columna], [...(porId.get(e[columna]) ?? []), e])
     }
     const salida: FilaPanel[] = []
-    for (const r of rs) {
-      const fotos = porId.get(def.id(r)) ?? []
+    for (const b of bloques) {
+      const fotos = porId.get(b.clave) ?? []
       if (!fotos.length) continue
-      const of = fotosOficiales(def.tipo === 'pci' ? r.item : def.id(r).slice(0, 6), fotos)
-      // Una por fase en la lámina: Antes (1), Durante (2) y la Después oficial (3)
-      const rutas = of.oficiales.filter((o) => o.fase !== 3 || o.nombre.endsWith('(3).jpg'))
-      const firmadas = await sb.storage.from('evidencias').createSignedUrls(rutas.map((o) => o.foto.storage_path), 3600)
+      // Todas las oficiales: Antes, Durante y hasta tres Después (3), (3)_A, (3)_B;
+      // la lámina las rotula «Después 1 de 2»… sin crear otra fase
+      const { oficiales } = fotosOficiales(b.numero, fotos)
+      const firmadas = await sb.storage.from('evidencias').createSignedUrls(oficiales.map((o) => o.foto.storage_path), 3600)
       const url = new Map((firmadas.data ?? []).map((d: any) => [d.path, d.signedUrl]))
       salida.push({
-        titulo: def.titulo(r), detalle: def.detalle(r),
-        fotos: rutas.map((o) => ({ fase: o.fase === 1 ? 'antes' : o.fase === 2 ? 'durante' : 'despues', url: url.get(o.foto.storage_path) ?? null,
+        titulo: b.titulo, detalle: b.detalle, lineas: b.lineas,
+        fotos: oficiales.map((o) => ({ fase: o.fase === 1 ? 'antes' : o.fase === 2 ? 'durante' : 'despues', url: url.get(o.foto.storage_path) ?? null,
           nombre: def.tipo === 'pci' ? o.nombre : undefined, captura: o.foto.taken_at ? fmtDateTime(o.foto.taken_at) : undefined })) as any,
       })
     }
@@ -312,21 +355,26 @@ export function CentroReportes() {
     guardarArchivo(data, e.archivo.split('/').pop())
   }
 
-  // ── Vista previa: el mismo PDF, antes de bajarlo ──────────────────────
-  const [previa, setPrevia] = React.useState<{ url: string | null; cargando: boolean } | null>(null)
+  // ── Vista previa: las mismas columnas y filas que el PDF/Excel ─────────
+  // Ronda 6 (REP-01): antes era el PDF dentro de un iframe, que el WebView de
+  // Android no dibuja (quedaba en blanco). Ahora es una tabla: se ve igual en
+  // la app y en el navegador, con carga, sin datos y error diferenciados.
+  type Previa = { estado: 'cargando' | 'lista' | 'vacia' | 'error'; filas: Record<string, string>[]; kpis: { t: string; v: string }[]; error?: string }
+  const [previa, setPrevia] = React.useState<Previa | null>(null)
   const abrirPrevia = async () => {
     if (!fam) return
-    setPrevia({ url: null, cargando: true })
-    if (!elegidas.length) { setPrevia({ url: null, cargando: false }); return }
+    setPrevia({ estado: 'cargando', filas: [], kpis: [] })
+    // un respiro para que se pinte el estado «cargando» antes de armar filas grandes
+    await new Promise((r) => setTimeout(r, 30))
+    if (!elegidas.length) { setPrevia({ estado: 'vacia', filas: [], kpis: [] }); return }
     try {
-      const b = await pdfBlob(meta(), anchoPdf(columnasExport), filasExport(elegidas.slice(0, 300)), { landscape: true, cover: false, kpis: fam.kpis(elegidas).map((k) => ({ label: k.t, value: k.v })) })
-      setPrevia({ url: URL.createObjectURL(b), cargando: false })
+      const filas = filasExport(elegidas.slice(0, 300)).map((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v == null ? '' : String(v)])))
+      setPrevia({ estado: 'lista', filas, kpis: fam.kpis(elegidas).map((k) => ({ t: k.t, v: String(k.v) })) })
     } catch (e) {
-      setPrevia(null)
-      toast.error(mensajeAmigable(e, 'No se pudo armar la vista previa'))
+      setPrevia({ estado: 'error', filas: [], kpis: [], error: mensajeAmigable(e, 'No se pudo armar la vista previa') })
     }
   }
-  const cerrarPrevia = () => { if (previa?.url) URL.revokeObjectURL(previa.url); setPrevia(null) }
+  const cerrarPrevia = () => setPrevia(null)
 
   const hayFotos = !!fam?.fotos && elegidas.some((r) => fam.conFotos?.(r))
   const hayPuntos = !!fam?.conCoordenadas && elegidas.some((r) => fam.conCoordenadas!(r))
@@ -564,12 +612,36 @@ export function CentroReportes() {
             <DialogTitle>Vista previa · {fam.titulo}</DialogTitle>
             <DialogDescription>{fmtNumber(elegidas.length)} registros · corte {fmtDateTime(corte)} · {aplicados.join(' · ')}</DialogDescription>
           </DialogHeader>
-          {previa?.cargando ? <div className="grid h-[calc(var(--vh)_*_60)] place-items-center"><Loader2 className="text-primary size-6 animate-spin" /></div>
-            : !previa?.url ? <div className="text-muted-foreground grid h-40 place-items-center text-[13px]">Sin registros: no hay nada que previsualizar.</div>
-            : (
+          {previa?.estado === 'cargando' ? <div className="grid h-40 place-items-center" role="status"><span className="text-muted-foreground flex items-center gap-2 text-[13px]"><Loader2 className="text-primary size-5 animate-spin" />Armando la vista previa…</span></div>
+            : previa?.estado === 'vacia' ? <div className="text-muted-foreground grid h-40 place-items-center text-center text-[13px]"><span><strong className="text-foreground block text-[15px]">0 registros</strong>Sin registros con estos filtros: no hay nada que previsualizar.</span></div>
+            : previa?.estado === 'error' ? (
+              <div role="alert" className="bg-destructive/10 text-destructive space-y-2 rounded-lg p-4 text-[13px]">
+                <p className="font-semibold">No se pudo mostrar la vista previa.</p><p>{previa.error}</p>
+                <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => void abrirPrevia()}>Reintentar</Button>
+                  <Button size="sm" variant="outline" onClick={() => { cerrarPrevia(); exportar('pdf') }}>Descargar el PDF</Button></div>
+              </div>
+            ) : previa?.estado === 'lista' && (
               <>
-                <iframe src={previa.url} className="h-[calc(var(--vh)_*_65)] w-full rounded-lg border border-border" title="Vista previa del PDF" />
-                {elegidas.length > 300 && <p className="text-muted-foreground text-[12px]">La vista previa muestra los primeros 300 registros; la exportación los incluye todos ({fmtNumber(elegidas.length)}).</p>}
+                {previa.kpis.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {previa.kpis.map((k) => <span key={k.t} className="bg-secondary rounded-md px-2.5 py-1 text-[12px]"><strong className="tabular-nums">{k.v}</strong> <span className="text-muted-foreground">{k.t}</span></span>)}
+                  </div>
+                )}
+                <div className="max-h-[calc(var(--vh)_*_55)] overflow-auto rounded-lg border border-border" data-vista-previa>
+                  <table className="w-full text-[12px]">
+                    <thead className="bg-muted sticky top-0 z-[1]"><tr>
+                      {columnasExport.map((c) => <th key={c.k} className={cn('text-muted-foreground px-2.5 py-2 text-left font-semibold whitespace-nowrap', c.alinear === 'right' && 'text-right', c.alinear === 'center' && 'text-center')}>{c.t}</th>)}
+                    </tr></thead>
+                    <tbody className="divide-y divide-border">
+                      {previa.filas.map((f, i) => (
+                        <tr key={i}>{columnasExport.map((c) => (
+                          <td key={c.k} className={cn('px-2.5 py-1.5 align-top', (c.ancho ?? 12) >= 28 ? 'min-w-[200px]' : 'whitespace-nowrap', c.alinear === 'right' && 'text-right tabular-nums', c.alinear === 'center' && 'text-center')}>{f[c.k] || '—'}</td>
+                        ))}</tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-muted-foreground text-[12px]">{fmtNumber(Math.min(elegidas.length, 300))} de {fmtNumber(elegidas.length)} {elegidas.length === 1 ? 'registro' : 'registros'} · mismas columnas que el PDF y el Excel.{elegidas.length > 300 ? ' La exportación los incluye todos.' : ''}</p>
                 <div className="flex flex-wrap justify-end gap-2">
                   <Button variant="outline" onClick={() => { cerrarPrevia(); exportar('excel') }}><FileSpreadsheet className="text-success size-4" />Exportar Excel</Button>
                   <Button onClick={() => { cerrarPrevia(); exportar('pdf') }}><FileText className="size-4" />Exportar PDF</Button>

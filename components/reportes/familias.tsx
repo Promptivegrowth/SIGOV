@@ -6,7 +6,7 @@ import {
   MapPinned, Truck, Gauge, Package, CheckCircle2, XCircle, BarChart3, Clock, AlertTriangle, ListChecks,
 } from 'lucide-react'
 import { fetchAll } from '@/lib/supabase/client'
-import { fmtDate, fmtDateTime, fmtNumber, fmtProgresiva, truncate } from '@/lib/utils'
+import { fmtDate, fmtDateTime, fmtNumber, fmtProgresiva, fmtMetrado, truncate } from '@/lib/utils'
 import { codigoDeLado } from '@/lib/lados'
 import { moduloDeTabla, ACCION_BITACORA } from '@/lib/bitacora'
 import { usuarioDeCorreo } from '@/lib/usuario'
@@ -61,7 +61,9 @@ export interface Familia {
   evidencias?: (f: any) => string | null
   /** Fotos para el panel JPG: solo si hay evidencias en lo filtrado */
   conFotos?: (f: any) => boolean
-  fotos?: { tipo: 'pci' | 'parte' | 'entrada'; id: (f: any) => string; titulo: (f: any) => string; detalle: (f: any) => string }
+  fotos?: { tipo: 'pci' | 'parte' | 'entrada'; id: (f: any) => string; titulo: (f: any) => string; detalle: (f: any) => string
+    /** Ronda 6 (REP-02): el rótulo completo del bloque, un dato por renglón */
+    lineas?: (f: any) => string[] }
   /** Mapa: solo con coordenadas autorizadas */
   conCoordenadas?: (f: any) => boolean
   /** El punto de la fila [lng, lat]; el PCI lo toma de sus fotos */
@@ -71,6 +73,26 @@ export interface Familia {
 const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)} %` : '0 %')
 const corto = (c: string) => String(c ?? '').replace(/^PCI-\d{4}-0*/, '')
 const n = (x: any) => Number(x) || 0
+const tramoProg = (a: any, b: any) => (a == null ? 'sin progresiva registrada' : `${fmtProgresiva(a)}${b != null && Number(b) !== Number(a) ? ' – ' + fmtProgresiva(b) : ''}`)
+const lado = (s: any) => codigoDeLado(s) || 'sin lado registrado'
+
+/**
+ * Ronda 6 (REP-02): rótulo de una actividad del parte en el panel fotográfico
+ * (cuadrilla, actividad, fecha, progresiva y lado). Lo usan Niveles de
+ * servicio y Reportes diarios: una actividad, un bloque, sin cruzar fotos.
+ */
+export function rotuloEntrada(e: any): { titulo: string; lineas: string[] } {
+  return {
+    titulo: `${e.activity_code ?? ''} · ${e.activity_name ?? 'Actividad'}`,
+    lineas: [
+      `Cuadrilla: ${e.crew_name ?? '—'}`, `Fecha: ${fmtDate(e.work_date)}`,
+      `Progresiva: ${tramoProg(e.prog_start_m, e.prog_end_m)}`, `Lado: ${lado(e.side)}`,
+      `Sector: ${e.sector_code ?? 'sin sector'}`,
+      ...(e.pci_code ? [`PCI: ${e.pci_code} · Ítem ${e.pci_item_number ?? "—"}`] : []),
+      ...(e.quantity != null ? [`Metrado: ${fmtMetrado(e.quantity)} ${e.unit_symbol ?? ''}`.trim()] : []),
+    ],
+  }
+}
 
 export function Chip({ tono, children }: { tono: Tono | 'gris'; children: React.ReactNode }) {
   const c = { verde: 'bg-success/12 text-success', rojo: 'bg-destructive/10 text-destructive', ambar: 'bg-warning/15 text-warning', azul: 'bg-info/10 text-info', gris: 'bg-secondary text-muted-foreground' }[tono]
@@ -136,7 +158,9 @@ const pci: Familia = {
     { k: 'vence', t: 'Vencimiento', v: (f) => fmtDate(f.vencimiento), soloExport: true, ancho: 12 },
     { k: 'crew', t: 'Cuadrilla', v: (f) => f.crew ?? 'Sin asignar', orden: true, ancho: 16 },
     { k: 'sector', t: 'Sector', v: (f) => f.sector ?? '—', soloExport: true, ancho: 9 },
-    { k: 'prog', t: 'Progresiva', v: (f) => (f.prog_inicio != null ? `${fmtProgresiva(f.prog_inicio)}${f.prog_fin != null ? ' – ' + fmtProgresiva(f.prog_fin) : ''}` : '—'), soloExport: true, ancho: 18 },
+    // Ronda 6 (PCI-04): inicio y fin como columnas distintas en el Excel/PDF
+    { k: 'prog', t: 'Inicio', v: (f) => (f.prog_inicio != null ? fmtProgresiva(f.prog_inicio) : '—'), soloExport: true, ancho: 11 },
+    { k: 'prog_fin', t: 'Fin', v: (f) => (f.prog_fin != null ? fmtProgresiva(f.prog_fin) : '—'), soloExport: true, ancho: 11 },
     { k: 'actividad', t: 'Actividad', v: (f) => truncate(f.actividad ?? f.description ?? '—', 60), soloExport: true, ancho: 30 },
     { k: 'ejecucion', t: 'Ejecución', v: (f) => (f.ejecucion === 'atendido' ? 'Atendido' : 'Sin atención'), orden: true, ancho: 12,
       ver: (f) => <Chip tono={f.ejecucion === 'atendido' ? 'verde' : 'rojo'}>{f.ejecucion === 'atendido' ? 'Atendido' : 'Sin atención'}</Chip> },
@@ -150,7 +174,13 @@ const pci: Familia = {
   editar: (f) => `/pci/${f.pci_id}`,
   evidencias: (f) => `/pci/${f.pci_id}/item/${f.item_id}?tab=evidencia`,
   conFotos: (f) => n(f.fotos) > 0,
-  fotos: { tipo: 'pci', id: (f) => f.item_id, titulo: (f) => `Ítem ${f.item}`, detalle: (f) => `PCI ${corto(f.pci)} · ${f.plazo} días · ${f.crew ?? 'Sin asignar'} · ${EVIDENCIA(f)}` },
+  fotos: { tipo: 'pci', id: (f) => f.item_id, titulo: (f) => `PCI ${corto(f.pci)} · Ítem ${f.item}`, detalle: (f) => `PCI ${corto(f.pci)} · ${f.plazo} días · ${f.crew ?? 'Sin asignar'} · ${EVIDENCIA(f)}`,
+    lineas: (f) => [
+      `Plazo: ${f.plazo} ${n(f.plazo) === 1 ? 'día' : 'días'} · vence ${fmtDate(f.vencimiento)}`, `Cuadrilla: ${f.crew ?? 'sin asignar'}`,
+      `Actividad: ${truncate(f.actividad ?? f.description ?? '—', 90)}`,
+      `Progresiva: ${tramoProg(f.prog_inicio, f.prog_fin)}`, `Lado: ${lado(f.lado)}`,
+      `Sector: ${f.sector ?? 'sin sector'}`, `Evidencia: ${EVIDENCIA(f)}`,
+    ] },
   conCoordenadas: (f) => !!f.con_coordenadas,
 }
 
@@ -191,8 +221,8 @@ const niveles: Familia = {
   ver: (f) => `/campo/${f.work_order_id}`,
   evidencias: (f) => `/campo/${f.work_order_id}`,
   conFotos: (f) => n(f.evidence_count) > 0,
-  fotos: { tipo: 'entrada', id: (f) => f.id, titulo: (f) => `${f.activity_code ?? ''} · ${fmtDate(f.work_date)}`,
-    detalle: (f) => `${f.activity_name} · ${f.sector_code ?? 'Sin sector'} · ${fmtProgresiva(f.prog_start_m)} · ${f.crew_name ?? ''}` },
+  fotos: { tipo: 'entrada', id: (f) => f.id, titulo: (f) => rotuloEntrada(f).titulo,
+    detalle: (f) => `${f.activity_name} · ${f.sector_code ?? 'Sin sector'} · ${fmtProgresiva(f.prog_start_m)} · ${f.crew_name ?? ''}`, lineas: (f) => rotuloEntrada(f).lineas },
   conCoordenadas: (f) => f.lat != null,
   punto: (f) => (f.lat != null ? [f.lng, f.lat] : null),
 }
@@ -206,18 +236,37 @@ const programacion: Familia = {
     { k: 'actividad', t: 'Actividad', icono: ListChecks, valor: (f) => f.activities_catalog?.name ?? '—' },
   ],
   estados: Object.entries(PLAN).map(([k, [t]]) => [k, t, (f: any) => f.status === k] as [string, string, (f: any) => boolean]),
-  cargar: async (c) => fetchAll((a: number, b: number) => c.sb.from('plan_items')
-    .select('id, scheduled_on, status, target_qty, executed_qty, prog_start_m, prog_end_m, lado, pci_item_id, weekly_plans!inner(id, week, year, status), crews(name), activities_catalog(code, name), units(symbol)')
-    .eq('service_id', c.serviceId).is('deleted_at', null).gte('scheduled_on', c.desde).lte('scheduled_on', c.hasta)
-    .order('scheduled_on').order('id').range(a, b)),
+  cargar: async (c) => {
+    const filas = await fetchAll((a: number, b: number) => c.sb.from('plan_items')
+      .select('id, scheduled_on, status, target_qty, executed_qty, prog_start_m, prog_end_m, lado, pci_item_id, weekly_plans!inner(id, week, year, status), crews(name), activities_catalog(code, name), units(symbol)')
+      .eq('service_id', c.serviceId).is('deleted_at', null).gte('scheduled_on', c.desde).lte('scheduled_on', c.hasta)
+      .order('scheduled_on').order('id').range(a, b)) as any[]
+    // Ronda 6 (MR-03): lo registrado (cualquier parte) y lo validado (parte validado) son cifras distintas;
+    // un metrado guardado en borrador y luego validado entra una sola vez al validado
+    const validado = new Map<string, number>()
+    const ids = filas.map((f) => f.id)
+    for (let k = 0; k < ids.length; k += 200) {
+      const { data } = await c.sb.from('v_work_entries').select('plan_item_id, quantity').in('plan_item_id', ids.slice(k, k + 200)).eq('order_status', 'validado')
+      for (const w of (data ?? []) as any[]) validado.set(w.plan_item_id, (validado.get(w.plan_item_id) ?? 0) + n(w.quantity))
+    }
+    return filas.map((f) => ({ ...f, validado_qty: Math.round((validado.get(f.id) ?? 0) * 1000) / 1000 }))
+  },
   kpis: (fs) => {
     const vivas = fs.filter((f) => !['cancelado', 'reprogramado'].includes(f.status))
     const hechas = vivas.filter((f) => f.status === 'ejecutado').length
+    // Ronda 6 (MR-03): cumplimiento por partidas (culminadas) aparte del avance físico del metrado,
+    // que solo se calcula si todas las partidas comparten unidad
+    const unidades = [...new Set(vivas.map((f) => f.units?.symbol ?? ''))]
+    const prog = vivas.reduce((a, f) => a + n(f.target_qty), 0)
+    const ejec = vivas.reduce((a, f) => a + n(f.executed_qty), 0)
+    const val = vivas.reduce((a, f) => a + n(f.validado_qty), 0)
     return [
       { v: fmtNumber(vivas.length), t: 'Programadas', tono: 'azul', i: CalendarDays },
-      { v: fmtNumber(hechas), t: 'Ejecutadas', tono: 'verde', i: CheckCircle2 },
-      { v: fmtNumber(vivas.length - hechas), t: 'Pendientes', tono: 'rojo', i: Clock },
-      { v: pct(hechas, vivas.length), t: 'Avance', tono: 'verde', i: BarChart3 },
+      { v: `${fmtNumber(hechas)}/${fmtNumber(vivas.length)}`, t: 'Culminadas (partidas)', tono: 'verde', i: CheckCircle2 },
+      { v: pct(hechas, vivas.length), t: 'Cumplimiento por partidas', tono: 'verde', i: BarChart3 },
+      unidades.length === 1
+        ? { v: pct(ejec, prog), t: `Avance físico registrado (${fmtMetrado(ejec)}/${fmtMetrado(prog)} ${unidades[0]} · validado ${fmtMetrado(val)})`, tono: 'azul', i: Clock }
+        : { v: 'No aplica', t: `Avance físico: unidades distintas (${unidades.filter(Boolean).join(', ') || '—'})`, tono: 'ambar' as const, i: Clock },
     ]
   },
   columnas: [
@@ -227,7 +276,8 @@ const programacion: Familia = {
     { k: 'crew', t: 'Cuadrilla', v: (f) => f.crews?.name ?? 'Sin asignar', orden: true, ancho: 16 },
     { k: 'prog', t: 'Progresiva', v: (f) => (f.prog_start_m != null ? `${fmtProgresiva(f.prog_start_m)}${f.prog_end_m != null ? ' – ' + fmtProgresiva(f.prog_end_m) : ''}` : '—'), ancho: 18 },
     { k: 'programado', t: 'Programado', v: (f) => `${fmtNumber(f.target_qty, 2)} ${f.units?.symbol ?? ''}`, alinear: 'right', ancho: 12 },
-    { k: 'ejecutado', t: 'Ejecutado', v: (f) => `${fmtNumber(f.executed_qty, 2)} ${f.units?.symbol ?? ''}`, alinear: 'right', ancho: 12 },
+    { k: 'ejecutado', t: 'Registrado', v: (f) => `${fmtNumber(f.executed_qty, 2)} ${f.units?.symbol ?? ''}`, alinear: 'right', ancho: 12 },
+    { k: 'validado', t: 'Validado', v: (f) => `${fmtNumber(f.validado_qty ?? 0, 2)} ${f.units?.symbol ?? ''}`, alinear: 'right', ancho: 12 },
     { k: 'estado', t: 'Estado', v: (f) => PLAN[f.status]?.[0] ?? f.status, orden: true, ancho: 12, ver: (f) => <Chip tono={PLAN[f.status]?.[1] ?? 'gris'}>{PLAN[f.status]?.[0] ?? f.status}</Chip> },
   ],
   texto: (f) => `${f.activities_catalog?.code ?? ''} ${f.activities_catalog?.name ?? ''} ${f.crews?.name ?? ''} ${f.prog_start_m != null ? fmtProgresiva(f.prog_start_m) : ''}`,

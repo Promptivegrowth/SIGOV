@@ -26,6 +26,8 @@ export interface ItemEstado {
   section_code: string | null
   prog_start_m: number | null
   prog_start_txt: string | null
+  /** Ronda 6 (PCI-04): el fin del tramo también sale en la tabla y el PDF */
+  prog_end_txt?: string | null
   term_days: number | null
   due_date: string | null
   status: string | null

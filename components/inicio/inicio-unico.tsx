@@ -24,6 +24,7 @@ import { cn, fmtDate, fmtNumber, fmtProgresiva, toISODate, addDays } from '@/lib
 import { descargarExcel, descargarPdf, nombreCliente, type ReportMeta } from '@/lib/reports'
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
+import { PCI_ITEM_STATUS } from '@/lib/constants'
 
 /**
  * Inicio único PCI / MR (guía de roles 3.1; modelo compartido de dashboard).
@@ -168,7 +169,8 @@ export function InicioUnico({
     generadoPor: profile.full_name,
     cuadrilla: nombreCuadrilla ?? (rol === 'supervisor' ? 'Mis cuadrillas' : 'Todas'),
     filtros: [
-      f.pci && `PCI ${((pci.data?.pcis ?? []) as any[]).find((p) => p.id === f.pci)?.code ?? ''}`,
+      // Ronda 6 (VIS-05): un PCI fuera del alcance del usuario no se nombra en vacío
+      f.pci && `PCI ${((pci.data?.pcis ?? []) as any[]).find((p) => p.id === f.pci)?.code ?? 'no disponible para tu perfil'}`,
       f.sector && `Sector ${f.sector}`, f.q && `Búsqueda «${f.q}»`,
       f.act && `Actividad ${unidadDeActividad?.name ?? ''}`,
     ].filter(Boolean).join(' · ') || undefined,
@@ -185,16 +187,35 @@ export function InicioUnico({
         filas.push({ plazo: 'TOTAL', vencimiento: '', total: d.total, atendidos: d.atendidos, pendientes: d.sin_atencion, avance: pct(d.avance) })
         const cols = [
           { header: 'Plazo', key: 'plazo', width: 14 }, { header: 'Vencimiento', key: 'vencimiento', width: 14 },
-          { header: 'Total', key: 'total', width: 10 }, { header: 'Atendidos', key: 'atendidos', width: 12 },
-          { header: 'Pendientes', key: 'pendientes', width: 12 }, { header: 'Avance', key: 'avance', width: 10 },
+          { header: rol === 'visor' ? 'Universo' : 'Total', key: 'total', width: 10 },
+          { header: rol === 'visor' ? 'Publicados' : 'Atendidos', key: 'atendidos', width: 12 },
+          { header: rol === 'visor' ? 'Sin publicar' : 'Pendientes', key: 'pendientes', width: 12 }, { header: 'Avance', key: 'avance', width: 10 },
         ]
         const nombre = `SIGOV_INICIO_PCI_${f.corte}`
+        // Ronda 6 (VIS-06): las filas del cuadro son plazos, no registros; cada cifra va rotulada
+        const visorRep = rol === 'visor'
+        const n = (x: any) => fmtNumber(Number(x ?? 0))
+        const cifras = visorRep
+          ? `Universo del PCI: ${n(d.total)} ítems (cifra agregada) · Publicados al corte: ${n(d.atendidos)} · Sin publicar: ${n(d.sin_atencion)} · Vencidos al corte: ${n(d.vencidos)}`
+          : `Total: ${n(d.total)} ítems · Atendidos: ${n(d.atendidos)} · Sin atención: ${n(d.sin_atencion)} · Vencidos al corte: ${n(d.vencidos)}`
+        const metaPci = { ...meta('Inicio · Avance PCI'), registrosTexto: cifras }
         if (formato === 'excel') {
           const { data: items } = await sb.rpc('inicio_pci_items', { p_service: service.id, p_pci: f.pci || null, p_corte: f.corte, p_crew: f.crew || null, p_sector: f.sector || null, p_cifra: 'total', p_plazo: null, p_desde: f.pdesde || null, p_estado: f.estado || null } as any)
-          await descargarExcel(nombre, meta('Inicio · Avance PCI'), [
-            { name: 'Detalle por plazo', columns: cols, rows: filas },
+          // Ronda 6 (VIS-05): rótulos legibles, no códigos internos («levantado», «por_revisar»)
+          const REV_COVINCA: Record<string, string> = { sin_revisar: 'Sin publicar', por_revisar: 'Por revisar', conforme: 'Conforme', observado: 'Observado' }
+          const estadoTxt = (s: string) => visorRep && ['levantado', 'subsanado'].includes(s)
+            ? 'Atendido · publicado'
+            : (PCI_ITEM_STATUS as Record<string, { label: string }>)[s]?.label ?? s
+          const filasItems = ((items ?? []) as any[]).map((i) => ({
+            ...i, vencimiento: fmtDate(i.vencimiento), estado: estadoTxt(i.estado), covinca: REV_COVINCA[i.covinca] ?? i.covinca,
+          }))
+          await descargarExcel(nombre, metaPci, [
+            { name: 'Detalle por plazo', columns: cols, rows: filas, alcance: `${cifras} · ${fmtNumber(filas.length - 1)} plazos + fila TOTAL` },
             {
-              name: 'Ítems', rows: ((items ?? []) as any[]).map((i) => ({ ...i, vencimiento: fmtDate(i.vencimiento) })),
+              name: 'Ítems', rows: filasItems,
+              alcance: visorRep
+                ? `${fmtNumber(filasItems.length)} ítem${filasItems.length === 1 ? '' : 's'} publicado${filasItems.length === 1 ? '' : 's'} (los no publicados no se exportan)`
+                : `${fmtNumber(filasItems.length)} ítem${filasItems.length === 1 ? '' : 's'}`,
               columns: [
                 { header: 'PCI', key: 'pci', width: 16 }, { header: 'Ítem', key: 'item', width: 8 }, { header: 'Plazo (días)', key: 'plazo', width: 11 },
                 { header: 'Vencimiento', key: 'vencimiento', width: 13 }, { header: 'Estado', key: 'estado', width: 14 },
@@ -204,13 +225,23 @@ export function InicioUnico({
             },
           ])
         } else {
-          await descargarPdf(nombre, meta('Inicio · Avance PCI'), cols, filas, {
+          // En el PDF las columnas toman el ancho de la página (antes se partían fechas y títulos)
+          const colsPdf = cols.map(({ width: _w, ...c }) => ({ ...c, align: ['total', 'atendidos', 'pendientes', 'avance'].includes(c.key) ? 'right' as const : undefined }))
+          await descargarPdf(nombre, metaPci, colsPdf, filas, {
             cover: false,
-            kpis: [
-              { label: 'Total', value: fmtNumber(d.total) }, { label: 'Atendidos', value: fmtNumber(d.atendidos) },
-              { label: 'Sin atención', value: fmtNumber(d.sin_atencion) }, { label: 'Avance', value: pct(d.avance) },
-            ],
-            intro: 'Atendido no equivale a expediente completo ni a conformidad del cliente.',
+            kpis: visorRep
+              ? [
+                  { label: 'Universo del PCI', value: n(d.total) }, { label: 'Publicados al corte', value: n(d.atendidos) },
+                  { label: 'Vencidos al corte', value: n(d.vencidos) },
+                  { label: 'Avance publicado', value: Number(d.atendidos) > 0 ? pct(d.avance) : 'Sin ítems publicados' },
+                ]
+              : [
+                  { label: 'Total', value: n(d.total) }, { label: 'Atendidos', value: n(d.atendidos) },
+                  { label: 'Vencidos al corte', value: n(d.vencidos) }, { label: 'Avance', value: pct(d.avance) },
+                ],
+            intro: visorRep
+              ? 'El universo del PCI es una cifra agregada; solo los ítems publicados por SERVICON se detallan. Publicado no equivale a conformidad del cliente.'
+              : 'Atendido no equivale a expediente completo ni a conformidad del cliente.',
           })
         }
       } else {
@@ -488,18 +519,32 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}</div>
       ) : d && (
         <>
+          {rol === 'visor' ? (
+            // Ronda 6 (VIS-05/06): el universo es una cifra agregada (no abre filas);
+            // publicados, sin publicar y vencidos van rotulados por separado.
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-kpis-visor>
+              <StatCard index={0} label="Universo del PCI" value={Number(d.total)} icon={Layers} tone="primary" hint="cifra agregada, sin detalle" />
+              <button onClick={() => abrir({ cifra: 'atendidos', titulo: 'Publicados al corte' })} className="text-left" disabled={Number(d.atendidos) === 0}>
+                <StatCard index={1} label="Publicados al corte" value={Number(d.atendidos)} icon={CheckCircle2} tone="success" href={Number(d.atendidos) > 0 ? '#' : undefined}
+                  hint={Number(d.atendidos) === 0 ? 'Sin ítems publicados' : 'abre el detalle'} />
+              </button>
+              <StatCard index={2} label="Sin publicar" value={Number(d.sin_atencion)} icon={Clock} tone="warning" hint="SERVICON aún no los publica" />
+              <StatCard index={3} label="Vencidos al corte" value={Number(d.vencidos)} icon={CalendarClock} tone={Number(d.vencidos) > 0 ? 'danger' : 'success'} hint="sin publicar y con plazo vencido" />
+            </div>
+          ) : (
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <button onClick={() => abrir({ cifra: 'total', titulo: 'Total de ítems' })} className="text-left">
-              <StatCard index={0} label={rol === 'visor' ? 'Total de registros' : 'Total'} value={Number(d.total)} icon={Layers} tone="primary" href="#" />
+              <StatCard index={0} label="Total" value={Number(d.total)} icon={Layers} tone="primary" href="#" />
             </button>
-            <button onClick={() => abrir({ cifra: 'atendidos', titulo: rol === 'visor' ? 'Atendidos (publicados al corte)' : 'Atendidos al corte' })} className="text-left">
+            <button onClick={() => abrir({ cifra: 'atendidos', titulo: 'Atendidos al corte' })} className="text-left">
               <StatCard index={1} label="Atendidos" value={Number(d.atendidos)} icon={CheckCircle2} tone="success" href="#" />
             </button>
             <button onClick={() => abrir({ cifra: 'sin_atencion', titulo: 'Sin atención registrada' })} className="text-left">
               <StatCard index={2} label="Sin atención" value={Number(d.sin_atencion)} icon={Clock} tone="warning" href="#" />
             </button>
-            <StatCard index={3} label={rol === 'visor' ? 'Avance al corte' : 'Avance'} value={d.avance == null ? 'Sin registros' : `${fmtNumber(Number(d.avance), 1)} %`} icon={Target} tone="info" />
+            <StatCard index={3} label="Avance" value={d.avance == null ? 'Sin registros' : `${fmtNumber(Number(d.avance), 1)} %`} icon={Target} tone="info" />
           </div>
+          )}
 
           {/* Franja de indicadores */}
           <div className="bg-card flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border px-4 py-2.5 text-[13px]">
@@ -523,19 +568,27 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
             <Card>
               <CardHeader>
                 <CardTitle>Distribución por plazo</CardTitle>
-                <CardDescription>Atendidos y pendientes dentro de cada plazo.</CardDescription>
+                <CardDescription>{rol === 'visor' ? 'Publicados y sin publicar dentro de cada plazo (universo del PCI).' : 'Atendidos y pendientes dentro de cada plazo.'}</CardDescription>
               </CardHeader>
               <CardContent>
                 <Apiladas filas={plazos.map((p) => ({ etiqueta: `${p.plazo} ${p.plazo === 1 ? 'día' : 'días'}`, a: p.atendidos, b: p.pendientes, total: p.total }))} />
-                <Leyenda a="Atendidos" b="Pendientes" />
+                <Leyenda a={rol === 'visor' ? 'Publicados' : 'Atendidos'} b={rol === 'visor' ? 'Sin publicar' : 'Pendientes'} />
               </CardContent>
             </Card>
             <Card>
-              <CardHeader><CardTitle>Avance global</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{rol === 'visor' ? 'Avance publicado' : 'Avance global'}</CardTitle></CardHeader>
               <CardContent>
-                {Number(d.total) === 0 ? <p className="text-muted-foreground py-6 text-center text-[13px]">Sin registros.</p> : (
+                {Number(d.total) === 0 ? <p className="text-muted-foreground py-6 text-center text-[13px]">Sin registros.</p>
+                  : rol === 'visor' && Number(d.atendidos) === 0 ? (
+                    // Ronda 6 (VIS-06): sin publicaciones no se dibuja proporción
+                    <p className="text-muted-foreground py-6 text-center text-[13px]" data-sin-publicados>
+                      <strong className="text-foreground block text-[15px]">Sin ítems publicados</strong>
+                      0 publicados de {fmtNumber(d.total)} ítems del universo
+                    </p>
+                  ) : (
                   <Dona a={Number(d.atendidos)} b={Number(d.sin_atencion)} centro={pct(d.avance)}
-                    etiquetaA={`${fmtNumber(d.atendidos)} atendidos`} etiquetaB={`${fmtNumber(d.sin_atencion)} pendientes`} />
+                    etiquetaA={`${fmtNumber(d.atendidos)} ${rol === 'visor' ? 'publicados' : 'atendidos'}`}
+                    etiquetaB={`${fmtNumber(d.sin_atencion)} ${rol === 'visor' ? 'sin publicar' : 'pendientes'}`} />
                 )}
               </CardContent>
             </Card>
@@ -549,13 +602,14 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
                   <thead className="text-muted-foreground text-[11.5px]">
                     <tr className="border-b border-border">
                       <th className="py-2 text-left font-medium">Plazo</th><th className="text-left font-medium">Vencimiento</th>
-                      <th className="text-right font-medium">Total</th><th className="text-right font-medium">Atendidos</th>
-                      <th className="text-right font-medium">Pendientes</th><th className="text-right font-medium">%</th>
+                      <th className="text-right font-medium">{rol === 'visor' ? 'Universo' : 'Total'}</th>
+                      <th className="text-right font-medium">{rol === 'visor' ? 'Publicados' : 'Atendidos'}</th>
+                      <th className="text-right font-medium">{rol === 'visor' ? 'Sin publicar' : 'Pendientes'}</th><th className="text-right font-medium">%</th>
                     </tr>
                   </thead>
                   <tbody>
                     {plazos.map((p) => (
-                      <tr key={p.plazo} onClick={() => abrir({ cifra: 'total', plazo: p.plazo, titulo: `Plazo ${p.plazo} ${p.plazo === 1 ? 'día' : 'días'}` })}
+                      <tr key={p.plazo} onClick={() => abrir({ cifra: 'total', plazo: p.plazo, titulo: `Plazo ${p.plazo} ${p.plazo === 1 ? 'día' : 'días'}${rol === 'visor' ? ' · solo publicados' : ''}` })}
                         className="even:bg-secondary/40 hover:bg-primary/[0.06] cursor-pointer border-b border-border/60">
                         <td className="py-2">{p.plazo} {p.plazo === 1 ? 'día' : 'días'}</td>
                         <td>{fmtDate(p.vencimiento)}</td>
@@ -709,9 +763,10 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
         <>
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <StatCard index={0} label="Programado" value={`${fmtNumber(programado, 2)}${u}`} icon={CalendarDays} tone="primary" />
-            <StatCard index={1} label="Ejecutado" value={`${fmtNumber(ejecutado, 2)}${u}`} icon={CheckCircle2} tone="success" />
+            <StatCard index={1} label="Ejecutado reportado" value={`${fmtNumber(ejecutado, 2)}${u}`} icon={CheckCircle2} tone="success" hint="partes enviados y validados (sin borradores)" />
             <StatCard index={2} label="Saldo" value={`${fmtNumber(Math.max(programado - ejecutado, 0), 2)}${u}`} icon={Clock} tone="warning" />
-            <StatCard index={3} label={rol === 'visor' ? 'Cumplimiento' : 'Avance'} value={avance == null ? 'Sin registros' : `${fmtNumber(avance, 1)} %`} icon={Target} tone="info" />
+            {/* Ronda 6 (MR-03): es el avance del metrado (ejecutado/programado), no el de partidas culminadas */}
+            <StatCard index={3} label="Avance físico (metrado)" value={avance == null ? 'Sin registros' : `${fmtNumber(avance, 1)} %`} icon={Target} tone="info" hint="ejecutado ÷ programado, en una sola unidad" />
           </div>
           <p className="bg-info/[0.07] text-info flex items-center gap-2 rounded-lg px-3 py-1.5 text-[12px] font-semibold"><Info className="size-3.5" />Filtro homogéneo: una actividad y unidad ({d.unidad ?? '—'}).</p>
           <div className="bg-card flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border px-4 py-2.5 text-[13px]">
@@ -867,7 +922,7 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
             <StatCard index={0} label="Actividades" value={Number(d.actividades)} icon={Layers} tone="primary" />
             <StatCard index={1} label="Culminadas" value={Number(d.culminadas)} icon={CheckCircle2} tone="success" />
             <StatCard index={2} label="Pendientes" value={Number(d.actividades) - Number(d.culminadas)} icon={Clock} tone="warning" />
-            <StatCard index={3} label="Cumplimiento" value={Number(d.actividades) > 0 ? `${fmtNumber((100 * Number(d.culminadas)) / Number(d.actividades), 1)} %` : 'Sin registros'} icon={Target} tone="info" />
+            <StatCard index={3} label="Cumplimiento por partidas" hint="culminadas ÷ actividades; no mide metrado" value={Number(d.actividades) > 0 ? `${fmtNumber((100 * Number(d.culminadas)) / Number(d.actividades), 1)} %` : 'Sin registros'} icon={Target} tone="info" />
           </div>
           <div className="text-muted-foreground flex items-center gap-2 rounded-lg bg-info/[0.07] px-3.5 py-2.5 text-[12.5px]">
             <Database className="text-info size-4 shrink-0" />

@@ -1,5 +1,6 @@
 'use client'
 
+import { VisorPdf } from '@/components/shared/visor-pdf'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'motion/react'
@@ -369,7 +370,7 @@ export function ArchivoClient() {
               </DialogHeader>
               <div className="min-h-[calc(var(--vh)_*_60)] bg-muted/30">
                 {preview.mime_type?.includes('pdf') ? (
-                  <iframe src={preview.url} className="h-[calc(var(--vh)_*_70)] w-full" title={preview.title} />
+                  <VisorPdf url={preview.url} nombre={preview.file_name ?? preview.title} className="h-[calc(var(--vh)_*_70)] rounded-none border-0" />
                 ) : preview.mime_type?.startsWith('image/') ? (
                   <ImageViewer
                     src={preview.url}

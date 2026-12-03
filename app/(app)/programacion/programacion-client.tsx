@@ -30,7 +30,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { FormDialog, ConfirmDialog, type FormField } from '@/components/forms/form-dialog'
 import { PLAN_ITEM_STATUS } from '@/lib/constants'
-import { cn, fmtDate, fmtNumber, startOfWeek, toISODate, addDays, isoWeek, truncate, parseProgresiva, fmtProgresiva } from '@/lib/utils'
+import { cn, fmtDate, fmtNumber, startOfWeek, toISODate, addDays, isoWeek, truncate, parseProgresiva, fmtProgresiva, fmtMetrado } from '@/lib/utils'
 import { semanaDelContrato } from '@/lib/covinca'
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
@@ -143,7 +143,7 @@ export function ProgramacionClient() {
     queryKey: ['prog-catalogs', service.id],
     queryFn: async () => {
       const [acts, secs] = await Promise.all([
-        sb.from('activities_catalog').select('id, code, name, category, color, unit_id')
+        sb.from('activities_catalog').select('id, code, name, category, color, unit_id, units(symbol)')
           .eq('service_id', service.id).eq('is_active', true).is('deleted_at', null).order('code'),
         sb.from('road_sections').select('id, code, name, prog_start_m, prog_end_m')
           .eq('service_id', service.id).is('deleted_at', null).order('code'),
@@ -187,7 +187,13 @@ export function ProgramacionClient() {
       options: (crews.data ?? []).map((c: any) => ({ value: c.id, label: c.name, color: c.color })),
     },
     { name: 'scheduled_on', label: 'Fecha programada', type: 'date', required: true },
-    { name: 'target_qty', label: 'Meta', type: 'number', required: true, step: 0.1, placeholder: '3800' },
+    // Ronda 6 (MR-01): la unidad del catálogo de la actividad elegida, junto a la Meta
+    {
+      name: 'target_qty', label: 'Meta', type: 'number', required: true, step: 0.01, placeholder: '3800',
+      unidad: (v) => (catalogs.data?.activities ?? []).find((a: any) => a.id === v.activity_id)?.units?.symbol
+        ?? (v.activity_id && v.activity_id === itemForm.row?.activity_id ? itemForm.row?.unit_symbol : null),
+      hint: 'En la unidad de la actividad del catálogo.',
+    },
     {
       name: 'status', label: 'Estado', type: 'select', defaultValue: 'programado',
       options: Object.entries(PLAN_ITEM_STATUS).map(([k, v]) => ({ value: k, label: v.label })),
@@ -814,7 +820,7 @@ function PlanChip({ item, canEdit, onEdit }: { item: any; canEdit?: boolean; onE
           <span className="block">{item.section_name}</span>
           <span className="block">{item.prog_start_txt} → {item.prog_end_txt} · {item.lado ? 'lado ' + codigoDeLado(item.lado) : 'lado sin indicar'}</span>
           <span className="block">
-            Meta {fmtNumber(item.target_qty, 1)} {item.unit_symbol} · Avance {fmtNumber(item.executed_qty, 1)}
+            Meta {fmtMetrado(item.target_qty)} {item.unit_symbol} · Avance {fmtMetrado(item.executed_qty)}
             {' · '}Saldo {fmtNumber(Math.max(Number(item.target_qty ?? 0) - Number(item.executed_qty ?? 0), 0), 1)}
           </span>
           {item.pci_code && <span className="block text-accent">Origen: {item.pci_code}</span>}
@@ -929,7 +935,7 @@ function ListView({
                     )}
                   </td>
                   <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">
-                    {fmtNumber(r.target_qty, 1)} <span className="text-muted-foreground">{r.unit_symbol}</span>
+                    {fmtMetrado(r.target_qty)} <span className="text-muted-foreground">{r.unit_symbol}</span>
                   </td>
                   <td className="w-32 px-3 py-2.5">
                     <ProgressBar value={Number(r.progress_pct ?? 0)} showValue />

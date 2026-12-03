@@ -16,7 +16,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardAction }
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { SkeletonList } from '@/components/ui/skeleton'
-import { fmtDate, fmtNumber, toISODate, startOfWeek, addDays, cn } from '@/lib/utils'
+import { fmtDate, fmtNumber, toISODate, startOfWeek, addDays, cn, fmtMetrado } from '@/lib/utils'
 import { PLAN_ITEM_STATUS } from '@/lib/constants'
 
 /**
@@ -225,7 +225,7 @@ export function AvanceClient() {
                                 {a.section_name} · {a.prog_start_txt}
                               </td>
                               <td className="px-3 py-2.5 text-right tabular-nums">
-                                {fmtNumber(a.target_qty, 1)} <span className="text-muted-foreground">{a.unit_symbol}</span>
+                                {fmtMetrado(a.target_qty)} <span className="text-muted-foreground">{a.unit_symbol}</span>
                               </td>
                               <td className="px-3 py-2.5">
                                 <ProgressBar value={Number(a.progress_pct ?? 0)} className="min-w-[100px]" />

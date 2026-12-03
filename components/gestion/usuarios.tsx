@@ -122,7 +122,14 @@ export function GestionUsuarios() {
       </PageBody>
       {ver && <VerUsuario u={ver} cerrar={() => setVer(null)} />}
       {ambito && <EditarAmbito u={ambito} cerrar={() => setAmbito(null)} alGuardar={() => { setAmbito(null); qc.invalidateQueries({ queryKey: ['gestion-usuarios'] }) }} />}
-      {editar && <EditarUsuario u={editar} cerrar={() => setEditar(null)} guardar={(c) => llamar({ id: editar.id, ...c }, 'Usuario actualizado').then(() => setEditar(null))} />}
+      {editar && <EditarUsuario u={editar} cerrar={() => setEditar(null)} guardar={async ({ revisor_cliente, ...c }: any) => {
+        // Ronda 6 (VIS-07): la marca de Revisor COVINCA se guarda con la sesión del Administrador (queda en la bitácora)
+        if (c.role === 'visor' && !!revisor_cliente !== !!editar.revisor_cliente) {
+          const { error } = await sb.rpc('usuario_revisor_cliente' as any, { p_service: service.id, p_profile: editar.id, p_valor: !!revisor_cliente } as any)
+          if (error) { toast.error(mensajeAmigable(error)); return }
+        }
+        await llamar({ id: editar.id, ...c }, 'Usuario actualizado'); setEditar(null)
+      }} />}
       {crear && <CrearUsuario cerrar={() => setCrear(false)} alCrear={() => { setCrear(false); qc.invalidateQueries({ queryKey: ['gestion-usuarios'] }) }} />}
     </>
   )
@@ -169,7 +176,7 @@ function VerUsuario({ u, cerrar }: { u: any; cerrar: () => void }) {
 }
 
 function EditarUsuario({ u, cerrar, guardar }: { u: any; cerrar: () => void; guardar: (c: any) => void }) {
-  const [v, setV] = React.useState({ full_name: u.nombre, position: u.cargo ?? '', phone: u.telefono ?? '', dni: u.dni ?? '', role: u.rol as Role, is_active: u.activo })
+  const [v, setV] = React.useState({ full_name: u.nombre, position: u.cargo ?? '', phone: u.telefono ?? '', dni: u.dni ?? '', role: u.rol as Role, is_active: u.activo, revisor_cliente: !!u.revisor_cliente })
   return (
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
       <DialogContent className="max-w-md">
@@ -180,6 +187,13 @@ function EditarUsuario({ u, cerrar, guardar }: { u: any; cerrar: () => void; gua
           <div className="grid grid-cols-2 gap-2"><Input value={v.dni} onChange={(e) => setV({ ...v, dni: e.target.value })} placeholder="DNI" />
             <Input value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} placeholder="Teléfono" /></div>
           <Elegir etiqueta="Rol" valor={v.role} cambiar={(x) => setV({ ...v, role: (x || v.role) as Role })} opciones={Object.keys(ICONO_ROL).filter((r) => r !== 'admin').map((r) => [r, nombreRol(r)])} />
+          {/* Ronda 6 (VIS-07): el Visor consulta y descarga; decidir es una autorización aparte y auditada */}
+          {v.role === 'visor' && (
+            <label className="bg-secondary flex items-start gap-2 rounded-md px-3 py-2">
+              <input type="checkbox" className="mt-0.5" checked={v.revisor_cliente} onChange={(e) => setV({ ...v, revisor_cliente: e.target.checked })} />
+              <span><strong>Revisor COVINCA</strong>: puede Aceptar u Observar los ítems publicados (queda con su nombre y fecha). Sin esta marca, el Visor solo consulta y descarga.</span>
+            </label>
+          )}
           <label className="flex items-center gap-2"><input type="checkbox" checked={v.is_active} onChange={(e) => setV({ ...v, is_active: e.target.checked })} />Cuenta activa</label>
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={cerrar}>Cancelar</Button><Button onClick={() => guardar(v)}>Guardar cambios</Button></div>
         </div>

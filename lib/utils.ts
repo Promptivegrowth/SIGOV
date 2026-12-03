@@ -25,6 +25,18 @@ export function parseProgresiva(p: string): number | null {
   return Number.isFinite(n) ? n : null
 }
 
+/**
+ * Ronda 6 (OBS-01): un metrado tal como se guardó, con la precisión de 2
+ * decimales del sistema: 0,50 sigue siendo 0,50 (no «1» ni «0,5»); un
+ * entero se muestra sin decimales (20 → 20).
+ */
+export function fmtMetrado(n: number | string | null | undefined): string {
+  if (n == null || n === '') return '—'
+  const v = Number(n)
+  if (Number.isNaN(v)) return '—'
+  return fmtNumber(v, Number.isInteger(v) ? 0 : 2)
+}
+
 export function fmtNumber(n: number | null | undefined, decimals = 0): string {
   if (n == null || Number.isNaN(n)) return '—'
   return new Intl.NumberFormat('es-PE', {

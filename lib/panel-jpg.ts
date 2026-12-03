@@ -4,23 +4,38 @@
  * «Panel JPG» del Centro de reportes (ADMIN_Reportes_V2; guía, función 15).
  *
  * Una lámina JPEG real (no un PNG con la extensión cambiada) con las fotos
- * oficiales de cada registro, una fila por ítem o intervención: Antes,
+ * oficiales de cada registro, un bloque por ítem o intervención: Antes,
  * Durante y Después. Lo que falta se dice («Falta Durante»); no se rellena
  * con otra foto. Si los registros no caben en una lámina, salen varias
  * páginas dentro de un ZIP: nunca se recorta el lote.
+ *
+ * Ronda 6 (REP-02): cada bloque lleva su rótulo completo (cuadrilla,
+ * actividad, fecha, progresiva y lado; PCI, plazo e ítem cuando aplica), en
+ * renglones que se parten en vez de cortarse. Cada foto lleva encima su fase
+ * en una franja propia (el rótulo es de la lámina: la foto no se toca), y dos
+ * Después se distinguen como «Después 1 de 2» y «Después 2 de 2» sin crear
+ * una fase nueva.
  */
+
+export type FasePanel = 'antes' | 'durante' | 'despues'
 
 export interface FilaPanel {
   titulo: string
   detalle?: string
-  fotos: { fase: 'antes' | 'durante' | 'despues'; url: string | null; nombre?: string; captura?: string }[]
+  /** Rótulo del bloque, un dato por renglón («Cuadrilla: …», «Lado: LD»…). */
+  lineas?: string[]
+  fotos: { fase: FasePanel; url: string | null; nombre?: string; captura?: string }[]
 }
 
 const AZUL = '#072D70'
 const W = 1800
-const POR_PAGINA = 5
-const FILA_H = 330
+const POR_PAGINA = 4
+const FILA_H = 430
 const CAB_H = 190
+const COL_TEXTO = 500
+const FASES: FasePanel[] = ['antes', 'durante', 'despues']
+const NOMBRE: Record<FasePanel, string> = { antes: 'ANTES', durante: 'DURANTE', despues: 'DESPUÉS' }
+const COLOR: Record<FasePanel, string> = { antes: '#B45309', durante: '#1D4ED8', despues: '#047857' }
 
 async function cargarImagen(url: string): Promise<ImageBitmap | null> {
   try {
@@ -37,6 +52,37 @@ function encajar(ctx: CanvasRenderingContext2D, img: ImageBitmap, x: number, y: 
   const iw = img.width * k
   const ih = img.height * k
   ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih)
+}
+
+/** Parte un texto en renglones que caben en `ancho` (sin cortar palabras salvo que una sola no quepa). */
+function renglones(ctx: CanvasRenderingContext2D, texto: string, ancho: number): string[] {
+  const out: string[] = []
+  let linea = ''
+  for (const p of texto.split(/\s+/).filter(Boolean)) {
+    const prueba = linea ? `${linea} ${p}` : p
+    if (ctx.measureText(prueba).width <= ancho) { linea = prueba; continue }
+    if (linea) out.push(linea)
+    linea = p
+    while (ctx.measureText(linea).width > ancho && linea.length > 1) {
+      let corte = linea.length - 1
+      while (corte > 1 && ctx.measureText(linea.slice(0, corte)).width > ancho) corte--
+      out.push(linea.slice(0, corte))
+      linea = linea.slice(corte)
+    }
+  }
+  if (linea) out.push(linea)
+  return out
+}
+
+/** Las casillas de un bloque: cada fase con sus fotos (o una casilla «Falta»), en orden Antes → Durante → Después. */
+export function casillasDe(f: FilaPanel) {
+  const out: { fase: FasePanel; foto: FilaPanel['fotos'][number] | null; rotulo: string }[] = []
+  for (const fase of FASES) {
+    const deFase = f.fotos.filter((o) => o.fase === fase)
+    if (!deFase.length) { out.push({ fase, foto: null, rotulo: NOMBRE[fase] }); continue }
+    deFase.forEach((foto, i) => out.push({ fase, foto, rotulo: deFase.length > 1 ? `${NOMBRE[fase]} ${i + 1} de ${deFase.length}` : NOMBRE[fase] }))
+  }
+  return out
 }
 
 async function lamina(filas: FilaPanel[], cab: { titulo: string; lineas: string[]; pagina: string }) {
@@ -62,69 +108,95 @@ async function lamina(filas: FilaPanel[], cab: { titulo: string; lineas: string[
   ctx.textAlign = 'left'
   ctx.fillStyle = '#334155'
   ctx.font = '21px Arial, sans-serif'
-  cab.lineas.slice(0, 3).forEach((l, i) => ctx.fillText(l, 40, 132 + i * 26))
+  cab.lineas.filter(Boolean).slice(0, 3).forEach((l, i) => ctx.fillText(renglones(ctx, l, W - 80)[0] ?? '', 40, 132 + i * 26))
 
-  const colTexto = 330
-  const anchoFoto = (W - 80 - colTexto - 40) / 3
   for (let r = 0; r < filas.length; r++) {
     const f = filas[r]
     const y = CAB_H + r * FILA_H
-    ctx.strokeStyle = '#e2e8f0'
+    ctx.strokeStyle = '#cbd5e1'
     ctx.lineWidth = 2
-    ctx.strokeRect(30, y, W - 60, FILA_H - 14)
-    ctx.fillStyle = '#0f172a'
-    ctx.font = 'bold 30px Arial, sans-serif'
-    ctx.fillText(f.titulo, 50, y + 50)
-    ctx.fillStyle = '#475569'
-    ctx.font = '20px Arial, sans-serif'
-    const palabras = (f.detalle ?? '').split(' ')
-    let linea = ''
-    let ly = y + 86
-    for (const p of palabras) {
-      if (ctx.measureText(linea + p).width > colTexto - 40) {
-        ctx.fillText(linea, 50, ly)
-        linea = ''
-        ly += 26
-        if (ly > y + FILA_H - 30) break
-      }
-      linea += p + ' '
-    }
-    if (ly <= y + FILA_H - 30) ctx.fillText(linea, 50, ly)
+    ctx.strokeRect(30, y, W - 60, FILA_H - 16)
 
-    const fases: ('antes' | 'durante' | 'despues')[] = ['antes', 'durante', 'despues']
-    for (let k = 0; k < 3; k++) {
-      const x = 30 + colTexto + k * (anchoFoto + 20)
-      const fy = y + 14
-      const fh = FILA_H - 80
-      const foto = f.fotos.find((o) => o.fase === fases[k])
+    // Rótulo del bloque: título (hasta 2 renglones) y un dato por renglón
+    let ty = y + 44
+    ctx.fillStyle = '#0f172a'
+    ctx.font = 'bold 27px Arial, sans-serif'
+    for (const l of renglones(ctx, f.titulo, COL_TEXTO - 50).slice(0, 2)) { ctx.fillText(l, 50, ty); ty += 33 }
+    ty += 4
+    ctx.font = '20px Arial, sans-serif'
+    const datos = f.lineas?.length ? f.lineas : (f.detalle ? [f.detalle] : [])
+    const tope = y + FILA_H - 30
+    for (const d of datos) {
+      const [et, ...resto] = d.split(': ')
+      for (const [i, l] of renglones(ctx, d, COL_TEXTO - 50).entries()) {
+        if (ty > tope) break
+        if (i === 0 && resto.length) {
+          // La etiqueta en negrita, el dato normal
+          ctx.font = 'bold 20px Arial, sans-serif'
+          ctx.fillStyle = '#334155'
+          ctx.fillText(`${et}:`, 50, ty)
+          const w = ctx.measureText(`${et}: `).width
+          ctx.font = '20px Arial, sans-serif'
+          ctx.fillStyle = '#0f172a'
+          ctx.fillText(l.slice(et.length + 2), 50 + w, ty)
+        } else {
+          ctx.fillStyle = '#0f172a'
+          ctx.fillText(l, 50, ty)
+        }
+        ty += 26
+      }
+    }
+
+    // Las fotos: una casilla por foto oficial, con su fase encima
+    const casillas = casillasDe(f)
+    const zona = W - 60 - COL_TEXTO - 20
+    const gap = 16
+    const ancho = (zona - gap * (casillas.length - 1)) / casillas.length
+    const bandaH = 36
+    const fy = y + 16
+    const fh = FILA_H - 16 - 16 - bandaH - 58
+    for (let k = 0; k < casillas.length; k++) {
+      const c = casillas[k]
+      const x = 30 + COL_TEXTO + k * (ancho + gap)
+      // Franja de fase (fuera de la foto)
+      ctx.fillStyle = COLOR[c.fase]
+      ctx.fillRect(x, fy, ancho, bandaH)
+      ctx.fillStyle = '#ffffff'
+      ctx.font = 'bold 21px Arial, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText(c.rotulo, x + ancho / 2, fy + 25)
+      ctx.textAlign = 'left'
+      const iy = fy + bandaH
       ctx.fillStyle = '#f1f5f9'
-      ctx.fillRect(x, fy, anchoFoto, fh)
-      const img = foto?.url ? await cargarImagen(foto.url) : null
+      ctx.fillRect(x, iy, ancho, fh)
+      const img = c.foto?.url ? await cargarImagen(c.foto.url) : null
       if (img) {
-        encajar(ctx, img, x, fy, anchoFoto, fh)
+        encajar(ctx, img, x, iy, ancho, fh)
         img.close?.()
       } else {
         ctx.fillStyle = '#b91c1c'
-        ctx.font = '600 24px Arial, sans-serif'
+        ctx.font = '600 23px Arial, sans-serif'
         ctx.textAlign = 'center'
-        ctx.fillText(`Falta ${fases[k] === 'antes' ? 'Antes' : fases[k] === 'durante' ? 'Durante' : 'Después'}`, x + anchoFoto / 2, fy + fh / 2)
+        ctx.fillText(c.foto ? 'Foto no disponible' : `Falta ${c.fase === 'antes' ? 'Antes' : c.fase === 'durante' ? 'Durante' : 'Después'}`, x + ancho / 2, iy + fh / 2)
         ctx.textAlign = 'left'
       }
+      ctx.strokeStyle = COLOR[c.fase]
+      ctx.lineWidth = 2
+      ctx.strokeRect(x, fy, ancho, bandaH + fh)
+      // Pie: archivo y hora de captura, cada uno en su renglón
       ctx.fillStyle = '#0f172a'
-      ctx.font = '600 19px Arial, sans-serif'
-      ctx.fillText(foto?.nombre ?? (fases[k] === 'antes' ? 'Antes' : fases[k] === 'durante' ? 'Durante' : 'Después'), x, fy + fh + 26)
-      if (foto?.captura) {
-        ctx.fillStyle = '#64748b'
+      ctx.font = '600 18px Arial, sans-serif'
+      if (c.foto?.nombre) ctx.fillText(renglones(ctx, c.foto.nombre, ancho)[0] ?? '', x, iy + fh + 24)
+      if (c.foto?.captura) {
+        ctx.fillStyle = '#475569'
         ctx.font = '17px Arial, sans-serif'
-        ctx.textAlign = 'right'
-        ctx.fillText(foto.captura, x + anchoFoto, fy + fh + 26)
-        ctx.textAlign = 'left'
+        ctx.fillText(`Captura ${c.foto.captura}`, x, iy + fh + (c.foto?.nombre ? 47 : 24))
       }
     }
   }
   ctx.fillStyle = '#64748b'
   ctx.font = '18px Arial, sans-serif'
-  ctx.fillText('Fotos oficiales sin alterar: fecha de captura y sello originales. Lo que falta se indica; no se reemplaza con otra foto.', 40, H - 22)
+  ctx.fillText('Fotos oficiales sin alterar: la franja de fase es un rótulo de la lámina, no de la foto. Lo que falta se indica; no se reemplaza con otra foto.', 40, H - 22)
 
   return await new Promise<Blob>((res, rej) =>
     canvas.toBlob((b) => (b ? res(b) : rej(new Error('No se pudo generar el JPG'))), 'image/jpeg', 0.9))

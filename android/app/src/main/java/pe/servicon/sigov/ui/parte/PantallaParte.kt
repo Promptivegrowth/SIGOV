@@ -54,8 +54,19 @@ fun PantallaParte(
     vm: ParteViewModel = hiltViewModel(),
     alVolver: () -> Unit,
     alTomarEvidencia: (registroClientId: String) -> Unit = {},
+    /** Ronda 6 (SSOMA-01): abre el formato en la fecha de la jornada del parte. */
+    alAbrirDocumento: (pe.servicon.sigov.datos.DocumentoDelDia) -> Unit = {},
 ) {
     val estado by vm.estado.collectAsStateWithLifecycle()
+    // Al volver de fotografiar el ATS o la charla, la lista de la jornada se actualiza
+    val ciclo = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(ciclo) {
+        val observador = androidx.lifecycle.LifecycleEventObserver { _, evento ->
+            if (evento == androidx.lifecycle.Lifecycle.Event.ON_RESUME) vm.cargarDocumentosJornada()
+        }
+        ciclo.lifecycle.addObserver(observador)
+        onDispose { ciclo.lifecycle.removeObserver(observador) }
+    }
     val avisos = remember { SnackbarHostState() }
     var formularioAbierto by remember { mutableStateOf(false) }
     var anotandoMaterial by remember { mutableStateOf(false) }
@@ -65,6 +76,9 @@ fun PantallaParte(
     var menuAbierto by remember { mutableStateOf(false) }
     // La actividad abierta para completarla, y a cuál se le anota material o equipo
     var abierto by remember { mutableStateOf<String?>(null) }
+    // Ronda 6 (REP-03): con el parte enviado o validado no se abre la cámara; se explica antes
+    var fotoBloqueada by remember { mutableStateOf(false) }
+    val tomarEvidencia: (String) -> Unit = { id -> if (estado.parte?.editable == true) alTomarEvidencia(id) else fotoBloqueada = true }
     var materialDe by remember { mutableStateOf<RegistroLocal?>(null) }
     var recursoDe by remember { mutableStateOf<RegistroLocal?>(null) }
     // Con muchas actividades (200 ítems al día), filtrar y buscar (Elvis, 21/10)
@@ -184,6 +198,9 @@ fun PantallaParte(
             ) {
                 item { Resumen(estado) }
                 estado.observacion?.let { nota -> item { ObservacionDelSupervisor(nota) } }
+                if (estado.documentosJornada.isNotEmpty()) {
+                    item { DocumentosDeLaJornada(estado.fecha, estado.documentosJornada, estado.parte?.estado, alAbrirDocumento) }
+                }
                 if (estado.historial.isNotEmpty()) item { HistorialDelParte(estado.historial) }
                 estado.parte?.let { p ->
                     item { DatosDelDia(p, alEditar = { editandoDatos = true }, vehiculos = estado.vehiculosDelDia, supervisor = estado.supervisor) }
@@ -249,7 +266,7 @@ fun PantallaParte(
                             programadaEl = registro.planItemId?.let { estado.fechasProgramadas[it] }
                                 ?.takeIf { it != estado.parte?.fecha },
                             alAbrir = { abierto = registro.clientId },
-                            alTomarEvidencia = { alTomarEvidencia(registro.clientId) },
+                            alTomarEvidencia = { tomarEvidencia(registro.clientId) },
                         )
                     }
                     // Un corte: lo demás queda a un toque, y abajo el resumen sigue a la mano
@@ -272,6 +289,12 @@ fun PantallaParte(
                         consumos = estado.consumos,
                         alAgregar = { anotandoMaterial = true },
                         alQuitar = vm::descartarConsumo,
+                        // Ronda 6 (KARDEX-02): enviado o validado, el material no se anota sin revisión
+                        cerrado = when (estado.parte?.estado) {
+                            "validado" -> "El reporte está validado: el material no se anota aquí. Si falta, pide al supervisor que observe el reporte (queda una nueva versión) y anótalo al corregirlo."
+                            "enviado" -> "El reporte está enviado al supervisor: el material no se anota hasta que lo valide u observe."
+                            else -> null
+                        },
                     )
                 }
                 item {
@@ -320,10 +343,25 @@ fun PantallaParte(
                 alAgregarEquipo = { recursoDe = r },
                 alQuitarConsumo = vm::descartarConsumo,
                 alQuitarRecurso = vm::descartarRecurso,
-                alTomarFoto = { abierto = null; alTomarEvidencia(r.clientId) },
+                alTomarFoto = { abierto = null; tomarEvidencia(r.clientId) },
                 alCerrar = { abierto = null },
             )
         }
+    }
+
+    if (fotoBloqueada) {
+        val validado = estado.parte?.estado == "validado"
+        AlertDialog(
+            onDismissRequest = { fotoBloqueada = false },
+            title = { Text(if (validado) "Reporte validado" else "Reporte enviado") },
+            text = {
+                Text(
+                    if (validado) "Este reporte ya fue validado: no se le agregan fotos directamente y la versión validada (con sus fotos y su historial) se conserva tal cual.\n\nSi falta una foto, pide al supervisor que observe el reporte con el motivo: queda una nueva versión y ahí la agregas."
+                    else "Este reporte está enviado al supervisor: no se le agregan fotos hasta que lo valide u observe.\n\nSi falta una foto, pide al supervisor que lo observe con el motivo y agrégala al corregirlo."
+                )
+            },
+            confirmButton = { TextButton(onClick = { fotoBloqueada = false }) { Text("Entendido") } },
+        )
     }
 
     if (editandoDatos) {
@@ -655,4 +693,76 @@ private fun Etiqueta(texto: String, color: Color) {
             .background(color.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
             .padding(horizontal = 8.dp, vertical = 4.dp),
     )
+}
+
+/**
+ * Ronda 6 (SSOMA-01): los formatos de la jornada del parte, con su estado. Cada
+ * uno se abre en ESA fecha (no en la de hoy) para regularizarlo. El estado del
+ * ATS (p. ej. Observado y su motivo) se ve aquí sin aprobar nada por sí solo.
+ */
+@Composable
+private fun DocumentosDeLaJornada(
+    fecha: java.time.LocalDate,
+    docs: List<pe.servicon.sigov.datos.DocumentoDelDia>,
+    estadoParte: String?,
+    alAbrir: (pe.servicon.sigov.datos.DocumentoDelDia) -> Unit,
+) {
+    val hoy = pe.servicon.sigov.datos.Peru.hoy()
+    val jornada = pe.servicon.sigov.datos.Peru.fechaLarga(fecha).replaceFirstChar { it.lowercase() }
+    val cerrada = estadoParte == "validado"
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Documentos de esta jornada", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                if (fecha == hoy) "Jornada de hoy, " + jornada + "."
+                else "Jornada del " + jornada + ". Lo que cargues aquí queda en esa jornada, con la fecha real de carga.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            docs.forEach { d ->
+                val falta = d.falta
+                Row(
+                    Modifier.fillMaxWidth()
+                        .then(if (!cerrada || d.estado == "observado") Modifier.clickable { alAbrir(d) } else Modifier)
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(Modifier.size(9.dp).background(if (falta) Semaforo.Vencido else Semaforo.EnPlazo, androidx.compose.foundation.shape.CircleShape))
+                    Column(Modifier.weight(1f)) {
+                        Text(d.nombre, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            d.estadoLegible + (if (d.paginas > 0) " · " + d.paginas + " pág." else ""),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (falta) Semaforo.Vencido else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (d.estado == "observado" && !d.observacion.isNullOrBlank()) {
+                            Text("Motivo SSOMA: " + d.observacion, style = MaterialTheme.typography.bodySmall, color = Semaforo.Vencido)
+                        }
+                    }
+                    if (!cerrada || d.estado == "observado") {
+                        Text(
+                            when {
+                                d.estado == "observado" -> "Subsanar"
+                                d.paginas + d.porEnviar == 0 -> "Cargar foto"
+                                else -> "Ver"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Marca.Azul,
+                        )
+                    }
+                }
+            }
+            if (cerrada && docs.any { it.paginas + it.porEnviar == 0 }) {
+                Text(
+                    "El reporte de esta jornada ya está validado: los adjuntos faltantes los regulariza el Encargado SSOMA o el Administrador en SIGOV web.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Semaforo.Vencido,
+                )
+            }
+        }
+    }
 }

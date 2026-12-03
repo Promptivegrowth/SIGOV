@@ -239,7 +239,7 @@ class ObservacionesViewModel @Inject constructor(
                 // El supervisor y SSOMA también registran observaciones: sin
                 // cuadrilla, vale el contrato (matriz, 14/11; CASO 18)
                 val c = sesion.cuadrilla()
-                val servicioId = sesion.servicioId() ?: error("Tu usuario no está asignado a ningún contrato.")
+                val servicioId = sesion.exigirServicio()
                 val tramos = campo.tramos(servicioId)
                 val actividades = campo.actividades(servicioId)
                     .filter { it.code.startsWith("COV-") && it.category != null }
@@ -309,7 +309,7 @@ class ObservacionesViewModel @Inject constructor(
             }
             runCatching {
                 val c = sesion.cuadrilla()
-                val servicioId = sesion.servicioId() ?: error("Tu usuario no está asignado a ningún contrato.")
+                val servicioId = sesion.exigirServicio()
                 val ajustes = campo.ajustes(servicioId)
                 repo.registrar(
                     servicioId, c?.id, c?.name, tramo, actividades, progresiva, progresivaFin, lado, descripcion, fotos,

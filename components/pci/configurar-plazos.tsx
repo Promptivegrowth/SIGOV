@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { etiquetaPlazo } from '@/lib/hooks/use-plazos-pci'
 import { cn, fmtDate, fmtDateTime, fmtNumber } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
-import { leerPlazosDelOficio, numeroDePci, type PlazosDelOficio } from '@/lib/oficio-plazos'
+import { leerPlazosDelOficio, numeroDePci, pciDelNombre, type PlazosDelOficio } from '@/lib/oficio-plazos'
 
 /**
  * «Configuración de plazos» (maquetas 06/07 IMPORTACION_PLAZOS; guía 3.2).
@@ -26,7 +26,14 @@ import { leerPlazosDelOficio, numeroDePci, type PlazosDelOficio } from '@/lib/of
  * pide). Los ítems ya atendidos conservan su vencimiento.
  */
 export type ModoPlazos = 'oficiales' | 'calculo'
-export interface ValorPlazos { modo: ModoPlazos; fechas: Record<string, string>; fechaBase: string; contrastado: boolean; motivo: string }
+export interface ValorPlazos {
+  modo: ModoPlazos; fechas: Record<string, string>; fechaBase: string; contrastado: boolean; motivo: string
+  /** Ronda 6 (PCI-01): de dónde salieron las fechas, para el historial */
+  origen?: string
+  /** El N° de PCI que nombra el oficio leído (el servidor rechaza si no es el del PCI) */
+  oficioPci?: string | null
+}
+export interface MetaOficio { origen: string; oficioPci: string | null }
 export interface PlazoItems { plazo: number; items: number; vencimiento?: string | null; regla?: string | null; difiere?: boolean; vencidos?: number; fechas_distintas?: number }
 
 function masDias(iso: string, dias: number): string {
@@ -78,7 +85,7 @@ export function FormularioPlazos({ valor, cambiar, plazos, pideMotivo, archivoOf
             He contrastado las fechas con el oficio.
           </label>
           <LectorDeOficio archivoOficio={archivoOficio} pciCodigo={pciCodigo} plazos={plazos} alLeerArchivo={alLeerArchivo}
-            alLeer={(f) => fijar({ fechas: { ...valor.fechas, ...f }, contrastado: false })} />
+            alLeer={(f, meta) => fijar({ fechas: { ...valor.fechas, ...f }, contrastado: false, origen: meta.origen, oficioPci: meta.oficioPci })} />
         </>
       ) : (
         <div className="flex flex-wrap items-end gap-3">
@@ -105,7 +112,8 @@ export function FormularioPlazos({ valor, cambiar, plazos, pideMotivo, archivoOf
                 <td className="px-3 py-1 text-center">
                   {valor.modo === 'oficiales' ? (
                     <Input type="date" aria-label={`Vencimiento ${etiquetaPlazo(p.plazo)}`} value={valor.fechas[String(p.plazo)] ?? ''}
-                      onChange={(e) => fijar({ fechas: { ...valor.fechas, [String(p.plazo)]: e.target.value } })} className="mx-auto h-8 w-40" />
+                      onChange={(e) => fijar({ fechas: { ...valor.fechas, [String(p.plazo)]: e.target.value }, contrastado: false,
+                        origen: !valor.origen ? 'Ingreso manual' : /ajuste manual|^Ingreso manual/.test(valor.origen) ? valor.origen : `${valor.origen} · con ajuste manual` })} className="mx-auto h-8 w-40" />
                   ) : <span className="tabular-nums">{valor.fechaBase ? fmtDate(masDias(valor.fechaBase, p.plazo)) : '—'}</span>}
                 </td>
               </tr>
@@ -132,6 +140,8 @@ export async function guardarPlazos(sb: ReturnType<typeof createClient>, pciId: 
     p_pci: pciId, p_modo: v.modo,
     p_fechas: v.modo === 'oficiales' ? Object.fromEntries(Object.entries(v.fechas).filter(([, x]) => x)) : {},
     p_fecha_base: v.modo === 'calculo' ? v.fechaBase : null, p_motivo: v.motivo.trim() || null, p_contrastado: v.contrastado,
+    p_origen: v.modo === 'calculo' ? 'Cálculo desde la fecha base' : (v.origen || 'Ingreso manual'),
+    p_oficio_pci: v.modo === 'oficiales' ? (v.oficioPci ?? null) : null,
   } as any)
   if (error) throw error
   return data as any
@@ -214,7 +224,7 @@ export function PlazosDelPci({ pciId, editable, alGuardar }: { pciId: string; ed
         )}
         {vista === 'editar' && valor && (
           <>
-            <FormularioPlazos valor={valor} cambiar={setValor} plazos={plazos} pideMotivo={d.version >= 1} />
+            <FormularioPlazos valor={valor} cambiar={setValor} plazos={plazos} pideMotivo={d.version >= 1} pciCodigo={d.codigo} />
             <p className="text-warning flex items-center gap-2 text-[12px]"><TriangleAlert className="size-3.5" />
               Solo se recalculan los ítems abiertos; lo atendido conserva su vencimiento. Queda como versión v{d.version + 1}.</p>
             <div className="flex items-center justify-end gap-2">
@@ -237,6 +247,7 @@ export function PlazosDelPci({ pciId, editable, alGuardar }: { pciId: string; ed
                 <p className="text-muted-foreground mt-0.5">
                   {Object.entries(v.vencimientos ?? {}).sort(([a], [b]) => Number(a) - Number(b)).map(([k, f]) => `${etiquetaPlazo(Number(k))}: ${fmtDate(String(f))}`).join(' · ') || '—'}
                 </p>
+                {v.origen && <p className="text-muted-foreground mt-0.5">Origen de las fechas: {v.origen}</p>}
                 {v.motivo && <p className="mt-0.5">Motivo: {v.motivo}</p>}
               </li>
             ))}
@@ -251,21 +262,40 @@ export function PlazosDelPci({ pciId, editable, alGuardar }: { pciId: string; ed
  * Ronda 5 (pedido de Elvis, 30/11): las fechas del oficio se leen del PDF,
  * de un .txt o del texto pegado, y llenan la tabla. La casilla «He
  * contrastado» queda desmarcada: la confirma la persona, no el sistema.
+ *
+ * Ronda 6 (PCI-01): si el oficio (su texto o el nombre del archivo) es de
+ * otro PCI, las fechas NO se aplican y se muestran ambos números; las
+ * vigentes no cambian. Un PDF escaneado sin texto no propone fechas: se
+ * escriben a mano y el historial lo registra como ingreso manual.
  */
+type Lectura = PlazosDelOficio & { origen: string; pciLeido: string | null; bloqueado: boolean }
 function LectorDeOficio({ archivoOficio, pciCodigo, plazos, alLeer, alLeerArchivo }: {
-  archivoOficio?: File | null; pciCodigo?: string | null; plazos: PlazoItems[]; alLeer: (fechas: Record<string, string>) => void
+  archivoOficio?: File | null; pciCodigo?: string | null; plazos: PlazoItems[]
+  alLeer: (fechas: Record<string, string>, meta: MetaOficio) => void
   alLeerArchivo?: (f: File) => void
 }) {
   const [leyendo, setLeyendo] = React.useState(false)
   const [pegar, setPegar] = React.useState(false)
   const [texto, setTexto] = React.useState('')
-  const [leido, setLeido] = React.useState<(PlazosDelOficio & { origen: string }) | null>(null)
+  const [leido, setLeido] = React.useState<Lectura | null>(null)
+  const [sinTexto, setSinTexto] = React.useState<string | null>(null)
   const inputRef = React.useRef<HTMLInputElement>(null)
-  const aplicar = (r: PlazosDelOficio, origen: string) => {
+  const delPci = numeroDePci(pciCodigo)
+  /** true si se aplicaron las fechas */
+  const aplicar = (r: PlazosDelOficio, origen: string, nombreArchivo?: string): boolean => {
+    setSinTexto(null)
+    const pciLeido = r.pci ?? (nombreArchivo ? pciDelNombre(nombreArchivo) : null)
+    if (pciLeido && delPci && pciLeido !== delPci) {
+      setLeido({ ...r, origen, pciLeido, bloqueado: true })
+      toast.error(`El oficio es del PCI N° ${pciLeido.padStart(3, '0')}, no del ${pciCodigo}`, { description: 'No se aplicó ninguna fecha; las vigentes no cambian.' })
+      return false
+    }
     const usados = Object.fromEntries(Object.entries(r.fechas).filter(([k]) => plazos.some((p) => String(p.plazo) === k)))
-    if (!Object.keys(usados).length) { toast.error('El oficio no trae fechas para los plazos de este PCI'); return }
-    alLeer(usados); setLeido({ ...r, origen })
+    if (!Object.keys(usados).length) { toast.error('El oficio no trae fechas para los plazos de este PCI'); return false }
+    alLeer(usados, { origen: `${pciLeido ? `Oficio PCI N° ${pciLeido.padStart(3, '0')}` : 'Oficio sin N° de PCI'} · ${origen}`, oficioPci: pciLeido })
+    setLeido({ ...r, origen, pciLeido, bloqueado: false })
     toast.success(`${Object.keys(usados).length} fechas leídas del oficio`, { description: 'Revísalas y marca «He contrastado las fechas con el oficio».' })
+    return true
   }
   const leerArchivo = async (f: File) => {
     setLeyendo(true)
@@ -273,17 +303,24 @@ function LectorDeOficio({ archivoOficio, pciCodigo, plazos, alLeer, alLeerArchiv
       const fd = new FormData(); fd.append('archivo', f)
       const res = await fetch('/api/oficio-plazos', { method: 'POST', body: fd })
       const j = await res.json().catch(() => ({}))
-      if (!res.ok) { toast.error(j.error ?? 'No se pudo leer el oficio'); return }
-      aplicar(j, f.name)
-      if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) alLeerArchivo?.(f)
+      if (!res.ok) {
+        if (j.codigo === 'sin_texto') {
+          // PDF escaneado: no se asume ninguna fecha; la persona las escribe y queda registrado
+          setLeido(null); setSinTexto(f.name)
+          alLeer({}, { origen: `Ingreso manual · PDF sin texto legible (${f.name})`, oficioPci: pciDelNombre(f.name) && delPci && pciDelNombre(f.name) !== delPci ? null : pciDelNombre(f.name) })
+          if (/\.pdf$/i.test(f.name) && !(pciDelNombre(f.name) && delPci && pciDelNombre(f.name) !== delPci)) alLeerArchivo?.(f)
+          return
+        }
+        toast.error(j.error ?? 'No se pudo leer el oficio'); return
+      }
+      const ok = aplicar(j, f.name, f.name)
+      if (ok && (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name))) alLeerArchivo?.(f)
     } catch (e) { toast.error(mensajeAmigable(e, 'No se pudo leer el oficio')) } finally { setLeyendo(false) }
   }
-  const delPci = numeroDePci(pciCodigo)
-  const otroPci = leido?.pci && delPci && leido.pci !== delPci
-  const faltan = leido ? plazos.filter((p) => !leido.fechas[String(p.plazo)]) : []
+  const faltan = leido && !leido.bloqueado ? plazos.filter((p) => !leido.fechas[String(p.plazo)]) : []
   return (
     <div className="space-y-2 rounded-lg border border-dashed border-border p-3 text-[12.5px]">
-      <p className="font-semibold">Leer las fechas del oficio</p>
+      <p className="font-semibold">Leer las fechas del oficio{pciCodigo ? <span className="text-muted-foreground font-normal"> · destino {pciCodigo}</span> : null}</p>
       <div className="flex flex-wrap gap-2">
         {archivoOficio && <Button size="sm" variant="outline" loading={leyendo} onClick={() => void leerArchivo(archivoOficio)}><FileText className="size-3.5" />Del oficio adjunto ({archivoOficio.name})</Button>}
         <Button size="sm" variant="outline" loading={leyendo && !archivoOficio} onClick={() => inputRef.current?.click()}><FileText className="size-3.5" />Subir oficio (PDF o .txt)</Button>
@@ -293,15 +330,27 @@ function LectorDeOficio({ archivoOficio, pciCodigo, plazos, alLeer, alLeerArchiv
       </div>
       {pegar && (
         <div className="space-y-1.5">
-          <Textarea rows={4} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={'Día 1 : martes, 24 de Noviembre de 2026 — Día 7 : miércoles, 2 de Diciembre de 2026'} />
+          <Textarea rows={4} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={'PCI N°090 — Día 1 : martes, 1 de Diciembre de 2026 — Día 7 : lunes, 7 de Diciembre de 2026'} />
           <Button size="sm" disabled={!texto.trim()} onClick={() => aplicar(leerPlazosDelOficio(texto), 'texto pegado')}>Leer fechas</Button>
         </div>
       )}
-      {leido && (
+      {sinTexto && (
+        <div role="alert" className="bg-warning/10 text-warning space-y-0.5 rounded-md px-3 py-2">
+          <p className="flex items-center gap-1.5 font-semibold"><TriangleAlert className="size-3.5" />{sinTexto} no tiene texto legible (parece escaneado).</p>
+          <p className="text-foreground">No se asumió ninguna fecha. Escribe cada vencimiento tal como figura en el oficio y marca «He contrastado»: el historial lo registrará como <strong>ingreso manual</strong>.</p>
+        </div>
+      )}
+      {leido?.bloqueado && (
+        <div role="alert" className="bg-destructive/10 text-destructive space-y-1 rounded-md px-3 py-2">
+          <p className="flex items-center gap-1.5 font-semibold"><TriangleAlert className="size-3.5" />Oficio de otro PCI: no se aplicaron las fechas.</p>
+          <p className="text-foreground">El oficio ({leido.origen}) es del <strong>PCI N° {leido.pciLeido!.padStart(3, '0')}</strong>; el PCI abierto es <strong>{pciCodigo}</strong> (N° {delPci!.padStart(3, '0')}). Las fechas vigentes no cambiaron. Sube el oficio del {pciCodigo} o, si el número del destino está mal, corrígelo antes de leer.</p>
+        </div>
+      )}
+      {leido && !leido.bloqueado && (
         <div className="space-y-1">
-          <p className="text-success flex items-center gap-1.5"><CheckCircle2 className="size-3.5" />Leído de {leido.origen}{leido.pci ? ` · PCI N° ${leido.pci}` : ''}:</p>
+          <p className="text-success flex items-center gap-1.5"><CheckCircle2 className="size-3.5" />Leído de {leido.origen}{leido.pciLeido ? ` · PCI N° ${leido.pciLeido.padStart(3, '0')}` : ''}{pciCodigo && leido.pciLeido ? ` = ${pciCodigo}` : ''}:</p>
           <ul className="text-muted-foreground ml-5 list-disc">{leido.lineas.map((l) => <li key={l.plazo}>{etiquetaPlazo(l.plazo)} → {new Date(l.fecha + 'T12:00:00').toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</li>)}</ul>
-          {otroPci && <p className="text-warning flex items-center gap-1.5"><TriangleAlert className="size-3.5" />El oficio es del PCI N° {leido.pci}, pero el destino es {pciCodigo}. Revisa que sea el oficio correcto.</p>}
+          {!leido.pciLeido && <p className="text-warning flex items-center gap-1.5"><TriangleAlert className="size-3.5" />El oficio no indica el número de PCI: confirma que corresponde al {pciCodigo ?? 'PCI destino'} antes de marcar «He contrastado».</p>}
           {faltan.length > 0 && <p className="text-warning flex items-center gap-1.5"><TriangleAlert className="size-3.5" />El oficio no trae fecha para {faltan.map((p) => etiquetaPlazo(p.plazo)).join(', ')}: complétala a mano.</p>}
         </div>
       )}

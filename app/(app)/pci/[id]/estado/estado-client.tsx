@@ -145,7 +145,7 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
       doc.text(`${titulo} · Detalle de ítems al ${fmtDate(corte)}`, 10, 13)
       autoTable(doc, {
         startY: 18,
-        head: [['N.º', 'Sector', 'Progresiva', 'Actividad', 'Descripción', 'Plazo', 'Vence', 'Situación']],
+        head: [['N.º', 'Sector', 'Inicio', 'Fin', 'Actividad', 'Descripción', 'Plazo', 'Vence', 'Situación']],
         body: estado.filas
           .slice()
           .sort((a, b) => (a.item_number ?? 0) - (b.item_number ?? 0))
@@ -153,6 +153,7 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
             f.item_number ?? '',
             f.sector,
             f.prog_start_txt ?? '—',
+            f.prog_end_txt ?? '—',
             f.activity_name ?? '—',
             truncate(f.description, 90),
             plazoTexto(f.term_days),
@@ -162,7 +163,7 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
         styles: { fontSize: 7.5, cellPadding: 1.6 },
         headStyles: { fillColor: [7, 45, 112], textColor: 255 },
         alternateRowStyles: { fillColor: [244, 246, 250] },
-        columnStyles: { 0: { halign: 'right', cellWidth: 11 }, 1: { cellWidth: 14 }, 2: { cellWidth: 22 }, 5: { cellWidth: 16 }, 6: { cellWidth: 20 }, 7: { cellWidth: 30 } },
+        columnStyles: { 0: { halign: 'right', cellWidth: 11 }, 1: { cellWidth: 14 }, 2: { cellWidth: 20 }, 3: { cellWidth: 20 }, 6: { cellWidth: 16 }, 7: { cellWidth: 20 }, 8: { cellWidth: 30 } },
         didParseCell: (d: any) => {
           if (d.section === 'body' && d.column.index === 7) {
             const s = estado.filas.find((f) => SITUACION[f.situacion].label === d.cell.raw)?.situacion
@@ -798,7 +799,8 @@ function Detalle({ filas }: { filas: FilaEstado[] }) {
             <tr>
               <th className="px-3 py-2 text-right font-semibold">N.º</th>
               <th className="px-3 py-2 font-semibold">Sector</th>
-              <th className="px-3 py-2 font-semibold">Progresiva</th>
+              <th className="px-3 py-2 font-semibold">Inicio</th>
+              <th className="px-3 py-2 font-semibold">Fin</th>
               <th className="px-3 py-2 font-semibold">Actividad / descripción</th>
               <th className="px-3 py-2 font-semibold">Plazo</th>
               <th className="px-3 py-2 font-semibold">Vence</th>
@@ -811,6 +813,7 @@ function Detalle({ filas }: { filas: FilaEstado[] }) {
                 <td className="text-muted-foreground px-3 py-2 text-right font-mono tabular-nums">{f.item_number}</td>
                 <td className="px-3 py-2 font-semibold">{f.sector}</td>
                 <td className="px-3 py-2 tabular-nums">{f.prog_start_txt ?? '—'}</td>
+                <td className="px-3 py-2 tabular-nums">{f.prog_end_txt ?? '—'}</td>
                 <td className="max-w-[28rem] px-3 py-2">
                   <span className="block truncate font-medium">{f.activity_name ?? 'Sin actividad asignada'}</span>
                   <span className="text-muted-foreground block truncate text-[11px]">{truncate(f.description, 120)}</span>

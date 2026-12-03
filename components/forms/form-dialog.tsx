@@ -37,6 +37,11 @@ export interface FormField {
   step?: number
   /** oculta el campo según los valores actuales */
   showIf?: (values: Record<string, any>) => boolean
+  /**
+   * Ronda 6 (MR-01): la unidad del número, visible junto al campo («Meta · m³»).
+   * Puede depender de otro campo (la unidad de la actividad elegida).
+   */
+  unidad?: string | null | ((values: Record<string, any>) => string | null | undefined)
 }
 
 export interface FormDialogProps {
@@ -128,20 +133,21 @@ export function FormDialog({
           {visible.map((f) => (
             <Field
               key={f.name}
-              label={f.type === 'switch' ? undefined : f.label}
+              label={f.type === 'switch' ? undefined : f.label + ((u) => (u ? ` (${u})` : ''))(typeof f.unidad === 'function' ? f.unidad(values) : f.unidad)}
               required={f.required}
               hint={f.hint}
               error={errors[f.name]}
               className={cn(f.span === 2 || f.type === 'textarea' ? 'col-span-2' : 'col-span-2 sm:col-span-1')}
             >
               {f.type === 'select' ? (
-                <Select value={String(values[f.name] ?? '')} onValueChange={(v) => set(f.name, v)}>
-                  <SelectTrigger className={cn('h-10', errors[f.name] && 'border-destructive')}>
+                <Select value={String(values[f.name] ?? '')} onValueChange={(v) => { if (v !== '') set(f.name, v) }}>
+                  {/* Ronda 6 (MR-01): el nombre completo se lee al elegir y ya elegido (sin recortes) */}
+                  <SelectTrigger className={cn('h-auto min-h-10 whitespace-normal [&>span]:line-clamp-none', errors[f.name] && 'border-destructive')}>
                     <SelectValue placeholder={f.placeholder ?? 'Selecciona…'} />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="max-w-[min(40rem,calc(100vw-2rem))]">
                     {(f.options ?? []).map((o) => (
-                      <SelectItem key={o.value} value={o.value}>
+                      <SelectItem key={o.value} value={o.value} className="whitespace-normal">
                         <span className="flex items-center gap-2">
                           {o.color && <span className="size-2 rounded-full" style={{ background: o.color }} />}
                           {o.label}
@@ -179,6 +185,7 @@ export function FormDialog({
                   />
                 </div>
               ) : (
+                <div className="relative">
                 <Input
                   type={f.type === 'progresiva' ? 'text' : f.type}
                   inputMode={f.type === 'number' ? 'decimal' : undefined}
@@ -189,8 +196,10 @@ export function FormDialog({
                   max={f.max}
                   step={f.step}
                   aria-invalid={!!errors[f.name]}
-                  className={cn('h-10', f.type === 'progresiva' && 'font-mono')}
+                  className={cn('h-10', f.type === 'progresiva' && 'font-mono', f.unidad && 'pr-14')}
                 />
+                {((u) => u ? <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[12.5px] font-medium" data-unidad>{u}</span> : null)(typeof f.unidad === 'function' ? f.unidad(values) : f.unidad)}
+                </div>
               )}
             </Field>
           ))}

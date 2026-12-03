@@ -113,6 +113,9 @@ class ConsumoRepositorio @Inject constructor(
             val actividadDe = filasDeLaNube.associate {
                 it["id"]?.jsonPrimitive?.contentOrNull to it["work_entry_id"]?.jsonPrimitive?.contentOrNull?.let { w -> porServidor[w] }
             }
+            // Ronda 6 (KARDEX-02): sin señal se muestran los confirmados de la última consulta
+            // (antes desaparecían al reabrir); la copia se guarda solo si la nube respondió
+            val copia = "consumos_dia:$cuadrillaId:$fecha"
             val remotos = runCatching {
                 supabase.postgrest.from("v_kardex_cuadrilla")
                     .select {
@@ -136,7 +139,34 @@ class ConsumoRepositorio @Inject constructor(
                             registroClientId = actividadDe[id],
                         )
                     }
-            }.getOrDefault(emptyList())
+                    .also { lista ->
+                        // La copia es exactamente lo que respondió la nube (lo retirado se borra)
+                        catalogo.borrarLosQueYaNoEstan(copia, lista.map { it.clientId })
+                        catalogo.guardar(lista.map { c ->
+                            FilaCatalogo(tabla = copia, id = c.clientId, servicioId = servicioId, datos = buildJsonObject {
+                                put("clientId", c.clientId); put("insumoId", c.insumoId); put("nombre", c.nombre)
+                                c.unidad?.let { put("unidad", it) }; put("cantidad", c.cantidad)
+                                c.actividad?.let { put("actividad", it) }; c.registroClientId?.let { put("registro", it) }
+                            }.toString())
+                        })
+                    }
+            }.getOrElse {
+                catalogo.de(copia, servicioId).mapNotNull { f ->
+                    runCatching {
+                        val o = json.parseToJsonElement(f.datos) as JsonObject
+                        Consumo(
+                            clientId = o["clientId"]!!.jsonPrimitive.content,
+                            insumoId = o["insumoId"]?.jsonPrimitive?.content ?: "",
+                            nombre = o["nombre"]?.jsonPrimitive?.content ?: "Material",
+                            unidad = o["unidad"]?.jsonPrimitive?.contentOrNull,
+                            cantidad = o["cantidad"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: 0.0,
+                            actividad = o["actividad"]?.jsonPrimitive?.contentOrNull,
+                            enviado = true,
+                            registroClientId = o["registro"]?.jsonPrimitive?.contentOrNull,
+                        )
+                    }.getOrNull()
+                }
+            }
             val subidos = remotos.map { it.clientId }.toSet()
             locales.filter { it.clientId !in subidos } + remotos
         }
@@ -175,6 +205,8 @@ class ConsumoRepositorio @Inject constructor(
                 put("tipo", "consumo")
                 put("qty", cantidad)
                 put("occurred_on", fecha.toString())
+                // Ronda 6 (KARDEX-02): cuándo se anotó; si la cola lo sube después del envío del parte, la nube lo acepta
+                put("anotado_at", java.time.Instant.now().toString())
                 if (!padreEnCola) registro?.idEnServidor?.let { put("work_entry_id", it) }
                 registro?.let { put("notes", listOfNotNull(it.actividadNombre, Progresiva.rango(it.progresivaInicio, it.progresivaFin)).joinToString(" · ")) }
                 // Solo para mostrarlo sin señal; la nube los ignora

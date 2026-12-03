@@ -99,7 +99,12 @@ export const IMPORT_KINDS: Record<ImportKind['key'], ImportKind> = {
         hint: 'Uno de los plazos del contrato; si falta, el plazo base del PCI' },
       { key: 'activity_code', label: 'Actividad', required: false, type: 'lookup', lookup: 'activity',
         aliases: ['actividad', 'partida', 'solucion', 'codigo'] },
-      { key: 'quantity', label: 'Cantidad', required: false, type: 'number', positivo: true,
+      // Ronda 6 (PCI-04): la longitud del expediente («Total de Km.») va aparte:
+      // no es la cantidad por ejecutar
+      { key: 'longitud_km', label: 'Longitud (km)', required: false, type: 'number', positivo: true,
+        aliases: ['totaldekm', 'totalkm', 'totaldekms', 'longitud', 'longitudkm', 'km total', 'kmtotal'],
+        hint: 'La longitud del expediente («Total (km)»); no se usa como metrado' },
+      { key: 'quantity', label: 'Cantidad por ejecutar', required: false, type: 'number', positivo: true,
         aliases: ['cantidad', 'metrado'] },
       { key: 'notes', label: 'Observaciones', required: false, type: 'text',
         aliases: ['observaciones', 'observacion', 'notas', 'nota', 'comentario'] },

@@ -1,5 +1,6 @@
 'use client'
 
+import { metradoPorUnidad, textoPorUnidad, totalUnico } from '@/lib/metrados'
 import * as React from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -80,18 +81,19 @@ export function CampoClient() {
         .gte('work_date', range.from).lte('work_date', range.to)
       if (!isField && crewFilter !== 'todas') enFiltro = enFiltro.eq('crew_id', crewFilter)
       const [entries, evidences, pending, pendientesFiltro] = await Promise.all([
-        sb.from('work_entries').select('quantity', { count: 'exact' })
-          .eq('service_id', service.id).is('deleted_at', null).gte('created_at', from),
+        // Ronda 6 (REP-05): con la unidad, para no sumar m³ con und
+        sb.from('v_work_entries').select('quantity, unit_symbol', { count: 'exact' })
+          .eq('service_id', service.id).gte('created_at', from),
         sb.from('evidences').select('id', { count: 'exact', head: true })
           .eq('service_id', service.id).is('deleted_at', null).gte('taken_at', from),
         sb.from('work_orders').select('id', { count: 'exact', head: true })
           .eq('service_id', service.id).eq('status', 'enviado').is('deleted_at', null),
         enFiltro,
       ])
-      const metrado = (entries.data ?? []).reduce((s: number, r: any) => s + Number(r.quantity ?? 0), 0)
+      const porUnidad = metradoPorUnidad(entries.data ?? [], (r: any) => r.quantity, (r: any) => r.unit_symbol)
       return {
         registros: entries.count ?? 0,
-        metrado,
+        porUnidad,
         evidencias: evidences.count ?? 0,
         porValidar: pendientesFiltro.count ?? 0,
         porValidarTotal: pending.count ?? 0,
@@ -210,7 +212,14 @@ export function CampoClient() {
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard index={0} label="Registros (30 días)" value={stats.data?.registros ?? 0} icon={HardHat} tone="primary" />
-            <StatCard index={1} label="Metrado ejecutado (30 días)" value={stats.data?.metrado ?? 0} decimals={0} icon={CircleCheck} tone="success" />
+            {/* Ronda 6 (REP-05): un solo número solo si todo es de la misma unidad; si no, subtotales por unidad */}
+            {(() => {
+              const pu = stats.data?.porUnidad ?? []
+              const u = totalUnico(pu)
+              return u
+                ? <StatCard index={1} label="Metrado ejecutado (30 días)" value={u.valor} unit={u.unidad} decimals={Number.isInteger(u.valor) ? 0 : 2} icon={CircleCheck} tone="success" />
+                : <StatCard index={1} label="Unidades de metrado (30 días)" value={pu.length} icon={CircleCheck} tone="success" hint={pu.length ? textoPorUnidad(pu) : 'Sin metrados'} />
+            })()}
             <StatCard index={2} label="Evidencias (30 días)" value={stats.data?.evidencias ?? 0} icon={Camera} tone="info" />
             <StatCard index={3} label="Partes por validar (en el filtro)" value={stats.data?.porValidar ?? 0} icon={CloudUpload} tone={stats.data?.porValidar ? 'warning' : 'default'}
               hint={`${DATE_PRESETS.find((p) => p.key === preset)?.label ?? ''} · ${crewFilter === 'todas' ? 'todas las cuadrillas' : (crews.data ?? []).find((c: any) => c.id === crewFilter)?.name ?? 'cuadrilla'}`} />

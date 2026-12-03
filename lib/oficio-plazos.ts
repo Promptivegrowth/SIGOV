@@ -41,8 +41,23 @@ export function leerPlazosDelOficio(texto: string): PlazosDelOficio {
     fechas[String(plazo)] = fecha
     lineas.push({ plazo, fecha, texto: m[0].replace(/\s+/g, ' ').trim() })
   }
-  const p = /PCI\s*N?\s*[°ºo.]*\s*0*(\d{1,4})/i.exec(t)
-  return { fechas, pci: p ? p[1] : null, lineas }
+  return { fechas, pci: pciDelTexto(t), lineas }
+}
+
+/**
+ * Ronda 6 (PCI-01): el número de PCI que nombra el oficio. Acepta
+ * «PCI N°065-», «PCI Nº 66», «PCI-2026-066», «PCI 066». null si no lo nombra.
+ */
+export function pciDelTexto(texto: string): string | null {
+  const t = sinTildes(texto)
+  const m = /PCI\s*[-_]?\s*(?:N(?:ro|um(?:ero)?)?\s*[°º.:]*\s*|No\.?\s*)?(?:20\d{2}\s*[-_/]\s*)?0*(\d{1,4})(?!\d)/i.exec(t)
+  return m ? String(Number(m[1])) : null
+}
+
+/** El número de PCI en el nombre del archivo («PCI_OFICIO_066_CRUZADO.txt», «Oficio PCI 90.pdf»). */
+export function pciDelNombre(nombre: string): string | null {
+  const m = /pci\D{0,12}?(?:20\d{2}\D{1,3})?0*(\d{1,4})(?!\d)/i.exec(nombre.replace(/\.[a-z0-9]+$/i, ''))
+  return m ? String(Number(m[1])) : null
 }
 
 /** El número de PCI sin ceros ni prefijo, para comparar «PCI-2026-065» con «065». */

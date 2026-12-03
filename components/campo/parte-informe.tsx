@@ -1,5 +1,6 @@
 'use client'
 
+import { metradoPorUnidad, textoPorUnidad, totalUnico } from '@/lib/metrados'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -15,7 +16,7 @@ import { Badge } from '@/components/ui/badge'
 import { ImageViewer } from '@/components/shared/image-viewer'
 import { EVIDENCE_PHASE, WORK_ORDER_STATUS } from '@/lib/constants'
 import { descargarPdf, ORG_DEFAULT } from '@/lib/reports'
-import { cn, fmtDate, fmtDateTime, fmtNumber, fmtProgresiva } from '@/lib/utils'
+import { cn, fmtDate, fmtDateTime, fmtNumber, fmtProgresiva, fmtMetrado } from '@/lib/utils'
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
 import { codigoDeLado, etiquetaDeLado } from '@/lib/lados'
@@ -75,7 +76,8 @@ export function ParteInforme({
     return m
   }, [evidencias.data])
 
-  const totalMetrado = (entries ?? []).reduce((s, e: any) => s + Number(e.quantity ?? 0), 0)
+  // Ronda 6 (REP-05): subtotales por unidad, igual en pantalla, PDF y Excel
+  const metradoTxt = textoPorUnidad(metradoPorUnidad(entries ?? [], (e: any) => e.quantity, (e: any) => e.unit_symbol))
   const st = order ? WORK_ORDER_STATUS[order.status as keyof typeof WORK_ORDER_STATUS] : null
 
   const descargar = async () => {
@@ -106,15 +108,15 @@ export function ParteInforme({
         (entries ?? []).map((e: any) => ({
           actividad: e.activity_name,
           tramo: e.section_name ?? '—',
-          prog: `${fmtProgresiva(e.prog_start_m)} → ${fmtProgresiva(e.prog_end_m)}`,
+          prog: `${fmtProgresiva(e.prog_start_m)} – ${fmtProgresiva(e.prog_end_m)}`,
           lado: e.side ? codigoDeLado(e.side) : '—',
-          metrado: `${fmtNumber(e.quantity, 1)} ${e.unit_symbol ?? ''}`,
+          metrado: `${fmtNumber(e.quantity, Number.isInteger(Number(e.quantity)) ? 0 : 2)} ${e.unit_symbol ?? ''}`,
           fotos: String((porRegistro.get(e.id) ?? []).length),
         })),
         {
           kpis: [
             { label: 'Registros', value: String(entries?.length ?? 0) },
-            { label: 'Metrado total', value: fmtNumber(totalMetrado, 1) },
+            { label: 'Metrado por unidad', value: metradoTxt },
             { label: 'Evidencias', value: String(evidencias.data?.length ?? 0) },
             { label: 'Estado', value: st?.label ?? '—' },
           ],
@@ -175,7 +177,7 @@ export function ParteInforme({
                 ['Personal', order.headcount ? `${order.headcount} personas` : '—'],
                 ['Clima', order.weather ?? '—'],
                 ['Registros', String(entries?.length ?? 0)],
-                ['Metrado total', fmtNumber(totalMetrado, 1)],
+                ['Metrado por unidad', metradoTxt],
                 ['Evidencias', String(evidencias.data?.length ?? 0)],
               ].map(([k, v]) => (
                 <div key={String(k)}>
@@ -247,7 +249,7 @@ export function ParteInforme({
                           </div>
                           <div className="text-right">
                             <div className="text-[16px] font-bold tabular-nums leading-none">
-                              {fmtNumber(e.quantity, 1)}
+                              {fmtMetrado(e.quantity)}
                             </div>
                             <div className="text-muted-foreground text-[10.5px]">{e.unit_symbol}</div>
                           </div>

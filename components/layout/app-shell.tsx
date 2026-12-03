@@ -1,5 +1,7 @@
 'use client'
 
+
+import { useRastroNavegacion } from '@/lib/hooks/use-volver'
 import { MarcaVigenteSync } from '@/components/gestion/config-secciones'
 import * as React from 'react'
 import { usePathname, useRouter } from 'next/navigation'
@@ -17,6 +19,8 @@ import { cn } from '@/lib/utils'
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  // Ronda 6 (REP-04): el rastro de pantallas de la pestaña, para que «Volver» regrese al origen
+  useRastroNavegacion()
   const router = useRouter()
   const { can, role, hasModule, service } = useSession()
   const [collapsed, setCollapsed] = React.useState(false)

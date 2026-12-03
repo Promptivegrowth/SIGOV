@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       .single(),
     supabase
       .from('service_members')
-      .select('role, services(id, code, name, color, client_name, contract_code, status, modules, created_at)')
+      .select('role, revisor_cliente, services(id, code, name, color, client_name, contract_code, status, modules, created_at)')
       .eq('profile_id', user.id),
   ])
 
@@ -39,6 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       modules: m.services.modules ?? {},
       created_at: m.services.created_at,
       role: m.role,
+      revisor_cliente: !!m.revisor_cliente,
     }))
     // El contrato principal (el primero dado de alta) manda: es el que se abre
     // por defecto. Ordenar por código pondría delante a un servicio secundario.

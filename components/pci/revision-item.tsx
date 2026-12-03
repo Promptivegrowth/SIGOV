@@ -6,7 +6,7 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Home, Image as ImageIcon, MessageSquare, History, FileText, CheckCircle2, AlertCircle, Eye, Download,
-  ExternalLink, ArrowLeftRight, Info, Upload, RotateCcw, Send, Calendar, Clock, MapPin, User, Ruler,
+  ExternalLink, ArrowLeftRight, ArrowLeft, Info, Upload, RotateCcw, Send, Calendar, Clock, MapPin, User, Ruler,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
@@ -26,6 +26,7 @@ import { descargarPdf, descargarExcel, nombreCliente, type ReportMeta } from '@/
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
 import { DocumentosItem } from './documentos-item'
+import { useVolver } from '@/lib/hooks/use-volver'
 
 /**
  * «Revisión del ítem» (maquetas V02/V06, V11/V12, V13/V14; guía 3.6 y 9.3–9.7).
@@ -129,6 +130,7 @@ export function useRevisionDatos(itemId: string) {
 
 export function RevisionItem({ pciId, itemId }: { pciId: string; itemId: string }) {
   const { role, service, profile } = useSession()
+  const volver = useVolver(`/pci/${pciId}`)
   const router = useRouter()
   const pathname = usePathname()
   const sp = useSearchParams()
@@ -161,6 +163,7 @@ export function RevisionItem({ pciId, itemId }: { pciId: string; itemId: string 
       <PageHeader
         title={`Revisión del ítem ${i.item_number}`}
         description={`${pciCorto} · ${i.pci_title ?? ''}`}
+        actions={<Button variant="ghost" size="sm" onClick={volver} data-volver><ArrowLeft className="size-4" />Volver</Button>}
       >
         <nav className="text-muted-foreground mt-1 flex items-center gap-1.5 text-[12.5px]">
           <Home className="size-3.5" />
@@ -371,6 +374,9 @@ function PanelDecision({ item: i, estado: e, fotos, rol, alCambiar }: { item: an
   const [fase, setFase] = React.useState<string>('')
   const [ocupado, setOcupado] = React.useState(false)
   const esVisor = rol === 'visor'
+  // Ronda 6 (VIS-07): el Visor consulta y descarga; solo el Revisor COVINCA decide
+  const { service: servicioSesion } = useSession()
+  const decideCliente = esVisor && !!servicioSesion?.revisor_cliente
   const esServicon = ['admin', 'supervisor', 'residente'].includes(rol)
   const faltan: string[] = e?.fases_faltantes ?? []
 
@@ -404,7 +410,7 @@ function PanelDecision({ item: i, estado: e, fotos, rol, alCambiar }: { item: an
   return (
     <Card className="h-fit xl:sticky xl:top-4">
       <CardHeader>
-        <CardTitle className="text-[15px]">{esVisor ? 'Decisión del cliente' : 'Revisión'}</CardTitle>
+        <CardTitle className="text-[15px]">{decideCliente ? 'Decisión del cliente' : esVisor ? 'Estado del ítem' : 'Revisión'}</CardTitle>
         <CardDescription>Estados separados · Historial inalterable</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -429,7 +435,7 @@ function PanelDecision({ item: i, estado: e, fotos, rol, alCambiar }: { item: an
           </p>
         )}
 
-        {(esVisor || (esServicon && (porValidar || (rol === 'residente' && porPublicar)))) && (
+        {(decideCliente || (esServicon && (porValidar || (rol === 'residente' && porPublicar)))) && (
           <>
             <label className="block space-y-1">
               <span className="text-[12px] font-medium">{esVisor || rol === 'residente' ? 'Motivo' : 'Motivo de devolución'}<span className="text-destructive">*</span> <span className="text-muted-foreground font-normal">(obligatorio al observar)</span></span>
@@ -449,8 +455,16 @@ function PanelDecision({ item: i, estado: e, fotos, rol, alCambiar }: { item: an
           </>
         )}
 
-        {/* Visor COVINCA */}
-        {esVisor && (
+        {/* Visor COVINCA: consulta y descarga */}
+        {esVisor && !decideCliente && (
+          <div className="space-y-2" data-visor-consulta>
+            <Link href="?tab=evidencia" className="text-primary flex items-center gap-1 text-[12.5px] font-semibold"><ExternalLink className="size-3.5" />Ver originales</Link>
+            <p className="bg-info/[0.08] text-info flex items-start gap-1.5 rounded-md px-2.5 py-2 text-[12px]"><Info className="mt-0.5 size-3.5 shrink-0" />
+              Perfil de consulta y descarga. La decisión del cliente (Aceptar u Observar) la registra un Revisor COVINCA autorizado.</p>
+          </div>
+        )}
+        {/* Revisor COVINCA: decide sobre la versión publicada */}
+        {decideCliente && (
           <div className="space-y-2">
             <Link href="?tab=evidencia" className="text-primary flex items-center gap-1 text-[12.5px] font-semibold"><ExternalLink className="size-3.5" />Ver originales</Link>
             <div className="grid grid-cols-2 gap-2">
@@ -525,8 +539,8 @@ function DescargarSeleccion({ item, fotos }: { item: any; fotos: any[] }) {
         const { data } = await sb.storage.from('evidencias').download(o.foto.master_path ?? o.foto.storage_path)
         if (data) zip.file(`${carpeta}/${o.nombre}`, await aJpegReal(data))
       }
-      zip.file(`${carpeta}/MANIFIESTO.csv`, ['archivo,fase,captura,original', ...oficiales.map((o) =>
-        `${o.nombre},${o.fase},${o.foto.taken_at ?? ''},${o.foto.storage_path}`), ...faltan.map((f) => `FALTA,${f},,`)].join('\n'))
+      zip.file(`${carpeta}/MANIFIESTO.csv`, String.fromCharCode(0xfeff) + ['archivo,fase,captura,original', ...oficiales.map((o) =>
+        `${o.nombre},${o.fase},${o.foto.taken_at ?? ''},${o.foto.storage_path}`), ...faltan.map((f) => `FALTA,${f},,`)].join('\r\n'))
       const blob = await zip.generateAsync({ type: 'blob' })
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ITEM_${item.item_number}.zip`; a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 4000)
@@ -561,6 +575,7 @@ function TabObservaciones({ item, obs, fotos, rol, alCambiar }: { item: any; obs
   const o = obs.find((x) => x.id === sel) ?? obs[0]
   if (!o) return <Card><CardContent className="text-muted-foreground p-6 text-[13px]">Este ítem no tiene observaciones de revisión.</CardContent></Card>
   const esVisor = rol === 'visor'
+  const decideCliente = esVisor && !!service?.revisor_cliente
   const org = esVisor ? 'COVINCA' : 'SERVICON'
   const fotoDe = (id: string) => fotos.find((f) => f.id === id)
 
@@ -677,7 +692,7 @@ function TabObservaciones({ item, obs, fotos, rol, alCambiar }: { item: any; obs
       </div>
 
       <Card className="h-fit">
-        <CardHeader><CardTitle className="text-[14px]">{esVisor ? 'Decisión del cliente' : 'Seguimiento'}</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-[14px]">{decideCliente ? 'Decisión del cliente' : 'Seguimiento'}</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-[13px]">
           <p className="flex justify-between">Estado: <strong>{ESTADO_OBS[o.estado]?.t}</strong></p>
           <p className="flex justify-between">Versión publicada: <strong>{item.publicacion_version > 0 ? `v${item.publicacion_version}` : '—'}</strong></p>
@@ -695,11 +710,15 @@ function TabObservaciones({ item, obs, fotos, rol, alCambiar }: { item: any; obs
               <ArrowLeftRight className="size-4" />Comparar v{item.publicacion_version - 1} / v{item.publicacion_version}
             </Button>
           )}
+          {(!esVisor || decideCliente) && (
           <label className="block space-y-1">
             <span className="text-[12px] font-medium">Comentario</span>
             <Textarea rows={3} maxLength={500} value={comentario} onChange={(x) => setComentario(x.target.value)} placeholder="Verificación de la respuesta" />
           </label>
-          {esVisor && o.origen === 'COVINCA' ? (
+          )}
+          {esVisor && !decideCliente ? (
+            <p className="text-muted-foreground text-[11.5px]">Perfil de consulta y descarga: las acciones sobre la observación las registra un Revisor COVINCA.</p>
+          ) : esVisor && o.origen === 'COVINCA' ? (
             <div className="space-y-2">
               <Button className="w-full" onClick={conformar} loading={ocupado}
                 disabled={o.estado !== 'respondida' || item.covinca_estado !== 'por_revisar'}>Conformar y cerrar</Button>

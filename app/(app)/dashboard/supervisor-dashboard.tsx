@@ -21,7 +21,7 @@ import { useEstadoDeSesion } from '@/lib/hooks/use-estado-sesion'
 import { FichaDeCuadrilla } from '@/components/dashboard/ficha-cuadrilla'
 import { Badge } from '@/components/ui/badge'
 import { SkeletonKpi, SkeletonChart, SkeletonList } from '@/components/ui/skeleton'
-import { fmtNumber, fmtRelative, cn } from '@/lib/utils'
+import { fmtNumber, fmtRelative, cn, fmtMetrado } from '@/lib/utils'
 
 const MiniMap = dynamic(() => import('@/components/dashboard/mini-map').then((m) => m.MiniMap), {
   ssr: false,
@@ -377,7 +377,7 @@ export function SupervisorDashboard() {
                       </div>
                       <span className="shrink-0 text-right">
                         <span className="block text-[13px] font-bold tabular-nums">
-                          {fmtNumber(e.cantidad ?? 0, 1)}
+                          {fmtMetrado(e.cantidad ?? 0)}
                         </span>
                         <span className="text-muted-foreground block text-[10px]">{e.unidad ?? ''}</span>
                       </span>

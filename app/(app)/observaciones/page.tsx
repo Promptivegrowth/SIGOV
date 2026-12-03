@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import { ObservacionesClient } from './observaciones-client'
 
 export const metadata: Metadata = {
@@ -7,5 +8,10 @@ export const metadata: Metadata = {
 }
 
 export default function ObservacionesPage() {
-  return <ObservacionesClient />
+  // Suspense: la página lee ?id= para abrir una ficha exacta (ronda 6, OBS-02)
+  return (
+    <Suspense>
+      <ObservacionesClient />
+    </Suspense>
+  )
 }

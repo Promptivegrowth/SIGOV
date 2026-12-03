@@ -18,6 +18,7 @@ import { EvidenceGrid } from '@/components/campo/evidence-grid'
 import { SemaforoBadge } from '@/components/shared/misc'
 import { CameraCapture } from '@/components/campo/camera-capture'
 import { PCI_ITEM_LEVANTADO, estadoPci, observadoPor } from '@/lib/constants'
+import { etiquetaDeLado } from '@/lib/lados'
 import { fmtDate, fmtDateTime, fmtNumber, uuid } from '@/lib/utils'
 import { enqueue, enqueueBlob, getDeviceId } from '@/lib/offline/db'
 import { syncNow } from '@/lib/offline/sync'
@@ -90,7 +91,8 @@ export function PciItemSheet({
   // administrador) valida internamente; COVINCA da la conformidad, y puede
   // observar aun después de la validación interna (CASO 39)
   const esCovinca = role === 'visor'
-  const puedeValidar = (esCovinca || can.manage) && porValidar
+  // Ronda 6 (VIS-07): el Visor solo consulta; decide el Revisor COVINCA
+  const puedeValidar = ((esCovinca && !!service?.revisor_cliente) || (!esCovinca && can.manage)) && porValidar
   const yaValidoServicon = !!item.validado_servicon_at
   // Ejecuta solo el jefe de la cuadrilla (matriz); fotos también el supervisor
   const esJefe = role === 'jefe_cuadrilla'
@@ -197,7 +199,11 @@ export function PciItemSheet({
             <dl className="grid grid-cols-2 gap-x-5 gap-y-3 text-[12.5px]">
               {[
                 { icon: MapPin, k: 'Tramo', v: item.section_name ?? '—' },
-                { icon: Ruler, k: 'Progresiva', v: item.prog_start_txt ?? '—' },
+                // Ronda 6 (PCI-04): inicio y fin del tramo, y la longitud del expediente
+                { icon: Ruler, k: 'Progresiva inicio', v: item.prog_start_txt ?? '—' },
+                { icon: Ruler, k: 'Progresiva fin', v: item.prog_end_txt ?? '—' },
+                ...(item.side ? [{ icon: MapPin, k: 'Lado', v: etiquetaDeLado(item.side) }] : []),
+                ...(item.longitud_km != null ? [{ icon: Ruler, k: 'Longitud (expediente)', v: `${Number(item.longitud_km).toLocaleString('es-PE', { minimumFractionDigits: 3 })} km` }] : []),
                 { icon: Calendar, k: 'Vence', v: fmtDate(item.due_date) },
                 { icon: Clock, k: 'Plazo', v: `${item.term_days} días` },
                 { icon: Users, k: 'Cuadrilla', v: item.crew_name ?? 'Sin asignar' },

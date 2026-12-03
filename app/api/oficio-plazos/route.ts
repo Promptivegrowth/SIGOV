@@ -30,7 +30,12 @@ export async function POST(req: NextRequest) {
       if (texto.includes('�')) texto = new TextDecoder('latin1').decode(bytes)
     }
   } catch {
+    if (esPdf) return NextResponse.json({ codigo: 'sin_texto', error: 'No se pudo leer el texto del PDF (¿escaneado como imagen?). Escribe las fechas a mano.' }, { status: 422 })
     return NextResponse.json({ error: 'No se pudo leer el texto del archivo (¿es un PDF escaneado como imagen?)' }, { status: 422 })
+  }
+  // Ronda 6 (PCI-01): un PDF escaneado (sin capa de texto) no propone fechas
+  if (esPdf && texto.replace(/\s+/g, '').length < 15) {
+    return NextResponse.json({ codigo: 'sin_texto', error: 'El PDF no tiene texto legible (parece escaneado). Escribe las fechas a mano.' }, { status: 422 })
   }
   const r = leerPlazosDelOficio(texto)
   if (!Object.keys(r.fechas).length) {

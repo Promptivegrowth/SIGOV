@@ -54,6 +54,8 @@ data class EstadoJornada(
     val cargando: Boolean = true,
     /** La semana publicada que rige hoy (null: sin semana publicada) */
     val semana: pe.servicon.sigov.datos.SemanaPublicada? = null,
+    /** Ronda 6 (MR-02): la consulta de la semana respondió (si no, no se afirma «sin publicar»). */
+    val semanaConfirmada: Boolean = false,
 )
 
 @HiltViewModel
@@ -150,7 +152,7 @@ class JornadaViewModel @Inject constructor(
                 runCatching { materialRepo.rendimientos(cuadrilla.servicioId) }
 
                 val programado = campo.programacionDelDia(cuadrilla.servicioId, cuadrilla.id)
-                val semana = runCatching { campo.semanaPublicada(cuadrilla.servicioId, cuadrilla.id) }.getOrNull()
+                val consultaSemana = runCatching { campo.semanaPublicada(cuadrilla.servicioId, cuadrilla.id) }
                 val pci = campo.pciAsignados(cuadrilla.servicioId, cuadrilla.id)
                 val miCaja = runCatching { caja.miCaja(cuadrilla.servicioId, cuadrilla.id) }.getOrNull()
                 val jefe = runCatching { sesion.supervisor(cuadrilla.servicioId, cuadrilla.id) }.getOrNull()
@@ -168,7 +170,8 @@ class JornadaViewModel @Inject constructor(
                     it.copy(
                         programadas = programado.size,
                         pci = pci.size,
-                        semana = semana,
+                        semana = consultaSemana.getOrNull() ?: it.semana.takeIf { _ -> consultaSemana.isFailure },
+                        semanaConfirmada = consultaSemana.isSuccess,
                         // El sector sale de lo que hoy toca; si no hay nada
                         // programado, el tramo de la cuadrilla.
                         sector = (programado.firstOrNull()?.tramo
@@ -194,6 +197,15 @@ class JornadaViewModel @Inject constructor(
      * y en la Jornada seguía «Pendiente»). Es liviano: no vuelve a bajar los
      * catálogos ni la programación.
      */
+    /** Ronda 6 (MR-02): al volver (de Programación o con señal), la semana vigente se vuelve a consultar. */
+    fun refrescarSemana() {
+        viewModelScope.launch {
+            val cuadrilla = runCatching { sesion.cuadrilla() }.getOrNull() ?: return@launch
+            runCatching { campo.semanaPublicada(cuadrilla.servicioId, cuadrilla.id) }
+                .onSuccess { s -> _estado.update { it.copy(semana = s, semanaConfirmada = true) } }
+        }
+    }
+
     fun refrescarDocumentos() {
         viewModelScope.launch {
             val cuadrilla = runCatching { sesion.cuadrilla() }.getOrNull() ?: return@launch

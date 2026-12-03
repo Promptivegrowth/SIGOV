@@ -219,6 +219,13 @@ export async function PATCH(req: NextRequest) {
     if (error) return NextResponse.json({ error: error.message }, { status: 400 })
   }
 
+  // Ronda 6 (VIS-07): «Revisor COVINCA» solo para un Visor; cambiar de rol la quita
+  if (body.role && body.role !== 'visor') {
+    const { error } = await admin.from('service_members').update({ revisor_cliente: false } as any)
+      .eq('service_id', body.service_id).eq('profile_id', body.id).eq('revisor_cliente' as any, true)
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  }
+
   // Desbloquear (bloqueo por intentos fallidos), sin tocar el estado activo
   if (body.desbloquear) {
     const { error } = await admin.auth.admin.updateUserById(body.id, { ban_duration: 'none' })

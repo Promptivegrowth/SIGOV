@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, CircleCheck, CircleX, FileImage, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleCheck, CircleX, FileImage, TriangleAlert, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
@@ -216,11 +216,51 @@ function DocumentosDeLaCelda({ filas, puedeRevisar, onClose }: { filas: Fila[]; 
 function DocumentoRevisable({ fila, puedeRevisar }: { fila: Fila; puedeRevisar: boolean }) {
   const sb = React.useMemo(() => createClient(), [])
   const qc = useQueryClient()
+  const { service, role } = useSession()
+  const archivo = React.useRef<HTMLInputElement>(null)
+  const [subiendo, setSubiendo] = React.useState(false)
   const [nota, setNota] = React.useState('')
   const [busy, setBusy] = React.useState(false)
   const [ampliada, setAmpliada] = React.useState<string | null>(null)
   const e = ESTADOS[fila.estado]
   const esFoto = !['reporte_diario', 'higiene'].includes(fila.tipo)
+  const hoy = toISODate(new Date())
+  // Ronda 6 (SSOMA-01): SSOMA y el Administrador regularizan la foto de una jornada
+  // (también la anterior o ya cerrada). La página queda en ESA jornada y guarda la fecha real de carga.
+  const puedeRegularizar = ['admin', 'ing_seguridad'].includes(role) && esFoto && fila.estado !== 'conforme' && fila.fecha <= hoy
+
+  const regularizar = async (file: File) => {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { toast.error('Sube la foto del formato (JPG, PNG o WEBP).'); return }
+    setSubiendo(true)
+    const clientId = crypto.randomUUID()
+    const ahora = new Date()
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+    const ruta = `${service.id}/ssoma/${ahora.getFullYear()}/${String(ahora.getMonth() + 1).padStart(2, '0')}/${clientId}.${ext}`
+    try {
+      const bytes = await file.arrayBuffer()
+      const huella = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map((b) => b.toString(16).padStart(2, '0')).join('')
+      const dim = await createImageBitmap(file).then((b) => { const d = { w: b.width, h: b.height }; b.close(); return d }).catch(() => null)
+      const up = await sb.storage.from('documentos').upload(ruta, file, { contentType: file.type, upsert: false })
+      if (up.error) throw up.error
+      const { error } = await sb.rpc('cargar_pagina_documento' as any, {
+        p_client_id: clientId, p_service_id: service.id, p_crew_id: fila.crew_id, p_fecha: fila.fecha, p_tipo: fila.tipo,
+        p_storage_path: ruta, p_vehicle_id: fila.vehicle_id, p_titulo: fila.titulo, p_taken_at: ahora.toISOString(),
+        p_sha256: huella, p_width: dim?.w ?? null, p_height: dim?.h ?? null, p_size_bytes: file.size,
+      } as any)
+      if (error) {
+        await sb.storage.from('documentos').remove([ruta]) // solo esa ruta exacta: no queda un archivo huérfano
+        throw error
+      }
+      toast.success(`Página cargada en la jornada del ${fmtDate(fila.fecha)}`, { description: 'Queda registrada la fecha real de carga (hoy). SSOMA la revisa como siempre.' })
+      qc.invalidateQueries({ queryKey: ['ssoma-tablero'] })
+      qc.invalidateQueries({ queryKey: ['documento-paginas', fila.documento_id] })
+    } catch (e) {
+      toast.error(mensajeAmigable(e, 'No se pudo cargar la página'))
+    } finally {
+      setSubiendo(false)
+      if (archivo.current) archivo.current.value = ''
+    }
+  }
 
   const paginas = useQuery({
     queryKey: ['documento-paginas', fila.documento_id],
@@ -266,7 +306,11 @@ function DocumentoRevisable({ fila, puedeRevisar }: { fila: Fila; puedeRevisar: 
       <p className="text-muted-foreground mt-1 text-[11.5px]">Fecha {fmtDate(fila.fecha)} · {nombreDe(fila)} · {e?.label ?? fila.estado}</p>
       {/* Lo que falta, dicho en el cuadro (ronda 5): sin documento o sin páginas fotografiadas */}
       {!fila.documento_id && fila.tipo !== 'reporte_diario' && (
-        <p className="text-warning mt-1 text-[12px]">{fila.fecha <= toISODate(new Date()) ? 'Falta: la cuadrilla aún no registró este documento para el día.' : 'Aún no corresponde: es un día futuro.'}</p>
+        <p className="text-warning mt-1 text-[12px]">{fila.fecha <= hoy ? 'Falta: la cuadrilla aún no registró este documento para el día.' : 'Aún no corresponde: es un día futuro.'}</p>
+      )}
+      {/* Ronda 6 (SSOMA-01): a quién corresponde regularizar lo que falta */}
+      {esFoto && fila.fecha < hoy && (fila.estado === 'pendiente' || (fila.documento_id && fila.paginas === 0)) && !puedeRegularizar && (
+        <p className="text-muted-foreground mt-1 text-[11.5px]">Lo regulariza el jefe de cuadrilla desde el reporte de esa jornada en la app (mientras no esté validado), o el Encargado SSOMA / Administrador desde aquí.</p>
       )}
       {fila.documento_id && esFoto && paginas.isSuccess && paginas.data.length === 0 && (
         <p className="text-warning mt-1 text-[12px]">Registrado sin páginas fotografiadas: falta el archivo o la foto del formato.</p>
@@ -290,6 +334,16 @@ function DocumentoRevisable({ fila, puedeRevisar }: { fila: Fila; puedeRevisar: 
               <img src={url} alt={`Página ${i + 1}`} className="h-28 w-20 object-cover" />
             </button>
           ))}
+        </div>
+      )}
+      {puedeRegularizar && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <input ref={archivo} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+            onChange={(ev) => { const f = ev.target.files?.[0]; if (f) void regularizar(f) }} />
+          <Button size="sm" variant="outline" loading={subiendo} onClick={() => archivo.current?.click()} data-regularizar>
+            <Upload className="size-4" />{fila.fecha < hoy ? `Regularizar: cargar foto (jornada del ${fmtDate(fila.fecha)})` : 'Cargar foto del formato'}
+          </Button>
+          {fila.fecha < hoy && <span className="text-muted-foreground text-[11px]">Queda en esa jornada, con la fecha real de carga.</span>}
         </div>
       )}
       {puedeRevisar && fila.documento_id && esFoto && ['pendiente_revision', 'subsanado'].includes(fila.estado) && (

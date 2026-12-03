@@ -28,7 +28,8 @@ import { cn, fmtDate, fmtNumber, fmtProgresiva, fmtRelative, toISODate } from '@
 import { toast } from 'sonner'
 import Link from 'next/link'
 import { usePlazosPci, etiquetaPlazo } from '@/lib/hooks/use-plazos-pci'
-import { SINONIMOS_DE_LADO, ladoDesdeTexto } from '@/lib/lados'
+import { SINONIMOS_DE_LADO, ladoDesdeTexto, etiquetaDeLado } from '@/lib/lados'
+import { pciDelNombre, numeroDePci } from '@/lib/oficio-plazos'
 import { mensajeAmigable } from '@/lib/errores'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { FormularioPlazos, faltaEnPlazos, guardarPlazos, type ValorPlazos, type PlazoItems } from '@/components/pci/configurar-plazos'
@@ -66,6 +67,11 @@ export function ImportarClient() {
   const [result, setResult] = React.useState<any>(null)
   const [pciId, setPciId] = React.useState<string>('')
   const [codigoNuevo, setCodigoNuevo] = React.useState('')
+  // Ronda 6 (PCI-02): el número que propone el nombre del archivo y si la persona lo cambió a mano
+  const [codigoEditado, setCodigoEditado] = React.useState(false)
+  const [numeroDelArchivo, setNumeroDelArchivo] = React.useState<string | null>(null)
+  const [discrepanciaOk, setDiscrepanciaOk] = React.useState(false)
+  const sugerirCodigo = (num: string) => `PCI-${new Date().getFullYear()}-${num.padStart(3, '0')}`
   // Las filas llevan su número de PCI: el de la columna o el del PCI nuevo
   const usaCodigo = pciId === PCI_DESDE_EXCEL || pciId === PCI_NUEVO
   const { plazos } = usePlazosPci()
@@ -130,6 +136,12 @@ export function ImportarClient() {
           ['bueno', 'regular', 'malo', 'critico', 'no_evaluado'].map((c) => [normKey(c), c])
         ),
         side: new Map<string, string>(SINONIMOS_DE_LADO),
+        // Ronda 6 (PCI-04): rótulos legibles para la vista previa (no los id internos)
+        etiquetas: {
+          activity: new Map<string, string>((acts.data ?? []).map((a: any) => [a.id, `${a.code} · ${a.name}`])),
+          section: new Map<string, string>((secs.data ?? []).map((x: any) => [x.id, x.code])),
+          crew: new Map<string, string>((crews.data ?? []).map((c: any) => [c.id, c.code])),
+        },
       }
     },
     staleTime: 5 * 60_000,
@@ -165,9 +177,12 @@ export function ImportarClient() {
   // ── Lectura del archivo ───────────────────────────────────────────────
   const readFile = async (f: File) => {
     setFile(f)
-    // «PCI 65.xlsx» → PCI-2026-065 para el PCI nuevo (se puede corregir)
-    const num = /pci\D{0,3}(\d{1,4})/i.exec(f.name)?.[1]
-    if (num) setCodigoNuevo((c) => c || `PCI-${new Date().getFullYear()}-${num.padStart(3, '0')}`)
+    // «PCI 65.xlsx» → PCI-2026-065 para el PCI nuevo (se puede corregir).
+    // Ronda 6 (PCI-02): al cambiar de archivo la sugerencia cambia con él;
+    // un número escrito a mano se conserva, pero se advierte si no coincide.
+    const num = pciDelNombre(f.name)
+    setNumeroDelArchivo(num); setDiscrepanciaOk(false)
+    if (!codigoEditado) setCodigoNuevo(num ? sugerirCodigo(num) : '')
     const XLSX = await import('xlsx')
     const buf = await f.arrayBuffer()
     const wb = XLSX.read(buf, { cellDates: false })
@@ -218,9 +233,18 @@ export function ImportarClient() {
       // El ENCARGADO tal cual (Augusto, José Ramos…): la cuadrilla no dice
       // si el ítem lo ejecutó el jefe o el subjefe (Elvis, 12/11)
       if (schema.key === 'pci' && mapping.crew_code) out.encargado = String(raw[mapping.crew_code] ?? '').trim() || null
-      // Sin columna de lado, el control del PCI lo escribe en la observación
-      // («L.D. MENSAJE SUCIO», «Calzada / C.I.»)
-      if (schema.key === 'pci' && !out.side) out.side = ladoDesdeTexto(out.notes)
+      // Sin columna de lado, el control del PCI lo escribe en el defecto
+      // («Fisuras (L.I.)») o en la observación («L.D. MENSAJE SUCIO»).
+      // Ronda 6 (PCI-04): solo si es inequívoco; si se contradicen, se pide revisar.
+      if (schema.key === 'pci' && !out.side) {
+        const enDefecto = ladoDesdeTexto(out.description)
+        const enObs = ladoDesdeTexto(out.notes)
+        if (enDefecto && enObs && enDefecto !== enObs) {
+          advertencias.push({ row: filaExcel(i), field: 'Lado', message: `El defecto dice ${etiquetaDeLado(enDefecto)} y la observación ${etiquetaDeLado(enObs)}: queda sin lado, elígelo en la ficha` })
+        } else out.side = enDefecto ?? enObs
+      }
+      // El sector tal como lo escribe el Excel (3.3, LA OREJA), para mostrarlo legible
+      if (schema.key === 'pci' && mapping.section_code) out._sector = String(raw[mapping.section_code] ?? '').trim() || null
       // «Hasta Km» abreviado: «734» al lado de «1186732» es 1186+734 (control del PCI 65)
       if (schema.key === 'pci' && out.prog_start_m != null && out.prog_end_m != null && out.prog_end_m < out.prog_start_m && out.prog_end_m < 1000) {
         const completo = Math.floor(out.prog_start_m / 1000) * 1000 + out.prog_end_m
@@ -264,6 +288,7 @@ export function ImportarClient() {
         rowOk = false
       }
       if (schema.key === 'pci' && pciId === PCI_NUEVO) out.pci_code = codigoNuevo.trim() || null
+      if (schema.key === 'pci' && out.longitud_km != null) out.longitud_km = Math.round(Number(out.longitud_km) * 1000) / 1000
       if (schema.key === 'pci' && usaCodigo && !out.pci_code) {
         problems.push({ row: filaExcel(i), field: 'N.º de PCI', message: 'Falta el número de PCI de la fila' })
         rowOk = false
@@ -569,6 +594,60 @@ export function ImportarClient() {
   const pideMotivoPlazos = pciExistente && Number(pciUnico?.plazos_version ?? 0) >= 1
   const faltaPlazos = aplicaPlazos ? faltaEnPlazos(valorPlazos, plazosImport, pideMotivoPlazos) : null
 
+  // ── Ronda 6 (PCI-02): destino inequívoco ──
+  // El código destino (nuevo o elegido) frente al número que trae el nombre del archivo
+  const codigoDestino: string | null = schema?.key !== 'pci' ? null
+    : pciId === PCI_NUEVO ? (codigoNuevo.trim() || null)
+    : pciId && pciId !== PCI_DESDE_EXCEL ? ((pcis.data ?? []).find((p: any) => p.id === pciId)?.code ?? null) : null
+  const discrepancia = schema?.key === 'pci' && !!numeroDelArchivo && !!codigoDestino && numeroDePci(codigoDestino) !== numeroDelArchivo
+  const itemsDelDestino = useQuery({
+    queryKey: ['import-destino-items', pciUnico?.id],
+    enabled: !!pciUnico?.id,
+    queryFn: async () => (await sb.from('pci_items').select('id', { count: 'exact', head: true }).eq('pci_id', pciUnico.id).is('deleted_at', null)).count ?? 0,
+  })
+  const AvisoDiscrepancia = () => (
+    <div role="alert" className="bg-warning/10 basis-full space-y-1.5 rounded-lg px-3 py-2 text-[12.5px]">
+      <p className="text-warning flex items-center gap-1.5 font-semibold"><TriangleAlert className="size-4" />El archivo «{file?.name}» indica el PCI N° {numeroDelArchivo!.padStart(3, '0')}, pero el destino es {codigoDestino}.</p>
+      <label className="flex items-center gap-2"><input type="checkbox" className="size-4" checked={discrepanciaOk} onChange={(e) => setDiscrepanciaOk(e.target.checked)} />
+        Confirmo que estos ítems van a {codigoDestino} aunque el archivo diga otro número.</label>
+    </div>
+  )
+  const bloqueoDestino = discrepancia && !discrepanciaOk ? `Confirma el destino ${codigoDestino} (el archivo dice PCI ${numeroDelArchivo})` : null
+  /** Junto al botón final: número definitivo y si se crea o se agrega */
+  const ResumenDestino = () => schema?.key !== 'pci' ? null : (
+    <div className="bg-primary/[0.06] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-primary/25 px-3 py-2 text-[12.5px]">
+      <span className="text-muted-foreground">Destino:</span>
+      {codigosPci.length === 0 && <span>—</span>}
+      {codigosPci.map((c) => {
+        const ex = (pcis.data ?? []).find((p: any) => normKey(p.code) === normKey(c))
+        const n = valid.filter((v) => !usaCodigo || String(v.pci_code ?? '').trim() === c).length
+        return (
+          <span key={c} className="flex flex-wrap items-center gap-1.5">
+            <strong className="tabular-nums">{ex?.code ?? c}</strong>
+            <Badge variant={ex ? 'warning' : 'success'}>{ex ? 'Agregar al existente' : 'Nuevo'}</Badge>
+            {ex && <span className="text-muted-foreground">{ex.published_at ? 'publicado' : 'borrador sin publicar'}{codigosPci.length === 1 && itemsDelDestino.data != null ? ` · tiene ${fmtNumber(itemsDelDestino.data)} ítems` : ''}</span>}
+            <span className="text-muted-foreground">· {fmtNumber(n)} {n === 1 ? 'ítem' : 'ítems'} de este Excel</span>
+          </span>
+        )
+      })}
+    </div>
+  )
+  const etq = (lookups.data as any)?.etiquetas as { activity: Map<string, string>; section: Map<string, string>; crew: Map<string, string> } | undefined
+  /** El valor de la vista previa como lo lee una persona (no ids internos) */
+  const celdaVista = (f: { key: string; type: string }, r: any): string | null => {
+    const v = r[f.key]
+    if (f.key === 'pci_code') return v ?? codigoDestino
+    if (v == null || v === '') return null
+    if (f.type === 'progresiva') return fmtProgresiva(Number(v))
+    if (f.key === 'section_code') return `${r._sector ? `Sector ${r._sector} · ` : ''}${etq?.section.get(v) ?? v}`
+    if (f.key === 'activity_code') return etq?.activity.get(v) ?? v
+    if (f.key === 'crew_code') return etq?.crew.get(v) ?? v
+    if (f.key === 'side') return etiquetaDeLado(v)
+    if (f.key === 'longitud_km') return `${Number(v).toLocaleString('es-PE', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} km`
+    if (f.key === 'received_on') return fmtDate(v)
+    return String(v)
+  }
+
   const requiredMissing = schema?.fields.filter(
     (f) => (f.required || (f.key === 'pci_code' && pciId === PCI_DESDE_EXCEL)) && !mapping[f.key]
   ) ?? []
@@ -662,7 +741,7 @@ export function ImportarClient() {
                     {pciId === PCI_NUEVO && (
                       <label className="mt-2 block max-w-md space-y-1 text-[12.5px]">
                         <span className="font-medium">Número del PCI nuevo *</span>
-                        <Input value={codigoNuevo} onChange={(e) => setCodigoNuevo(e.target.value)} placeholder="PCI-2026-065" className="h-9" />
+                        <Input value={codigoNuevo} onChange={(e) => { setCodigoNuevo(e.target.value); setCodigoEditado(true); setDiscrepanciaOk(false) }} placeholder="PCI-2026-065" className="h-9" />
                         <span className="text-muted-foreground block">Se toma del nombre del archivo si lo trae («PCI 65.xlsx» → PCI-{new Date().getFullYear()}-065); corrígelo si hace falta. Si ya existe un PCI con ese número, los ítems van a ese PCI.</span>
                       </label>
                     )}
@@ -757,9 +836,15 @@ export function ImportarClient() {
                   <CardContent className="flex flex-wrap items-end gap-3 p-4">
                     <label className="space-y-1 text-[12.5px]">
                       <span className="block font-semibold">Número del PCI nuevo *</span>
-                      <Input value={codigoNuevo} onChange={(e) => setCodigoNuevo(e.target.value)} placeholder="PCI-2026-065" className="h-9 w-56" />
+                      <Input value={codigoNuevo} onChange={(e) => { setCodigoNuevo(e.target.value); setCodigoEditado(true); setDiscrepanciaOk(false) }} placeholder="PCI-2026-065" className="h-9 w-56" />
                     </label>
+                    {discrepancia && (
+                      <Button size="sm" variant="outline" onClick={() => { setCodigoNuevo(sugerirCodigo(numeroDelArchivo!)); setCodigoEditado(false) }}>
+                        Usar el del archivo ({sugerirCodigo(numeroDelArchivo!)})
+                      </Button>
+                    )}
                     <p className="text-muted-foreground min-w-[220px] flex-1 basis-full text-[12px] sm:basis-0">Tomado del nombre del archivo; corrígelo si hace falta. Todos los ítems de este Excel van a ese PCI (si ya existe, se agregan a él).</p>
+                    {discrepancia && <AvisoDiscrepancia />}
                   </CardContent>
                 </Card>
               )}
@@ -872,11 +957,13 @@ export function ImportarClient() {
                   </div>
                 </CardContent></Card>
               </div>
+              {discrepancia && <AvisoDiscrepancia />}
+              <ResumenDestino />
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-warning flex items-center gap-1.5 text-[12.5px]"><TriangleAlert className="size-4" />No sobrescribir ítems existentes sin revisar diferencias.</span>
-                {faltaPlazos && <span className="text-muted-foreground text-[12px]">{faltaPlazos}</span>}
+                {(bloqueoDestino ?? faltaPlazos) && <span className="text-muted-foreground text-[12px]">{bloqueoDestino ?? faltaPlazos}</span>}
                 <Button variant="outline" className="ml-auto" onClick={reset}>Cancelar</Button>
-                <Button onClick={() => void prepararImportacion()} loading={importing} disabled={!valid.length || !!faltaPlazos}>
+                <Button onClick={() => void prepararImportacion()} loading={importing} disabled={!valid.length || !!faltaPlazos || !!bloqueoDestino}>
                   <Database className="size-4" />Confirmar importación ({fmtNumber(valid.length)})
                 </Button>
               </div>
@@ -1002,11 +1089,11 @@ export function ImportarClient() {
                 <Card>
                   <CardContent className="p-0">
                     <p className="border-b border-border px-4 py-3 text-[13px] font-semibold">
-                      Previsualización de las primeras filas válidas
+                      {schema?.key === 'pci' ? `Vista previa de las ${fmtNumber(Math.min(valid.length, 500))} filas válidas, tal como quedarán` : 'Previsualización de las primeras filas válidas'}
                     </p>
-                    <div className="overflow-x-auto">
+                    <div className={cn('overflow-x-auto', schema?.key === 'pci' && 'max-h-[calc(var(--vh)_*_60)] overflow-y-auto')}>
                       <table className="w-full text-[11.5px]">
-                        <thead className="bg-muted/40">
+                        <thead className="bg-muted sticky top-0 z-[1]">
                           <tr>
                             {schema!.fields.map((f) => (
                               <th key={f.key} className="text-muted-foreground px-3 py-2 text-left font-semibold whitespace-nowrap">
@@ -1016,13 +1103,17 @@ export function ImportarClient() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
-                          {valid.slice(0, 8).map((r, i) => (
+                          {valid.slice(0, schema?.key === 'pci' ? 500 : 8).map((r, i) => (
                             <tr key={i}>
-                              {schema!.fields.map((f) => (
-                                <td key={f.key} className="px-3 py-1.5 whitespace-nowrap">
-                                  {r[f.key] == null ? <span className="text-muted-foreground">—</span> : String(r[f.key]).slice(0, 40)}
-                                </td>
-                              ))}
+                              {schema!.fields.map((f) => {
+                                const t = schema?.key === 'pci' ? celdaVista(f, r) : (r[f.key] == null ? null : String(r[f.key]).slice(0, 40))
+                                const largo = f.key === 'description' || f.key === 'notes' || f.key === 'activity_code'
+                                return (
+                                  <td key={f.key} className={cn('px-3 py-1.5 align-top', largo ? 'min-w-[200px] max-w-[320px] whitespace-normal' : 'whitespace-nowrap', f.type === 'progresiva' && 'tabular-nums')}>
+                                    {t == null ? <span className="text-muted-foreground">—</span> : t}
+                                  </td>
+                                )
+                              })}
                             </tr>
                           ))}
                         </tbody>
@@ -1032,7 +1123,9 @@ export function ImportarClient() {
                 </Card>
               )}
 
-              <div className="flex items-center gap-2">
+              {discrepancia && <AvisoDiscrepancia />}
+              <ResumenDestino />
+              <div className="flex flex-wrap items-center gap-2">
                 {schema?.key === 'pci' ? (
                   <Button variant="ghost" onClick={() => setSubpaso('plazos')}><ArrowLeft className="size-4" />Volver a plazos</Button>
                 ) : (
@@ -1046,8 +1139,8 @@ export function ImportarClient() {
                     <TriangleAlert className="size-3.5" />No sobrescribir ítems existentes sin revisar diferencias.
                   </span>
                 )}
-                {faltaPlazos && <span className="text-muted-foreground text-[12px]">{faltaPlazos}</span>}
-                <Button onClick={() => void prepararImportacion()} loading={importing} disabled={!valid.length || !!faltaPlazos}
+                {(bloqueoDestino ?? faltaPlazos) && <span className="text-muted-foreground text-[12px]">{bloqueoDestino ?? faltaPlazos}</span>}
+                <Button onClick={() => void prepararImportacion()} loading={importing} disabled={!valid.length || !!faltaPlazos || !!bloqueoDestino}
                   className={schema?.key === 'pci' ? '' : 'ml-auto'}>
                   <Database className="size-4" />
                   {schema?.key === 'pci' ? `Confirmar importación (${fmtNumber(valid.length)})` : `Importar ${fmtNumber(valid.length)} registros`}
@@ -1280,9 +1373,12 @@ function buildRow(
         description: v.description,
         section_id: v.section_code ?? null,
         prog_start_m: v.prog_start_m ?? null,
-        prog_end_m: v.prog_end_m ?? v.prog_start_m ?? null,
+        // Ronda 6 (PCI-04): sin «Hasta» en el Excel, el fin queda vacío (no se inventa)
+        prog_end_m: v.prog_end_m ?? null,
         side: v.side ?? null,
         activity_id: v.activity_code ?? null,
+        // La longitud del expediente («Total (km)») no es la cantidad por ejecutar
+        longitud_km: v.longitud_km ?? null,
         quantity: v.quantity ?? null,
         notes: v.notes ?? null,
         assigned_crew_id: v.crew_code ?? null,

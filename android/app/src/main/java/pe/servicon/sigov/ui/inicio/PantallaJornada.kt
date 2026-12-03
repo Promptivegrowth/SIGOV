@@ -117,7 +117,7 @@ fun PantallaJornada(
         // Sin «la primera vez no»: al volver, esta pantalla se compone de
         // nuevo y esa marca se reiniciaba, así que nunca refrescaba
         val observador = androidx.lifecycle.LifecycleEventObserver { _, evento ->
-            if (evento == androidx.lifecycle.Lifecycle.Event.ON_RESUME) vm.refrescarDocumentos()
+            if (evento == androidx.lifecycle.Lifecycle.Event.ON_RESUME) { vm.refrescarDocumentos(); vm.refrescarSemana() }
         }
         ciclo.lifecycle.addObserver(observador)
         onDispose { ciclo.lifecycle.removeObserver(observador) }
@@ -235,15 +235,17 @@ fun PantallaJornada(
                 // ── La semana publicada que rige hoy (consulta) ─────────────
                 if (!estado.cargando) {
                     val s = estado.semana
+                    val sinConfirmar = s == null && !estado.semanaConfirmada
                     Surface(
                         onClick = alAbrirProgramacion,
-                        color = if (s != null) Marca.Azul.copy(alpha = 0.08f) else Marca.Naranja.copy(alpha = 0.10f),
+                        color = if (s != null) Marca.Azul.copy(alpha = 0.08f) else if (sinConfirmar) Color(0x14000000) else Marca.Naranja.copy(alpha = 0.10f),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                             Text(
                                 if (s != null) "Semana ${s.semana.toString().padStart(2, '0')} publicada · versión ${s.version}"
+                                else if (sinConfirmar) "Semana sin confirmar"
                                 else "Semana sin publicar",
                                 style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                                 color = if (s != null) Marca.Azul else Marca.Naranja,
@@ -252,7 +254,8 @@ fun PantallaJornada(
                                 if (s != null) buildString {
                                     s.publicadaEl?.let { append("Publicada el " + it.take(10).split("-").reversed().joinToString("/") + " · ") }
                                     append("${s.partidas} ${if (s.partidas == 1) "partida" else "partidas"} de tu cuadrilla")
-                                } else "La programación aparece aquí cuando el supervisor la publica. Un borrador no se muestra.",
+                                } else if (sinConfirmar) "Sin señal: no se pudo consultar la programación publicada. Se actualiza sola al volver la conexión."
+                                else "La programación aparece aquí cuando el supervisor la publica. Un borrador no se muestra.",
                                 style = MaterialTheme.typography.bodySmall, color = TintaSuave,
                             )
                             if (s != null && s.version > 1 && !s.motivo.isNullOrBlank()) {

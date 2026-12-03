@@ -51,10 +51,19 @@ export function ProgramarObservacion({ o, fecha, onClose, onDone }: {
     },
   })
   const categorias = React.useMemo(() => [...new Set((actividades.data ?? []).map((a) => a.category).filter(Boolean))] as string[], [actividades.data])
+  // Ronda 6 (OBS-02): la ficha y el banco precargan lo mismo. Con el catálogo cargado se
+  // confirma la actividad de la observación (por id o por código) y su categoría.
+  React.useEffect(() => {
+    const lista = actividades.data
+    if (!lista) return
+    const a = lista.find((x) => x.id === o.activity_id) ?? lista.find((x) => o.activity_code && x.code === o.activity_code)
+    if (a) { setActividad((v) => v || a.id); setCategoria((c) => c || a.category || '') }
+  }, [actividades.data, o.activity_id, o.activity_code])
   const delTipo = (actividades.data ?? []).filter((a) => a.category === categoria)
 
   const programar = async () => {
-    if (!actividad) { toast.error('Elige el tipo de actividad'); return }
+    if (!categoria) { toast.error('Elige la categoría (Berma, calzada…)'); return }
+    if (!actividad) { toast.error('Elige la actividad: el resto de los datos se conserva'); return }
     if (!dia) { toast.error('Elige el día'); return }
     setGuardando(true)
     const { error } = await sb.rpc('programar_observacion', {
@@ -97,14 +106,15 @@ export function ProgramarObservacion({ o, fecha, onClose, onDone }: {
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1">
             <span className="text-muted-foreground text-[11.5px] font-medium">Categoría</span>
-            <Select value={categoria} onValueChange={(v) => { setCategoria(v); setActividad('') }}>
+            {/* Radix avisa '' al montar si aún no hay opciones: eso borraba la precarga (OBS-02) */}
+            <Select value={categoria} onValueChange={(v) => { if (!v || v === categoria) return; setCategoria(v); setActividad('') }}>
               <SelectTrigger><SelectValue placeholder="Berma, calzada…" /></SelectTrigger>
               <SelectContent>{categorias.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
             </Select>
           </label>
           <label className="space-y-1">
             <span className="text-muted-foreground text-[11.5px] font-medium">Actividad</span>
-            <Select value={actividad} onValueChange={setActividad} disabled={!categoria}>
+            <Select value={actividad} onValueChange={(v) => { if (v) setActividad(v) }} disabled={!categoria}>
               <SelectTrigger><SelectValue placeholder={categoria ? 'Elige la partida' : 'Primero la categoría'} /></SelectTrigger>
               <SelectContent>{delTipo.map((a) => <SelectItem key={a.id} value={a.id}>{a.code} · {a.name}</SelectItem>)}</SelectContent>
             </Select>

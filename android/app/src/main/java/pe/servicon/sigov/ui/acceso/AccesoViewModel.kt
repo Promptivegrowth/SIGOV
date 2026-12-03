@@ -29,7 +29,11 @@ class AccesoViewModel @Inject constructor(
     // contraseña es porque algo pasó, y en ese momento no se le añade a
     // nadie el trabajo de teclear su correo entero con guantes.
     private val _estado = MutableStateFlow(
-        EstadoAcceso(correo = sesion.correoRecordado.orEmpty())
+        EstadoAcceso(
+            correo = sesion.correoRecordado.orEmpty(),
+            // Ronda 6 (TR-09): se dice por qué se pide la contraseña otra vez
+            error = if (sesion.vencida.value) "Tu sesión venció. Vuelve a entrar con tu usuario: lo guardado en el teléfono sigue ahí y se retoma tu contrato." else null,
+        )
     )
     val estado: StateFlow<EstadoAcceso> = _estado.asStateFlow()
 

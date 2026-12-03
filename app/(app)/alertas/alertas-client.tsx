@@ -90,7 +90,7 @@ export function AlertasClient() {
     queryFn: async () => {
       const { data } = await sb
         .from('notifications')
-        .select('id, type, title, body, url, severity, read_at, created_at')
+        .select('id, type, title, body, url, severity, read_at, created_at, resuelta_at, data')
         .eq('profile_id', profile.id)
         .order('created_at', { ascending: false })
         .limit(40)
@@ -229,6 +229,10 @@ export function AlertasClient() {
                         </span>
                         {n.body && (
                           <span className="text-muted-foreground block text-[11.5px] leading-snug">{n.body}</span>
+                        )}
+                        {/* Ronda 6 (SUP-06): lo ya resuelto se dice, con su motivo */}
+                        {n.resuelta_at && (
+                          <span className="text-success block text-[11px] font-medium">Atendida: {n.data?.resuelta_motivo ?? 'ya no requiere acción'}</span>
                         )}
                         <span className="text-muted-foreground/80 mt-0.5 flex items-center gap-1 text-[10.5px]">
                           <Clock className="size-2.5" />

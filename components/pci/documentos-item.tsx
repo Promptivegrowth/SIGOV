@@ -1,5 +1,6 @@
 'use client'
 
+import { VisorPdf } from '@/components/shared/visor-pdf'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Download, Eye, ExternalLink, History, Search, Info, FileText, FileSpreadsheet, Layers, CalendarDays, User, X } from 'lucide-react'
@@ -9,7 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { cn, fmtDate, fmtDateTime } from '@/lib/utils'
+import { cn, fmtDate, fmtDateTime, fmtProgresiva } from '@/lib/utils'
+import { codigoDeLado } from '@/lib/lados'
 import { fotosOficiales } from '@/lib/fotos-oficiales'
 import { pdfBlob, excelBlob, guardarArchivo, type ReportMeta } from '@/lib/reports'
 import { mensajeAmigable } from '@/lib/errores'
@@ -106,8 +108,8 @@ export function DocumentosItem({ item, fotos, historial, publicaciones, esVisor,
     if (d.tipo === 'Manifiesto') {
       const { oficiales, adicionales, faltan } = fotosOficiales(item.item_number, fotosVersion)
       const csv = ['archivo,fase,captura,carga,origen,version', ...oficiales.map((o) => `${o.nombre},${o.fase},${o.foto.taken_at ?? ''},${(o.foto as any).cargada_at ?? ''},${(o.foto as any).origen_captura ?? ''},v${d.version}`),
-        ...adicionales.map((a) => `ADICIONAL,${a.phase ?? 'general'},${a.taken_at ?? ''},,,v${d.version}`), ...faltan.map((x) => `FALTA,${x},,,,v${d.version}`)].join('\n')
-      return new Blob([csv], { type: 'text/csv' })
+        ...adicionales.map((a) => `ADICIONAL,${a.phase ?? 'general'},${a.taken_at ?? ''},,,v${d.version}`), ...faltan.map((x) => `FALTA,${x},,,,v${d.version}`)].join('\r\n')
+      return new Blob([String.fromCharCode(0xfeff) + csv], { type: 'text/csv;charset=utf-8' })
     }
     if (d.tipo === 'Historial') {
       return pdfBlob({ ...meta, titulo: `Historial de revisión · ${meta.titulo}` },
@@ -115,11 +117,25 @@ export function DocumentosItem({ item, fotos, historial, publicaciones, esVisor,
         historial.filter((h) => !h.version || h.version <= d.version).map((h) => ({ fecha: fmtDateTime(h.cuando), quien: h.quien ?? '—', entidad: h.entidad ?? 'SERVICON', detalle: h.detalle, version: h.version ? `v${h.version}` : '—' })),
         { cover: false })
     }
-    const { oficiales } = fotosOficiales(item.item_number, fotosVersion)
+    // Ronda 6 (REP-02): cada foto con su fase (dos Después: «Después 1 de 2»…), y
+    // el ítem rotulado completo: PCI, ítem, plazo, cuadrilla, actividad, progresiva y lado
+    const { oficiales, faltan } = fotosOficiales(item.item_number, fotosVersion)
+    const despues = oficiales.filter((o) => o.fase === 3)
+    const fase = (o: (typeof oficiales)[number]) => o.fase === 3 && despues.length > 1 ? `Después ${despues.indexOf(o) + 1} de ${despues.length}` : FASES[o.fase]
+    const prog = item.prog_start_m == null ? 'sin progresiva registrada'
+      : `${fmtProgresiva(item.prog_start_m)}${item.prog_end_m != null && Number(item.prog_end_m) !== Number(item.prog_start_m) ? ' – ' + fmtProgresiva(item.prog_end_m) : ''}`
+    const rotulo = [`${item.pci_code} · Ítem ${item.item_number}`, `Plazo: ${item.term_days} ${Number(item.term_days) === 1 ? 'día' : 'días'}`,
+      `Cuadrilla: ${item.crew_name ?? 'sin asignar'}`, `Actividad: ${item.activity_name ?? item.description ?? '—'}`,
+      `Progresiva: ${prog}`, `Lado: ${codigoDeLado(item.side) || 'sin lado registrado'}`]
     return pdfBlob({ ...meta, titulo: `Panel fotográfico · ${meta.titulo} · v${d.version}` },
-      [{ header: 'Archivo', key: 'archivo', width: 50 }, { header: 'Fase', key: 'fase', width: 25 }, { header: 'Captura', key: 'captura' }],
-      oficiales.map((o) => ({ archivo: o.nombre, fase: FASES[o.fase], captura: fmtDateTime(o.foto.taken_at) })),
-      { cover: false, fotos: oficiales.filter((o) => (o.foto as any).url).map((o) => ({ url: (o.foto as any).url, titulo: o.nombre, pie: `${FASES[o.fase]} · ${fmtDateTime(o.foto.taken_at)}` })) })
+      [{ header: 'Archivo', key: 'archivo', width: 34 }, { header: 'Fase', key: 'fase', width: 26 }, { header: 'Ítem', key: 'item', width: 34 },
+        { header: 'Progresiva · lado', key: 'prog', width: 40 }, { header: 'Captura', key: 'captura' }],
+      [...oficiales.map((o) => ({ archivo: o.nombre, fase: fase(o), item: `${item.pci_code} · ${item.item_number}`, prog: `${prog} · ${codigoDeLado(item.side) || '—'}`, captura: fmtDateTime(o.foto.taken_at) })),
+        ...faltan.map((x) => ({ archivo: '—', fase: `Falta ${x}`, item: `${item.pci_code} · ${item.item_number}`, prog: '', captura: '' }))],
+      { cover: false, intro: rotulo.join(' · '),
+        fotos: oficiales.filter((o) => (o.foto as any).url).map((o) => ({ url: (o.foto as any).url, titulo: `${fase(o)} · ${o.nombre}`,
+          fase: { texto: fase(o).toUpperCase(), tono: o.fase === 1 ? 'antes' : o.fase === 2 ? 'durante' : 'despues' } as const,
+          pie: `${item.pci_code} · Ítem ${item.item_number} · ${prog} · ${codigoDeLado(item.side) || 'sin lado'} · ${item.crew_name ?? 'sin cuadrilla'} · ${item.activity_name ?? ''} · captura ${fmtDateTime(o.foto.taken_at)}` })) })
   }
   const descargar = async (d: Doc) => {
     setOcupado(d.id)
@@ -220,7 +236,7 @@ export function DocumentosItem({ item, fotos, historial, publicaciones, esVisor,
       <Dialog open={!!visor} onOpenChange={(o) => { if (!o && visor) { URL.revokeObjectURL(visor.url); setVisor(null) } }}>
         <DialogContent className="max-w-5xl">
           <DialogHeader><DialogTitle>{visor?.nombre}</DialogTitle><DialogDescription>Consulta por versión; no se edita.</DialogDescription></DialogHeader>
-          {visor && <iframe src={visor.url} title={visor.nombre} className="h-[calc(var(--vh)_*_70)] w-full rounded-lg border border-border bg-white" />}
+          {visor && <VisorPdf url={visor.url} nombre={visor.nombre} className="h-[calc(var(--vh)_*_70)]" />}
           <div className="flex justify-end"><Button variant="outline" onClick={() => { if (visor) { URL.revokeObjectURL(visor.url); setVisor(null) } }}><X className="size-4" />Cerrar</Button></div>
         </DialogContent>
       </Dialog>

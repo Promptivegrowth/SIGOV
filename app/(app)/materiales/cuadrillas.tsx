@@ -24,12 +24,12 @@ const TIPOS = {
   merma: { label: 'Merma', ayuda: 'Pérdida o daño en la cuadrilla', variant: 'destructive' as const },
   ajuste: { label: 'Ajuste por conteo', ayuda: 'Diferencia con el conteo físico, con signo', variant: 'outline' as const },
 }
-const ETIQUETA_KARDEX: Record<string, string> = {
+export const ETIQUETA_KARDEX: Record<string, string> = {
   entrega_almacen: 'Entrega del almacén', devolucion: 'Devolución al almacén', traslado_recibido: 'Traslado recibido',
   saldo_inicial: 'Saldo inicial', consumo: 'Consumo en campo', traslado: 'Traslado enviado', merma: 'Merma', ajuste: 'Ajuste',
 }
 
-const tres = (n: any) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 3 }).format(Number(n ?? 0))
+export const tres = (n: any) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 3 }).format(Number(n ?? 0))
 
 /**
  * El material en poder de cada cuadrilla: lo que le entregó el almacén, lo
@@ -147,6 +147,16 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
                 </tbody>
               </table>
             )}
+            {/* Ronda 6 (KARDEX-01): política de stock negativo = aviso, nunca se oculta el asiento */}
+            {(stock.data ?? []).some((s) => Number(s.stock) < 0) && (
+              <div role="alert" className="bg-destructive/10 border-t border-border px-4 py-2.5 text-[12px]">
+                <p className="text-destructive font-semibold">Stock negativo: se registró más salida que entrada.</p>
+                <p className="text-muted-foreground">
+                  {(stock.data ?? []).filter((s) => Number(s.stock) < 0).map((s) => `${s.supply_name}: entró ${tres(s.entradas)}, salió ${tres(s.salidas)} → ${tres(s.stock)} ${s.unit_symbol ?? ''}`).join(' · ')}.
+                  {' '}Los consumos se conservan tal como se registraron. Para regularizar, registra la entrega del almacén o el saldo inicial que falta.
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -193,6 +203,7 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
           serviceId={serviceId}
           crewId={crewId}
           cuadrillas={cuadrillas.data ?? []}
+          stock={stock.data ?? []}
           onClose={() => setRegistrar(false)}
           onHecho={() => {
             qc.invalidateQueries({ queryKey: ['stock-cuadrilla'] })
@@ -204,8 +215,8 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
   )
 }
 
-function MovimientoCuadrillaDialog({ serviceId, crewId, cuadrillas, onClose, onHecho }: {
-  serviceId: string; crewId: string; cuadrillas: any[]; onClose: () => void; onHecho: () => void
+function MovimientoCuadrillaDialog({ serviceId, crewId, cuadrillas, stock, onClose, onHecho }: {
+  serviceId: string; crewId: string; cuadrillas: any[]; stock?: any[]; onClose: () => void; onHecho: () => void
 }) {
   const sb = React.useMemo(() => createClient(), [])
   const insumos = useInsumos(serviceId)
@@ -217,9 +228,17 @@ function MovimientoCuadrillaDialog({ serviceId, crewId, cuadrillas, onClose, onH
   const [nota, setNota] = React.useState('')
   const [busy, setBusy] = React.useState(false)
 
+  // Ronda 6 (KARDEX-01): avisar si la salida deja la cuadrilla en negativo (se permite: el asiento no se oculta)
+  const qtyLeida = leerCifra(cantidad)
+  const stockActual = insumo ? Number((stock ?? []).find((s: any) => s.supply_id === insumo.id)?.stock ?? 0) : 0
+  const sale = ['consumo', 'traslado', 'merma'].includes(tipo) ? qtyLeida : tipo === 'ajuste' && qtyLeida < 0 ? -qtyLeida : 0
+  const quedaria = Number.isFinite(sale) && sale > 0 ? Math.round((stockActual - sale) * 1000) / 1000 : null
+  const [aceptaNegativo, setAceptaNegativo] = React.useState(false)
+  React.useEffect(() => setAceptaNegativo(false), [insumo, cantidad, tipo])
   const guardar = async () => {
     const qty = leerCifra(cantidad)
     if (!insumo) { toast.error('Elige el insumo'); return }
+    if (quedaria != null && quedaria < 0 && !aceptaNegativo) { toast.error('Confirma el aviso de stock negativo'); return }
     if (!Number.isFinite(qty) || qty === 0 || (tipo !== 'ajuste' && qty < 0)) { toast.error('Escribe una cantidad válida'); return }
     if (tipo === 'traslado' && !destino) { toast.error('Elige la cuadrilla que recibe'); return }
     setBusy(true)
@@ -276,6 +295,13 @@ function MovimientoCuadrillaDialog({ serviceId, crewId, cuadrillas, onClose, onH
           <Field label="Nota">
             <Input value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Actividad, progresiva, documento…" />
           </Field>
+          {quedaria != null && quedaria < 0 && (
+            <div role="alert" className="bg-warning/10 space-y-1.5 rounded-md px-3 py-2 text-[12px]">
+              <p className="text-warning font-semibold">La cuadrilla tiene {tres(stockActual)} {insumo?.unit_symbol ?? ''}: quedaría en {tres(quedaria)}.</p>
+              <p className="text-muted-foreground">Se puede registrar (el consumo real no se oculta), pero el stock quedará negativo hasta que se registre la entrega o el saldo inicial que falta.</p>
+              <label className="flex items-center gap-2"><input type="checkbox" className="size-4" checked={aceptaNegativo} onChange={(e) => setAceptaNegativo(e.target.checked)} />Registrar igual, con stock negativo</label>
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>

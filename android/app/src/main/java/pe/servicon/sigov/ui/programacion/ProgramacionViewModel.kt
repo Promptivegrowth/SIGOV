@@ -37,6 +37,12 @@ data class EstadoProgramacion(
     val cierresEnCola: Set<String> = emptySet(),
     /** El lado con que se ejecutó cada partida (del parte), para rotularlo aparte del programado. */
     val ladosEjecutados: Map<String, String> = emptyMap(),
+    /**
+     * Ronda 6 (MR-02): la semana del día que se mira. null con [semanaConsultada]
+     * = no publicada; sin consultar (sin señal) no se afirma nada.
+     */
+    val semanaDelDia: pe.servicon.sigov.datos.SemanaPublicada? = null,
+    val semanaConsultada: Boolean = false,
 ) {
     val esHoy: Boolean get() = fecha == Peru.hoy()
     val metaTotal: Double get() = items.sumOf { it.meta ?: 0.0 }
@@ -200,6 +206,7 @@ class ProgramacionViewModel @Inject constructor(
                 val cuadrilla = sesion.cuadrilla()
                     ?: error("Tu usuario no dirige ninguna cuadrilla. Avisa al coordinador.")
                 val items = campo.programacionDelDia(cuadrilla.servicioId, cuadrilla.id, fecha)
+                val consultaSemana = runCatching { campo.semanaPublicada(cuadrilla.servicioId, cuadrilla.id, fecha) }
                 val locales = runCatching { partes.fasesDePartidas(items.map { i -> i.id }) }.getOrDefault(emptyList())
                     .groupBy { c -> c.registroClientId }
                     .mapValues { (_, cs) -> cs.associate { c -> c.fase to c.cuantas } }
@@ -227,7 +234,8 @@ class ProgramacionViewModel @Inject constructor(
                     }
                     .toSet()
                 _estado.update {
-                    it.copy(cargando = false, items = items, fases = fases, cuadrilla = cuadrilla.name, cierresEnCola = cierres, ladosEjecutados = ladosEjecutados)
+                    it.copy(cargando = false, items = items, fases = fases, cuadrilla = cuadrilla.name, cierresEnCola = cierres, ladosEjecutados = ladosEjecutados,
+                        semanaDelDia = consultaSemana.getOrNull(), semanaConsultada = consultaSemana.isSuccess)
                 }
             }.onFailure { fallo ->
                 _estado.update { it.copy(cargando = false, error = fallo.enCristiano()) }

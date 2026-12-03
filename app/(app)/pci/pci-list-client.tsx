@@ -126,7 +126,9 @@ export function PciListClient() {
   })
 
   const totals = React.useMemo(() => {
-    const all = Object.values(semaforos ?? {}).reduce(
+    // Ronda 6 (PCI-05): un borrador no es un PCI abierto; sus ítems no cuentan como abiertos
+    const publicados = new Set((data ?? []).filter((p: any) => p.published_at).map((p: any) => p.id))
+    const all = Object.entries(semaforos ?? {}).filter(([id]) => publicados.has(id)).map(([, s]) => s).reduce(
       (acc, s) => {
         for (const [k, v] of Object.entries(s)) acc[k] = (acc[k] ?? 0) + v
         return acc
@@ -143,7 +145,10 @@ export function PciListClient() {
       // Un PCI vencido sigue abierto: solo se cierra cuando todos sus ítems
       // se levantan. Contar solo 'abierto'/'en_atencion' dejaba el contador
       // en 0 justo cuando más PCI había por atender (OBS-12).
-      abiertos: (data ?? []).filter((p: any) => PCI_ABIERTO.includes(p.status)).length,
+      abiertos: (data ?? []).filter((p: any) => p.published_at && PCI_ABIERTO.includes(p.status)).length,
+      borradores: (data ?? []).filter((p: any) => !p.published_at).length,
+      itemsBorrador: Object.entries(semaforos ?? {}).filter(([id]) => !publicados.has(id))
+        .reduce((a, [, s]) => a + Object.values(s).reduce((x, y) => x + y, 0), 0),
     }
   }, [semaforos, data])
 
@@ -191,8 +196,10 @@ export function PciListClient() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard index={0} label="N.º de PCI abiertos" value={totals.abiertos} icon={FileText} tone="primary" hint={`de ${fmtNumber(data?.length ?? 0)} PCI registrados`} />
-            <StatCard index={1} label="N.º de ítems PCI abiertos" value={totals.itemsAbiertos} icon={Filter} hint={`de ${fmtNumber(totals.items)} ítems · ${fmtNumber(totals.levantados)} culminados (por validar o conformes)`} />
+            <StatCard index={0} label="N.º de PCI abiertos (publicados)" value={totals.abiertos} icon={FileText} tone="primary"
+              hint={`${totals.borradores ? `${fmtNumber(totals.borradores)} en borrador (aparte) · ` : ''}de ${fmtNumber(data?.length ?? 0)} PCI registrados`} />
+            <StatCard index={1} label="N.º de ítems PCI abiertos" value={totals.itemsAbiertos} icon={Filter}
+              hint={`de ${fmtNumber(totals.items)} ítems publicados · ${fmtNumber(totals.levantados)} culminados${totals.itemsBorrador ? ` · ${fmtNumber(totals.itemsBorrador)} en borradores` : ''}`} />
             <StatCard index={2} label="Ítems críticos" value={totals.criticos} icon={Timer} tone="warning" hint="20% o menos del plazo" />
             <StatCard index={3} label="Ítems vencidos" value={totals.vencidos} icon={TriangleAlert} tone={totals.vencidos ? 'danger' : 'success'} hint="pasaron la fecha límite" />
           </div>
@@ -289,9 +296,10 @@ export function PciListClient() {
 function PciCard({ pci, semaforo, visor }: { pci: any; semaforo: Record<string, number>; visor?: boolean }) {
   // El Visor solo ve lo publicado: la cifra es de esos ítems, no del total del PCI (ronda 5, PCI 41 «0/48»)
   const visibles = Object.values(semaforo).reduce((a, b) => a + b, 0)
-  const total = visibles || (visor ? 0 : pci.items_total) || 1
-  const done = semaforo.ok ?? pci.items_done ?? 0
-  const pct = (done / total) * 100
+  // Ronda 6 (VIS-06): sin denominador no hay proporción; el Visor nunca cuenta lo interno (items_done)
+  const total = visibles || (visor ? 0 : Number(pci.items_total ?? 0))
+  const done = visor ? (semaforo.ok ?? 0) : (semaforo.ok ?? pci.items_done ?? 0)
+  const pct = total > 0 ? (done / total) * 100 : 0
   const prio = PCI_PRIORITY[pci.priority as keyof typeof PCI_PRIORITY]
   const overdue = semaforo.vencido ?? 0
 
@@ -336,16 +344,25 @@ function PciCard({ pci, semaforo, visor }: { pci: any; semaforo: Record<string, 
           </div>
 
           <div className="w-full shrink-0 sm:w-56">
-            <div className="mb-1.5 flex items-baseline justify-between">
-              <span className="text-[11.5px] text-muted-foreground">Levantamiento</span>
-              <span className="text-[13px] font-bold tabular-nums">
-                {fmtNumber(done)}<span className="text-muted-foreground">/{fmtNumber(visor ? visibles : total)}</span>
-              </span>
-            </div>
-            {visor && (pci.items_total ?? 0) > visibles && (
-              <p className="text-muted-foreground mb-1 text-[11px]">{fmtNumber(visibles)} publicados a COVINCA de {fmtNumber(pci.items_total)} ítems del PCI</p>
+            {total === 0 ? (
+              <div className="mb-1.5" data-sin-publicados>
+                <span className="text-[12.5px] font-semibold">{visor ? 'Sin ítems publicados' : 'Sin ítems'}</span>
+                {visor && <p className="text-muted-foreground text-[11px]">0 publicados · {fmtNumber(pci.items_total ?? 0)} ítems en el PCI (universo)</p>}
+              </div>
+            ) : (
+              <>
+                <div className="mb-1.5 flex items-baseline justify-between">
+                  <span className="text-[11.5px] text-muted-foreground">{visor ? 'Atendidos / publicados' : 'Levantamiento'}</span>
+                  <span className="text-[13px] font-bold tabular-nums">
+                    {fmtNumber(done)}<span className="text-muted-foreground">/{fmtNumber(total)}</span>
+                  </span>
+                </div>
+                {visor && (pci.items_total ?? 0) > visibles && (
+                  <p className="text-muted-foreground mb-1 text-[11px]">{fmtNumber(visibles)} publicados a COVINCA de {fmtNumber(pci.items_total)} ítems del PCI (universo)</p>
+                )}
+                <ProgressBar value={pct} showValue={false} />
+              </>
             )}
-            <ProgressBar value={pct} showValue={false} />
 
             {/* Barra de semáforo: el color ES el dato */}
             <div className="mt-2.5 flex h-1.5 overflow-hidden rounded-full">

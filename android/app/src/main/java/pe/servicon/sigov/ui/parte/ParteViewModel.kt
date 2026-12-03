@@ -93,6 +93,11 @@ data class EstadoParte(
     val porEnviar: Set<String> = emptySet(),
     /** Mientras se arma el PDF del parte */
     val imprimiendo: Boolean = false,
+    /**
+     * Ronda 6 (SSOMA-01): los formatos requeridos de la jornada del parte (no los
+     * de hoy). Desde aquí se abre cada uno en esa misma fecha para regularizarlo.
+     */
+    val documentosJornada: List<pe.servicon.sigov.datos.DocumentoDelDia> = emptyList(),
     val aviso: String? = null,
     val error: String? = null,
 ) {
@@ -157,7 +162,12 @@ class ParteViewModel @Inject constructor(
                         .getOrNull()?.get("p_id")?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
                         ?.let { ids += "envio:$it" }
                 }
+                // Ronda 6 (KARDEX-02): un material que estaba por enviar y ya salió de la cola
+                // pasa a «Confirmado en la nube» sin tener que volver a abrir el día
+                val antes = _estado.value.porEnviar
+                val enviados = _estado.value.consumos.any { c -> c.clientId in antes && c.clientId !in ids }
                 _estado.update { it.copy(porEnviar = ids) }
+                if (enviados) cargarMateriales()
             }
         }
         abrir(
@@ -186,7 +196,7 @@ class ParteViewModel @Inject constructor(
     private var vigilancia: kotlinx.coroutines.Job? = null
 
     private fun abrir(fecha: LocalDate) {
-        _estado.update { it.copy(cargando = true, fecha = fecha, registros = emptyList(), programadas = emptyList(), estadoConfirmado = false, fotosNube = emptyMap(), observacion = null, historial = emptyList()) }
+        _estado.update { it.copy(cargando = true, fecha = fecha, registros = emptyList(), programadas = emptyList(), estadoConfirmado = false, fotosNube = emptyMap(), observacion = null, historial = emptyList(), documentosJornada = emptyList()) }
         viewModelScope.launch {
             runCatching {
                 val cuadrilla = sesion.cuadrilla()
@@ -282,6 +292,7 @@ class ParteViewModel @Inject constructor(
                 cargarMateriales()
                 cargarRecursos()
                 refrescarEstado()
+                cargarDocumentosJornada()
             }.onFailure { fallo ->
                 _estado.update { it.copy(cargando = false, error = fallo.enCristiano()) }
             }
@@ -680,6 +691,25 @@ class ParteViewModel @Inject constructor(
 
     fun avisoVisto() = _estado.update { it.copy(aviso = null, error = null) }
 
+    /**
+     * Ronda 6 (SSOMA-01): ATS, charla y checklist de la jornada del parte, con su
+     * estado (pendiente, por enviar, observado con su motivo…). Se recarga al volver
+     * de tomar la foto.
+     */
+    fun cargarDocumentosJornada() {
+        viewModelScope.launch {
+            runCatching {
+                val fecha = _estado.value.fecha
+                val cuadrilla = sesion.cuadrilla() ?: return@runCatching
+                val requeridos = sesion.adjuntosRequeridos().toSet()
+                val docs = documentos.delDia(cuadrilla.servicioId, cuadrilla.id, fecha)
+                    .filter { it.tipo in requeridos || it.estado == "observado" }
+                // Si mientras tanto se cambió de día, no se pisa la otra jornada
+                if (_estado.value.fecha == fecha) _estado.update { it.copy(documentosJornada = docs) }
+            }
+        }
+    }
+
     /** El estado en la nube: enviado, validado u observado (con su nota). */
     fun refrescarEstado() {
         viewModelScope.launch {
@@ -736,10 +766,13 @@ class ParteViewModel @Inject constructor(
                     .map { it.nombre }
             }.getOrDefault(emptyList())
             if (sinAdjunto.isNotEmpty()) {
+                // Ronda 6 (SSOMA-01): se nombra la jornada del parte y se lleva a ella, no a la de hoy
+                val jornada = Peru.fechaLarga(LocalDate.parse(parte.fecha)).replaceFirstChar { c -> c.lowercase() }
                 _estado.update {
-                    it.copy(error = "Falta el adjunto de: " + sinAdjunto.joinToString(", ") +
-                        ". Toma la foto del formato en Seguridad › Documentos del día y vuelve a enviar.")
+                    it.copy(error = "Falta el adjunto de: " + sinAdjunto.joinToString(", ") + " de la jornada del " + jornada +
+                        ". Cárgalo en «Documentos de esta jornada», en este mismo reporte, y vuelve a enviar.")
                 }
+                cargarDocumentosJornada()
                 return@launch
             }
             // El personal, si no se puso: los integrantes de la cuadrilla
@@ -773,6 +806,12 @@ class ParteViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 val cuadrilla = sesion.cuadrilla() ?: error("Tu usuario no dirige ninguna cuadrilla.")
+                // Ronda 6 (KARDEX-02): enviado o validado, el material no se anota sin revisión
+                // (la base también lo rechaza: trigger t_consumo_parte_cerrado)
+                val estadoParte = _estado.value.parte?.estado
+                if (estadoParte == "enviado" || estadoParte == "validado") {
+                    error("El reporte ya está $estadoParte: el material no se anota sin revisión. Pide al supervisor que lo observe.")
+                }
                 consumoRepo.registrar(
                     cuadrilla.servicioId, cuadrilla.id, _estado.value.fecha, insumoId, nombre, unidad, cantidad,
                     registro, _estado.value.parte?.clientId,

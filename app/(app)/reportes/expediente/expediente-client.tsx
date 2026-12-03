@@ -17,7 +17,20 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { SkeletonList } from '@/components/ui/skeleton'
 import { cn, fmtDate, fmtDateTime, fmtNumber, fmtProgresiva } from '@/lib/utils'
 import { fotosOficiales, aJpegReal } from '@/lib/fotos-oficiales'
-import { reportePdf, nombreCliente, type ReportMeta } from '@/lib/reports'
+import { reportePdf, nombreCliente, type ReportMeta, type FotoInforme } from '@/lib/reports'
+import { codigoDeLado } from '@/lib/lados'
+import { useRecordado } from '@/lib/hooks/use-volver'
+
+/** Ronda 6 (REP-06): las tres etapas del ítem por separado, sin depender del historial. */
+function etapas(i: any) {
+  const pub = Number(i.publicacion_version ?? 0)
+  return {
+    validacion: i.validado_servicon_at ? `Validado ${fmtDate(i.validado_servicon_at)}`
+      : ['pendiente', 'en_atencion'].includes(i.status) ? 'Sin atender' : i.status === 'observado' ? 'Observado' : 'Por validar',
+    publicacion: pub > 0 ? `Publicado v${pub}${i.publicacion_pendiente ? ' · cambios por publicar' : ''}` : 'Sin publicar',
+    decision: pub <= 0 ? 'No aplica (sin publicar)' : i.covinca_estado === 'conforme' ? 'Conforme' : i.covinca_estado === 'observado' ? 'Observado' : 'Pendiente de decisión',
+  }
+}
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
 
@@ -41,14 +54,17 @@ const corto = (c: string) => String(c).replace(/^PCI-\d{4}-0*/, '')
 export function ExpedienteClient() {
   const { service, profile, role } = useSession()
   const sb = React.useMemo(() => createClient(), [])
-  const [pci, setPci] = React.useState('')
-  const [plazo, setPlazo] = React.useState('')
-  const [crew, setCrew] = React.useState('')
-  const [estado, setEstado] = React.useState('')
-  const [q, setQ] = React.useState('')
+  // Ronda 6 (REP-04): PCI, plazo y filtros se recuerdan en la pestaña: abrir un
+  // ítem y volver deja el expediente como estaba (no salta al PCI inicial)
+  const k = `expediente:${service.id}`
+  const [pci, setPci] = useRecordado(`${k}:pci`, '')
+  const [plazo, setPlazo] = useRecordado(`${k}:plazo`, '')
+  const [crew, setCrew] = useRecordado(`${k}:crew`, '')
+  const [estado, setEstado] = useRecordado(`${k}:estado`, '')
+  const [q, setQ] = useRecordado(`${k}:q`, '')
   // Desde / Hasta (V04/V08): por fecha de vencimiento del ítem
-  const [desde, setDesde] = React.useState('')
-  const [hasta, setHasta] = React.useState('')
+  const [desde, setDesde] = useRecordado(`${k}:desde`, '')
+  const [hasta, setHasta] = useRecordado(`${k}:hasta`, '')
   // SUP-03: se guardan las exclusiones del usuario; buscar o filtrar no reactiva lo que desmarcó
   const [excl, setExcl] = React.useState<Set<string>>(new Set())
   const alternar = (id: string, incluir: boolean) => setExcl((x) => { const n = new Set(x); if (incluir) n.delete(id); else n.add(id); return n })
@@ -61,14 +77,22 @@ export function ExpedienteClient() {
     queryKey: ['exp-pcis', service.id],
     queryFn: async () => ((await sb.from('pcis').select('id, code').eq('service_id', service.id).is('deleted_at', null).order('code', { ascending: false })).data ?? []) as any[],
   })
-  React.useEffect(() => { if (!pci && pcis.data?.[0]) setPci(pcis.data[0].id) }, [pcis.data, pci])
+  // El PCI recordado manda; el primero de la lista solo si no hay uno recordado (o ya no existe)
+  React.useEffect(() => {
+    if (!pcis.data?.length) return
+    let rec = ''
+    try { rec = JSON.parse(sessionStorage.getItem(`sigov:${k}:pci`) ?? '""') } catch { /* nada */ }
+    if (rec && pcis.data.some((x) => x.id === rec)) { if (pci !== rec) setPci(rec); return }
+    if (!pci || !pcis.data.some((x) => x.id === pci)) setPci(pcis.data[0].id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pcis.data])
 
   const items = useQuery({
     queryKey: ['exp-items', pci],
     enabled: !!pci,
     queryFn: async () => {
       const { data: its } = await sb.from('v_pci_items')
-        .select('id, pci_id, pci_code, item_number, term_days, due_date, activity_name, prog_start_m, prog_end_m, crew_name, status, assigned_crew_id')
+        .select('id, pci_id, pci_code, item_number, term_days, due_date, activity_name, prog_start_m, prog_end_m, side, crew_name, status, assigned_crew_id, validado_servicon_at, publicacion_version, publicacion_pendiente, covinca_estado')
         .eq('pci_id', pci).order('item_number')
       const { data: ev } = await sb.from('v_evidences')
         .select('id, pci_item_id, phase, storage_path, master_path, thumb_path, taken_at, created_at, lat, lng, origen_captura')
@@ -153,17 +177,23 @@ export function ExpedienteClient() {
           urlsDespues.push(s?.signedUrl ?? null)
         } else urlsDespues.push(null)
       }
-      zip.file(`${base}/MANIFIESTO.csv`, manifiesto.join('\n'))
+      // BOM + CRLF: Excel en Windows abre el CSV con tildes legibles.
+      zip.file(`${base}/MANIFIESTO.csv`, String.fromCharCode(0xfeff) + manifiesto.join('\r\n'))
       const filas = elegidos.map((i) => {
         const { faltan } = fotosOficiales(i.item_number, i.fotos)
         return { pci: corto(i.pci_code), item: i.item_number, plazo: `${i.term_days} días`, vence: fmtDate(i.due_date), actividad: i.activity_name ?? '',
           progresiva: `${fmtProgresiva(i.prog_start_m)}${i.prog_end_m && i.prog_end_m !== i.prog_start_m ? ` – ${fmtProgresiva(i.prog_end_m)}` : ''}`,
-          cuadrilla: i.crew_name ?? '', evidencia: faltan.length ? `Falta ${faltan.join(', ')}` : 'Completo', fotos: i.fotos.length, foto: '' }
+          cuadrilla: i.crew_name ?? '', evidencia: faltan.length ? `Falta ${faltan.join(', ')}` : 'Completo', fotos: i.fotos.length, foto: '',
+          // Ronda 6 (REP-06): validación interna, publicación y decisión del cliente, cada una en su columna
+          lado: codigoDeLado((i as any).side) || '—', ...etapas(i) }
       })
       const cols = [
         { header: 'PCI', key: 'pci', width: 8 }, { header: 'Ítem', key: 'item', width: 8 }, { header: 'Plazo', key: 'plazo', width: 10 },
         { header: 'Vence', key: 'vence', width: 12 }, { header: 'Actividad', key: 'actividad', width: 34 }, { header: 'Progresiva', key: 'progresiva', width: 20 },
-        { header: 'Cuadrilla', key: 'cuadrilla', width: 16 }, { header: 'Evidencia', key: 'evidencia', width: 22 }, { header: 'Fotos', key: 'fotos', width: 8 },
+        { header: 'Lado', key: 'lado', width: 7 }, { header: 'Cuadrilla', key: 'cuadrilla', width: 16 }, { header: 'Evidencia', key: 'evidencia', width: 22 }, { header: 'Fotos', key: 'fotos', width: 8 },
+        // Al Visor (COVINCA) la validación interna de SERVICON no le corresponde: ve publicación y decisión
+        ...(role === 'visor' ? [] : [{ header: 'Validación SERVICON', key: 'validacion', width: 20 }]),
+        { header: 'Publicación a COVINCA', key: 'publicacion', width: 20 }, { header: 'Decisión COVINCA', key: 'decision', width: 20 },
       ]
       if (formatos.excel) {
         const ExcelJS = (await import('exceljs')).default ?? (await import('exceljs'))
@@ -193,11 +223,19 @@ export function ExpedienteClient() {
         zip.file(`${base}/REPORTE_${base}.pdf`, doc.output('arraybuffer'))
       }
       if (formatos.panel) {
-        const fotosPanel: { url: string; titulo: string; pie: string }[] = []
+        // Ronda 6 (REP-02): cada foto con su fase en una franja (dos Después: «Después 1 de 2»)
+        // y el ítem completo al pie: PCI, ítem, plazo, actividad, progresiva, lado y cuadrilla
+        const fotosPanel: FotoInforme[] = []
         for (const i of elegidos) {
-          for (const o of fotosOficiales(i.item_number, i.fotos).oficiales) {
+          const { oficiales } = fotosOficiales(i.item_number, i.fotos)
+          const despues = oficiales.filter((o) => o.fase === 3)
+          const prog = `${fmtProgresiva(i.prog_start_m)}${i.prog_end_m && i.prog_end_m !== i.prog_start_m ? ` – ${fmtProgresiva(i.prog_end_m)}` : ''}`
+          for (const o of oficiales) {
+            const fase = o.fase === 1 ? 'Antes' : o.fase === 2 ? 'Durante' : despues.length > 1 ? `Después ${despues.indexOf(o) + 1} de ${despues.length}` : 'Después'
             const { data: s } = await sb.storage.from('evidencias').createSignedUrl(o.foto.storage_path, 3600)
-            if (s?.signedUrl) fotosPanel.push({ url: s.signedUrl, titulo: o.nombre, pie: `Ítem ${i.item_number} · captura ${fmtDateTime(o.foto.taken_at)}` })
+            if (s?.signedUrl) fotosPanel.push({ url: s.signedUrl, titulo: `${fase} · ${o.nombre}`,
+              fase: { texto: fase.toUpperCase(), tono: o.fase === 1 ? 'antes' : o.fase === 2 ? 'durante' : 'despues' },
+              pie: `${i.pci_code} · Ítem ${i.item_number} · plazo ${i.term_days} días · ${i.activity_name ?? ''} · ${prog} · ${codigoDeLado((i as any).side) || 'sin lado'} · ${i.crew_name ?? 'sin cuadrilla'} · captura ${fmtDateTime(o.foto.taken_at)}` })
           }
         }
         const doc = await reportePdf({ ...meta(), titulo: `Panel fotográfico · ${base}` }, [{ header: 'Ítem', key: 'item' }, { header: 'Evidencia', key: 'evidencia' }],
@@ -216,7 +254,7 @@ export function ExpedienteClient() {
           const { data } = await sb.rpc('pci_item_historial', { p_item: i.id })
           for (const h of (data ?? []) as any[]) lineas.push(`${i.item_number},${h.cuando},"${h.quien ?? ''}",${h.entidad ?? ''},"${String(h.detalle).replace(/"/g, "'")}",${h.version ?? ''}`)
         }
-        zip.file(`${base}/HISTORIAL_REVISIONES.csv`, lineas.join('\n'))
+        zip.file(`${base}/HISTORIAL_REVISIONES.csv`, String.fromCharCode(0xfeff) + lineas.join('\r\n'))
       }
       const blob = await zip.generateAsync({ type: 'blob' })
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `EXPEDIENTE_${base}${plazo ? `_PLAZO_${plazo}_DIAS` : ''}.zip`; a.click()
@@ -250,13 +288,13 @@ export function ExpedienteClient() {
           <Card>
             <CardContent className="space-y-3 p-4">
               <div className="grid gap-2 sm:grid-cols-2">
-                <Select value={pci} onValueChange={setPci}><SelectTrigger className="h-9"><SelectValue placeholder="PCI" /></SelectTrigger>
+                <Select value={pci} onValueChange={(v) => v && setPci(v)}><SelectTrigger className="h-9"><SelectValue placeholder="PCI" /></SelectTrigger>
                   <SelectContent>{(pcis.data ?? []).map((p) => <SelectItem key={p.id} value={p.id}>{p.code}</SelectItem>)}</SelectContent></Select>
-                <Select value={plazo || '__t'} onValueChange={(v) => setPlazo(v === '__t' ? '' : v)}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                <Select value={plazo || '__t'} onValueChange={(v) => v && setPlazo(v === '__t' ? '' : v)}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value="__t">Plazo: Todos</SelectItem>{plazos.map((p) => <SelectItem key={p} value={String(p)}>{p} {p === 1 ? 'día' : 'días'}</SelectItem>)}</SelectContent></Select>
-                <Select value={crew || '__t'} onValueChange={(v) => setCrew(v === '__t' ? '' : v)}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                <Select value={crew || '__t'} onValueChange={(v) => v && setCrew(v === '__t' ? '' : v)}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value="__t">Cuadrilla: Todas</SelectItem>{cuadrillas.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>
-                <Select value={estado || '__t'} onValueChange={(v) => setEstado(v === '__t' ? '' : v)}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                <Select value={estado || '__t'} onValueChange={(v) => v && setEstado(v === '__t' ? '' : v)}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value="__t">Estado: Todos</SelectItem><SelectItem value="completo">Completo</SelectItem>
                     <SelectItem value="incompleto">Con faltantes</SelectItem><SelectItem value="observado">Observado</SelectItem></SelectContent></Select>
               </div>

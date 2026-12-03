@@ -256,7 +256,15 @@ function NuevoHallazgo({ inspeccion, documentos, cerrar, alCrear }: { inspeccion
     const { data, error } = await sb.rpc('ssoma_hallazgo_crear' as any, { p_inspeccion: inspeccion.id, p_descripcion: v.descripcion, p_fecha_limite: v.limite,
       p_responsable: null, p_responsable_texto: v.responsable || null, p_documento: v.documento || null, p_bloquea: v.bloquea } as any)
     if (error) return toast.error(mensajeAmigable(error))
-    toast.success(`Hallazgo ${(data as any).codigo} registrado`, { description: 'Se avisó al responsable.' })
+    // Ronda 6 (SSOMA-02): no se confirma un aviso que no tuvo destinatario
+    const r = data as any
+    if (r.avisado) toast.success(`Hallazgo ${r.codigo} registrado`, { description: `Se avisó a ${r.responsable ?? 'el responsable'}.` })
+    else toast.warning(`Hallazgo ${r.codigo} registrado sin responsable con usuario`, {
+      description: r.responsable
+        ? `«${r.responsable}» no es un usuario de SIGOV: no se envió aviso. Comunícalo por otro medio.`
+        : 'La cuadrilla no tiene jefe asignado y no se indicó responsable: no se envió aviso. Asigna un jefe a la cuadrilla.',
+      duration: 9000,
+    })
     alCrear((data as any).id)
   }
   return (

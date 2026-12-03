@@ -214,9 +214,14 @@ class CampoRepositorio @Inject constructor(
      * cuadrilla y el motivo del último cambio. Solo lo publicado: un
      * borrador no se ve desde el teléfono del jefe.
      */
-    suspend fun semanaPublicada(servicioId: String, cuadrillaId: String?): SemanaPublicada? = withContext(Dispatchers.IO) {
-        runCatching {
-            val hoy = Peru.hoy().toString()
+    /**
+     * Ronda 6 (MR-02): null = la semana de esa fecha NO está publicada. Si no se
+     * pudo consultar (sin señal), lanza el error: quien llama no debe decir
+     * «sin publicar» por una falla de conexión.
+     */
+    suspend fun semanaPublicada(servicioId: String, cuadrillaId: String?, fecha: java.time.LocalDate = Peru.hoy()): SemanaPublicada? = withContext(Dispatchers.IO) {
+        run {
+            val hoy = fecha.toString()
             val plan = supabase.postgrest.from("weekly_plans")
                 .select(Columns.list("id", "week", "year", "semana_contrato", "version_publicada", "published_at", "starts_on", "ends_on")) {
                     filter {
@@ -228,8 +233,8 @@ class CampoRepositorio @Inject constructor(
                     }
                     limit(1)
                 }
-                .decodeList<JsonObject>().firstOrNull() ?: return@runCatching null
-            val planId = plan["id"]?.jsonPrimitive?.contentOrNull ?: return@runCatching null
+                .decodeList<JsonObject>().firstOrNull() ?: return@run null
+            val planId = plan["id"]?.jsonPrimitive?.contentOrNull ?: return@run null
             val partidas = supabase.postgrest.from("plan_items")
                 .select(Columns.list("id")) {
                     filter {
@@ -259,7 +264,7 @@ class CampoRepositorio @Inject constructor(
                 partidas = partidas,
                 motivo = ultima?.get("motivo")?.jsonPrimitive?.contentOrNull,
             )
-        }.getOrNull()
+        }
     }
 
     /**
@@ -457,7 +462,7 @@ class CampoRepositorio @Inject constructor(
     }
 
     suspend fun registroDelItemPci(servicioId: String, cuadrillaId: String?, item: ItemPci): RegistroLocal {
-        val parte = abrirParteDeHoy(servicioId, cuadrillaId)
+        val parte = abrirParteDeHoy(servicioId, cuadrillaId).also(::exigirParteAbierto)
         partes.registroDePci(parte.clientId, item.id)?.let { return it }
         val actividad = actividades(servicioId).firstOrNull { it.id == item.actividadId }
             ?: Actividad(
@@ -485,7 +490,7 @@ class CampoRepositorio @Inject constructor(
      * tiene, se abre en cero; «Registrar avance» lo completa después.
      */
     suspend fun registroDeLaPartida(servicioId: String, cuadrillaId: String?, item: ItemProgramado): RegistroLocal {
-        val parte = abrirParteDeHoy(servicioId, cuadrillaId)
+        val parte = abrirParteDeHoy(servicioId, cuadrillaId).also(::exigirParteAbierto)
         partes.registroDePartida(parte.clientId, item.id)?.let { return it }
         val actividad = actividades(servicioId).firstOrNull { it.id == item.actividadId }
             ?: Actividad(
@@ -722,6 +727,19 @@ class CampoRepositorio @Inject constructor(
      * Se crea siempre en el equipo y se encola: el capataz puede empezar a
      * registrar aunque esté en una quebrada sin señal.
      */
+    /**
+     * Ronda 6 (REP-03, KARDEX-02): un parte enviado o validado no se cambia
+     * desde el teléfono (fotos, metrado, material) sin revisión: el
+     * supervisor lo observa con su motivo y queda una nueva versión. La nube
+     * aplica la misma regla (t_evidencia_parte_cerrado, t_consumo_parte_cerrado).
+     */
+    fun exigirParteAbierto(parte: ParteLocal) {
+        when (parte.estado) {
+            "validado" -> error("El reporte de hoy ya está validado: no se le agregan fotos ni metrados directamente. Pide al supervisor que lo observe con el motivo (queda una nueva versión) y agrégalo al corregirlo.")
+            "enviado" -> error("El reporte de hoy está enviado al supervisor: no se le agregan fotos ni metrados hasta que lo valide u observe.")
+        }
+    }
+
     suspend fun abrirParteDeHoy(
         servicioId: String,
         cuadrillaId: String?,
