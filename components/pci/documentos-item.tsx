@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { cn, fmtDate, fmtDateTime, fmtProgresiva } from '@/lib/utils'
 import { codigoDeLado } from '@/lib/lados'
-import { fotosOficiales } from '@/lib/fotos-oficiales'
+import { fotosOficiales, capturaDesconocida, capturaManifiesto } from '@/lib/fotos-oficiales'
 import { pdfBlob, excelBlob, guardarArchivo, type ReportMeta } from '@/lib/reports'
 import { mensajeAmigable } from '@/lib/errores'
 
@@ -107,7 +107,7 @@ export function DocumentosItem({ item, fotos, historial, publicaciones, esVisor,
     const fotosVersion = fotos.filter((x) => ((d.p?.evidencias ?? []) as string[]).includes(x.id))
     if (d.tipo === 'Manifiesto') {
       const { oficiales, adicionales, faltan } = fotosOficiales(item.item_number, fotosVersion)
-      const csv = ['archivo,fase,captura,carga,origen,version', ...oficiales.map((o) => `${o.nombre},${o.fase},${o.foto.taken_at ?? ''},${(o.foto as any).cargada_at ?? ''},${(o.foto as any).origen_captura ?? ''},v${d.version}`),
+      const csv = ['archivo,fase,captura,carga,origen,version', ...oficiales.map((o) => `${o.nombre},${o.fase},${capturaManifiesto(o.foto)},${(o.foto as any).cargada_at ?? ''},${(o.foto as any).origen_captura ?? ''},v${d.version}`),
         ...adicionales.map((a) => `ADICIONAL,${a.phase ?? 'general'},${a.taken_at ?? ''},,,v${d.version}`), ...faltan.map((x) => `FALTA,${x},,,,v${d.version}`)].join('\r\n')
       return new Blob([String.fromCharCode(0xfeff) + csv], { type: 'text/csv;charset=utf-8' })
     }
@@ -130,12 +130,12 @@ export function DocumentosItem({ item, fotos, historial, publicaciones, esVisor,
     return pdfBlob({ ...meta, titulo: `Panel fotográfico · ${meta.titulo} · v${d.version}` },
       [{ header: 'Archivo', key: 'archivo', width: 34 }, { header: 'Fase', key: 'fase', width: 26 }, { header: 'Ítem', key: 'item', width: 34 },
         { header: 'Progresiva · lado', key: 'prog', width: 40 }, { header: 'Captura', key: 'captura' }],
-      [...oficiales.map((o) => ({ archivo: o.nombre, fase: fase(o), item: `${item.pci_code} · ${item.item_number}`, prog: `${prog} · ${codigoDeLado(item.side) || '—'}`, captura: fmtDateTime(o.foto.taken_at) })),
+      [...oficiales.map((o) => ({ archivo: o.nombre, fase: fase(o), item: `${item.pci_code} · ${item.item_number}`, prog: `${prog} · ${codigoDeLado(item.side) || '—'}`, captura: capturaDesconocida(o.foto) ? 'desconocida (galería sin fecha original)' : fmtDateTime(o.foto.taken_at) })),
         ...faltan.map((x) => ({ archivo: '—', fase: `Falta ${x}`, item: `${item.pci_code} · ${item.item_number}`, prog: '', captura: '' }))],
       { cover: false, intro: rotulo.join(' · '),
         fotos: oficiales.filter((o) => (o.foto as any).url).map((o) => ({ url: (o.foto as any).url, titulo: `${fase(o)} · ${o.nombre}`,
           fase: { texto: fase(o).toUpperCase(), tono: o.fase === 1 ? 'antes' : o.fase === 2 ? 'durante' : 'despues' } as const,
-          pie: `${item.pci_code} · Ítem ${item.item_number} · ${prog} · ${codigoDeLado(item.side) || 'sin lado'} · ${item.crew_name ?? 'sin cuadrilla'} · ${item.activity_name ?? ''} · captura ${fmtDateTime(o.foto.taken_at)}` })) })
+          pie: `${item.pci_code} · Ítem ${item.item_number} · ${prog} · ${codigoDeLado(item.side) || 'sin lado'} · ${item.crew_name ?? 'sin cuadrilla'} · ${item.activity_name ?? ''} · captura ${capturaDesconocida(o.foto) ? 'desconocida (galería sin fecha original)' : fmtDateTime(o.foto.taken_at)}` })) })
   }
   const descargar = async (d: Doc) => {
     setOcupado(d.id)

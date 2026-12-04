@@ -45,6 +45,18 @@ export function fotosOficiales<T extends FotoItem>(numeroItem: number | string, 
   return { oficiales, adicionales: fotos.filter((f) => !usados.has(f.id)), faltan }
 }
 
+/**
+ * Una foto de galería sin fecha original no tiene captura conocida: su
+ * «taken_at» es la hora de carga. Los manifiestos y pies dicen lo mismo que
+ * la pantalla de revisión, en vez de presentar la carga como captura.
+ */
+export const capturaDesconocida = (f: { origen_captura?: string | null; fecha_original?: string | null }) =>
+  f?.origen_captura === 'galeria' && !f?.fecha_original
+
+/** Valor de la columna «captura» de un manifiesto CSV. */
+export const capturaManifiesto = (f: { taken_at?: string | null; origen_captura?: string | null; fecha_original?: string | null }) =>
+  capturaDesconocida(f) ? 'desconocida (galería sin fecha original)' : (f.taken_at ?? '')
+
 /** Recodifica a JPEG real (calidad 0,92), sin tocar el archivo original. */
 export async function aJpegReal(blob: Blob): Promise<Blob> {
   if (blob.type === 'image/jpeg') {

@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { cn, fmtDate, fmtDateTime, fmtNumber, fmtProgresiva } from '@/lib/utils'
-import { fotosOficiales, aJpegReal } from '@/lib/fotos-oficiales'
+import { fotosOficiales, aJpegReal, capturaDesconocida, capturaManifiesto } from '@/lib/fotos-oficiales'
 import { reportePdf, nombreCliente, type ReportMeta, type FotoInforme } from '@/lib/reports'
 import { codigoDeLado } from '@/lib/lados'
 import { useRecordado } from '@/lib/hooks/use-volver'
@@ -95,7 +95,7 @@ export function ExpedienteClient() {
         .select('id, pci_id, pci_code, item_number, term_days, due_date, activity_name, prog_start_m, prog_end_m, side, crew_name, status, assigned_crew_id, validado_servicon_at, publicacion_version, publicacion_pendiente, covinca_estado')
         .eq('pci_id', pci).order('item_number')
       const { data: ev } = await sb.from('v_evidences')
-        .select('id, pci_item_id, phase, storage_path, master_path, thumb_path, taken_at, created_at, lat, lng, origen_captura')
+        .select('id, pci_item_id, phase, storage_path, master_path, thumb_path, taken_at, created_at, lat, lng, origen_captura, fecha_original')
         .eq('pci_id', pci).or('autorizacion_pendiente.is.null,autorizacion_pendiente.eq.false')
       const { data: obs } = await sb.from('revision_observaciones').select('pci_item_id, estado').eq('pci_id', pci).neq('estado', 'cerrada')
       const abiertas = new Set((obs ?? []).map((o: any) => o.pci_item_id))
@@ -168,7 +168,7 @@ export function ExpedienteClient() {
             const { data } = await sb.storage.from('evidencias').download(o.foto.master_path ?? o.foto.storage_path)
             if (data) zip.file(`${carpeta(i)}/${o.nombre}`, await aJpegReal(data))
           }
-          manifiesto.push(`${carpeta(i)},${o.nombre},${o.fase},${o.foto.taken_at ?? ''},${o.foto.origen_captura ?? 'camara_sigov'},incluida`)
+          manifiesto.push(`${carpeta(i)},${o.nombre},${o.fase},${capturaManifiesto(o.foto)},${o.foto.origen_captura ?? 'camara_sigov'},incluida`)
         }
         for (const f of faltan) manifiesto.push(`${carpeta(i)},,${f},,,FALTA`)
         const despues = oficiales.find((o) => o.fase === 3)
@@ -235,7 +235,7 @@ export function ExpedienteClient() {
             const { data: s } = await sb.storage.from('evidencias').createSignedUrl(o.foto.storage_path, 3600)
             if (s?.signedUrl) fotosPanel.push({ url: s.signedUrl, titulo: `${fase} · ${o.nombre}`,
               fase: { texto: fase.toUpperCase(), tono: o.fase === 1 ? 'antes' : o.fase === 2 ? 'durante' : 'despues' },
-              pie: `${i.pci_code} · Ítem ${i.item_number} · plazo ${i.term_days} días · ${i.activity_name ?? ''} · ${prog} · ${codigoDeLado((i as any).side) || 'sin lado'} · ${i.crew_name ?? 'sin cuadrilla'} · captura ${fmtDateTime(o.foto.taken_at)}` })
+              pie: `${i.pci_code} · Ítem ${i.item_number} · plazo ${i.term_days} días · ${i.activity_name ?? ''} · ${prog} · ${codigoDeLado((i as any).side) || 'sin lado'} · ${i.crew_name ?? 'sin cuadrilla'} · captura ${capturaDesconocida(o.foto) ? 'desconocida (galería sin fecha original)' : fmtDateTime(o.foto.taken_at)}` })
           }
         }
         const doc = await reportePdf({ ...meta(), titulo: `Panel fotográfico · ${base}` }, [{ header: 'Ítem', key: 'item' }, { header: 'Evidencia', key: 'evidencia' }],

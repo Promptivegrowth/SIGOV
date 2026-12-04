@@ -21,7 +21,7 @@ import { SkeletonList } from '@/components/ui/skeleton'
 import { ImageViewer } from '@/components/shared/image-viewer'
 import { cn, fmtDate, fmtDateTime, fmtProgresiva, fmtNumber } from '@/lib/utils'
 import { etiquetaDeLado } from '@/lib/lados'
-import { fotosOficiales, aJpegReal } from '@/lib/fotos-oficiales'
+import { fotosOficiales, aJpegReal, capturaDesconocida, capturaManifiesto } from '@/lib/fotos-oficiales'
 import { descargarPdf, descargarExcel, nombreCliente, type ReportMeta } from '@/lib/reports'
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
@@ -55,7 +55,7 @@ type Tab = 'evidencia' | 'observaciones' | 'historial' | 'documentos'
 
 /** Lo que necesita cualquier vista de revisión de un ítem (página y bandeja). */
 /** Foto de galería cuya fecha de toma no se conoce: su «taken_at» es la hora de carga. */
-const fechaDesconocida = (f: any) => f?.origen_captura === 'galeria' && !f?.fecha_original
+const fechaDesconocida = (f: any) => capturaDesconocida(f)
 
 export function useRevisionDatos(itemId: string) {
   const sb = React.useMemo(() => createClient(), [])
@@ -540,7 +540,7 @@ function DescargarSeleccion({ item, fotos }: { item: any; fotos: any[] }) {
         if (data) zip.file(`${carpeta}/${o.nombre}`, await aJpegReal(data))
       }
       zip.file(`${carpeta}/MANIFIESTO.csv`, String.fromCharCode(0xfeff) + ['archivo,fase,captura,original', ...oficiales.map((o) =>
-        `${o.nombre},${o.fase},${o.foto.taken_at ?? ''},${o.foto.storage_path}`), ...faltan.map((f) => `FALTA,${f},,`)].join('\r\n'))
+        `${o.nombre},${o.fase},${capturaManifiesto(o.foto)},${o.foto.storage_path}`), ...faltan.map((f) => `FALTA,${f},,`)].join('\r\n'))
       const blob = await zip.generateAsync({ type: 'blob' })
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ITEM_${item.item_number}.zip`; a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 4000)

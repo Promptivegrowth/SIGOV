@@ -70,7 +70,12 @@ export interface Familia {
   punto?: (f: any) => [number, number] | null
 }
 
-const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)} %` : '0 %')
+// Mismo formato que el Inicio: un decimal cuando no es entero (1 de 413 = 0,2 %, no 0 %)
+const pct = (a: number, b: number) => {
+  if (!b) return '0 %'
+  const v = Math.round((1000 * a) / b) / 10
+  return `${fmtNumber(v, v % 1 === 0 ? 0 : 1)} %`
+}
 const corto = (c: string) => String(c ?? '').replace(/^PCI-\d{4}-0*/, '')
 const n = (x: any) => Number(x) || 0
 const tramoProg = (a: any, b: any) => (a == null ? 'sin progresiva registrada' : `${fmtProgresiva(a)}${b != null && Number(b) !== Number(a) ? ' – ' + fmtProgresiva(b) : ''}`)
