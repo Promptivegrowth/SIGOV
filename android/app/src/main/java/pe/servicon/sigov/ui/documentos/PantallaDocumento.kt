@@ -347,7 +347,10 @@ fun PantallaDocumento(
 
             Text(
                 if (estado.paginas.isEmpty()) "Todavía no hay fotos de este formato."
-                else "${estado.paginas.size} página(s)",
+                // Ronda 7 (R7-SSO-03): con correcciones, las fotos no son páginas distintas
+                else if (estado.paginas.any { (it.toma?.toma ?: 0) > 0 || it.toma?.estado == "observada" })
+                    "${estado.paginas.size} fotos · original y correcciones"
+                else "${estado.paginas.size} ${if (estado.paginas.size == 1) "página" else "páginas"}",
                 style = MaterialTheme.typography.titleSmall,
             )
             if (estado.paginas.isNotEmpty()) {

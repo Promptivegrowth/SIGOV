@@ -557,7 +557,7 @@ private fun DocumentosDelDia(
                     Column(Modifier.weight(1f)) {
                         Text(d.nombre, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            d.estadoLegible + (if (d.paginas > 0) " · ${d.paginas} pág." else ""),
+                            d.estadoLegible + d.rotuloPaginas,
                             style = MaterialTheme.typography.bodySmall,
                             color = color,
                         )

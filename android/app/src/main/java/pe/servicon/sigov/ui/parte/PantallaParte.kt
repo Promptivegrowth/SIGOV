@@ -769,7 +769,7 @@ private fun DocumentosDeLaJornada(
                     Column(Modifier.weight(1f)) {
                         Text(d.nombre, style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            d.estadoLegible + (if (d.paginas > 0) " · " + d.paginas + " pág." else ""),
+                            d.estadoLegible + d.rotuloPaginas,
                             style = MaterialTheme.typography.bodySmall,
                             color = if (falta) Semaforo.Vencido else MaterialTheme.colorScheme.onSurfaceVariant,
                         )

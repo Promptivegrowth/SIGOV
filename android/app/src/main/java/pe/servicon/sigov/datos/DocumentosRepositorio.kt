@@ -56,6 +56,17 @@ data class DocumentoDelDia(
 ) {
     val clave: String get() = tipo + "|" + (vehiculoId ?: "") + "|" + (titulo ?: "")
 
+    /**
+     * Ronda 7 (R7-SSO-03): «· 2 pág.» contaba la foto observada y su corrección
+     * como dos páginas. Si hubo corrección se dicen fotos.
+     */
+    val rotuloPaginas: String
+        get() = when {
+            paginas <= 0 -> ""
+            estado == "subsanado" || estado == "observado" -> " · $paginas ${if (paginas == 1) "foto" else "fotos"}"
+            else -> " · $paginas pág."
+        }
+
     val nombre: String
         get() = when (tipo) {
             "reporte_diario" -> "Reporte diario"

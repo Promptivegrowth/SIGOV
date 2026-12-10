@@ -326,7 +326,7 @@ private fun ListaDeItems(estado: EstadoPci, vm: PciViewModel, alRegistrarFotos: 
             ) {
                 Text(
                     "Mostrando ${visibles.size} ${if (visibles.size == 1) "ítem" else "ítems"}" +
-                        (if (estado.estadoEnVista != Estado.TODOS) " ${estado.estadoEnVista.etiqueta.lowercase()}" else ""),
+                        (if (estado.estadoEnVista != Estado.TODOS) " · ${estado.estadoEnVista.etiqueta}" else ""),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -426,12 +426,12 @@ private fun TarjetaDePci(pci: ResumenPci, alTocar: () -> Unit) {
                 Icon(Icons.Outlined.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp))
             }
             Text(
-                "${pci.items} ítems · ${pci.abiertos} pendientes",
+                "${pci.items} ${if (pci.items == 1) "ítem" else "ítems"} · ${pci.abiertos} ${if (pci.abiertos == 1) "pendiente" else "pendientes"}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (pci.vencidos > 0) {
-                Text("${pci.vencidos} vencidos", style = MaterialTheme.typography.labelSmall, color = Semaforo.Vencido)
+                Text("${pci.vencidos} ${if (pci.vencidos == 1) "vencido" else "vencidos"}", style = MaterialTheme.typography.labelSmall, color = Semaforo.Vencido)
             }
         }
     }

@@ -65,7 +65,7 @@ enum class Estado(val etiqueta: String) {
     CONFORMES("En revisión SERVICON"),
     SIN_PUBLICAR("Validado · sin publicar"),
     PUBLICADO("Publicado · pendiente COVINCA"),
-    VALIDADOS("Conformes"),
+    VALIDADOS("Conformes COVINCA"),
     TODOS("Todos"),
 }
 

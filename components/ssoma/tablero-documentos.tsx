@@ -413,16 +413,18 @@ function DocumentoRevisable({ fila, puedeRevisar, estadoParte }: { fila: Fila; p
       )}
       {conPaginas && (paginas.data?.length ?? 0) > 0 && (
         <div className="mt-2 flex flex-wrap gap-2">
-          {paginas.data!.map((pg, i) => {
+          {paginas.data!.map((pg, i, todas) => {
             const et = ESTADO_TOMA[pg.estado_toma]
+            // Con correcciones, cada foto no es una página distinta: «Foto 2 · Corrección 1»
+            const rotulo = todas.some((t) => t.toma > 0) ? 'Foto' : 'Pág.'
             return (
               <div key={pg.id} className={cn('w-36 overflow-hidden rounded-md border border-border text-[10.5px]', pg.estado_toma === 'reemplazada' && 'opacity-60')}>
                 <button onClick={() => pg.url && setAmpliada(pg.url)} className="block w-full">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={pg.url} alt={`Página ${i + 1} · ${pg.etiqueta}`} className="h-28 w-full object-cover" />
+                  <img src={pg.url} alt={`${rotulo} ${i + 1} · ${pg.etiqueta}`} className="h-28 w-full object-cover" />
                 </button>
                 <div className="space-y-0.5 p-1.5">
-                  <p className="font-semibold">Pág. {i + 1} · {pg.etiqueta}</p>
+                  <p className="font-semibold">{rotulo} {i + 1} · {pg.etiqueta}</p>
                   <span className={cn('inline-block rounded px-1 font-semibold', et.className)}>{et.label}</span>
                   <p className="text-muted-foreground">Tomada {hora(pg.taken_at)}</p>
                   <p className="text-muted-foreground">Cargada {hora(pg.recibida_at)}</p>

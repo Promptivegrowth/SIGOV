@@ -94,6 +94,15 @@ data class Aviso(
                 // Hallazgo SSOMA: se atiende en su detalle (responder con evidencia); documento: nueva versión
                 type.startsWith("ssoma") && (dato("hallazgo_id") ?: url?.let { Regex("/ssoma/hallazgos/([0-9a-f-]{36})").find(it)?.groupValues?.get(1) }) != null ->
                     "web?ruta=" + java.net.URLEncoder.encode("/ssoma/hallazgos/" + (dato("hallazgo_id") ?: Regex("/ssoma/hallazgos/([0-9a-f-]{36})").find(url!!)!!.groupValues[1]), "UTF-8")
+                // Ronda 7 (R7-JEF-05): «ATS del 06/12 observado» abre la ficha de ESE ATS
+                // (fecha y tipo los completa la base en data), no la jornada de hoy
+                dato("documento_tipo") != null && dato("fecha") != null -> {
+                    val tipo = dato("documento_tipo")!!
+                    val fecha = dato("fecha")!!
+                    if (tipo == "higiene") "higiene?fecha=$fecha"
+                    else "documento/$tipo?vehiculo=${dato("vehicle_id").orEmpty()}" +
+                        "&titulo=${android.net.Uri.encode(dato("titulo").orEmpty())}&fecha=$fecha"
+                }
                 type.startsWith("documento") || type.startsWith("ssoma_documento") -> "web?ruta=" + java.net.URLEncoder.encode("/ssoma/documentos", "UTF-8")
                 type.startsWith("ssoma") -> "jornada"
                 type.startsWith("vehiculo") -> "vehiculos"
