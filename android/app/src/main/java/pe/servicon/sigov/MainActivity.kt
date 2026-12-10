@@ -333,7 +333,11 @@ class MainActivity : ComponentActivity() {
                             navArgument("fecha") { type = NavType.StringType; nullable = true; defaultValue = null },
                         ),
                     ) {
-                        pe.servicon.sigov.ui.documentos.PantallaDocumento(alVolver = { nav.popBackStack() })
+                        pe.servicon.sigov.ui.documentos.PantallaDocumento(
+                            alVolver = { nav.popBackStack() },
+                            // Ronda 7 (R7-JEF-05): el reporte diario observado se corrige en el parte
+                            alAbrirReporte = { f -> nav.popBackStack(); nav.navigate("parte?fecha=$f") },
+                        )
                     }
                     composable(
                         "higiene?fecha={fecha}",

@@ -48,6 +48,13 @@ export async function programacionSemanalXlsx(opciones: {
   fecha: string
   cuadrillaId: string
   logo?: ArrayBuffer | null
+  /**
+   * Ronda 7 (R7-MR-01): contrato activo. Si es de prueba, PROYECTO lleva su
+   * nombre y la hoja se rotula «PRUEBA SIGOV – NO OPERATIVO» en el título, en
+   * la cabecera y el pie de impresión y en la pestaña.
+   */
+  proyecto?: string | null
+  marca?: string | null
 }): Promise<{ buffer: ArrayBuffer; nombre: string; filas: number }> {
   const { sb, servicioId, cuadrillaId } = opciones
   const { lunes, domingo } = semanaDe(opciones.fecha)
@@ -119,7 +126,13 @@ export async function programacionSemanalXlsx(opciones: {
     const id = wb.addImage({ buffer: opciones.logo, extension: 'png' })
     ws.addImage(id, { tl: { col: 0.05, row: 1.1 }, ext: { width: 258, height: 78 } })
   }
-  rotulo('E1:AM4', 'PROGRAMACION SEMANAL', { size: 20, color: 'FFFFFFFF', fill: AZUL })
+  rotulo('E1:AM4', opciones.marca ? 'PROGRAMACION SEMANAL · PRUEBA SIGOV – NO OPERATIVO' : 'PROGRAMACION SEMANAL',
+    { size: 20, color: 'FFFFFFFF', fill: opciones.marca ? 'FFC00000' : AZUL })
+  if (opciones.marca) {
+    const m = opciones.marca.toUpperCase().replace(/&/g, '&&')
+    ws.headerFooter = { oddHeader: `&C&"Arial,Bold"&11&KC00000${m}`, oddFooter: `&C&"Arial,Bold"&9&KC00000${m}` }
+    ws.properties.tabColor = { argb: 'FFC00000' }
+  }
   rotulo('E5:I5', 'RESIDENTE', { font: 'Aptos Narrow' })
   rotulo('J5:T5', 'SUPERVISOR', { font: 'Aptos Narrow' })
   rotulo('U5:AI5', 'VISOR COVINCA', { font: 'Aptos Narrow' })
@@ -147,8 +160,13 @@ export async function programacionSemanalXlsx(opciones: {
     v.border = { bottom: fino }
   }
   const anio = lunes.slice(0, 4)
-  campo('A8:B8', ' PROYECTO :', 'C8:D8', `${(opciones.cliente ?? 'COVINCA').toUpperCase()} - ${anio}`)
-  campo('F8', 'CLIENTE :', 'G8', opciones.cliente ? `${opciones.cliente.toUpperCase()} S.A.` : '')
+  // Ronda 7 (R7-MR-01): del contrato activo. El modelo dice «COVINCA - 2026» y
+  // «COVINCA S.A.»; un contrato de prueba lleva su propio nombre, y «S.A.» solo
+  // se agrega a COVINCA (no a cualquier cliente).
+  const cliente = (opciones.cliente ?? '').trim()
+  const proyecto = opciones.marca && opciones.proyecto ? opciones.proyecto.toUpperCase() : `${(cliente || 'COVINCA').toUpperCase()} - ${anio}`
+  campo('A8:B8', ' PROYECTO :', 'C8:D8', proyecto)
+  campo('F8', 'CLIENTE :', 'G8', !cliente ? '' : /^covinca$/i.test(cliente) ? 'COVINCA S.A.' : cliente.toUpperCase())
   campo('H8:J8', 'SUB TRAMO - CUADRILLA :', 'K8:N8', (crew.leader?.full_name ?? crew.name ?? '').toUpperCase())
   campo('A9:B9', 'COMPONENTE :', 'C9:D9', '')
   campo('F9', 'SUB TRAMO : ', 'G9', stCuadrilla ? `SUBTRAMO-${String(stCuadrilla).padStart(2, '0')}` : (crew.road_sections?.code ?? ''))
@@ -326,6 +344,6 @@ export async function programacionSemanalXlsx(opciones: {
   ws.pageSetup.printArea = `A1:AN${yFirma + 4}`
 
   const n = crew.numero ?? Number(String(crew.code ?? '').match(/\d+/)?.[0] ?? 0)
-  const nombre = `${lunes}_al_${domingo}_C${String(n).padStart(2, '0')}_PROGRAMACION-ACTIVIDADES.xlsx`
+  const nombre = `${opciones.marca ? 'PRUEBA-NO-OPERATIVO_' : ''}${lunes}_al_${domingo}_C${String(n).padStart(2, '0')}_PROGRAMACION-ACTIVIDADES.xlsx`
   return { buffer: await wb.xlsx.writeBuffer(), nombre, filas: items.length }
 }

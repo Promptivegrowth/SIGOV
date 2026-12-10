@@ -58,14 +58,14 @@ interface ColaDao {
     @Query("SELECT COUNT(*) FROM cola WHERE estado IN ('PENDIENTE', 'ERROR') AND tabla <> 'rpc:fijar_original_evidencia'")
     fun cuantosPendientes(): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM cola WHERE estado <> 'ENVIADO' AND tabla = 'rpc:fijar_original_evidencia'")
+    @Query("SELECT COUNT(*) FROM cola WHERE estado NOT IN ('ENVIADO', 'RECHAZADO') AND tabla = 'rpc:fijar_original_evidencia'")
     fun cuantosOriginales(): Flow<Int>
 
     @Query("SELECT clientId FROM cola WHERE estado = 'ENVIADO'")
     suspend fun yaEnviados(): List<String>
 
-    /** Lo que todavía no llegó a la nube para una tabla concreta. */
-    @Query("SELECT * FROM cola WHERE tabla = :tabla AND estado <> 'ENVIADO' ORDER BY creadoEn")
+    /** Lo que todavía no llegó a la nube para una tabla concreta (lo rechazado no va a llegar: R7-JEF-03). */
+    @Query("SELECT * FROM cola WHERE tabla = :tabla AND estado NOT IN ('ENVIADO', 'RECHAZADO') ORDER BY creadoEn")
     suspend fun sinConfirmarDe(tabla: String): List<EnvioPendiente>
 
     @Query("DELETE FROM cola WHERE estado = 'ENVIADO' AND enviadoEn < :antesDe")
@@ -119,6 +119,21 @@ interface ColaDao {
 
     @Query("UPDATE cola SET intentos = 0, proximoIntento = :ahora WHERE estado = 'ERROR'")
     suspend fun revivirFallidos(ahora: Long)
+
+    /** Ronda 7 (R7-JEF-03): lo que el servidor rechazó (permiso o validación), lo último arriba. */
+    @Query("SELECT * FROM cola WHERE estado = 'RECHAZADO' ORDER BY COALESCE(enviadoEn, creadoEn) DESC")
+    fun rechazados(): Flow<List<EnvioPendiente>>
+
+    @Query("SELECT COUNT(*) FROM cola WHERE estado = 'RECHAZADO'")
+    fun cuantosRechazados(): Flow<Int>
+
+    /**
+     * Ronda 7 (R7-JEF-03): lo que versiones anteriores dejaron como «Error ·
+     * reintentando» siendo un rechazo de permiso o de validación pasa a
+     * rechazado: deja de contarse como por enviar.
+     */
+    @Query("UPDATE cola SET estado = 'RECHAZADO', enviadoEn = COALESCE(enviadoEn, :ahora) WHERE estado = 'ERROR' AND ultimoError IN (:motivos)")
+    suspend fun reclasificarRechazos(motivos: List<String>, ahora: Long)
 }
 
 @Dao
@@ -138,11 +153,12 @@ interface ArchivoDao {
     @Query("DELETE FROM archivos WHERE clientId = :id")
     suspend fun borrar(id: String)
 
-    @Query("SELECT COUNT(*) FROM archivos WHERE subido = 0 AND rutaDestino NOT LIKE '%/originales/%'")
+    // Ronda 7 (R7-JEF-03): el archivo de un envío rechazado no es «por enviar»
+    @Query("SELECT COUNT(*) FROM archivos a WHERE a.subido = 0 AND a.rutaDestino NOT LIKE '%/originales/%' AND NOT EXISTS (SELECT 1 FROM cola c WHERE c.clientId = a.clientId AND c.estado = 'RECHAZADO')")
     fun cuantosSinSubir(): Flow<Int>
 
     /** De qué registros falta subir la foto o el archivo. */
-    @Query("SELECT clientId FROM archivos WHERE subido = 0")
+    @Query("SELECT a.clientId FROM archivos a WHERE a.subido = 0 AND NOT EXISTS (SELECT 1 FROM cola c WHERE c.clientId = a.clientId AND c.estado = 'RECHAZADO')")
     fun sinSubir(): Flow<List<String>>
 }
 
@@ -191,7 +207,7 @@ interface ParteDao {
              FROM evidencias e
              JOIN registros r ON r.clientId = e.registroClientId
              JOIN cola c ON c.clientId = e.clientId
-            WHERE r.pciItemId IS NOT NULL AND c.estado != 'ENVIADO'
+            WHERE r.pciItemId IS NOT NULL AND c.estado NOT IN ('ENVIADO', 'RECHAZADO')
             GROUP BY r.pciItemId, e.fase"""
     )
     suspend fun fotosPciPorEnviar(): List<FotosPorEnviar>

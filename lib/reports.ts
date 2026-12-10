@@ -127,6 +127,27 @@ async function jspdf() {
  * es lo primero que ve el cliente y lo que hace que el PDF se lea como un
  * entregable formal y no como un volcado de tabla.
  */
+/**
+ * Ronda 7 (R7-REP-06): el valor de una tarjeta no se corta. Se achica hasta un mínimo y, si aún no
+ * cabe, baja de línea por sus partes («10 m² · 2 jgo · 7 m · 3 und» → una unidad por renglón).
+ */
+function valorEnTarjeta(doc: any, valor: string, ancho: number, max: number, min: number): { size: number; lineas: string[] } {
+  doc.setFont('helvetica', 'bold')
+  for (let t = max; t >= min; t -= 0.5) {
+    doc.setFontSize(t)
+    if (doc.getTextWidth(valor) <= ancho) return { size: t, lineas: [valor] }
+  }
+  doc.setFontSize(min)
+  const partes = valor.split(' · ')
+  const lineas: string[] = []
+  for (const p of partes) {
+    const ult = lineas[lineas.length - 1]
+    if (ult != null && doc.getTextWidth(`${ult} · ${p}`) <= ancho) lineas[lineas.length - 1] = `${ult} · ${p}`
+    else lineas.push(...doc.splitTextToSize(p, ancho))
+  }
+  return { size: min, lineas }
+}
+
 function cover(doc: any, meta: ReportMeta, kpis?: { label: string; value: string }[]) {
   const W = doc.internal.pageSize.getWidth()
   const H = doc.internal.pageSize.getHeight()
@@ -217,17 +238,20 @@ function cover(doc: any, meta: ReportMeta, kpis?: { label: string; value: string
   if (kpis?.length) {
     y += 12
     const cardW = (W - 60 - (kpis.length - 1) * 5) / kpis.length
+    const ajustes = kpis.map((kp) => valorEnTarjeta(doc, kp.value, cardW - 8, 13, 8))
+    const cardH = Math.max(20, ...ajustes.map((a) => 11 + a.lineas.length * a.size * 0.42 + 2))
     kpis.forEach((kp, i) => {
       const x = 30 + i * (cardW + 5)
       doc.setFillColor(BRAND.r, BRAND.g, BRAND.b)
-      doc.roundedRect(x, y, cardW, 20, 2.5, 2.5, 'F')
+      doc.roundedRect(x, y, cardW, cardH, 2.5, 2.5, 'F')
       doc.setTextColor(255, 255, 255)
       doc.setFontSize(6.5)
       doc.setFont('helvetica', 'normal')
       doc.text(kp.label.toUpperCase(), x + 4, y + 7)
-      doc.setFontSize(13)
+      const a = ajustes[i]
+      doc.setFontSize(a.size)
       doc.setFont('helvetica', 'bold')
-      doc.text(kp.value, x + 4, y + 15.5)
+      doc.text(a.lineas, x + 4, y + (a.lineas.length > 1 ? 11 + a.size * 0.35 : 15.5), { lineHeightFactor: 1.15 })
     })
   }
 
@@ -565,20 +589,24 @@ export async function reportePdf(
   if (options?.kpis?.length) {
     const W = doc.internal.pageSize.getWidth()
     const cardW = (W - 28 - (options.kpis.length - 1) * 4) / options.kpis.length
+    const ajustes = options.kpis.map((k) => valorEnTarjeta(doc, k.value, cardW - 6, 11, 7))
+    const cardH = Math.max(16, ...ajustes.map((a) => 8 + a.lineas.length * a.size * 0.42 + 2))
     options.kpis.forEach((k, i) => {
       const x = 14 + i * (cardW + 4)
       doc.setFillColor(244, 246, 251)
-      doc.roundedRect(x, y, cardW, 16, 2, 2, 'F')
+      doc.roundedRect(x, y, cardW, cardH, 2, 2, 'F')
+      doc.setFont('helvetica', 'normal')
       doc.setTextColor(110, 114, 128)
       doc.setFontSize(6.8)
       doc.text(k.label.toUpperCase(), x + 3, y + 5.5)
       doc.setTextColor(20, 26, 48)
+      const a = ajustes[i]
       doc.setFont('helvetica', 'bold')
-      doc.setFontSize(11)
-      doc.text(k.value, x + 3, y + 12)
+      doc.setFontSize(a.size)
+      doc.text(a.lineas, x + 3, y + (a.lineas.length > 1 ? 8.5 + a.size * 0.35 : 12), { lineHeightFactor: 1.15 })
       doc.setFont('helvetica', 'normal')
     })
-    y += 22
+    y += cardH + 6
   }
 
   if (options?.intro) {

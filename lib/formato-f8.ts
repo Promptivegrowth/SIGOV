@@ -11,6 +11,9 @@
  *
  * Fuente: v_kardex_cuadrilla (entregas del almacén, devoluciones, saldo
  * inicial, consumo en campo, traslados, mermas y ajustes).
+ * Ronda 7 (R7-MAT-01): solo movimientos confirmados (el consumo de un parte
+ * cuenta cuando el Supervisor lo valida); lo pendiente se anota aparte en la
+ * hoja, sin sumarlo al stock. El código de la base va junto al número COVINCA.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -31,7 +34,7 @@ const borde = { top: fino, left: fino, bottom: fino, right: fino }
 type Mov = {
   crew_id: string; crew_code: string; crew_name: string; crew_numero: number | null; crew_sede: string | null
   supply_id: string; supply_code: string; supply_name: string; supply_category: string | null; unit_symbol: string | null
-  occurred_on: string; entrada: number; salida: number
+  occurred_on: string; entrada: number; salida: number; confirmado: boolean
 }
 
 export async function f8Xlsx(opciones: {
@@ -48,17 +51,28 @@ export async function f8Xlsx(opciones: {
   const hasta = `${mes}-${String(ultimo).padStart(2, '0')}`
 
   // Todo hasta fin de mes: lo anterior al mes es el saldo anterior
-  const movs: Mov[] = []
+  const movsTodos: Mov[] = []
   for (let i = 0; ; i += 1000) {
     let c = sb.from('v_kardex_cuadrilla')
-      .select('crew_id, crew_code, crew_name, crew_numero, crew_sede, supply_id, supply_code, supply_name, supply_category, unit_symbol, occurred_on, entrada, salida')
+      .select('crew_id, crew_code, crew_name, crew_numero, crew_sede, supply_id, supply_code, supply_name, supply_category, unit_symbol, occurred_on, entrada, salida, confirmado')
       .eq('service_id', servicioId).lte('occurred_on', hasta)
       .order('occurred_on').range(i, i + 999)
     if (opciones.cuadrillaId) c = c.eq('crew_id', opciones.cuadrillaId)
     const { data, error } = await c
     if (error) throw error
-    movs.push(...((data ?? []) as any[]).map((x) => ({ ...x, entrada: Number(x.entrada), salida: Number(x.salida) })))
+    movsTodos.push(...((data ?? []) as any[]).map((x) => ({ ...x, entrada: Number(x.entrada), salida: Number(x.salida), confirmado: x.confirmado !== false })))
     if (!data || data.length < 1000) break
+  }
+  const movs = movsTodos.filter((x) => x.confirmado)
+  // Lo que falta validar, por cuadrilla: se anota en la hoja, no entra al stock
+  const pendientes = new Map<string, Map<string, { nombre: string; unidad: string; qty: number }>>()
+  for (const x of movsTodos) {
+    if (x.confirmado || x.occurred_on > hasta) continue
+    const m = pendientes.get(x.crew_id) ?? new Map()
+    pendientes.set(x.crew_id, m)
+    const f = m.get(x.supply_id) ?? { nombre: x.supply_name, unidad: x.unit_symbol ?? '', qty: 0 }
+    f.qty += x.salida - x.entrada
+    m.set(x.supply_id, f)
   }
 
   let cq = sb.from('crews').select('id, code, name, numero, sede, leader:profiles!crews_leader_id_fkey(full_name), section_id')
@@ -70,7 +84,7 @@ export async function f8Xlsx(opciones: {
   for (const s of sectores ?? []) if (s.section_id && /^\d/.test(s.code) && !subtramo.has(s.section_id)) subtramo.set(s.section_id, s.code.split('.')[0])
 
   // Solo las cuadrillas con número COVINCA (C01–C07); las demás, si movieron material
-  const cuadrillas = (crews ?? []).filter((c: any) => c.numero != null || movs.some((x) => x.crew_id === c.id))
+  const cuadrillas = (crews ?? []).filter((c: any) => c.numero != null || movsTodos.some((x) => x.crew_id === c.id))
 
   const ExcelJS = (await import('exceljs')).default ?? (await import('exceljs'))
   const wb = new (ExcelJS as any).Workbook()
@@ -121,7 +135,8 @@ export async function f8Xlsx(opciones: {
     if (logoId != null) ws.addImage(logoId, { tl: { col: 1, row: 0.1 }, ext: { width: 190, height: 58 } })
     ws.getCell('C2').value = (st ? `Subtramo ${st}  - ` : '') + `Cuadrilla ${crew.numero ?? crew.code}${crew.sede ? ' · ' + crew.sede : ''}`
     ws.getCell('C2').font = fuente(11, true)
-    ws.getCell('D2').value = crew.numero ? `C${String(crew.numero).padStart(2, '0')}` : crew.code
+    // Ronda 7: el número COVINCA y el código de la base, juntos (C99 · CUA_P1)
+    ws.getCell('D2').value = crew.numero && crew.code !== cc ? `${cc} · ${crew.code}` : crew.code
     ws.getCell('D2').font = fuente(11, true)
     ws.getCell('F2').value = 'Fecha:'
     ws.getCell('F2').font = fuente(10, true)
@@ -131,6 +146,11 @@ export async function f8Xlsx(opciones: {
     ws.getCell('G2').alignment = { horizontal: 'left' }
     ws.getCell('C3').value = `${crew.name}${crew.leader?.full_name ? ' · Jefe: ' + crew.leader.full_name : ''}`
     ws.getCell('C3').font = fuente(9.5)
+    const pend = [...(pendientes.get(crew.id)?.values() ?? [])].filter((f) => Math.abs(f.qty) > 1e-9)
+    ws.getCell('C4').value = pend.length
+      ? `Por validar (no incluido en el stock): ${pend.map((f) => `${f.nombre} ${Number(f.qty.toFixed(3))} ${f.unidad}`).join(' · ')}`
+      : 'Solo movimientos confirmados (consumos de partes validados por el Supervisor).'
+    ws.getCell('C4').font = fuente(8.5, pend.length > 0, pend.length ? 'FF9C5700' : 'FF595959')
     ws.getCell('G5').fill = relleno('FFEBF1DE'); ws.getCell('H5').value = 'Entrada'
     ws.getCell('G6').fill = relleno('FFF2DCDB'); ws.getCell('H6').value = 'Salida'
 
@@ -246,7 +266,7 @@ export async function f8Xlsx(opciones: {
     pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 },
   })
   rs.getColumn(1).width = 1.8; rs.getColumn(2).width = 7.3; rs.getColumn(3).width = 41.4; rs.getColumn(4).width = 7.8
-  const bloques = [...resumen.map((x) => ({ titulo: `C${String(x.crew.numero ?? '').padStart(2, '0')} ${x.crew.sede ?? ''} · ${x.crew.leader?.full_name ?? x.crew.name}`, x })), { titulo: 'TOTAL', x: null as any }]
+  const bloques = [...resumen.map((x) => ({ titulo: `${x.crew.numero != null ? `C${String(x.crew.numero).padStart(2, '0')} · ` : ''}${x.crew.code} ${x.crew.sede ?? ''} · ${x.crew.leader?.full_name ?? x.crew.name}`, x })), { titulo: 'TOTAL', x: null as any }]
   rs.mergeCells(2, 2, 2, 4 + bloques.length * 5)
   rs.getCell(2, 2).value = `RESUMEN DE INSUMOS · ${desde.split('-').reverse().join('/')} al ${hasta.split('-').reverse().join('/')}`
   rs.getCell(2, 2).font = fuente(11, true)

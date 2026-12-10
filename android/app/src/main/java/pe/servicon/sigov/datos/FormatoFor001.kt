@@ -22,8 +22,10 @@ data class FilaFor001(
     val actividad: String, val horaInicio: String, val horaFin: String, val duracion: String, val personas: String,
     val progInicial: String, val progFinal: String, val lado: String, val longitud: String, val ancho: String,
     val espesor: String, val metrado: String, val observacion: String,
+    /** Ronda 7 (R7-REP-03): con sectores distintos en el parte, «Sector 1.2» o «Sin sector» bajo la actividad. */
+    val sectorDeLaFila: String? = null,
 ) {
-    fun celdas() = listOf(codigo, numero, pci, item, unidad, actividad, horaInicio, horaFin, duracion, personas,
+    fun celdas() = listOf(codigo, numero, pci, item, unidad, actividad + (sectorDeLaFila?.let { "\n$it" } ?: ""), horaInicio, horaFin, duracion, personas,
         progInicial, progFinal, lado, longitud, ancho, espesor, metrado, unidad, observacion)
 }
 
@@ -50,7 +52,76 @@ data class DatosFor001(
     val validador: String?,
     /** Lo que falta para la versión oficial; con algo, sale «BORRADOR – REPORTE INCOMPLETO» (OBS 4). */
     val incompleto: List<String> = emptyList(),
+    /**
+     * Ronda 7 (R7-REP-07): «ESTADO DEL PARTE: …» con la fecha de exportación,
+     * en el encabezado de cada página; en verde solo si está validado.
+     */
+    val estado: String = "",
+    val validado: Boolean = false,
+    /** Ronda 7 (R7-REP-05): subtotal por unidad (unidad → total) y cuántas filas no tienen metrado. */
+    val subtotales: List<Pair<String, String>> = emptyList(),
+    val sinMetrado: Int = 0,
 )
+
+/**
+ * Ronda 7: las mismas reglas del FOR:001 web (lib/formato-for001.ts), para que
+ * el PDF del teléfono y el del panel digan lo mismo.
+ */
+object ReglasFor001 {
+    private val hora = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+
+    /** R7-REP-07: el estado del parte al exportar (hora de Lima). */
+    fun estado(status: String?, validador: String?, validadoEn: String?, ahora: java.time.Instant = java.time.Instant.now()): String {
+        fun f(i: java.time.Instant) = hora.format(i.atZone(Peru.zona))
+        val validadoEl = validadoEn?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant() }.getOrNull() }
+        val est = when (status) {
+            "validado" -> "VALIDADO" + (validador?.let { " por $it" } ?: "") + (validadoEl?.let { " el ${f(it)}" } ?: "")
+            "enviado" -> "ENVIADO · POR VALIDAR (no es la versión validada)"
+            "observado" -> "OBSERVADO · por corregir (no es la versión validada)"
+            else -> "BORRADOR (no es la versión validada)"
+        }
+        return "ESTADO DEL PARTE: $est · exportado el ${f(ahora)}"
+    }
+
+    /** R7-REP-05: subtotal por unidad; un metrado en blanco (0) no se suma: queda pendiente. */
+    fun subtotales(filas: List<Pair<Double?, String?>>): Pair<List<Pair<String, Double>>, Int> {
+        val m = linkedMapOf<String, Double>()
+        var pendientes = 0
+        for ((cantidad, unidad) in filas) {
+            if (cantidad == null || cantidad <= 0.0 || cantidad.isNaN()) { pendientes++; continue }
+            val u = unidad?.trim().orEmpty().ifEmpty { "sin unidad" }
+            m[u] = Math.round(((m[u] ?: 0.0) + cantidad) * 1000.0) / 1000.0
+        }
+        return m.entries.map { it.key to it.value } to pendientes
+    }
+
+    /** R7-REP-03: la cabecera SECTOR y si hay que decir el sector en cada fila. */
+    fun sectores(deCadaFila: List<String?>): Pair<String, Boolean> {
+        val con = deCadaFila.filterNotNull().distinct()
+        val sin = deCadaFila.count { it == null }
+        val mixto = con.size > 1 || (con.isNotEmpty() && sin > 0)
+        val cabecera = when {
+            con.isEmpty() -> if (deCadaFila.isEmpty()) "" else "Sin sector"
+            else -> con.joinToString(", ") + if (sin > 0) " ($sin ${if (sin == 1) "partida" else "partidas"} sin sector)" else ""
+        }
+        return cabecera to mixto
+    }
+
+    /**
+     * REP-06 C01: MR también para lo no programado que es mantenimiento
+     * rutinario; OTROS solo para las partidas «Otros» (COV-OTR o categoría Otros).
+     */
+    fun procesos(filas: List<Triple<String, String?, String?>>): Set<String> {
+        fun esOtros(codigo: String?, categoria: String?) =
+            codigo.orEmpty().uppercase().startsWith("COV-OTR") || categoria.orEmpty().trim().lowercase().let { it == "otros" || it == "otro" }
+        return buildSet {
+            if (filas.any { (o, c, cat) -> o == "programacion" || (o == "no_programado" && !esOtros(c, cat)) }) add("MR")
+            if (filas.any { it.first == "pci" }) add("PCI")
+            if (filas.any { it.first == "emergencia" }) add("AT. EMERG.")
+            if (filas.any { (o, c, cat) -> o !in setOf("programacion", "pci", "emergencia") && esOtros(c, cat) }) add("OTROS")
+        }
+    }
+}
 
 /**
  * El «Reporte diario de ejecución – Mantenimiento rutinario» (FOR:001) tal
@@ -103,6 +174,13 @@ class FormatoFor001 @Inject constructor(
             c.drawText("FOR:001", centro, m + 5.5f * mm, p(10f, true, azul).apply { textAlign = Paint.Align.CENTER })
             c.drawText(dia, centro, m + 13.5f * mm, p(8.5f, false, azul).apply { textAlign = Paint.Align.CENTER })
             c.drawLine(m, m + 17 * mm, an - m, m + 17 * mm, Paint().apply { strokeWidth = 2.2f; color = verde })
+            // Ronda 7 (R7-REP-07): el estado del parte en cada página; rojo si no está validado
+            if (d.estado.isNotBlank()) {
+                val pEstado = p(6.5f, true, if (d.validado) Color.rgb(0, 110, 60) else Color.rgb(185, 28, 28))
+                val cabe = an - m - 52 * mm - (m + 46 * mm) - 2 * mm
+                while (pEstado.textSize > 4.5f && pEstado.measureText(d.estado) > cabe) pEstado.textSize -= 0.25f
+                c.drawText(recortar(d.estado, pEstado, cabe), m + 46 * mm, m + 15 * mm, pEstado)
+            }
         }
 
         /** La marca de agua del borrador, cruzada sobre toda la hoja (OBS 4). */
@@ -138,7 +216,9 @@ class FormatoFor001 @Inject constructor(
          * borde y el texto que no cabe en dos líneas recortado.
          */
         fun tabla(c: Canvas, x: Float, y0: Float, anchos: List<Float>, cabeza: List<String>, filas: List<List<String>>,
-                  minimo: Int, altoFila: Float, alineados: Set<Int> = emptySet()): Float {
+                  minimo: Int, altoFila: Float, alineados: Set<Int> = emptySet(),
+                  /** Ronda 7 (R7-REP-05): filas de subtotal (rótulo, total, unidad, nota) bajo las de datos. */
+                  subtotales: List<List<String>> = emptyList()): Float {
             var y = y0
             val pc = p(5.6f, true, azul).apply { textAlign = Paint.Align.CENTER }
             val altoCabeza = 6 * mm
@@ -153,12 +233,14 @@ class FormatoFor001 @Inject constructor(
             }
             y += altoCabeza
             val pt = p(6f)
-            val todas = filas + List((minimo - filas.size).coerceAtLeast(0)) { List(cabeza.size) { "" } }
-            todas.forEach { fila ->
+            fun dibujarFilas(lista: List<List<String>>) = lista.forEach { fila ->
                 val lineas = fila.mapIndexed { i, t ->
                     val w = anchos[i] - 4f
-                    val e = envolver(t, pt, w)
-                    if (e.size <= 2) e else listOf(e[0], recortar(e.drop(1).joinToString(" "), pt, w))
+                    // Ronda 7 (R7-REP-03): una segunda línea propia («Sector 1.2») no se pierde
+                    val partes = t.split("\n")
+                    val e = envolver(partes[0], pt, w)
+                    val principal = if (e.size <= 2) e else listOf(e[0], recortar(e.drop(1).joinToString(" "), pt, w))
+                    principal + partes.drop(1).map { recortar(it, pt, w) }
                 }
                 val h = maxOf(altoFila, 4f + 7.5f * (lineas.maxOfOrNull { it.size } ?: 1))
                 xx = x
@@ -173,6 +255,28 @@ class FormatoFor001 @Inject constructor(
                 }
                 y += h
             }
+            dibujarFilas(filas)
+            // Ronda 7 (R7-REP-05): el subtotal por unidad, debajo de las actividades
+            if (subtotales.isNotEmpty() && anchos.size >= 19) {
+                val pn = p(6f, true)
+                subtotales.forEach { (rotulo, total, unidad, nota) ->
+                    val h = altoFila
+                    val wRot = anchos.take(16).sum()
+                    c.drawRect(x, y, x + wRot, y + h, borde)
+                    c.drawText(rotulo, x + wRot - 2f, y + h / 2 + 2f, p(6f, true).apply { textAlign = Paint.Align.RIGHT })
+                    var xs = x + wRot
+                    c.drawRect(xs, y, xs + anchos[16], y + h, borde)
+                    c.drawText(total, xs + anchos[16] - 2f, y + h / 2 + 2f, p(6f, true).apply { textAlign = Paint.Align.RIGHT })
+                    xs += anchos[16]
+                    c.drawRect(xs, y, xs + anchos[17], y + h, borde)
+                    c.drawText(unidad, xs + anchos[17] / 2, y + h / 2 + 2f, p(6f, true).apply { textAlign = Paint.Align.CENTER })
+                    xs += anchos[17]
+                    c.drawRect(xs, y, xs + anchos[18], y + h, borde)
+                    c.drawText(recortar(nota, pn, anchos[18] - 4f), xs + 2f, y + h / 2 + 2f, p(6f))
+                    y += h
+                }
+            }
+            dibujarFilas(List((minimo - filas.size - subtotales.size).coerceAtLeast(0)) { List(cabeza.size) { "" } })
             return y
         }
 
@@ -203,7 +307,10 @@ class FormatoFor001 @Inject constructor(
             val (x, yy) = xy
             c1.drawText(rotulo, x, yy, p(8.5f))
             c1.drawRect(x + 28 * mm, yy - 3.5f * mm, x + 84 * mm, yy + 1.3f * mm, borde)
-            c1.drawText(recortar(valor, p(7.5f), 54 * mm), x + 29 * mm, yy, p(7.5f))
+            // Ronda 7 (REP-06 C01): el valor se achica hasta caber; no se corta («NO OPERATIVA» completo)
+            val pv = p(7.5f)
+            while (pv.textSize > 5f && pv.measureText(valor) > 54 * mm) pv.textSize -= 0.25f
+            c1.drawText(recortar(valor, pv, 54 * mm), x + 29 * mm, yy, pv)
         }
         y += 22 * mm
         seccion(c1, "II) DATOS DE EJECUCIÓN", m, y, an - 2 * m)
@@ -232,6 +339,9 @@ class FormatoFor001 @Inject constructor(
                 "PROG.\nFINAL", "LD/LI/\nEJE", "LONGITUD\n(m)", "ANCHO\n(m)", "ESPESOR\n(m)", "METRADO", "UND", ""),
             d.filas.map { it.celdas() }, minimo = 8, altoFila = 7 * mm,
             alineados = setOf(1, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17),
+            subtotales = d.subtotales.map { (u, total) ->
+                listOf("SUBTOTAL $u", total, u, if (d.sinMetrado > 0) "${d.sinMetrado} sin metrado (pendiente)" else "")
+            },
         )
         if (y1 > al - 14 * mm) {
             c1.drawText("(continúa en el panel web: más actividades de las que caben en una hoja)", m, al - 11 * mm, p(6.5f, false, Color.GRAY))

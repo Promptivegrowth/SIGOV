@@ -36,6 +36,8 @@ import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
 import { LADOS, codigoDeLado } from '@/lib/lados'
 import { FotoReferencial } from '@/components/shared/foto-referencial'
+import { cabeceraContrato } from '@/lib/contrato'
+import { useEstadoDeSesion } from '@/lib/hooks/use-estado-sesion'
 import { ObservacionesPorProgramar } from '@/components/observaciones/observaciones-por-programar'
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -44,14 +46,24 @@ export function ProgramacionClient() {
   const { service, can, crew, role, profile } = useSession()
   const qc = useQueryClient()
   const sb = React.useMemo(() => createClient(), [])
-  const [offset, setOffset] = React.useState(0)
-  // Abierta desde el Inicio o el Centro de reportes con ?fecha=: la semana de esa fecha
+  // Ronda 7 (R7-MR-05): la semana elegida se conserva al ir a otra pantalla y volver
+  // (por contrato, mientras dure la sesión); vacío = la semana de hoy.
+  const [lunesSel, setLunesSel] = useEstadoDeSesion<string>(`programacion:lunes:${service.id}`, '')
+  const offset = React.useMemo(() => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(lunesSel)) return 0
+    return Math.round((startOfWeek(new Date(lunesSel + 'T12:00:00')).getTime() - startOfWeek().getTime()) / (7 * 86_400_000))
+  }, [lunesSel])
+  const setOffset = (n: number | ((v: number) => number)) => {
+    const v = typeof n === 'function' ? n(offset) : n
+    setLunesSel(v === 0 ? '' : toISODate(addDays(startOfWeek(), v * 7)))
+  }
+  // Abierta desde el Inicio, Mi Jornada o el Centro de reportes con ?fecha=: la semana
+  // de esa fecha, también si la página ya estaba abierta y solo cambia el enlace
+  const fechaDeEnlace = useSearchParams().get('fecha')
   React.useEffect(() => {
-    const fecha = new URLSearchParams(window.location.search).get('fecha')
-    if (!fecha || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return
-    const dias = (startOfWeek(new Date(fecha + 'T12:00:00')).getTime() - startOfWeek().getTime()) / 86_400_000
-    setOffset(Math.round(dias / 7))
-  }, [])
+    if (!fechaDeEnlace || !/^\d{4}-\d{2}-\d{2}$/.test(fechaDeEnlace)) return
+    setLunesSel(toISODate(startOfWeek(new Date(fechaDeEnlace + 'T12:00:00'))))
+  }, [fechaDeEnlace, setLunesSel])
   const [view, setView] = React.useState<'grilla' | 'tablero' | 'calendario' | 'lista'>('grilla')
   // Programación MR + PCI (MRPCI_01–03): Semana · Insumos · Seguimiento, con los mismos filtros
   const [seccion, setSeccion] = React.useState<'semana' | 'insumos' | 'seguimiento'>('semana')
@@ -66,12 +78,14 @@ export function ProgramacionClient() {
   const [q, setQ] = React.useState('')
   // CP-04: desde la ficha de «Mis cuadrillas» llega ?crew= ya elegido
   const crewDeEnlace = useSearchParams().get('crew')
-  const [crewFilter, setCrewFilter] = React.useState(crewDeEnlace || 'todas')
+  // Ronda 7 (R7-MR-05): cuadrilla y filtros también se conservan al volver
+  const [crewFilter, setCrewFilter] = useEstadoDeSesion<string>(`programacion:crew:${service.id}`, crewDeEnlace || 'todas')
+  React.useEffect(() => { if (crewDeEnlace) setCrewFilter(crewDeEnlace) }, [crewDeEnlace, setCrewFilter])
   // MRPCI_01: Subtramo, Sector y Origen
-  const [subtramoF, setSubtramoF] = React.useState('todos')
-  const [sectorF, setSectorF] = React.useState('todos')
-  const [origenF, setOrigenF] = React.useState('todos')
-  const [statusFilter, setStatusFilter] = React.useState('todos')
+  const [subtramoF, setSubtramoF] = useEstadoDeSesion<string>(`programacion:subtramo:${service.id}`, 'todos')
+  const [sectorF, setSectorF] = useEstadoDeSesion<string>(`programacion:sector:${service.id}`, 'todos')
+  const [origenF, setOrigenF] = useEstadoDeSesion<string>(`programacion:origen:${service.id}`, 'todos')
+  const [statusFilter, setStatusFilter] = useEstadoDeSesion<string>(`programacion:estado:${service.id}`, 'todos')
 
   const monday = React.useMemo(() => addDays(startOfWeek(), offset * 7), [offset])
   const sunday = React.useMemo(() => addDays(monday, 6), [monday])
@@ -609,7 +623,7 @@ export function ProgramacionClient() {
           <GrillaSemanal rows={rows} monday={monday} semana={semanaVisible} plan={p} cuadrilla={crewNombre}
             canEdit={can.manage} onEdit={(row) => setItemForm({ open: true, row })} onAgregar={() => setItemForm({ open: true })}
             onInsumos={() => setSeccion('insumos')}
-            meta={metaSemana({ semana: semanaVisible, cuadrilla: crewNombre, fecha: monday, subtramo: subtramoF !== 'todos' ? subtramoF : undefined })} />
+            meta={metaSemana({ semana: semanaVisible, cuadrilla: crewNombre, fecha: monday, subtramo: subtramoF !== 'todos' ? subtramoF : undefined, contrato: cabeceraContrato(service) })} />
         ) : !rows.length ? (
           <Card>
             <CardContent className="p-0">
@@ -821,7 +835,7 @@ function PlanChip({ item, canEdit, onEdit }: { item: any; canEdit?: boolean; onE
           <span className="block">{item.prog_start_txt} → {item.prog_end_txt} · {item.lado ? 'lado ' + codigoDeLado(item.lado) : 'lado sin indicar'}</span>
           <span className="block">
             Meta {fmtMetrado(item.target_qty)} {item.unit_symbol} · Avance {fmtMetrado(item.executed_qty)}
-            {' · '}Saldo {fmtNumber(Math.max(Number(item.target_qty ?? 0) - Number(item.executed_qty ?? 0), 0), 1)}
+            {' · '}Saldo {fmtMetrado(Math.max(Number(item.target_qty ?? 0) - Number(item.executed_qty ?? 0), 0))}
           </span>
           {item.pci_code && <span className="block text-accent">Origen: {item.pci_code}</span>}
         </span>
@@ -1103,33 +1117,48 @@ function AvanceDiario({ itemId, unidad, meta }: { itemId: string; unidad?: strin
     queryFn: async () => {
       const { data, error } = await sb.rpc('avance_diario_partida', { p_plan_item: itemId } as any)
       if (error) throw error
-      return ((data ?? []) as unknown) as { dia: string; ejecutado: number; acumulado: number; saldo: number; exceso: number; pct: number | null }[]
+      return ((data ?? []) as unknown) as {
+        dia: string; ejecutado: number; acumulado: number; saldo: number; exceso: number; pct: number | null
+        borrador?: number; por_validar?: number; validado?: number; validado_acumulado?: number; pct_validado?: number | null
+      }[]
     },
   })
   const filas = q.data ?? []
   const u = unidad ? ` ${unidad}` : ''
   return (
     <div className="text-foreground">
-      <p className="mb-1 text-[12px] font-semibold">Avance diario · meta {fmtNumber(meta, 1)}{u}</p>
+      {/* Ronda 7 (R7-MR-04): la meta con su precisión (0,65 m³, no 0,7) */}
+      <p className="mb-1 text-[12px] font-semibold">Avance diario · meta {fmtMetrado(meta)}{u}</p>
       {!filas.length ? (
         <p className="text-[11.5px]">Todavía sin avance registrado.</p>
       ) : (
-        <table className="w-full text-[11.5px] tabular-nums">
+        <>
+        {/* Ronda 7 (R7-MR-03): registrado (cualquier estado del parte) y validado, por separado */}
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[420px] text-[11.5px] tabular-nums [&_td]:px-1 [&_th]:px-1 [&_th]:whitespace-nowrap">
           <thead className="text-muted-foreground">
-            <tr><th className="text-left font-medium">Día</th><th className="text-right font-medium">Ejecutado</th><th className="text-right font-medium">Acumulado</th><th className="text-right font-medium">Saldo</th><th className="text-right font-medium">%</th></tr>
+            <tr><th className="text-left font-medium">Día</th><th className="text-right font-medium">Registrado</th><th className="text-left font-medium">Estado</th><th className="text-right font-medium">Validado acum.</th><th className="text-right font-medium">Saldo registrado</th><th className="text-right font-medium">% validado</th></tr>
           </thead>
           <tbody>
             {filas.map((f) => (
               <tr key={f.dia} className="border-border border-t">
                 <td>{fmtDate(f.dia)}</td>
-                <td className="text-right">{fmtNumber(Number(f.ejecutado), 2)}{u}</td>
-                <td className="text-right">{fmtNumber(Number(f.acumulado), 2)}{u}</td>
-                <td className="text-right">{Number(f.exceso) > 0 ? `+${fmtNumber(Number(f.exceso), 2)} exceso` : fmtNumber(Number(f.saldo), 2)}</td>
-                <td className="text-right">{f.pct != null ? `${fmtNumber(Number(f.pct), 1)} %` : '—'}</td>
+                <td className="text-right">{fmtMetrado(Number(f.ejecutado))}{u}</td>
+                <td className="text-muted-foreground">{[
+                  Number(f.borrador) > 0 && `borrador ${fmtMetrado(Number(f.borrador))}`,
+                  Number(f.por_validar) > 0 && `por validar ${fmtMetrado(Number(f.por_validar))}`,
+                  Number(f.validado) > 0 && `validado ${fmtMetrado(Number(f.validado))}`,
+                ].filter(Boolean).join(' · ') || '—'}</td>
+                <td className="text-right">{fmtMetrado(Number(f.validado_acumulado ?? 0))}{u}</td>
+                <td className="text-right">{Number(f.exceso) > 0 ? `+${fmtMetrado(Number(f.exceso))}${u} exceso` : `${fmtMetrado(Number(f.saldo))}${u}`}</td>
+                <td className="text-right">{f.pct_validado != null ? `${fmtNumber(Number(f.pct_validado), 1)} %` : '—'}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
+        <p className="text-muted-foreground mt-1 text-[11px]">Registrado incluye borradores y partes por validar; el % cuenta solo lo validado. Acumulado registrado: {fmtMetrado(Number(filas[filas.length - 1].acumulado))}{u}.</p>
+        </>
       )}
     </div>
   )

@@ -1,5 +1,6 @@
 'use client'
 
+import { coincideBusqueda } from '@/lib/busqueda'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -29,7 +30,7 @@ const CHIP: Record<string, string> = {
 }
 const ESTADO: Record<string, string> = { enviado: 'Por validar', observado: 'Observado', validado: 'Revisado', borrador: 'Borrador' }
 
-export function BandejaPartes({ desde, hasta, crewFilter, crews }: { desde: string; hasta: string; crewFilter: string; crews: any[] }) {
+export function BandejaPartes({ desde, hasta, crewFilter, crews, q = '' }: { desde: string; hasta: string; crewFilter: string; crews: any[]; q?: string }) {
   const { service, role, profile } = useSession()
   const sb = React.useMemo(() => createClient(), [])
   const qc = useQueryClient()
@@ -54,7 +55,9 @@ export function BandejaPartes({ desde, hasta, crewFilter, crews }: { desde: stri
       return (data ?? []) as any[]
     },
   })
-  const todos = partes.data ?? []
+  // Ronda 7 (R7-REP-08): la búsqueda escrita filtra las filas y los contadores de las pestañas
+  const codigoDe = (x: any) => `RD-${x.crews?.code ?? ''}-${String(x.work_date).slice(8, 10)}${String(x.work_date).slice(5, 7)}`
+  const todos = (partes.data ?? []).filter((x) => coincideBusqueda(q, [codigoDe(x), x.crews?.name, x.crews?.code, ESTADO[x.status], x.review_notes], [x.work_date]))
   const filas = todos.filter((p) => p.status === tab)
   const conteo = (t: Pestana) => todos.filter((p) => p.status === t).length
   const p = filas.find((x) => x.id === sel) ?? filas[0]
@@ -106,7 +109,7 @@ export function BandejaPartes({ desde, hasta, crewFilter, crews }: { desde: stri
               tab === k ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{t} <span className="opacity-70">({conteo(k)})</span></button>
           ))}
         </div>
-        <p className="text-muted-foreground text-[12px]">Fecha: {desde === hasta ? fmtDate(desde) : `${fmtDate(desde)} – ${fmtDate(hasta)}`} · Cuadrilla: {crewSel?.name ?? 'Todas'} · Estado: {PESTANAS.find(([k]) => k === tab)?.[1]}</p>
+        <p className="text-muted-foreground text-[12px]">Fecha: {desde === hasta ? fmtDate(desde) : `${fmtDate(desde)} – ${fmtDate(hasta)}`} · Cuadrilla: {crewSel?.name ?? 'Todas'} · Estado: {PESTANAS.find(([k]) => k === tab)?.[1]}{q.trim() ? ` · Búsqueda: «${q.trim()}»` : ''}</p>
       </div>
       <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
         <Card className="min-w-0">
@@ -118,7 +121,7 @@ export function BandejaPartes({ desde, hasta, crewFilter, crews }: { desde: stri
                   {['Parte / fecha', 'Cuadrilla y alcance', 'Detalle', 'Estado', 'Acción'].map((t) => <th key={t} className="px-3 py-2 text-left font-semibold">{t}</th>)}
                 </tr></thead>
                 <tbody>
-                  {filas.length === 0 && <tr><td colSpan={5} className="text-muted-foreground px-3 py-6 text-center">Sin partes {PESTANAS.find(([k]) => k === tab)?.[1].toLowerCase()} en este filtro.</td></tr>}
+                  {filas.length === 0 && <tr><td colSpan={5} className="text-muted-foreground px-3 py-6 text-center">{q.trim() ? `Sin resultados para «${q.trim()}» en ${PESTANAS.find(([k]) => k === tab)?.[1].toLowerCase()}.` : `Sin partes ${PESTANAS.find(([k]) => k === tab)?.[1].toLowerCase()} en este filtro.`}</td></tr>}
                   {filas.map((x) => (
                     <tr key={x.id} onClick={() => setSel(x.id)} className={cn('cursor-pointer border-t border-border', p?.id === x.id ? 'bg-primary/[0.06]' : 'hover:bg-secondary/40')}>
                       <td className="px-3 py-2"><strong>{codigo(x)}</strong><span className="text-muted-foreground block text-[11.5px]">{fmtDate(x.work_date)}</span></td>

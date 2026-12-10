@@ -13,6 +13,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { ObservacionesPorProgramar } from '@/components/observaciones/observaciones-por-programar'
 import { tablaPdf, tablaXlsx, num, L, type Celda, type Tabla, type Valor } from '@/lib/formato-mrpci'
 import { cn, fmtDate, fmtDateTime, fmtProgresiva, addDays, toISODate } from '@/lib/utils'
+import { useSession } from '@/lib/hooks/use-session'
+import { cabeceraContrato, ROTULO_NO_OPERATIVO, type CabeceraContrato } from '@/lib/contrato'
 
 /**
  * «Grilla semanal editable» (MRPCI_01 y el modelo de programación semanal).
@@ -65,7 +67,7 @@ export function agruparSemana(rows: any[], monday: Date): { lineas: LineaSemana[
   return { lineas, domingo }
 }
 
-export function tablaSemana(lineas: LineaSemana[], monday: Date, meta: string, semana: string, datos?: string[][]): Tabla {
+export function tablaSemana(lineas: LineaSemana[], monday: Date, meta: string, semana: string, datos?: string[][], contrato?: CabeceraContrato): Tabla {
   const cab: Celda[][] = [
     [...['N°', 'CODIGO', 'ST', 'PCI', 'Origen de Partida', 'Código de Partida', 'Descripción de Partida', 'UND (Unidad de trabajo)', 'ITEM'].map((t) => ({ t, rs: 3 })),
       ...DIAS.map((d, i) => ({ t: `${d} ${String(addDays(monday, i).getDate()).padStart(2, '0')}`, cs: 4 })), { t: 'Total', cs: 3 }],
@@ -93,17 +95,25 @@ export function tablaSemana(lineas: LineaSemana[], monday: Date, meta: string, s
   const resaltadas: Record<number, string> = {}
   colMetrado.forEach((c) => { resaltadas[c] = 'DCE6F1' })
   return {
-    titulo: `PROGRAMACIÓN SEMANAL · SEMANA ${semana}`, meta, datos, cabecera: cab, filas, bandas, resaltadas, fijas: 9,
+    // Ronda 7 (R7-MR-01): un contrato de prueba lo dice en el título, en cada página y al imprimir
+    titulo: `PROGRAMACIÓN SEMANAL · SEMANA ${semana}${contrato?.noOperativo ? ` · ${ROTULO_NO_OPERATIVO}` : ''}`, meta, datos, cabecera: cab, filas, bandas, resaltadas, fijas: 9,
+    marca: contrato?.marca || undefined,
     anchos: [14, 40, 26, 16, 22, 22, 80, 22, 18, ...DIAS.flatMap(() => [16, 24, 27, 27]), 26, 27, 27],
-    pie: ['Totales por metrado y unidad. Las progresivas de cada día conservan sus tramos; el rango total no representa continuidad.'],
+    pie: [
+      'Totales por metrado y unidad. Las progresivas de cada día conservan sus tramos; el rango total no representa continuidad.',
+      ...(contrato?.noOperativo ? [`${contrato.marca}: no es una programación operativa ni se envía a COVINCA.`] : []),
+    ],
   }
 }
 
-/** Bloque de datos del modelo COVINCA: proyecto, cliente, sub tramo, residente, supervisor e inspector. */
-export function datosSemana(o: { plan: any; cuadrilla?: string; subtramos: string[]; fecha: Date; semana: string; cliente?: string }): string[][] {
+/**
+ * Bloque de datos del modelo COVINCA: proyecto, cliente, sub tramo, residente, supervisor e inspector.
+ * Ronda 7 (R7-MR-01): proyecto y cliente salen del contrato activo, no de «COVINCA 2026 / COVINCA S.A.» fijos.
+ */
+export function datosSemana(o: { plan: any; cuadrilla?: string; subtramos: string[]; fecha: Date; semana: string; contrato: CabeceraContrato }): string[][] {
   const st = [...new Set(o.subtramos.filter(Boolean))].join(', ') || 'TODOS'
   return [
-    [`PROYECTO: COVINCA - ${o.fecha.getFullYear()}`, `CLIENTE: ${o.cliente ?? 'COVINCA S.A.'}`, `SUB TRAMO - CUADRILLA: ${(o.cuadrilla || 'TODAS').toUpperCase()}`, `FECHA: ${fmtDate(o.plan?.emitido_on ?? o.fecha)}`],
+    [`PROYECTO: ${o.contrato.proyecto}`, `CLIENTE: ${o.contrato.cliente}`, `SUB TRAMO - CUADRILLA: ${(o.cuadrilla || 'TODAS').toUpperCase()}`, `FECHA: ${fmtDate(o.plan?.emitido_on ?? o.fecha)}`],
     ['COMPONENTE:', `SUB TRAMO: ${st}`, 'RESIDENTE / SUPERVISOR / INSPECTOR', `SEMANA ${o.plan?.semana_contrato ?? o.semana}`],
     [`RESIDENTE: ${o.plan?.residente || '—'}`, `SUPERVISOR: ${o.plan?.supervisor || '—'}`, `INSPECTOR: ${o.plan?.inspector || '—'}`],
   ]
@@ -114,6 +124,8 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
   onEdit: (row: any) => void; onAgregar: () => void; onInsumos: () => void; meta: string
 }) {
   const sb = React.useMemo(() => createClient(), [])
+  const { service } = useSession()
+  const contrato = React.useMemo(() => cabeceraContrato(service), [service])
   const { lineas, domingo } = React.useMemo(() => agruparSemana(rows, monday), [rows, monday])
   const [sel, setSel] = React.useState<string>('')
   const [historial, setHistorial] = React.useState(false)
@@ -139,8 +151,34 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
     queryFn: async () => ((await sb.rpc('semana_historial' as any, { p_plan: plan.id } as any)).data ?? []) as any[],
   })
   const estado = !plan ? 'Sin semana' : plan.status === 'publicado' ? (plan.cambios_sin_publicar ? 'Publicada con cambios' : `Publicada v${plan.version_publicada}`) : plan.status === 'borrador' ? 'Borrador' : plan.status
-  const nombre = `Programacion_semana_${semana}${cuadrilla ? '_' + cuadrilla.replace(/\W+/g, '_') : ''}`
-  const tabla = () => tablaSemana(lineas, monday, meta, semana, datosSemana({ plan, cuadrilla, subtramos: lineas.map((l) => l.st), fecha: monday, semana }))
+  // R7-SUP-01: a quién se publicó, según el alcance de quien mira (la tabla solo
+  // deja ver sus cuadrillas; la base informa cuántas partidas tienen las demás)
+  const alcance = useQuery({
+    queryKey: ['semana-alcance', service.id, toISODate(monday)],
+    queryFn: async () => {
+      const { data, error } = await sb.rpc('semana_alcance' as any, { p_service_id: service.id, p_desde: toISODate(monday), p_hasta: toISODate(addDays(monday, 6)) } as any)
+      if (error) throw error
+      return data as { acotado: boolean; cuadrillas: number; total_contrato: number; cuadrillas_contrato: number; mias: number; otras: number; sin_cuadrilla: number }
+    },
+  })
+  const al = alcance.data
+  const publicada = plan?.status === 'publicado'
+  const sinCuadrillas = !!al?.acotado && al.cuadrillas === 0
+  const nadaMio = !!al?.acotado && al.mias === 0 && al.sin_cuadrilla === 0
+  const otrasTxt = al && al.otras > 0 ? `${al.otras} actividad${al.otras === 1 ? '' : 'es'} de otras cuadrillas` : ''
+  const detalleEstado = !publicada
+    ? (sinCuadrillas ? 'Sin cuadrillas asignadas · semana sin publicar a ninguna cuadrilla' : 'Sin publicar a ninguna cuadrilla: aún no la ven')
+    : sinCuadrillas ? `Sin cuadrillas asignadas a tu cargo${otrasTxt ? ` · publicada para otras (${otrasTxt})` : ''}`
+    : nadaMio ? `Sin programación asignada a tus cuadrillas${otrasTxt ? ` · publicada para otras (${otrasTxt})` : ''}`
+    : plan.cambios_sin_publicar ? 'Hay cambios sin publicar a cuadrilla' : al?.acotado ? 'Publicado a tus cuadrillas' : 'Publicado a cuadrilla'
+  const vacio = sinCuadrillas
+    ? `No tienes cuadrillas asignadas en este contrato: no hay programación a tu cargo. ${al!.total_contrato > 0 ? `Total del contrato esta semana: ${al!.total_contrato} actividad${al!.total_contrato === 1 ? '' : 'es'} de ${al!.cuadrillas_contrato} cuadrilla${al!.cuadrillas_contrato === 1 ? '' : 's'} (${publicada ? 'publicada' : 'sin publicar'}).` : 'El contrato no tiene actividades programadas esta semana.'}`
+    : nadaMio && lineas.length === 0 && rows.length === 0
+      ? `Sin programación asignada a tus cuadrillas esta semana.${otrasTxt ? ` Hay ${otrasTxt} (${publicada ? 'publicada' : 'sin publicar'}).` : !plan ? ' Tampoco hay semana creada en el contrato.' : ''}`
+      : !plan && al?.total_contrato === 0 ? 'Sin semana creada: no hay programación para ninguna cuadrilla.'
+      : 'Sin actividades en la selección.'
+  const nombre = `${contrato.noOperativo ? 'PRUEBA-NO-OPERATIVO_' : ''}Programacion_semana_${semana}${cuadrilla ? '_' + cuadrilla.replace(/\W+/g, '_') : ''}`
+  const tabla = () => tablaSemana(lineas, monday, meta, semana, datosSemana({ plan, cuadrilla, subtramos: lineas.map((l) => l.st), fecha: monday, semana, contrato }), contrato)
 
   return (
     <div className="space-y-4">
@@ -149,7 +187,7 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
           // Programación: «N actividades» cuenta cada día programado; aquí cada fila agrupa la misma partida de lunes a sábado
           ['FILAS DE ACTIVIDAD', String(lineas.length), `Una fila por partida (agrupa ${rows.filter((r) => r.status !== 'cancelado').length - domingo} actividades de lun. a sáb.)${domingo ? ` · ${domingo} del domingo fuera del formato` : ''}`],
           ['VINCULADAS', String(vinculadas), 'Desde el banco de observaciones'],
-          ['ESTADO', estado, plan?.status === 'publicado' ? (plan.cambios_sin_publicar ? 'Hay cambios sin publicar a cuadrilla' : 'Publicado a cuadrilla') : 'No publicado a cuadrilla'],
+          ['ESTADO', estado, detalleEstado],
         ].map(([e, v, d]) => (
           <div key={e} className="bg-card rounded-xl border border-border px-4 py-3">
             <p className="text-muted-foreground text-[11px] font-semibold tracking-wide">{e}</p>
@@ -171,6 +209,11 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
           </div>
         </CardHeader>
         <CardContent className="p-0">
+          {contrato.noOperativo && (
+            <p role="note" className="bg-destructive px-3 py-1.5 text-center text-[12px] font-bold tracking-wide text-white">
+              {ROTULO_NO_OPERATIVO} · documento de prueba, sin validez operativa (también en PDF, Excel e impresión)
+            </p>
+          )}
           <p className="bg-[#17365D] py-1.5 text-center text-[12.5px] font-bold text-white">PROGRAMACIÓN SEMANAL · SEMANA {semana}</p>
           <p className="px-3 py-1.5 text-[11px] font-bold text-[#17365D]">{meta}</p>
           <div className="overflow-x-auto">
@@ -201,7 +244,7 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
                 </tr>
               </thead>
               <tbody>
-                {lineas.length === 0 && <tr><td colSpan={36} className="text-muted-foreground px-3 py-6 text-center">Sin actividades en la selección.</td></tr>}
+                {lineas.length === 0 && <tr><td colSpan={36} className="text-muted-foreground px-3 py-6 text-center">{vacio}</td></tr>}
                 {lineas.map((l) => {
                   const activa = sel === l.clave + l.n
                   return (
@@ -305,5 +348,5 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
   )
 }
 
-export const metaSemana = (o: { semana: string; cuadrilla?: string; subtramo?: string; fecha: Date; cliente?: string }) =>
-  `PROYECTO: COVINCA ${o.fecha.getFullYear()} · CLIENTE: ${o.cliente ?? 'COVINCA S.A.'} · SUBTRAMO: ${o.subtramo || 'TODOS'} · CUADRILLA: ${(o.cuadrilla || 'TODAS').toUpperCase()} · FECHA: ${fmtDate(o.fecha)}`
+export const metaSemana = (o: { semana: string; cuadrilla?: string; subtramo?: string; fecha: Date; contrato: CabeceraContrato }) =>
+  `PROYECTO: ${o.contrato.proyecto} · CLIENTE: ${o.contrato.cliente} · SUBTRAMO: ${o.subtramo || 'TODOS'} · CUADRILLA: ${(o.cuadrilla || 'TODAS').toUpperCase()} · FECHA: ${fmtDate(o.fecha)}`

@@ -480,6 +480,14 @@ class ParteViewModel @Inject constructor(
             e.programadas.firstOrNull { it.id == id } ?: runCatching { campo.itemProgramado(id) }.getOrNull()
         }
         val diaCorto = { f: String -> f.take(10).split("-").let { (a, m, d) -> "$d/$m/$a" } }
+        // El sector, de la progresiva y el tramo (OBS 5): sin volver a preguntarlo
+        val sectores = runCatching { campo.sectores(parte.servicioId) }.getOrDefault(emptyList())
+        fun sectorDe(r: RegistroLocal): String? =
+            r.progresivaInicio?.let { p -> pe.servicon.sigov.datos.Sector.de(sectores, r.tramoId, p)?.code }
+                ?: r.planItemId?.let { partidas[it]?.sector }
+        // Ronda 7 (R7-REP-03): con sectores distintos (o alguna sin sector), cada fila dice el suyo
+        val sectorPorFila = e.registros.map { sectorDe(it) }
+        val (cabeceraSector, sectorMixto) = pe.servicon.sigov.datos.ReglasFor001.sectores(sectorPorFila)
         val filas = e.registros.mapIndexed { i, r ->
             val d = detalles[r.clientId]
             val hi = txt(d, "hora_inicio")?.take(5)
@@ -507,8 +515,10 @@ class ParteViewModel @Inject constructor(
                 progFinal = r.progresivaFin?.let { progresiva(it) } ?: "",
                 lado = pe.servicon.sigov.datos.Lados.codigo(r.lado) ?: "",
                 longitud = num(txt(d, "longitud_m")), ancho = num(txt(d, "ancho_m")), espesor = num(txt(d, "espesor_m")),
-                metrado = pe.servicon.sigov.datos.Numeros.tres(r.cantidad),
+                // Ronda 7 (R7-REP-05): sin metrado va en blanco, no como 0
+                metrado = r.cantidad.takeIf { it > 0 }?.let { pe.servicon.sigov.datos.Numeros.tres(it) } ?: "",
                 observacion = obs,
+                sectorDeLaFila = if (sectorMixto) sectorPorFila[i]?.let { "Sector $it" } ?: "Sin sector" else null,
             )
         }
         val porId = e.registros.associateBy { it.clientId }
@@ -539,14 +549,17 @@ class ParteViewModel @Inject constructor(
             if (e.registros.isEmpty()) add("sin actividades registradas")
             e.registros.filter { it.cantidad <= 0.0 }.forEach { add("«${it.actividadNombre}» sin metrado") }
         }
-        // El sector, de la progresiva y el tramo (OBS 5): sin volver a preguntarlo
-        val sectores = runCatching { campo.sectores(parte.servicioId) }.getOrDefault(emptyList())
-        fun sectorDe(r: RegistroLocal): String? =
-            r.progresivaInicio?.let { p -> pe.servicon.sigov.datos.Sector.de(sectores, r.tramoId, p)?.code }
-                ?: r.planItemId?.let { partidas[it]?.sector }
-        val procesos = e.registros.map { r ->
-            when (r.origen) { "programacion" -> "MR"; "pci" -> "PCI"; "emergencia" -> "AT. EMERG."; else -> "OTROS" }
-        }.toSet()
+        // Ronda 7 (REP-06 C01): lo no programado de mantenimiento rutinario también es MR;
+        // OTROS solo para las partidas «Otros» (COV-OTR o categoría Otros), como en la web
+        val procesos = pe.servicon.sigov.datos.ReglasFor001.procesos(e.registros.map { r ->
+            val act = e.actividades.firstOrNull { it.id == r.actividadId }
+            Triple(r.origen, e.codigoDe(r) ?: act?.code, act?.category)
+        })
+        // Ronda 7 (R7-REP-05): subtotal por unidad
+        val (porUnidad, sinMetrado) = pe.servicon.sigov.datos.ReglasFor001.subtotales(e.registros.map { it.cantidad to it.unidad })
+        // Ronda 7 (R7-REP-07): el estado del parte, con quién y cuándo lo validó
+        val validacion = e.historial.lastOrNull { it.accion == "validado" }
+        val estadoParte = parte.estado
         return pe.servicon.sigov.datos.DatosFor001(
             fecha = fecha,
             procesos = procesos,
@@ -557,7 +570,8 @@ class ParteViewModel @Inject constructor(
             cuadrilla = e.cuadrilla,
             capataz = sesion.perfil()?.nombre ?: "",
             // Sin sector cuando la progresiva no cae en los sectores del subtramo (como en Niveles de servicio): se dice
-            sector = e.registros.mapNotNull { sectorDe(it) }.distinct().joinToString(", ").ifBlank { if (e.registros.isEmpty()) "" else "Sin sector (progresiva fuera de los sectores del subtramo)" },
+            // Ronda 7 (R7-REP-03): «1.2 (1 partida sin sector)» cuando no todas tienen el mismo
+            sector = cabeceraSector,
             filas = filas,
             materiales = materiales,
             equipos = equipos,
@@ -568,8 +582,12 @@ class ParteViewModel @Inject constructor(
                 (parte.personal ?: e.personalSugerido)?.let { "Personal: $it" },
                 e.vehiculosDelDia.takeIf { it.isNotEmpty() }?.let { "Vehículo: " + it.joinToString(", ") },
             ).joinToString(" · "),
-            validador = null,
+            validador = validacion?.por.takeIf { estadoParte == "validado" },
             incompleto = incompleto,
+            estado = pe.servicon.sigov.datos.ReglasFor001.estado(estadoParte, validacion?.por, validacion?.at),
+            validado = estadoParte == "validado",
+            subtotales = porUnidad.map { (u, t) -> u to pe.servicon.sigov.datos.Numeros.tres(t) },
+            sinMetrado = sinMetrado,
         )
     }
 
@@ -619,6 +637,8 @@ class ParteViewModel @Inject constructor(
                     fun n(v: String) = v.replace(",", "").toDoubleOrNull()?.let { Celda.Numero(it) } ?: celdaTexto(v)
                     val dia = "%02d/%02d/%d".format(d.fecha.dayOfMonth, d.fecha.monthValue, d.fecha.year)
                     val ficha = listOfNotNull(
+                        // Ronda 7 (R7-REP-07): el estado del parte también en el Excel
+                        d.estado.takeIf { it.isNotBlank() }?.let { "Estado del parte" to it.removePrefix("ESTADO DEL PARTE: ") },
                         d.incompleto.takeIf { it.isNotEmpty() }?.let { "Estado" to "BORRADOR – REPORTE INCOMPLETO: " + it.joinToString("; ") },
                         "Formato" to "FOR:001 · Reporte diario de ejecución - Mantenimiento rutinario",
                         "Fecha" to dia,
@@ -638,9 +658,14 @@ class ParteViewModel @Inject constructor(
                                 nombre = "II Ejecución", ficha = ficha, columnas = columnas,
                                 anchos = listOf(13.0, 5.0, 9.0, 6.0, 6.0, 36.0, 9.0, 9.0, 9.0, 8.0, 11.0, 11.0, 9.0, 10.0, 9.0, 9.0, 10.0, 6.0, 40.0),
                                 filas = d.filas.map { f ->
-                                    listOf(t(f.codigo), n(f.numero), t(f.pci), n(f.item), t(f.unidad), t(f.actividad), t(f.horaInicio), t(f.horaFin),
+                                    listOf(t(f.codigo), n(f.numero), t(f.pci), n(f.item), t(f.unidad),
+                                        t(f.actividad + (f.sectorDeLaFila?.let { " · $it" } ?: "")), t(f.horaInicio), t(f.horaFin),
                                         t(f.duracion), n(f.personas), t(f.progInicial), t(f.progFinal), t(f.lado), n(f.longitud), n(f.ancho),
                                         n(f.espesor), n(f.metrado), t(f.unidad), t(f.observacion))
+                                } + d.subtotales.map { (u, total) ->
+                                    // Ronda 7 (R7-REP-05): subtotal por unidad bajo las actividades
+                                    List(16) { k -> if (k == 15) t("SUBTOTAL $u") else t("") } +
+                                        listOf(n(total), t(u), t(if (d.sinMetrado > 0) "${d.sinMetrado} sin metrado (pendiente)" else ""))
                                 },
                             ),
                             HojaXlsx(

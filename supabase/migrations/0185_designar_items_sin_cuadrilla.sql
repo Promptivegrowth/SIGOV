@@ -24,11 +24,11 @@ begin
   select * into c from public.crews where id = p_crew and service_id = p.service_id and deleted_at is null;
   if not found then raise exception 'SIGOV: la cuadrilla no existe en este contrato'; end if;
   if not public.revisa_cuadrilla(p.service_id, p_crew) then
-    raise exception 'SIGOV: esa cuadrilla no estÃ¡ a tu cargo' using errcode = '42501';
+    raise exception 'SIGOV: esa cuadrilla no está a tu cargo' using errcode = '42501';
   end if;
-  if nullif(trim(p_motivo), '') is null then raise exception 'SIGOV: escribe el motivo de la designaciÃ³n'; end if;
+  if nullif(trim(p_motivo), '') is null then raise exception 'SIGOV: escribe el motivo de la designación'; end if;
   if length(trim(p_motivo)) > 250 then raise exception 'SIGOV: el motivo admite hasta 250 caracteres'; end if;
-  if p_desde is null or p_hasta is null or p_hasta < p_desde then raise exception 'SIGOV: revisa la vigencia (desde â‰¤ hasta)'; end if;
+  if p_desde is null or p_hasta is null or p_hasta < p_desde then raise exception 'SIGOV: revisa la vigencia (desde ≤ hasta)'; end if;
   if p_jefe is not null and p_jefe is distinct from c.leader_id
      and not exists (select 1 from public.crew_members m where m.crew_id = c.id and m.profile_id = p_jefe and m.is_active) then
     raise exception 'SIGOV: el jefe elegido no pertenece a esa cuadrilla';
@@ -36,14 +36,14 @@ begin
 
   select * into v_act from public.pci_designaciones where pci_id = p.id and estado = 'vigente' for update;
   if found and v_act.crew_id <> p_crew then
-    raise exception 'SIGOV: el PCI ya estÃ¡ designado a otra cuadrilla; retira esa designaciÃ³n primero (con motivo)';
+    raise exception 'SIGOV: el PCI ya está designado a otra cuadrilla; retira esa designación primero (con motivo)';
   end if;
   if found then
     update public.pci_designaciones set estado = 'reemplazada' where id = v_act.id;
   end if;
 
-  -- Lo abierto pasa a la cuadrilla; lo atendido conserva quiÃ©n lo ejecutÃ³
-  perform set_config('sigov.motivo', 'DesignaciÃ³n PCI completo: ' || trim(p_motivo), true);
+  -- Lo abierto pasa a la cuadrilla; lo atendido conserva quién lo ejecutó
+  perform set_config('sigov.motivo', 'Designación PCI completo: ' || trim(p_motivo), true);
   update public.pci_items i set assigned_crew_id = p_crew, updated_at = now()
    where i.pci_id = p.id and i.deleted_at is null and i.status in ('pendiente', 'en_atencion', 'observado')
      and i.assigned_crew_id is distinct from p_crew
@@ -61,7 +61,7 @@ begin
   if c.leader_id is not null and p.published_at is not null then
     perform public.aviso_vivo(p.service_id, c.leader_id, 'pci_publicado', 'asig:' || p.id || ':' || p_crew,
       format('PCI %s designado a tu cuadrilla', public.pci_corto(p.code)),
-      format('Vigencia operacional %s â€“ %s.', to_char(p_desde, 'DD/MM/YYYY'), to_char(p_hasta, 'DD/MM/YYYY')),
+      format('Vigencia operacional %s – %s.', to_char(p_desde, 'DD/MM/YYYY'), to_char(p_hasta, 'DD/MM/YYYY')),
       '/pci/' || p.id, 'info', jsonb_build_object('pci_id', p.id, 'crew_id', p_crew));
   end if;
   perform public.pci_avisos(p.id);

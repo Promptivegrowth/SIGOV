@@ -83,7 +83,8 @@ enum class AvancePci(val etiqueta: String, val singular: String, val color: Colo
 }
 
 fun avanceDe(item: ItemPci): AvancePci = when (estadoDe(item)) {
-    Estado.CONFORMES -> AvancePci.POR_VALIDAR
+    // Ronda 7 (R7-JEF-01): en el mapa, las tres etapas de revisión van juntas
+    Estado.CONFORMES, Estado.SIN_PUBLICAR, Estado.PUBLICADO -> AvancePci.POR_VALIDAR
     Estado.VALIDADOS -> AvancePci.CONFORME
     Estado.EN_EJECUCION -> AvancePci.EN_EJECUCION
     Estado.OBSERVADOS -> AvancePci.OBSERVADO

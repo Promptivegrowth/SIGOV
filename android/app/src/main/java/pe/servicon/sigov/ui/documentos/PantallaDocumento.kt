@@ -40,6 +40,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pe.servicon.sigov.datos.DocumentoDelDia
@@ -55,8 +58,18 @@ import java.io.File
 import java.time.LocalDate
 import javax.inject.Inject
 
-/** Una página: en la nube (con enlace) o todavía en el teléfono. */
-data class Pagina(val clientId: String, val modelo: Any, val enTelefono: Boolean)
+/**
+ * Una página: en la nube (con enlace) o todavía en el teléfono.
+ * Ronda 7 (R7-SSO-03): con su toma (original o corrección), su estado y
+ * cuándo se tomó y se recibió.
+ */
+data class Pagina(
+    val clientId: String,
+    val modelo: Any,
+    val enTelefono: Boolean,
+    val toma: pe.servicon.sigov.datos.TomaDePagina? = null,
+    val tomadaEn: String? = null,
+)
 
 data class EstadoDocumento(
     val documento: DocumentoDelDia? = null,
@@ -76,6 +89,7 @@ data class EstadoDocumento(
 class DocumentoViewModel @Inject constructor(
     private val documentos: DocumentosRepositorio,
     private val sesion: SesionRepositorio,
+    private val cola: pe.servicon.sigov.datos.sync.ColaRepositorio,
     guardado: SavedStateHandle,
 ) : ViewModel() {
 
@@ -88,7 +102,21 @@ class DocumentoViewModel @Inject constructor(
     private val _estado = MutableStateFlow(EstadoDocumento())
     val estado: StateFlow<EstadoDocumento> = _estado.asStateFlow()
 
-    init { cargar() }
+    init {
+        cargar()
+        // Ronda 7 (R7-JEF-06): con la pantalla abierta, cuando la cola cambia
+        // (la foto terminó de subir) se vuelve a consultar: antes seguía
+        // diciendo «1 foto por enviar» hasta salir y volver a entrar
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.combine(cola.pendientes, cola.conArchivoPendiente) { n, a -> n to a.size }
+                .distinctUntilChanged()
+                .drop(1)
+                .collectLatest {
+                    kotlinx.coroutines.delay(700)
+                    cargar()
+                }
+        }
+    }
 
     fun cargar() {
         viewModelScope.launch {
@@ -108,7 +136,9 @@ class DocumentoViewModel @Inject constructor(
                     else -> null
                 }
                 val remotas = doc.documentoId?.let { id ->
-                    documentos.paginas(id).map { p -> Pagina(p.clientId, documentos.enlace(p.ruta) ?: "", false) }
+                    documentos.paginasConToma(id).map { p ->
+                        Pagina(p.pagina.clientId, documentos.enlace(p.pagina.ruta) ?: "", false, p.toma, p.pagina.tomadaEn)
+                    }
                 } ?: emptyList()
                 val locales = documentos.paginasLocales(cuadrilla.id, fecha, clave)
                     .map { f -> Pagina(f.nameWithoutExtension, f, true) }
@@ -159,6 +189,8 @@ class DocumentoViewModel @Inject constructor(
 fun PantallaDocumento(
     vm: DocumentoViewModel = hiltViewModel(),
     alVolver: () -> Unit,
+    /** Ronda 7 (R7-JEF-05): el reporte diario se corrige en el parte de esa fecha. */
+    alAbrirReporte: (String) -> Unit = {},
 ) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     val avisos = remember { SnackbarHostState() }
@@ -247,7 +279,29 @@ fun PantallaDocumento(
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 return@Column
             }
+            // Ronda 7 (R7-JEF-05): el reporte diario no es un formato SSOMA que se
+            // fotografía: su observación es del supervisor y se corrige en el parte
+            if (vm.tipo == "reporte_diario") {
+                doc?.let { EstadoDelDocumento(it) }
+                if (!doc?.observacion.isNullOrBlank()) {
+                    Text("Observación del supervisor", style = MaterialTheme.typography.labelLarge, color = Semaforo.Vencido)
+                    Text(doc!!.observacion!!, style = MaterialTheme.typography.bodyMedium)
+                }
+                Text(
+                    "El reporte diario se corrige en sus actividades (metrado, nota o fotos) y se vuelve a enviar desde el Reporte Diario.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(
+                    onClick = { alAbrirReporte(doc?.fecha ?: Peru.hoy().toString()) },
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
+                ) { Text("Ir al reporte diario", style = MaterialTheme.typography.titleSmall) }
+                return@Column
+            }
             doc?.let { EstadoDelDocumento(it) }
+            // Ronda 7 (R7-JEF-06): los tres estados, contados con lo que de verdad hay
+            doc?.let { ResumenDePaginas(it, estado.paginas) }
 
             // Ronda 6 (SSOMA-01): se dice de qué jornada es y que la carga real queda con su fecha
             if (estado.jornadaAnterior && estado.cerrada == null) {
@@ -299,6 +353,7 @@ fun PantallaDocumento(
             if (estado.paginas.isNotEmpty()) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(estado.paginas, key = { it.clientId }) { p ->
+                      Column(Modifier.width(118.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Box {
                             AsyncImage(
                                 model = p.modelo,
@@ -316,7 +371,9 @@ fun PantallaDocumento(
                                         .background(Marca.Naranja.copy(alpha = 0.9f)).padding(horizontal = 5.dp, vertical = 1.dp),
                                 )
                             }
-                            if (editable) {
+                            // Ronda 7 (R7-SSO-03): la original observada, la reemplazada y la
+                            // vigente se conservan para la auditoría: no se quitan
+                            if (editable && (p.toma?.estado == null || p.toma.estado == "por_revisar")) {
                                 Box(
                                     Modifier.align(Alignment.TopEnd).padding(6.dp).size(30.dp)
                                         .clip(RoundedCornerShape(15.dp))
@@ -326,6 +383,8 @@ fun PantallaDocumento(
                                 ) { Icon(Icons.Outlined.Close, contentDescription = "Quitar", tint = Color.White, modifier = Modifier.size(18.dp)) }
                             }
                         }
+                        RotuloDePagina(p, doc?.estado == "observado" || estado.paginas.any { it.toma?.estado == "observada" })
+                      }
                     }
                 }
             }
@@ -379,6 +438,67 @@ fun PantallaDocumento(
         )
     }
 }
+
+/**
+ * Ronda 7 (R7-JEF-06): cuántas páginas siguen en el teléfono (por enviar),
+ * cuántas ya recibió la nube y esperan la revisión SSOMA, y si SSOMA ya
+ * observó o dio conforme. Con dos páginas y una por enviar, dice 1.
+ */
+@Composable
+private fun ResumenDePaginas(doc: DocumentoDelDia, paginas: List<Pagina>) {
+    val enTelefono = paginas.count { it.enTelefono }
+    val recibidas = paginas.count { !it.enTelefono }
+    val porRevisar = paginas.count { !it.enTelefono && (it.toma == null || it.toma.estado == "por_revisar") }
+    val lineas = buildList {
+        if (enTelefono > 0) add(
+            (if (enTelefono == 1) "1 página" else "$enTelefono páginas") +
+                " pendiente(s) en el teléfono (por enviar): se envían solas al haber señal." to Marca.Naranja
+        )
+        if (recibidas > 0) when (doc.estado) {
+            "conforme" -> add("Recibido · conforme SSOMA." to Semaforo.Levantado)
+            "observado" -> add("Recibido · observado por SSOMA: toma la foto del formato corregido." to Semaforo.Vencido)
+            else -> if (porRevisar > 0) add(
+                (if (porRevisar == 1) "1 página recibida" else "$porRevisar páginas recibidas") + " · pendiente de revisión SSOMA." to Marca.Azul
+            )
+        }
+    }
+    if (lineas.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        lineas.forEach { (t, c) -> Text(t, style = MaterialTheme.typography.bodySmall, color = c) }
+    }
+}
+
+/**
+ * Ronda 7 (R7-SSO-03): qué es cada foto: la original observada, la
+ * corrección pendiente de revisión, la vigente o una reemplazada, con la
+ * fecha y hora en que se tomó y en que la recibió la nube.
+ */
+@Composable
+private fun RotuloDePagina(p: Pagina, huboObservacion: Boolean) {
+    val t = p.toma
+    val (texto, color) = when {
+        p.enTelefono -> (if (huboObservacion) "Corrección · por enviar" else "En el teléfono · por enviar") to Marca.Naranja
+        t == null -> "Recibida" to Marca.Azul
+        t.estado == "observada" -> (if (t.toma == 0) "Original observada" else "${t.etiqueta ?: "Corrección"} · observada") to Semaforo.Vencido
+        t.estado == "reemplazada" -> "${t.etiqueta ?: "Toma"} · reemplazada" to Color(0xFF616161)
+        t.estado == "vigente" -> "Vigente · ${t.etiqueta ?: ""}".trimEnd(' ', '·') to Semaforo.Levantado
+        else -> (if (t.toma == 0) "Original · pendiente de revisión" else "Corrección · pendiente de revisión") to Marca.Azul
+    }
+    Text(texto, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = color)
+    val tomada = (t?.tomadaEn ?: p.tomadaEn)?.let(::fechaHoraLima)
+    val recibida = t?.recibidaEn?.let(::fechaHoraLima)
+    tomada?.let { Text("Tomada $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    recibida?.let { Text("Recibida $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    t?.motivo?.takeIf { it.isNotBlank() && t.estado == "observada" }?.let {
+        Text("Motivo: $it", style = MaterialTheme.typography.labelSmall, color = Semaforo.Vencido, maxLines = 3)
+    }
+}
+
+/** «09/12 18:40», en hora de Lima, de una marca ISO de la nube. */
+private fun fechaHoraLima(iso: String): String? = runCatching {
+    java.time.OffsetDateTime.parse(iso).atZoneSameInstant(Peru.zona)
+        .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+}.getOrNull()
 
 @Composable
 fun EstadoDelDocumento(doc: DocumentoDelDia) {

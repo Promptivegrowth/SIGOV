@@ -57,8 +57,14 @@ enum class Estado(val etiqueta: String) {
     EN_EJECUCION("En ejecución"),
     OBSERVADOS("Observados"),
     // REV3-OBS-03: con sus tres fotos el ítem queda «Por validar»; «Conforme»
-    // es solo lo que COVINCA aprobó
-    CONFORMES("Por validar"),
+    // es solo lo que COVINCA aprobó.
+    // Ronda 7 (R7-JEF-01): «Por validar» mezclaba la revisión interna de
+    // SERVICON con la decisión de COVINCA. Ahora son tres estados aparte, cada
+    // uno con su contador y su filtro; un ítem está en uno solo. CONFORMES
+    // conserva el nombre (lo usan los avisos y Mi Avance) y es solo lo interno.
+    CONFORMES("En revisión SERVICON"),
+    SIN_PUBLICAR("Validado · sin publicar"),
+    PUBLICADO("Publicado · pendiente COVINCA"),
     VALIDADOS("Conformes"),
     TODOS("Todos"),
 }
@@ -81,34 +87,48 @@ fun estadoDe(item: ItemPci): Estado = when {
     // Atendido es con sus tres fotos (Elvis, 26/10: un «atendido» sin la del
     // durante se contradice); lo que COVINCA ya validó queda como está
     item.esConforme -> Estado.VALIDADOS
-    item.estaLevantado && (!item.exigeEvidencia || item.fotosCompletas) -> Estado.CONFORMES
-    item.fotosCompletas -> Estado.CONFORMES
+    item.estaLevantado && (!item.exigeEvidencia || item.fotosCompletas) -> etapaDeRevision(item)
+    item.fotosCompletas -> etapaDeRevision(item)
     item.estaEnAtencion || item.estaLevantado || item.fotosAntes + item.fotosDurante + item.fotosDespues > 0 -> Estado.EN_EJECUCION
     else -> Estado.POR_ATENDER
 }
 
 /**
- * Ronda 6 (PCI-03): dentro de «Por validar», en qué etapa está: SERVICON aún no
- * valida; validado sin publicar; o publicado (vN) esperando la decisión de COVINCA.
+ * Ronda 6 (PCI-03) y Ronda 7 (R7-JEF-01): ya con sus tres fotos, en qué etapa
+ * está, con la misma regla de la nube (resumen del PCI): publicado es versión
+ * > 0 sin cambios pendientes de publicar y sin la conformidad de COVINCA;
+ * validado sin publicar es lo que SERVICON validó y aún no sale (o cambió
+ * después de publicarse); lo demás sigue en revisión de SERVICON, también lo
+ * que tiene las fotos en el teléfono y aún no llega.
  */
-enum class Etapa(val etiqueta: String) {
-    POR_VALIDAR_SERVICON("Por validar SERVICON"),
-    VALIDADO_SIN_PUBLICAR("Validado · sin publicar"),
-    PUBLICADO("Publicado · decisión COVINCA"),
-}
-
-fun etapaDe(item: ItemPci): Etapa? {
-    if (estadoDe(item) != Estado.CONFORMES) return null
+private fun etapaDeRevision(item: ItemPci): Estado {
     val version = item.versionPublicada ?: 0
     return when {
-        version > 0 && item.publicacionPendiente != true -> Etapa.PUBLICADO
-        item.validadoServicon -> Etapa.VALIDADO_SIN_PUBLICAR
-        else -> Etapa.POR_VALIDAR_SERVICON
+        item.estaLevantado && version > 0 && item.publicacionPendiente != true && item.covincaEstado != "conforme" -> Estado.PUBLICADO
+        item.validadoServicon -> Estado.SIN_PUBLICAR
+        else -> Estado.CONFORMES
     }
 }
 
+/** Ronda 6 (PCI-03): la etapa, dicha para los textos de la ficha. */
+enum class Etapa(val etiqueta: String) {
+    POR_VALIDAR_SERVICON("En revisión SERVICON"),
+    VALIDADO_SIN_PUBLICAR("Validado · sin publicar"),
+    PUBLICADO("Publicado · pendiente COVINCA"),
+}
+
+fun etapaDe(item: ItemPci): Etapa? = when (estadoDe(item)) {
+    Estado.CONFORMES -> Etapa.POR_VALIDAR_SERVICON
+    Estado.SIN_PUBLICAR -> Etapa.VALIDADO_SIN_PUBLICAR
+    Estado.PUBLICADO -> Etapa.PUBLICADO
+    else -> null
+}
+
+/** Ronda 7 (R7-JEF-01): ya salió de la cuadrilla y aún no tiene la conformidad. */
+fun enRevision(e: Estado): Boolean = e == Estado.CONFORMES || e == Estado.SIN_PUBLICAR || e == Estado.PUBLICADO
+
 /** Ya salió de la cuadrilla: por validar o conforme. Ninguno corre plazo. */
-fun yaAtendido(item: ItemPci): Boolean = estadoDe(item).let { it == Estado.CONFORMES || it == Estado.VALIDADOS }
+fun yaAtendido(item: ItemPci): Boolean = estadoDe(item).let { enRevision(it) || it == Estado.VALIDADOS }
 
 fun cumple(item: ItemPci, estado: Estado): Boolean = when (estado) {
     Estado.PENDIENTES -> !yaAtendido(item)
@@ -180,8 +200,6 @@ data class EstadoPci(
     val estado: Estado = Estado.PENDIENTES,
     /** El filtro de dentro de un PCI, aparte del de la vista general. */
     val estadoDelPci: Estado = Estado.PENDIENTES,
-    /** Ronda 6 (PCI-03): la etapa de validación, dentro de «Por validar». */
-    val etapa: Etapa? = null,
     val plazo: Int? = null,
     val orden: OrdenPci = OrdenPci.VENCIMIENTO,
     val busqueda: String = "",
@@ -224,8 +242,7 @@ data class EstadoPci(
     val visibles: List<ItemPci>
         get() {
             val filtrados = itemsEnVista.filter {
-                cumple(it, estadoEnVista) && cumple(it, plazo) && coincide(it, busqueda) &&
-                    (etapa == null || estadoEnVista != Estado.CONFORMES || etapaDe(it) == etapa)
+                cumple(it, estadoEnVista) && cumple(it, plazo) && coincide(it, busqueda)
             }
             val porItem = compareBy<ItemPci> { it.pciCodigo }.thenBy { it.numero ?: Int.MAX_VALUE }
             return when (orden) {
@@ -238,7 +255,6 @@ data class EstadoPci(
         }
 
     fun cuantos(e: Estado): Int = itemsEnVista.count { cumple(it, e) }
-    fun cuantos(e: Etapa): Int = itemsEnVista.count { etapaDe(it) == e }
     fun cuantos(p: Int): Int = itemsEnVista.count { cumple(it, p) && cumple(it, estadoEnVista) }
     /** Los chips de plazo de la vista: los plazos que existen y, si hay, los vencidos. */
     val plazosEnVista: List<Int> get() = plazosDe(itemsEnVista) + PLAZO_VENCIDOS
@@ -317,10 +333,9 @@ class PciViewModel @Inject constructor(
 
     /** Tocar un contador filtra por él; tocarlo otra vez vuelve a lo pendiente. */
     fun elegirContador(e: Estado) = _estado.update {
-        it.copy(estado = if (it.estado == e) Estado.PENDIENTES else e, etapa = null)
+        it.copy(estado = if (it.estado == e) Estado.PENDIENTES else e)
     }
-    fun filtrarEstadoDelPci(e: Estado) = _estado.update { it.copy(estadoDelPci = e, etapa = null) }
-    fun filtrarEtapa(e: Etapa?) = _estado.update { it.copy(etapa = if (it.etapa == e) null else e) }
+    fun filtrarEstadoDelPci(e: Estado) = _estado.update { it.copy(estadoDelPci = e) }
     fun filtrarPlazo(p: Int?) = _estado.update { it.copy(plazo = if (it.plazo == p) null else p) }
     fun buscar(texto: String) = _estado.update { it.copy(busqueda = texto) }
 
@@ -355,7 +370,14 @@ class PciViewModel @Inject constructor(
     fun quitarFoto(foto: pe.servicon.sigov.datos.FotoDelItem) {
         val itemId = _estado.value.ficha ?: return
         viewModelScope.launch {
-            runCatching { evidencias.eliminarPorClientId(foto.clientId) }
+            val item = _estado.value.itemEnFicha
+            val fase = when (foto.fase) { "antes" -> "del antes"; "durante" -> "del durante"; "despues" -> "del después"; else -> "" }
+            val referencia = listOfNotNull(
+                "foto $fase".trim(),
+                item?.numero?.let { "ítem $it" },
+                item?.pciCorto,
+            ).joinToString(" · ")
+            runCatching { evidencias.eliminarPorClientId(foto.clientId, referencia) }
                 .onSuccess {
                     _estado.update {
                         it.copy(
@@ -495,7 +517,8 @@ class PciViewModel @Inject constructor(
                         cargando = false,
                         soloConsulta = esVisor,
                         // COVINCA abre en lo que espera su revisión
-                        estado = if (esVisor && primeraVez) Estado.CONFORMES else it.estado,
+                        // (Ronda 7, R7-JEF-01: lo publicado, no lo que aún revisa SERVICON)
+                        estado = if (esVisor && primeraVez) Estado.PUBLICADO else it.estado,
                         pcis = pcis,
                         items = items,
                         fotosPorEnviar = porEnviar,

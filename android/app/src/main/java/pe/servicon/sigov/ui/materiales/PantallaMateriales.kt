@@ -687,6 +687,5 @@ private fun FormularioPedido(
     )
 }
 
-private fun cifra(valor: Double): String =
-    if (valor % 1.0 == 0.0) valor.toLong().toString()
-    else String.format(Locale("es", "PE"), "%.1f", valor)
+// Ronda 7 (R7-MR-04): la precisión guardada, no 1 decimal
+private fun cifra(valor: Double): String = pe.servicon.sigov.datos.Numeros.metrado(valor)

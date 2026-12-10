@@ -27,6 +27,7 @@ import kotlinx.serialization.json.put
 import pe.servicon.sigov.datos.Configuracion
 import pe.servicon.sigov.datos.TABLA_ORIGINAL
 import pe.servicon.sigov.datos.enCristiano
+import pe.servicon.sigov.datos.esRechazoDefinitivo
 import pe.servicon.sigov.datos.redSinCosto
 import pe.servicon.sigov.datos.local.ArchivoDao
 import pe.servicon.sigov.datos.local.ArchivoPendiente
@@ -158,6 +159,22 @@ class ColaRepositorio @Inject constructor(
     /** Cuántos fallaron y van a reintentarse. */
     val conError: Flow<Int> = cola.cuantosConError()
 
+    /** Ronda 7 (R7-JEF-03): lo que el servidor rechazó para siempre; no es «por enviar». */
+    val rechazados: Flow<List<EnvioPendiente>> = cola.rechazados()
+    val cuantosRechazados: Flow<Int> = cola.cuantosRechazados()
+
+    /**
+     * Ronda 7 (R7-JEF-03): «Archivar aviso». Quita de la cola el envío
+     * rechazado y la fila de su archivo, y nada más: la foto o el documento
+     * siguen en el teléfono y en la nube tal como estaban.
+     */
+    suspend fun archivarRechazo(clientId: String) {
+        val envio = cola.porId(clientId) ?: return
+        if (envio.estado != EstadoEnvio.RECHAZADO) return
+        cola.borrar(clientId)
+        archivos.borrar(clientId)
+    }
+
     /** El momento del último envío que sí llegó. */
     val ultimoEnvio: Flow<Long?> = cola.ultimoEnvio()
 
@@ -288,6 +305,9 @@ class TrabajadorSincronizacion @AssistedInject constructor(
         // Solo corre un trabajador a la vez: lo que esté «Enviando…» al
         // empezar quedó a medias de una corrida que Android cortó
         cola.revivirEnvios(ahora)
+        // Ronda 7 (R7-JEF-03): lo que quedó como error por falta de permiso
+        // o validación (versiones anteriores) pasa a rechazado
+        runCatching { cola.reclasificarRechazos(pe.servicon.sigov.datos.MOTIVOS_DE_RECHAZO, ahora) }
         val porEnviar = cola.porEnviar(ahora, MAX_INTENTOS)
         if (porEnviar.isEmpty()) {
             latido(0, 0)
@@ -429,6 +449,21 @@ class TrabajadorSincronizacion @AssistedInject constructor(
             }.onFailure { fallo ->
                 fallaron++
                 val intentos = envio.intentos + 1
+                // Ronda 7 (R7-JEF-03): un rechazo de permiso o de validación no se
+                // arregla reintentando; queda aparte, con su motivo y su referencia
+                if (fallo.esRechazoDefinitivo()) {
+                    val referencia = runCatching { referenciaDe(envio) }.getOrNull()
+                    marcar(
+                        envio, { it.copy(
+                            estado = EstadoEnvio.RECHAZADO,
+                            intentos = intentos,
+                            enviadoEn = System.currentTimeMillis(),
+                            ultimoError = fallo.enCristiano(),
+                            etiqueta = referencia ?: it.etiqueta,
+                        ) },
+                    )
+                    return@onFailure
+                }
                 marcar(
                     envio, { it.copy(
                         estado = EstadoEnvio.ERROR,
@@ -489,6 +524,62 @@ class TrabajadorSincronizacion @AssistedInject constructor(
                 pedirSincronizacion(applicationContext, ahora = true)
             }
         }
+    }
+
+    /**
+     * Ronda 7 (R7-JEF-03): de qué foto se trataba una baja rechazada. La cola
+     * solo guardaba «Foto eliminada»; con la nube a la mano (acaba de
+     * contestar) se arma la referencia: etapa, ítem PCI o actividad y la fecha
+     * del parte. Si no se puede, se queda la etiqueta que había.
+     */
+    private suspend fun referenciaDe(envio: EnvioPendiente): String? {
+        if (envio.tabla != "rpc:dar_de_baja_evidencia") return null
+        val clientId = Json.decodeFromString(JsonObject.serializer(), envio.cuerpo)["p_client_id"]
+            ?.jsonPrimitive?.contentOrNull ?: return null
+        fun texto(o: JsonObject?, k: String) = o?.get(k)?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }
+        val foto = supabase.postgrest.from("evidences")
+            .select { filter { eq("client_id", clientId) }; limit(1) }
+            .decodeList<JsonObject>().firstOrNull() ?: return null
+        val fase = when (texto(foto, "phase")) {
+            "antes" -> "foto del antes"; "durante" -> "foto del durante"; "despues" -> "foto del después"
+            else -> "foto"
+        }
+        val partes = mutableListOf("Eliminar $fase")
+        texto(foto, "pci_item_id")?.let { id ->
+            runCatching {
+                supabase.postgrest.from("v_pci_items").select { filter { eq("id", id) }; limit(1) }
+                    .decodeList<JsonObject>().firstOrNull()
+            }.getOrNull()?.let { i ->
+                partes += listOfNotNull(
+                    texto(i, "item_number")?.let { "ítem $it" },
+                    texto(i, "pci_code")?.let { pe.servicon.sigov.datos.codigoCortoDePci(it) ?: it },
+                ).joinToString(" · ").ifBlank { "ítem PCI" }
+            }
+        }
+        texto(foto, "work_entry_id")?.let { id ->
+            runCatching {
+                supabase.postgrest.from("work_entries").select { filter { eq("id", id) }; limit(1) }
+                    .decodeList<JsonObject>().firstOrNull()
+            }.getOrNull()?.let { r ->
+                texto(r, "activity_id")?.let { a ->
+                    runCatching {
+                        supabase.postgrest.from("activities_catalog").select { filter { eq("id", a) }; limit(1) }
+                            .decodeList<JsonObject>().firstOrNull()
+                    }.getOrNull()?.let { act -> texto(act, "name")?.let { partes += it } }
+                }
+                texto(r, "work_order_id")?.let { w ->
+                    runCatching {
+                        supabase.postgrest.from("work_orders").select { filter { eq("id", w) }; limit(1) }
+                            .decodeList<JsonObject>().firstOrNull()
+                    }.getOrNull()?.let { o ->
+                        texto(o, "work_date")?.split("-")?.takeIf { it.size == 3 }?.let { (a, m, d) -> partes += "parte del $d/$m/$a" }
+                    }
+                }
+            }
+        }
+        if (partes.size == 1) texto(foto, "taken_at")?.take(10)?.split("-")?.takeIf { it.size == 3 }
+            ?.let { (a, m, d) -> partes += "tomada el $d/$m/$a" }
+        return partes.joinToString(" · ")
     }
 
     /** Cada intento falla más espaciado: de 2 segundos hasta 5 minutos. */

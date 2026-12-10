@@ -128,16 +128,36 @@ fun DialogoDatosDelDia(
 
 /** Lo que observó el supervisor: el jefe corrige y vuelve a enviar. */
 @Composable
-fun ObservacionDelSupervisor(nota: String) {
+fun ObservacionDelSupervisor(
+    nota: String,
+    /** Ronda 7 (R7-JEF-05): quién observó el parte y cuándo. */
+    por: String? = null,
+    cuando: String? = null,
+    /** La actividad que nombra la observación, si se reconoce. */
+    actividad: String? = null,
+    alAbrirActividad: (() -> Unit)? = null,
+    alVerActividades: (() -> Unit)? = null,
+) {
     Row(
         Modifier.fillMaxWidth().background(Semaforo.Vencido.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = Semaforo.Vencido)
         Column {
-            Text("Observado por el supervisor", style = MaterialTheme.typography.labelLarge, color = Semaforo.Vencido)
+            Text("Reporte observado por el supervisor", style = MaterialTheme.typography.labelLarge, color = Semaforo.Vencido)
+            listOfNotNull(por, cuando).takeIf { it.isNotEmpty() }?.let {
+                Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Text(nota, style = MaterialTheme.typography.bodyMedium)
-            Text("Corrige y vuelve a enviar el reporte.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Corrige el registro observado (metrado, nota o fotos) aquí en el reporte y vuelve a enviarlo. No es un formato SSOMA: no se fotografía.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (alAbrirActividad != null && actividad != null) {
+                TextButton(onClick = alAbrirActividad, contentPadding = PaddingValues(0.dp)) { Text("Abrir la actividad observada: $actividad") }
+            } else if (alVerActividades != null) {
+                TextButton(onClick = alVerActividades, contentPadding = PaddingValues(0.dp)) { Text("Ver las actividades del reporte") }
+            }
         }
     }
 }

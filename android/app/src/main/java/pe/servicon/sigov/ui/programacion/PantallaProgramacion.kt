@@ -138,6 +138,8 @@ fun PantallaProgramacion(
                 fecha = estado.fecha,
                 alElegir = vm::irA,
             )
+            // Ronda 7 (MR-02 C4): sin conexión se dice de cuándo es lo que se ve
+            estado.copiaDe?.takeIf { !estado.cargando }?.let { t -> AvisoDeCopia(t) }
 
             when {
                 estado.cargando -> Box(
@@ -206,6 +208,25 @@ fun PantallaProgramacion(
             }
         }
     }
+}
+
+/**
+ * Ronda 7 (MR-02 C4): la programación que se ve salió de la copia del
+ * teléfono: de cuándo es y que no se pudo confirmar si hay una más nueva.
+ */
+@Composable
+internal fun AvisoDeCopia(guardadoEn: Long) {
+    val cuando = if (guardadoEn <= 0L) "sin fecha"
+        else java.time.Instant.ofEpochMilli(guardadoEn).atZone(Peru.zona)
+            .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM HH:mm"))
+    Text(
+        "Último dato guardado el $cuando · sin conexión, no se pudo confirmar si hay una versión más nueva",
+        style = MaterialTheme.typography.bodySmall,
+        color = Marca.Naranja,
+        modifier = Modifier.fillMaxWidth()
+            .background(Marca.Naranja.copy(alpha = 0.10f))
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    )
 }
 
 /**
@@ -651,4 +672,5 @@ private fun Etiqueta(texto: String, color: Color) {
 }
 
 /** Los metrados se dictan con un decimal; más cifras solo estorban. */
-private fun cifra(valor: Double): String = String.format(Locale("es", "PE"), "%.1f", valor)
+// Ronda 7 (R7-MR-04): la precisión guardada, no 1 decimal (0,75 no es 0,8)
+private fun cifra(valor: Double): String = pe.servicon.sigov.datos.Numeros.metrado(valor)

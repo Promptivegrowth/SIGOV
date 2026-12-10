@@ -32,6 +32,64 @@ type Datos = {
   recursos: any[]
   /** Lo que falta para la versión oficial: con algo, sale como borrador (OBS 4, CASO 15). */
   incompleto: string[]
+  /** Ronda 7 (R7-REP-07): el estado del parte al exportar, en todas las páginas y en el Excel. */
+  estado: string
+}
+
+/**
+ * Ronda 7 (R7-REP-07): el estado del parte tal como está en SIGOV al exportar. Va en cada página
+ * y en el Excel, separado del rótulo de contrato de prueba, de las firmas y de la publicación:
+ * validar no es publicar a COVINCA. La fecha de exportación distingue una copia anterior.
+ */
+export function estadoFor001(parte: { status: string; reviewed_at?: string | null }, validador: string | null, ahora = new Date()) {
+  const f = (d: Date) => d.toLocaleString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  const est = parte.status === 'validado'
+    ? `VALIDADO${validador ? ` por ${validador}` : ''}${parte.reviewed_at ? ` el ${f(new Date(parte.reviewed_at))}` : ''}`
+    : parte.status === 'enviado' ? 'ENVIADO · POR VALIDAR (no es la versión validada)'
+    : parte.status === 'observado' ? 'OBSERVADO · por corregir (no es la versión validada)'
+    : 'BORRADOR (no es la versión validada)'
+  return `ESTADO DEL PARTE: ${est} · exportado el ${f(ahora)}`
+}
+
+/**
+ * Ronda 7 (R7-REP-05): subtotal por unidad de los renglones (16,25 + 17,75 m³ = 34 m³). Un metrado
+ * en blanco no se suma como cero: queda como pendiente.
+ */
+export function subtotalesFor001(registros: any[]) {
+  const m = new Map<string, number>()
+  let pendientes = 0
+  for (const r of registros) {
+    if (r.quantity == null || r.quantity === '' || !Number.isFinite(Number(r.quantity))) { pendientes++; continue }
+    const u = String(r.unit_symbol ?? '').trim() || 'sin unidad'
+    m.set(u, Math.round(((m.get(u) ?? 0) + Number(r.quantity)) * 1000) / 1000)
+  }
+  return { porUnidad: [...m.entries()].map(([unidad, total]) => ({ unidad, total })), pendientes }
+}
+
+/**
+ * Ronda 7 (R7-REP-03): el sector por partida cuando el parte no tiene uno solo para todas. Así el
+ * encabezado no le atribuye a una partida el sector de otra.
+ */
+export function sectoresFor001(registros: any[]) {
+  const con = [...new Set(registros.map((r) => r.sector_code).filter(Boolean))] as string[]
+  const sin = registros.filter((r) => !r.sector_code).length
+  const mixto = con.length > 1 || (con.length > 0 && sin > 0)
+  const cabecera = !con.length ? (registros.length ? 'Sin sector' : '') : `${con.join(', ')}${sin ? ` (${sin} ${sin === 1 ? 'partida' : 'partidas'} sin sector)` : ''}`
+  return { mixto, cabecera, de: (r: any) => (r.sector_code ? `Sector ${r.sector_code}` : 'Sin sector') }
+}
+
+/**
+ * Proceso del encabezado. Ronda 7 (REP-06 C01): una partida de mantenimiento rutinario no
+ * programada sigue siendo MR; «OTROS» queda para lo que no es de un proceso (partidas COV-OTR).
+ */
+export function procesoFor001(registros: any[]) {
+  const esOtros = (r: any) => /^COV-OTR/i.test(String(r.activity_code ?? '')) || /^otros?$/i.test(String(r.activity_category ?? '').trim())
+  return {
+    MR: registros.some((r) => r.origen === 'programacion' || (r.origen === 'no_programado' && !esOtros(r))),
+    PCI: registros.some((r) => r.origen === 'pci'),
+    EMERG: registros.some((r) => r.origen === 'emergencia'),
+    OTROS: registros.some((r) => !['programacion', 'pci', 'emergencia'].includes(r.origen) && esOtros(r)),
+  }
 }
 
 /**
@@ -111,7 +169,7 @@ export function faltantesDelParte(registros: any[]): string[] {
 /** Trae todo lo que el FOR:001 necesita de un parte. */
 export async function datosFor001(sb: SupabaseClient<any>, parteId: string): Promise<Datos> {
   const { data: parte, error } = await sb.from('work_orders')
-    .select('id, service_id, crew_id, work_date, status, weather, start_time, end_time, headcount, notes, review_notes, reviewed_by')
+    .select('id, service_id, crew_id, work_date, status, weather, start_time, end_time, headcount, notes, review_notes, reviewed_by, reviewed_at')
     .eq('id', parteId).single()
   if (error) throw error
   const [crew, servicio, registros, movimientos, recursos] = await Promise.all([
@@ -159,6 +217,7 @@ export async function datosFor001(sb: SupabaseClient<any>, parteId: string): Pro
     })),
     recursos: recursos.data ?? [],
     incompleto: faltantesDelParte(registros.data ?? []),
+    estado: estadoFor001(parte, parte.status === 'validado' ? nombre(parte.reviewed_by) : null),
   }
 }
 
@@ -234,6 +293,12 @@ export async function for001Pdf(datos: Datos, logo?: ArrayBuffer | null) {
     doc.setDrawColor(...VERDE)
     doc.setLineWidth(0.8)
     doc.line(M, M + 17, W - M, M + 17)
+    // Ronda 7 (R7-REP-07): el estado del parte en cada página, aparte de firmas y publicación
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(6.5)
+    const validado = parte.status === 'validado'
+    doc.setTextColor(...((validado ? [0, 110, 60] : [185, 28, 28]) as [number, number, number]))
+    doc.text(datos.estado, M + 46, M + 15)
   }
 
   /** «BORRADOR – REPORTE INCOMPLETO», cruzado sobre la hoja y en una banda (OBS 4). */
@@ -279,12 +344,12 @@ export async function for001Pdf(datos: Datos, logo?: ArrayBuffer | null) {
   y += 8
 
   // Proceso: MR, PCI, AT. EMERG., OTROS (según de dónde salió cada actividad)
-  const origenes = new Set(registros.map((r) => r.origen))
+  const pr = procesoFor001(registros)
   const proceso = [
-    ['MR', origenes.has('programacion')],
-    ['PCI', origenes.has('pci')],
-    ['AT. EMERG.', origenes.has('emergencia')],
-    ['OTROS', origenes.has('no_programado')],
+    ['MR', pr.MR],
+    ['PCI', pr.PCI],
+    ['AT. EMERG.', pr.EMERG],
+    ['OTROS', pr.OTROS],
   ] as const
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8.5)
@@ -302,7 +367,8 @@ export async function for001Pdf(datos: Datos, logo?: ArrayBuffer | null) {
   })
 
   const componentes = [...new Set(registros.map((r) => r.activity_category).filter(Boolean))].join(', ')
-  const sectores = [...new Set(registros.map((r) => r.sector_code).filter(Boolean))].join(', ')
+  const sec = sectoresFor001(registros)
+  const sectores = sec.cabecera
   const campos: [string, string, number, number][] = [
     ['FECHA', fecha(parte.work_date), M + 4, y + 10],
     ['SUB TRAMO', subtramoDe(datos), M + 4, y + 16],
@@ -319,8 +385,11 @@ export async function for001Pdf(datos: Datos, logo?: ArrayBuffer | null) {
     doc.text(rotulo, x, yy)
     doc.setDrawColor(190)
     doc.rect(x + 28, yy - 3.5, 56, 4.8)
-    doc.setFontSize(7.5)
-    doc.text(doc.splitTextToSize(valor, 54)[0] ?? '', x + 29, yy)
+    // Ronda 7 (REP-06 C01): el valor se achica hasta caber; no se corta («NO OPERATIVA» completo)
+    let t = 7.5
+    doc.setFontSize(t)
+    while (t > 5 && doc.getTextWidth(valor) > 54) { t -= 0.25; doc.setFontSize(t) }
+    doc.text(doc.getTextWidth(valor) > 54 ? (doc.splitTextToSize(valor, 54)[0] ?? '') : valor, x + 29, yy)
   }
   y += 22
 
@@ -333,7 +402,7 @@ export async function for001Pdf(datos: Datos, logo?: ArrayBuffer | null) {
     r.pci_code ?? '',
     r.pci_item_number != null ? String(r.pci_item_number) : '',
     r.unit_symbol ?? '',
-    r.activity_name ?? '',
+    sec.mixto ? `${r.activity_name ?? ''}\n${sec.de(r)}` : (r.activity_name ?? ''),
     hora(r.hora_inicio),
     hora(r.hora_fin),
     duracion(r.hora_inicio, r.hora_fin),
@@ -348,8 +417,16 @@ export async function for001Pdf(datos: Datos, logo?: ArrayBuffer | null) {
     r.unit_symbol ?? '',
     r.observation ?? '',
   ])
+  // Ronda 7 (R7-REP-05): subtotal por unidad debajo de los renglones, sin alterarlos
+  const st = subtotalesFor001(registros)
+  const filasTabla: any[] = [...filas]
+  for (const u of st.porUnidad) {
+    filasTabla.push([{ content: `SUBTOTAL ${u.unidad}`, colSpan: 16, styles: { halign: 'right', fontStyle: 'bold' } },
+      { content: cifra(u.total, 3), styles: { halign: 'right', fontStyle: 'bold' } }, { content: u.unidad, styles: { halign: 'center', fontStyle: 'bold' } },
+      st.pendientes ? `${st.pendientes} sin metrado (pendiente)` : ''])
+  }
   // Al menos 8 filas, como el formato impreso
-  while (filas.length < 8) filas.push(Array(19).fill(''))
+  while (filasTabla.length < 8) filasTabla.push(Array(19).fill(''))
 
   autoTable(doc, {
     startY: y,
@@ -368,7 +445,7 @@ export async function for001Pdf(datos: Datos, logo?: ArrayBuffer | null) {
       ['N° PCI', 'ÍTEM', 'UND', 'ACTIVIDAD', 'INICIO', 'FIN', 'DURAC.', 'CANT.\nPERS.',
         'PROG.\nINICIAL', 'PROG.\nFINAL', 'LD/LI/\nEJE', 'LONGITUD\n(m)', 'ANCHO\n(m)', 'ESPESOR\n(m)', 'METRADO', 'UND'],
     ],
-    body: filas,
+    body: filasTabla,
     columnStyles: {
       0: { cellWidth: 20 }, 1: { cellWidth: 8, halign: 'center' }, 2: { cellWidth: 15 }, 3: { cellWidth: 9, halign: 'center' },
       4: { cellWidth: 9, halign: 'center' }, 5: { cellWidth: 40 }, 6: { cellWidth: 11, halign: 'center' },
@@ -523,31 +600,35 @@ export async function for001Excel(datos: Datos, nombre: string) {
     ws.views = [{ state: 'frozen', ySplit: ficha.length + 3 }]
   }
 
-  const origenes = new Set(registros.map((r) => r.origen))
+  const pr = procesoFor001(registros)
+  const sec = sectoresFor001(registros)
   const ficha: [string, string][] = [
     ...(datos.incompleto.length ? [['ESTADO', 'BORRADOR – REPORTE INCOMPLETO: ' + datos.incompleto.join('; ')] as [string, string]] : []),
+    ['ESTADO DEL PARTE', datos.estado.replace(/^ESTADO DEL PARTE: /, '')],
     ['FECHA', fecha(parte.work_date)],
-    ['PROCESO', ([['MR', 'programacion'], ['PCI', 'pci'], ['AT. EMERG.', 'emergencia'], ['OTROS', 'no_programado']] as const)
-      .filter(([, k]) => origenes.has(k)).map(([n]) => n).join(', ')],
+    ['PROCESO', ([['MR', pr.MR], ['PCI', pr.PCI], ['AT. EMERG.', pr.EMERG], ['OTROS', pr.OTROS]] as const)
+      .filter(([, k]) => k).map(([n]) => n).join(', ')],
     ['CLIENTE', datos.cliente ?? 'COVINCA'],
     ['COMPONENTE', [...new Set(registros.map((r) => r.activity_category).filter(Boolean))].join(', ')],
     ['ING. SUPERVISOR', datos.supervisor ?? ''],
     ['CUADRILLA', cuadrilla ? `${cuadrilla.code} · ${cuadrilla.name}` : ''],
     ['CAPATAZ', datos.jefe ?? ''],
     ['SUB TRAMO', subtramoDe(datos)],
-    ['SECTOR', [...new Set(registros.map((r) => r.sector_code).filter(Boolean))].join(', ')],
+    ['SECTOR', sec.cabecera],
   ]
+  const st = subtotalesFor001(registros)
   hoja('II Ejecución', [
     ['COD. PARTIDA', 13], ['N°', 5], ['N° PCI', 9], ['ÍTEM', 6], ['UND', 6], ['ACTIVIDAD', 36], ['HORA INICIO', 9], ['HORA FIN', 9],
     ['DURACIÓN', 9], ['CANT. PERS.', 8], ['PROG. INICIAL', 11], ['PROG. FINAL', 11], ['LD/LI/EJE', 9], ['LONGITUD (m)', 10],
     ['ANCHO (m)', 9], ['ESPESOR (m)', 9], ['METRADO', 10], ['UND', 6], ['OBSERVACIONES', 40],
   ], registros.map((r, i) => [
     r.activity_code ?? '', r.activity_numero ?? i + 1, r.pci_code ?? '', r.pci_item_number ?? '', r.unit_symbol ?? '',
-    r.activity_name ?? '', hora(r.hora_inicio), hora(r.hora_fin), duracion(r.hora_inicio, r.hora_fin), r.personas ?? '',
+    sec.mixto ? `${r.activity_name ?? ''} · ${sec.de(r)}` : (r.activity_name ?? ''), hora(r.hora_inicio), hora(r.hora_fin), duracion(r.hora_inicio, r.hora_fin), r.personas ?? '',
     r.prog_start_m != null ? fmtProgresiva(r.prog_start_m) : '', r.prog_end_m != null ? fmtProgresiva(r.prog_end_m) : '',
     r.side ? codigoDeLado(r.side) : '', r.longitud_m ?? '', r.ancho_m ?? '', r.espesor_m ?? '', r.quantity ?? '',
     r.unit_symbol ?? '', r.observation ?? '',
-  ]), ficha)
+  ] as (string | number)[]).concat(st.porUnidad.map((u) => ['', '', '', '', '', `SUBTOTAL ${u.unidad}`, '', '', '', '', '', '', '', '', '', '',
+    u.total, u.unidad, st.pendientes ? `${st.pendientes} sin metrado (pendiente)` : ''])), ficha)
   const porId = new Map(registros.map((r) => [r.id, r]))
   hoja('III Materiales', [['COD. PARTIDA', 13], ['N°', 5], ['ACTIVIDAD', 34], ['MATERIALES', 30], ['CANT', 9], ['UND', 7]],
     datos.materiales.map((m) => {

@@ -40,7 +40,32 @@ const ESTADOS: Record<string, { label: string; className: string; dot: string }>
   borrador: { label: 'En borrador', className: 'bg-warning/20 text-warning', dot: 'bg-warning' },
   enviado: { label: 'Enviado · por validar', className: 'bg-info/15 text-info', dot: 'bg-info' },
   validado: { label: 'Validado', className: 'bg-success/15 text-success', dot: 'bg-success' },
+  // Ronda 7 (R7-SSO-04): el checklist de higiene con estado propio
+  incompleto: { label: 'Incompleto · «No» sin motivo', className: 'bg-destructive/15 text-destructive', dot: 'bg-destructive' },
+  incumplimiento: { label: 'Observado · incumplimiento', className: 'bg-destructive/15 text-destructive', dot: 'bg-destructive' },
 }
+
+const ESTADO_PARTE: Record<string, string> = {
+  pendiente: 'sin parte', borrador: 'en borrador', enviado: 'enviado, por validar', observado: 'observado', validado: 'validado',
+}
+
+const ITEMS_HIGIENE: Record<string, string> = {
+  bloqueador: 'Bloqueador solar', lavado_manos: 'Lavado de manos', hidratacion: 'Hidratación',
+  desinfeccion_unidad: 'Desinfección de la unidad', orden_limpieza: 'Orden y limpieza',
+}
+
+type Pagina = {
+  id: string; storage_path: string; taken_at: string | null; recibida_at: string
+  toma: number; etiqueta: string; estado_toma: 'observada' | 'por_revisar' | 'vigente' | 'reemplazada'
+  motivo: string | null; revisada_at: string | null; url?: string
+}
+const ESTADO_TOMA: Record<Pagina['estado_toma'], { label: string; className: string }> = {
+  observada: { label: 'observada', className: 'bg-destructive/15 text-destructive' },
+  por_revisar: { label: 'pendiente de revisión', className: 'bg-info/15 text-info' },
+  vigente: { label: 'vigente · conforme', className: 'bg-success/15 text-success' },
+  reemplazada: { label: 'reemplazada', className: 'bg-muted text-muted-foreground' },
+}
+const hora = (iso: string | null) => iso ? new Date(iso).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '—'
 
 type Fila = {
   crew_id: string; crew_code: string; crew_name: string; crew_numero: number | null
@@ -196,6 +221,9 @@ export function TableroDocumentos({ crewFilter }: { crewFilter: string }) {
 
 function DocumentosDeLaCelda({ filas, puedeRevisar, onClose }: { filas: Fila[]; puedeRevisar: boolean; onClose: () => void }) {
   const primera = filas[0]
+  // Ronda 7 (R7-SSO-01): el estado del parte va aparte del de cada documento
+  const parte = filas.find((f) => f.tipo === 'reporte_diario')
+  const estadoParte = parte?.documento_id ? parte.estado : null
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-h-[calc(var(--vh)_*_90)] max-w-2xl overflow-y-auto">
@@ -203,17 +231,26 @@ function DocumentosDeLaCelda({ filas, puedeRevisar, onClose }: { filas: Fila[]; 
           <DialogTitle>{primera?.crew_code} · {primera?.crew_name}</DialogTitle>
           <DialogDescription>Documentos del {primera ? fmtDate(primera.fecha, 'long') : ''}</DialogDescription>
         </DialogHeader>
+        <div className="flex flex-wrap gap-1.5 text-[11px]">
+          {[...filas]
+            .sort((a, b) => ORDEN.indexOf(a.tipo) - ORDEN.indexOf(b.tipo))
+            .map((f, i) => (
+              <span key={i} className={cn('rounded px-1.5 py-0.5 font-medium', ESTADOS[f.estado]?.className)}>
+                {f.tipo === 'reporte_diario' ? 'Parte' : TIPOS[f.tipo]?.sigla ?? f.tipo}{f.placa ? ` ${f.placa}` : ''}: {f.tipo === 'reporte_diario' ? (ESTADO_PARTE[f.estado] ?? f.estado) : (ESTADOS[f.estado]?.label ?? f.estado)}
+              </span>
+            ))}
+        </div>
         <div className="space-y-3">
           {[...filas]
             .sort((a, b) => ORDEN.indexOf(a.tipo) - ORDEN.indexOf(b.tipo))
-            .map((f, i) => <DocumentoRevisable key={i} fila={f} puedeRevisar={puedeRevisar} />)}
+            .map((f, i) => <DocumentoRevisable key={i} fila={f} puedeRevisar={puedeRevisar} estadoParte={estadoParte} />)}
         </div>
       </DialogContent>
     </Dialog>
   )
 }
 
-function DocumentoRevisable({ fila, puedeRevisar }: { fila: Fila; puedeRevisar: boolean }) {
+function DocumentoRevisable({ fila, puedeRevisar, estadoParte }: { fila: Fila; puedeRevisar: boolean; estadoParte: string | null }) {
   const sb = React.useMemo(() => createClient(), [])
   const qc = useQueryClient()
   const { service, role } = useSession()
@@ -223,11 +260,17 @@ function DocumentoRevisable({ fila, puedeRevisar }: { fila: Fila; puedeRevisar: 
   const [busy, setBusy] = React.useState(false)
   const [ampliada, setAmpliada] = React.useState<string | null>(null)
   const e = ESTADOS[fila.estado]
-  const esFoto = !['reporte_diario', 'higiene'].includes(fila.tipo)
+  // Ronda 7: el checklist de higiene también admite la foto del formato en papel (regularización)
+  const conPaginas = fila.tipo !== 'reporte_diario'
   const hoy = toISODate(new Date())
+  const registrado = !!fila.documento_id || fila.digital
+  const parteValidado = estadoParte === 'validado'
   // Ronda 6 (SSOMA-01): SSOMA y el Administrador regularizan la foto de una jornada
   // (también la anterior o ya cerrada). La página queda en ESA jornada y guarda la fecha real de carga.
-  const puedeRegularizar = ['admin', 'ing_seguridad'].includes(role) && esFoto && fila.estado !== 'conforme' && fila.fecha <= hoy
+  const puedeRegularizar = ['admin', 'ing_seguridad'].includes(role) && conPaginas && fila.fecha <= hoy
+    && !['conforme', 'cargado'].includes(fila.estado)
+  const faltaAlgo = ['pendiente', 'observado', 'incompleto', 'incumplimiento'].includes(fila.estado)
+    || (!!fila.documento_id && conPaginas && !fila.digital && fila.paginas === 0)
 
   const regularizar = async (file: File) => {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { toast.error('Sube la foto del formato (JPG, PNG o WEBP).'); return }
@@ -264,19 +307,28 @@ function DocumentoRevisable({ fila, puedeRevisar }: { fila: Fila; puedeRevisar: 
 
   const paginas = useQuery({
     queryKey: ['documento-paginas', fila.documento_id],
-    enabled: !!fila.documento_id && esFoto,
+    enabled: !!fila.documento_id && conPaginas,
     queryFn: async () => {
-      const { data, error } = await sb
-        .from('documento_paginas' as any)
-        .select('id, storage_path, taken_at')
-        .eq('documento_id', fila.documento_id!)
-        .is('deleted_at', null)
-        .order('taken_at')
+      // Ronda 7 (R7-SSO-03): cada página con su toma (original / corrección n), su estado y sus horas
+      const { data, error } = await sb.rpc('documento_paginas_tomas' as any, { p_documento_id: fila.documento_id } as any)
       if (error) throw error
-      const rutas = (data ?? []).map((p: any) => p.storage_path)
-      if (!rutas.length) return []
-      const { data: firmadas } = await sb.storage.from('documentos').createSignedUrls(rutas, 3600)
-      return (firmadas ?? []).map((x: any) => x.signedUrl).filter(Boolean) as string[]
+      const pags = (data ?? []) as Pagina[]
+      if (!pags.length) return [] as Pagina[]
+      const { data: firmadas } = await sb.storage.from('documentos').createSignedUrls(pags.map((p) => p.storage_path), 3600)
+      const porRuta = new Map((firmadas ?? []).map((x: any) => [x.path, x.signedUrl as string]))
+      return pags.map((p, i) => ({ ...p, url: porRuta.get(p.storage_path) ?? (firmadas?.[i] as any)?.signedUrl }))
+    },
+  })
+
+  const higiene = useQuery({
+    queryKey: ['higiene-del-dia', fila.crew_id, fila.fecha],
+    enabled: fila.tipo === 'higiene' && fila.digital,
+    queryFn: async () => {
+      const { data, error } = await sb.from('hygiene_checks')
+        .select('item, done, notes, created_at')
+        .eq('crew_id', fila.crew_id).eq('checked_on', fila.fecha).is('deleted_at', null)
+      if (error) throw error
+      return (data ?? []) as { item: string; done: boolean; notes: string | null; created_at: string }[]
     },
   })
 
@@ -304,21 +356,54 @@ function DocumentoRevisable({ fila, puedeRevisar }: { fila: Fila; puedeRevisar: 
         <Badge className={cn('ml-auto', e?.className)}>{e?.label ?? fila.estado}</Badge>
       </div>
       <p className="text-muted-foreground mt-1 text-[11.5px]">Fecha {fmtDate(fila.fecha)} · {nombreDe(fila)} · {e?.label ?? fila.estado}</p>
-      {/* Lo que falta, dicho en el cuadro (ronda 5): sin documento o sin páginas fotografiadas */}
-      {!fila.documento_id && fila.tipo !== 'reporte_diario' && (
+      {/* Lo que falta, dicho en el cuadro (ronda 5). Ronda 7: si se registró en la app no es «Falta» */}
+      {!registrado && fila.tipo !== 'reporte_diario' && (
         <p className="text-warning mt-1 text-[12px]">{fila.fecha <= hoy ? 'Falta: la cuadrilla aún no registró este documento para el día.' : 'Aún no corresponde: es un día futuro.'}</p>
       )}
-      {/* Ronda 6 (SSOMA-01): a quién corresponde regularizar lo que falta */}
-      {esFoto && fila.fecha < hoy && (fila.estado === 'pendiente' || (fila.documento_id && fila.paginas === 0)) && !puedeRegularizar && (
-        <p className="text-muted-foreground mt-1 text-[11.5px]">Lo regulariza el jefe de cuadrilla desde el reporte de esa jornada en la app (mientras no esté validado), o el Encargado SSOMA / Administrador desde aquí.</p>
+      {/* Ronda 7 (R7-SSO-01): quién regulariza y por dónde, según el estado del parte; sin abrir permisos */}
+      {fila.tipo !== 'reporte_diario' && fila.fecha <= hoy && faltaAlgo && (
+        <div className="bg-muted/60 mt-1.5 rounded-md px-2.5 py-1.5 text-[11.5px]">
+          <p className="font-semibold">Quién lo regulariza</p>
+          {parteValidado ? (
+            <p className="text-muted-foreground">Jornada cerrada: el parte del {fmtDate(fila.fecha)} ya está validado, así que el jefe de cuadrilla ya no puede cargarlo desde la app{fila.estado === 'observado' ? ' (salvo subsanar este documento observado desde su reporte)' : ''}. Lo regulariza el <b>Encargado SSOMA</b> o el <b>Administrador</b> en <b>Seguridad › Documentos › semana del {fmtDate(fila.fecha)} › celda {fila.crew_code} / día</b>, con «Regularizar: cargar foto». La validación del parte no cambia.</p>
+          ) : (
+            <p className="text-muted-foreground">El <b>jefe de cuadrilla</b> lo {fila.tipo === 'higiene' ? 'completa en la app (Mi jornada › Checklist de higiene)' : 'carga desde el reporte de esa jornada en la app'} mientras el parte no esté validado (parte {ESTADO_PARTE[estadoParte ?? 'pendiente'] ?? estadoParte}). También el <b>Encargado SSOMA</b> o el <b>Administrador</b> aquí, en Seguridad › Documentos.</p>
+          )}
+          {puedeRegularizar
+            ? <p className="text-success mt-0.5">Tu perfil puede regularizarlo aquí: la página queda en la jornada del {fmtDate(fila.fecha)}, con la fecha real de carga.</p>
+            : <p className="text-muted-foreground mt-0.5">Tu perfil es de consulta para este documento.</p>}
+        </div>
       )}
-      {fila.documento_id && esFoto && paginas.isSuccess && paginas.data.length === 0 && (
+      {fila.documento_id && conPaginas && !fila.digital && paginas.isSuccess && paginas.data.length === 0 && (
         <p className="text-warning mt-1 text-[12px]">Registrado sin páginas fotografiadas: falta el archivo o la foto del formato.</p>
       )}
       {paginas.isLoading && <p className="text-muted-foreground mt-1 text-[12px]">Cargando las páginas…</p>}
       {paginas.isError && <p className="text-destructive mt-1 text-[12px]">No se pudieron cargar las páginas. <button className="underline" onClick={() => paginas.refetch()}>Reintentar</button></p>}
-      {fila.digital && fila.tipo !== 'reporte_diario' && (
+      {fila.digital && fila.tipo !== 'reporte_diario' && fila.tipo !== 'higiene' && (
         <p className="text-muted-foreground mt-1 text-[11.5px]">También se registró en el formulario de la app.</p>
+      )}
+      {/* Ronda 7 (R7-SSO-04): el checklist de higiene, punto por punto, con el motivo de cada «No» */}
+      {fila.tipo === 'higiene' && fila.digital && (
+        <div className="mt-2 rounded-md border border-border">
+          <p className="border-b border-border px-2.5 py-1 text-[11.5px] font-semibold">Registrado en la app · {higiene.data?.length ?? '…'} de 5 puntos</p>
+          {higiene.isLoading && <p className="text-muted-foreground px-2.5 py-1 text-[11.5px]">Cargando el checklist…</p>}
+          {Object.entries(ITEMS_HIGIENE).map(([k, nombre]) => {
+            const it = higiene.data?.find((h) => h.item === k)
+            if (!higiene.data) return null
+            return (
+              <div key={k} className="flex items-start gap-2 border-b border-border px-2.5 py-1 text-[12px] last:border-0">
+                <span className="min-w-44">{nombre}</span>
+                {!it ? <span className="text-destructive font-semibold">Sin marcar</span>
+                  : it.done ? <span className="text-success font-semibold">Sí</span>
+                  : (
+                    <span className="text-destructive">
+                      <b>No</b> · {it.notes?.trim() ? <>motivo: {it.notes.trim()}</> : <b>sin motivo (incompleto)</b>}
+                    </span>
+                  )}
+              </div>
+            )
+          })}
+        </div>
       )}
       {fila.observacion && ['observado', 'subsanado'].includes(fila.estado) && (
         <p className="text-destructive mt-2 flex items-start gap-1.5 text-[12px]">
@@ -326,14 +411,26 @@ function DocumentoRevisable({ fila, puedeRevisar }: { fila: Fila; puedeRevisar: 
           {fila.observacion}
         </p>
       )}
-      {esFoto && (paginas.data?.length ?? 0) > 0 && (
+      {conPaginas && (paginas.data?.length ?? 0) > 0 && (
         <div className="mt-2 flex flex-wrap gap-2">
-          {paginas.data!.map((url, i) => (
-            <button key={i} onClick={() => setAmpliada(url)} className="overflow-hidden rounded-md border border-border">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt={`Página ${i + 1}`} className="h-28 w-20 object-cover" />
-            </button>
-          ))}
+          {paginas.data!.map((pg, i) => {
+            const et = ESTADO_TOMA[pg.estado_toma]
+            return (
+              <div key={pg.id} className={cn('w-36 overflow-hidden rounded-md border border-border text-[10.5px]', pg.estado_toma === 'reemplazada' && 'opacity-60')}>
+                <button onClick={() => pg.url && setAmpliada(pg.url)} className="block w-full">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={pg.url} alt={`Página ${i + 1} · ${pg.etiqueta}`} className="h-28 w-full object-cover" />
+                </button>
+                <div className="space-y-0.5 p-1.5">
+                  <p className="font-semibold">Pág. {i + 1} · {pg.etiqueta}</p>
+                  <span className={cn('inline-block rounded px-1 font-semibold', et.className)}>{et.label}</span>
+                  <p className="text-muted-foreground">Tomada {hora(pg.taken_at)}</p>
+                  <p className="text-muted-foreground">Cargada {hora(pg.recibida_at)}</p>
+                  {pg.motivo && <p className="text-destructive">Motivo: {pg.motivo}</p>}
+                </div>
+              </div>
+            )
+          })}
         </div>
       )}
       {puedeRegularizar && (
@@ -346,7 +443,7 @@ function DocumentoRevisable({ fila, puedeRevisar }: { fila: Fila; puedeRevisar: 
           {fila.fecha < hoy && <span className="text-muted-foreground text-[11px]">Queda en esa jornada, con la fecha real de carga.</span>}
         </div>
       )}
-      {puedeRevisar && fila.documento_id && esFoto && ['pendiente_revision', 'subsanado'].includes(fila.estado) && (
+      {puedeRevisar && fila.documento_id && conPaginas && ['pendiente_revision', 'subsanado'].includes(fila.estado) && (
         <div className="mt-3 space-y-2">
           <Textarea
             value={nota}

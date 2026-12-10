@@ -18,10 +18,23 @@ import { Anillo } from '@/components/dashboard/anillo'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardAction } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useEstadoDeSesion } from '@/lib/hooks/use-estado-sesion'
+import { usePendingCounts } from '@/lib/hooks/use-pending-counts'
 import { FichaDeCuadrilla } from '@/components/dashboard/ficha-cuadrilla'
 import { Badge } from '@/components/ui/badge'
 import { SkeletonKpi, SkeletonChart, SkeletonList } from '@/components/ui/skeleton'
 import { fmtNumber, fmtRelative, cn, fmtMetrado } from '@/lib/utils'
+import { totalesPorUnidad, type FilaAvanceUnidad } from '@/lib/avance-unidad'
+
+/**
+ * Ronda 7 (R7-MR-03): el estado del parte junto a cada metrado. Un borrador
+ * aún no se envió y lo enviado no está validado: ninguno cuenta como validado.
+ */
+const ESTADO_PARTE: Record<string, { label: string; className: string }> = {
+  borrador:  { label: 'Borrador · sin enviar', className: 'bg-secondary text-muted-foreground border-border' },
+  enviado:   { label: 'Enviado · por validar', className: 'bg-warning/15 text-warning border-warning/35' },
+  observado: { label: 'Observado · por corregir', className: 'bg-destructive/10 text-destructive border-destructive/30' },
+  validado:  { label: 'Validado', className: 'bg-success/12 text-success border-success/30' },
+}
 
 const MiniMap = dynamic(() => import('@/components/dashboard/mini-map').then((m) => m.MiniMap), {
   ssr: false,
@@ -83,6 +96,8 @@ export function SupervisorDashboard() {
   // CP-04: del resumen global a una cuadrilla; la elección se conserva al
   // volver de un detalle (la base acota dentro del alcance del supervisor)
   const [crewSel, setCrewSel] = useEstadoDeSesion<string>('mis-cuadrillas:crew', '')
+  // R7-SUP-01: mismo alcance que la insignia de PCI del menú
+  const { pciAlcance } = usePendingCounts()
 
   const resumen = useQuery({
     queryKey: ['panel-resumen', service.id, semana.from, crewSel],
@@ -123,6 +138,18 @@ export function SupervisorDashboard() {
       return (data ?? []) as unknown as FilaUltima[]
     },
     refetchInterval: 60_000,
+  })
+
+  // Ronda 7 (R7-MR-03): metrado de la semana por unidad, registrado vs validado
+  const metrado = useQuery({
+    queryKey: ['panel-metrado-unidad', service.id, semana.from, crewSel],
+    queryFn: async () => {
+      const { data, error } = await sb.rpc('avance_diario_por_unidad' as any, {
+        p_service_id: service.id, p_from: semana.from, p_to: semana.to, p_crew: crewSel || null,
+      } as any)
+      if (error) throw error
+      return totalesPorUnidad((data ?? []) as unknown as FilaAvanceUnidad[]).filter((t) => t.registrado > 0 || t.meta > 0)
+    },
   })
 
   const r = resumen.data
@@ -167,6 +194,17 @@ export function SupervisorDashboard() {
                 {c.code || c.name}
               </button>
             ))}
+          </div>
+        )}
+        {/* R7-SUP-01: sin cuadrillas, se dice; el contrato es solo referencia */}
+        {!resumen.isLoading && !cuadrillas.isLoading && todas.length === 0 && (
+          <div className="border-warning/40 bg-warning/8 rounded-xl border px-4 py-3" data-sin-cuadrillas>
+            <p className="text-[13.5px] font-semibold">Sin cuadrillas asignadas</p>
+            <p className="text-muted-foreground text-[12.5px]">
+              No tienes cuadrillas a tu cargo en {service.name}: no tienes programación ni pendientes de PCI propios.
+              Pide al Residente o al Administrador que te asigne una cuadrilla.
+              {pciAlcance ? ` Como referencia, el contrato tiene ${fmtNumber(pciAlcance.total_contrato)} ítems de PCI vencidos o por vencer en 7 días.` : ''}
+            </p>
           </div>
         )}
         {elegida && <FichaDeCuadrilla crewId={elegida.crew_id} desde={semana.from} hasta={semana.to} />}
@@ -335,9 +373,37 @@ export function SupervisorDashboard() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-[15px]">Últimas actividades reportadas</CardTitle>
-              <CardDescription className="text-[12px]">En vivo desde tus cuadrillas</CardDescription>
+              <CardDescription className="text-[12px]">En vivo desde tus cuadrillas · cada metrado con el estado de su parte</CardDescription>
             </CardHeader>
-            <CardContent className="max-h-[420px] overflow-y-auto px-3 pb-3">
+            <CardContent className="max-h-[520px] overflow-y-auto px-3 pb-3">
+              {/* Totales de la semana por unidad: lo registrado no es lo validado */}
+              {!!metrado.data?.length && (
+                <div className="mb-2 overflow-x-auto rounded-lg border border-border">
+                  <table className="w-full text-[11.5px] tabular-nums">
+                    <caption className="text-muted-foreground px-2 pt-1.5 text-left text-[11px] font-semibold">Metrado de la semana por unidad</caption>
+                    <thead>
+                      <tr className="text-muted-foreground">
+                        <th className="px-2 py-1 text-left font-medium">Unidad</th>
+                        <th className="px-2 py-1 text-right font-medium whitespace-nowrap">Registrado</th>
+                        <th className="px-2 py-1 text-right font-medium whitespace-nowrap">Por validar</th>
+                        <th className="px-2 py-1 text-right font-medium whitespace-nowrap">Validado</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {metrado.data.map((t) => (
+                        <tr key={t.unidad}>
+                          <td className="px-2 py-1 font-semibold">{t.unidad}</td>
+                          <td className="px-2 py-1 text-right" title={t.borrador > 0 ? `${fmtMetrado(t.borrador)} ${t.unidad} en borrador` : undefined}>
+                            {fmtMetrado(t.registrado)}{t.borrador > 0 && <span className="text-muted-foreground block text-[10px]">borrador {fmtMetrado(t.borrador)}</span>}
+                          </td>
+                          <td className="px-2 py-1 text-right">{fmtMetrado(t.por_validar + t.observado)}</td>
+                          <td className="text-success px-2 py-1 text-right font-semibold">{fmtMetrado(t.validado)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
               {ultimas.isLoading ? (
                 <SkeletonList rows={5} />
               ) : !ultimas.data?.length ? (
@@ -380,6 +446,11 @@ export function SupervisorDashboard() {
                           {fmtMetrado(e.cantidad ?? 0)}
                         </span>
                         <span className="text-muted-foreground block text-[10px]">{e.unidad ?? ''}</span>
+                        {e.estado && (
+                          <Badge variant="outline" className={cn('mt-0.5 h-auto px-1.5 py-0 text-[9.5px] whitespace-nowrap', ESTADO_PARTE[e.estado]?.className)}>
+                            {ESTADO_PARTE[e.estado]?.label ?? e.estado}
+                          </Badge>
+                        )}
                       </span>
                     </li>
                   ))}

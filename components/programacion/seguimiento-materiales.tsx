@@ -7,6 +7,7 @@ import { FileDown, FileSpreadsheet, List, ClipboardCheck, Info, CheckCircle2, XC
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
+import { cabeceraContrato } from '@/lib/contrato'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -37,7 +38,9 @@ export function SeguimientoMateriales({ serviceId, crewId, crewNombre, desde, ha
 }) {
   const sb = React.useMemo(() => createClient(), [])
   const qc = useQueryClient()
-  const { role } = useSession()
+  const { role, service } = useSession()
+  // Ronda 7 (R7-MR-01): un contrato de prueba se rotula en PDF y Excel
+  const contrato = React.useMemo(() => cabeceraContrato(service), [service])
   const puedeDecidir = ['admin', 'supervisor'].includes(role)
   const [sel, setSel] = React.useState('')
   const [movs, setMovs] = React.useState(false)
@@ -124,14 +127,14 @@ export function SeguimientoMateriales({ serviceId, crewId, crewNombre, desde, ha
         ...pares, { v: Number(x.apertura ?? 0), fmt: '0.00', fondo: 'E7F2FA' }]
     })
     return {
-      titulo: `KARDEX DIARIO · ${crewNombre.toUpperCase()}`, meta: `${meta} · ENTRADAS Y SALIDAS CONFIRMADAS POR DÍA`,
+      titulo: `KARDEX DIARIO · ${crewNombre.toUpperCase()}`, meta: `${meta} · ENTRADAS Y SALIDAS CONFIRMADAS POR DÍA`, marca: contrato.marca || undefined,
       cabecera: cab, filas, bandas, fijas: 3,
       anchos: [20, 120, 30, 34, 34, 36, ...dias.flatMap(() => [24, 24]), 40],
       pie: ['ENTRADA = suma de entradas del periodo · SALIDA = suma de salidas · STOCK = saldo inicial + entradas − salidas. Solo movimientos confirmados (el consumo del parte cuenta al validarlo).'],
     }
   }
   const tabla = (): Tabla => ({
-    titulo: 'RESUMEN DE INSUMOS POR PERIODO', meta, vertical: true, fijas: 2,
+    titulo: 'RESUMEN DE INSUMOS POR PERIODO', meta, vertical: true, fijas: 2, marca: contrato.marca || undefined,
     cabecera: [['ITEM', 'DESCRIPCIÓN DE MATERIAL', 'UNIDAD', 'ENTRADA', 'SALIDA', { t: 'STOCK', fondo: 'FFF1BA' } as any, { t: 'STOCK REAL INSITU', fondo: 'DCE6F1' } as any].map((c: any) => (typeof c === 'string' ? { t: c } : c))],
     filas: orden.map((o, i): Valor[] => {
       if ('banda' in o) return [o.banda]
@@ -146,7 +149,7 @@ export function SeguimientoMateriales({ serviceId, crewId, crewNombre, desde, ha
     pie: ['STOCK = saldo inicial + entradas − salidas. El conteo real es independiente; nunca reemplaza el saldo calculado.',
       'El requerimiento de material no modifica el stock. Solo se registran ingresos, salidas y ajustes efectivos confirmados.'],
   })
-  const nombre = `Seguimiento_materiales_semana_${semana}_${crewNombre.replace(/\W+/g, '_')}`
+  const nombre = `${contrato.noOperativo ? 'PRUEBA-NO-OPERATIVO_' : ''}Seguimiento_materiales_semana_${semana}_${crewNombre.replace(/\W+/g, '_')}`
 
   return (
     <div className="space-y-4">

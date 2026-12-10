@@ -1,5 +1,6 @@
 'use client'
 
+import { limpiarCacheDeConsultas } from '@/components/providers'
 import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion } from 'motion/react'
@@ -63,6 +64,7 @@ export function LoginClient() {
       }
       void fetch('/api/accesos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evento: 'ingreso', plataforma: 'web' }) }).catch(() => {})
       toast.success('Bienvenido a SIGOV')
+      limpiarCacheDeConsultas() // nada de una cuenta anterior en esta pestaña (R7-JEF-04)
       router.push(next)
       router.refresh()
     },

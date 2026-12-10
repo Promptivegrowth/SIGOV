@@ -43,6 +43,11 @@ data class EstadoProgramacion(
      */
     val semanaDelDia: pe.servicon.sigov.datos.SemanaPublicada? = null,
     val semanaConsultada: Boolean = false,
+    /**
+     * Ronda 7 (MR-02 C4): sin conexión, la programación sale de la copia del
+     * teléfono; aquí cuándo se guardó (null = vino de la nube ahora).
+     */
+    val copiaDe: Long? = null,
 ) {
     val esHoy: Boolean get() = fecha == Peru.hoy()
     val metaTotal: Double get() = items.sumOf { it.meta ?: 0.0 }
@@ -64,6 +69,7 @@ class ProgramacionViewModel @Inject constructor(
     private val partes: ParteDao,
     private val documentos: pe.servicon.sigov.datos.DocumentosRepositorio,
     private val colaEnvio: pe.servicon.sigov.datos.sync.ColaRepositorio,
+    private val diaElegido: pe.servicon.sigov.datos.DiaElegido,
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(EstadoProgramacion())
@@ -71,7 +77,8 @@ class ProgramacionViewModel @Inject constructor(
 
     // Desde la semana de Mi Avance se llega a un día concreto (SEG-V2-OBS-25)
     init {
-        cargar(ruta.get<String>("fecha")?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: Peru.hoy())
+        // Ronda 7 (R7-MR-05): sin fecha en la ruta, el día elegido en Mi Jornada (no hoy)
+        cargar(ruta.get<String>("fecha")?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: diaElegido.actual())
     }
 
     fun moverDia(dias: Long) = cargar(_estado.value.fecha.plusDays(dias))
@@ -200,12 +207,14 @@ class ProgramacionViewModel @Inject constructor(
     fun avisoVisto() = _estado.update { it.copy(aviso = null, error = null) }
 
     private fun cargar(fecha: LocalDate, silencioso: Boolean = false) {
+        // Ronda 7 (R7-MR-05): el día que se mira aquí es el que muestra la portada al volver
+        diaElegido.fijar(fecha)
         _estado.update { it.copy(cargando = !silencioso || it.items.isEmpty(), fecha = fecha, error = null) }
         viewModelScope.launch {
             runCatching {
                 val cuadrilla = sesion.cuadrilla()
                     ?: error("Tu usuario no dirige ninguna cuadrilla. Avisa al coordinador.")
-                val items = campo.programacionDelDia(cuadrilla.servicioId, cuadrilla.id, fecha)
+                val (items, copiaDe) = campo.programacionConOrigen(cuadrilla.servicioId, cuadrilla.id, fecha)
                 val consultaSemana = runCatching { campo.semanaPublicada(cuadrilla.servicioId, cuadrilla.id, fecha) }
                 val locales = runCatching { partes.fasesDePartidas(items.map { i -> i.id }) }.getOrDefault(emptyList())
                     .groupBy { c -> c.registroClientId }
@@ -235,7 +244,7 @@ class ProgramacionViewModel @Inject constructor(
                     .toSet()
                 _estado.update {
                     it.copy(cargando = false, items = items, fases = fases, cuadrilla = cuadrilla.name, cierresEnCola = cierres, ladosEjecutados = ladosEjecutados,
-                        semanaDelDia = consultaSemana.getOrNull(), semanaConsultada = consultaSemana.isSuccess)
+                        semanaDelDia = consultaSemana.getOrNull(), semanaConsultada = consultaSemana.isSuccess, copiaDe = copiaDe)
                 }
             }.onFailure { fallo ->
                 _estado.update { it.copy(cargando = false, error = fallo.enCristiano()) }

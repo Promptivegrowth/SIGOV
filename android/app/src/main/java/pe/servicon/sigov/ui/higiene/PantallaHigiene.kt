@@ -49,7 +49,22 @@ data class EstadoHigiene(
     val aviso: String? = null,
     val error: String? = null,
 ) {
-    val completo: Boolean get() = respuestas.size == PuntoDeHigiene.entries.size
+    /** Los cinco puntos con Sí o No. */
+    val respondido: Boolean get() = respuestas.size == PuntoDeHigiene.entries.size
+    /** Ronda 7 (R7-SSO-04): cada «No» necesita su motivo para estar completo. */
+    val faltaMotivo: List<PuntoDeHigiene>
+        get() = PuntoDeHigiene.entries.filter { respuestas[it] == false && notas[it].isNullOrBlank() }
+    val sinResponder: List<PuntoDeHigiene> get() = PuntoDeHigiene.entries.filter { it !in respuestas }
+    val completo: Boolean get() = respondido && faltaMotivo.isEmpty()
+    /** Lo que le falta, dicho para el borrador: «falta el motivo de Bloqueador solar». */
+    val queFalta: String
+        get() = listOfNotNull(
+            faltaMotivo.takeIf { it.isNotEmpty() }?.let { l -> "falta el motivo de " + l.joinToString(", ") { it.etiqueta } },
+            sinResponder.takeIf { it.isNotEmpty() }?.let { l -> "falta responder " + l.joinToString(", ") { it.etiqueta } },
+        ).joinToString("; ")
+    /** Lo guardado (nube o teléfono) también puede estar incompleto. */
+    val guardadoIncompleto: Boolean
+        get() = yaGuardado && (guardadas.size < PuntoDeHigiene.entries.size || guardadas.values.any { !it.cumple && it.nota.isNullOrBlank() })
     val yaGuardado: Boolean get() = guardadas.isNotEmpty()
     val cumplidos: Int get() = respuestas.values.count { it }
     /** Si lo que se ve en pantalla es distinto de lo guardado. */
@@ -120,10 +135,19 @@ class HigieneViewModel @Inject constructor(
     fun personas(texto: String) =
         _estado.update { it.copy(personas = texto.filter(Char::isDigit).take(3)) }
 
-    fun guardar() {
+    /**
+     * Ronda 7 (R7-SSO-04): completo solo con los cinco puntos y el motivo de
+     * cada «No». Con [comoBorrador] se guarda igual lo que hay, dicho como
+     * borrador incompleto (SSOMA lo ve «Incompleto», no registrado).
+     */
+    fun guardar(comoBorrador: Boolean = false) {
         val e = _estado.value
-        if (!e.completo) {
-            _estado.update { it.copy(error = "Responde los ${PuntoDeHigiene.entries.size} puntos antes de guardar.") }
+        if (!e.completo && !comoBorrador) {
+            _estado.update { it.copy(error = "Checklist incompleto: ${e.queFalta}. Complétalo o guárdalo como borrador incompleto.") }
+            return
+        }
+        if (e.respuestas.isEmpty()) {
+            _estado.update { it.copy(error = "Responde al menos un punto para guardar el borrador.") }
             return
         }
         _estado.update { it.copy(guardando = true) }
@@ -141,7 +165,11 @@ class HigieneViewModel @Inject constructor(
                     it.copy(
                         guardando = false,
                         guardadas = guardadas,
-                        aviso = if (e.yaGuardado) "Checklist corregido." else "Checklist de higiene guardado.",
+                        aviso = when {
+                            !e.completo -> "Borrador incompleto guardado: ${e.queFalta}."
+                            e.yaGuardado -> "Checklist corregido."
+                            else -> "Checklist de higiene guardado."
+                        },
                     )
                 }
             }.onFailure { f -> _estado.update { it.copy(guardando = false, error = f.enCristiano()) } }
@@ -190,6 +218,7 @@ fun PantallaHigiene(vm: HigieneViewModel = hiltViewModel(), alVolver: () -> Unit
                     punto = punto,
                     respuesta = estado.respuestas[punto],
                     nota = estado.notas[punto].orEmpty(),
+                    faltaMotivo = punto in estado.faltaMotivo,
                     alResponder = { vm.responder(punto, it) },
                     alAnotar = { vm.anotar(punto, it) },
                 )
@@ -206,7 +235,7 @@ fun PantallaHigiene(vm: HigieneViewModel = hiltViewModel(), alVolver: () -> Unit
             )
 
             Button(
-                onClick = vm::guardar,
+                onClick = { vm.guardar() },
                 enabled = !estado.guardando && estado.completo && (!estado.yaGuardado || estado.cambiado),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(12.dp),
@@ -214,13 +243,28 @@ fun PantallaHigiene(vm: HigieneViewModel = hiltViewModel(), alVolver: () -> Unit
                 Text(
                     when {
                         estado.guardando -> "Guardando…"
-                        !estado.completo -> "Faltan ${PuntoDeHigiene.entries.size - estado.respuestas.size} por responder"
+                        !estado.respondido -> "Faltan ${PuntoDeHigiene.entries.size - estado.respuestas.size} por responder"
+                        estado.faltaMotivo.isNotEmpty() -> "Falta el motivo de ${estado.faltaMotivo.size} «No»"
                         estado.yaGuardado && !estado.cambiado -> "Guardado"
                         estado.yaGuardado -> "Guardar corrección"
                         else -> "Guardar checklist"
                     },
                     fontWeight = FontWeight.SemiBold,
                 )
+            }
+            // Ronda 7 (R7-SSO-04): lo incompleto se puede guardar, pero dicho como borrador
+            if (!estado.completo && estado.respuestas.isNotEmpty()) {
+                Text(
+                    "Borrador incompleto: ${estado.queFalta}.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Marca.Naranja,
+                )
+                OutlinedButton(
+                    onClick = { vm.guardar(comoBorrador = true) },
+                    enabled = !estado.guardando && (!estado.yaGuardado || estado.cambiado),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                ) { Text("Guardar como borrador incompleto") }
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -232,7 +276,12 @@ private fun Resumen(estado: EstadoHigiene, dia: java.time.LocalDate) {
     val porEnviar = estado.guardadas.values.any { it.porEnviar }
     val (texto, color) = when {
         !estado.yaGuardado -> (if (dia == Peru.hoy()) "Todavía no se registra hoy" else "No se registró ese día") to Semaforo.Urgente
+        // Ronda 7 (R7-SSO-04): un «No» sin motivo no es un checklist completo
+        estado.guardadoIncompleto -> "Borrador incompleto: falta el motivo de un «No» o responder algún punto" +
+            (if (porEnviar) " · se envía al haber señal" else "") to Marca.Naranja
         porEnviar -> "Guardado en el celular · se envía al haber señal" to Marca.Naranja
+        estado.guardadas.values.any { !it.cumple } ->
+            "Registrado · ${estado.guardadas.values.count { it.cumple }} de ${PuntoDeHigiene.entries.size} cumplidos · incumplimiento con motivo" to Marca.Naranja
         else -> "Registrado hoy · ${estado.guardadas.values.count { it.cumple }} de ${PuntoDeHigiene.entries.size} cumplidos" to Marca.VerdeBandera
     }
     Surface(color = color.copy(alpha = 0.10f), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
@@ -248,6 +297,7 @@ private fun FilaPunto(
     punto: PuntoDeHigiene,
     respuesta: Boolean?,
     nota: String,
+    faltaMotivo: Boolean = false,
     alResponder: (Boolean) -> Unit,
     alAnotar: (String) -> Unit,
 ) {
@@ -273,8 +323,10 @@ private fun FilaPunto(
                 OutlinedTextField(
                     value = nota,
                     onValueChange = alAnotar,
-                    label = { Text("¿Por qué no se cumplió?") },
+                    label = { Text("¿Por qué no se cumplió? (obligatorio)") },
                     placeholder = { Text("No llegó el bloqueador, sin agua en la unidad…") },
+                    isError = faltaMotivo,
+                    supportingText = if (faltaMotivo) { { Text("Escribe el motivo: un «No» sin motivo deja el checklist incompleto.") } } else null,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )

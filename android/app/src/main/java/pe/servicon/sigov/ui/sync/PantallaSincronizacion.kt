@@ -60,6 +60,8 @@ data class EstadoSincronizacion(
     val bandeja: List<EnvioPendiente> = emptyList(),
     /** Registros a los que todavía les falta subir su foto o archivo. */
     val conArchivo: Set<String> = emptySet(),
+    /** Ronda 7 (R7-JEF-03): lo que el servidor rechazó (permiso o validación): no es «por enviar». */
+    val rechazados: List<EnvioPendiente> = emptyList(),
 )
 
 /** Los grupos de la bandeja, como los pidió Elvis (OBS-52). */
@@ -107,8 +109,9 @@ class SincronizacionViewModel @Inject constructor(
         cola.bandeja,
         cola.conArchivoPendiente,
         cola.originalesPorSubir,
-    ) { base, bandeja, conArchivo, originales ->
-        base.copy(bandeja = bandeja, conArchivo = conArchivo, originales = originales)
+        cola.rechazados,
+    ) { base, bandeja, conArchivo, originales, rechazados ->
+        base.copy(bandeja = bandeja, conArchivo = conArchivo, originales = originales, rechazados = rechazados)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EstadoSincronizacion())
 
     /**
@@ -124,6 +127,17 @@ class SincronizacionViewModel @Inject constructor(
         viewModelScope.launch { cola.sincronizarAhora() }
         _aviso.value = if (!conexion.ahora()) "Sin conexión: los originales subirán al recuperar señal."
             else "Subiendo los originales…"
+    }
+
+    /**
+     * Ronda 7 (R7-JEF-03): «Archivar aviso» quita el envío rechazado de la
+     * cola; la foto o el registro no se borran ni del teléfono ni de la nube.
+     */
+    fun archivarRechazo(envio: EnvioPendiente) {
+        viewModelScope.launch {
+            cola.archivarRechazo(envio.clientId)
+            _aviso.value = "Aviso archivado. No se borró nada: la evidencia sigue en el teléfono y en la nube."
+        }
     }
 
     fun sincronizarAhora() {
@@ -186,14 +200,36 @@ fun PantallaSincronizacion(
             item {
                 FiltroDeGrupos(
                     elegido = grupo,
-                    cuantos = { g -> estado.bandeja.count { grupoDe(it.tabla) == g && it.estado != EstadoEnvio.ENVIADO } },
+                    cuantos = { g -> estado.bandeja.count { grupoDe(it.tabla) == g && it.estado != EstadoEnvio.ENVIADO && it.estado != EstadoEnvio.RECHAZADO } },
                     alElegir = { grupo = it },
                 )
             }
 
             val delGrupo = estado.bandeja.filter { grupo == null || grupoDe(it.tabla) == grupo }
-            val porEnviar = delGrupo.filter { it.estado != EstadoEnvio.ENVIADO }
+            // Ronda 7 (R7-JEF-03): lo rechazado por el servidor no es «por enviar»
+            val porEnviar = delGrupo.filter { it.estado != EstadoEnvio.ENVIADO && it.estado != EstadoEnvio.RECHAZADO }
             val enviados = delGrupo.filter { it.estado == EstadoEnvio.ENVIADO }
+            val rechazados = estado.rechazados.filter { grupo == null || grupoDe(it.tabla) == grupo }
+
+            if (rechazados.isNotEmpty()) {
+                item {
+                    Column {
+                        Text(
+                            "Rechazados por el servidor · ${rechazados.size}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Text(
+                            "No se van a reintentar: la nube los rechazó por permiso o por una regla que no se cumple. " +
+                                "Archivar el aviso no borra la foto ni el registro, ni del teléfono ni de la nube.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                items(rechazados, key = { "rech-" + it.clientId }) { Rechazado(it) { vm.archivarRechazo(it) } }
+            }
 
             if (porEnviar.isEmpty()) {
                 item {
@@ -334,6 +370,15 @@ private fun Resumen(
                 )
             }
 
+            if (estado.rechazados.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Linea(
+                    if (estado.rechazados.size == 1) "1 rechazado por el servidor (no cuenta como por enviar): míralo abajo."
+                    else "${estado.rechazados.size} rechazados por el servidor (no cuentan como por enviar): míralos abajo.",
+                    MaterialTheme.colorScheme.error,
+                )
+            }
+
             if (rendidos > 0) {
                 Spacer(Modifier.height(10.dp))
                 Linea(
@@ -390,6 +435,7 @@ private fun etiquetaDe(envio: EnvioPendiente): Etiqueta = when (envio.estado) {
         else Etiqueta("En cola · reintento ${envio.intentos}", Marca.Azul)
     EstadoEnvio.ENVIANDO -> Etiqueta("Enviando…", Marca.Naranja)
     EstadoEnvio.ENVIADO -> Etiqueta("Confirmado", Marca.VerdeBandera)
+    EstadoEnvio.RECHAZADO -> Etiqueta("Rechazado · no se reintenta", MaterialTheme.colorScheme.error)
     EstadoEnvio.ERROR -> when {
         esConflicto(envio.ultimoError) -> Etiqueta("Conflicto · revisar", MaterialTheme.colorScheme.error)
         envio.intentos >= MAX_INTENTOS -> Etiqueta("Error · no se pudo enviar", MaterialTheme.colorScheme.error)
@@ -454,6 +500,69 @@ private fun Envio(envio: EnvioPendiente, faltaArchivo: Boolean) {
         }
     }
 }
+
+/**
+ * Ronda 7 (R7-JEF-03): un envío rechazado, con todo lo que hace falta para
+ * reconocerlo: qué era (registro, foto, etapa, parte o ítem), cuándo se
+ * registró, cuándo lo rechazó el servidor y por qué. «Archivar aviso» lo
+ * quita de la lista sin borrar la evidencia.
+ */
+@Composable
+private fun Rechazado(envio: EnvioPendiente, alArchivar: () -> Unit) {
+    var confirmar by remember { mutableStateOf(false) }
+    val rojo = MaterialTheme.colorScheme.error
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = CardDefaults.outlinedCardBorder(),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            Box(Modifier.width(4.dp).fillMaxHeight().background(rojo))
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(envio.etiqueta, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "${grupoDe(envio.tabla).titulo} · ${enCastellano(envio.tabla)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "Registrado el ${fechaHora(envio.creadoEn)}" +
+                        (envio.enviadoEn?.let { " · rechazado el ${fechaHora(it)}" } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Chip("Rechazado · no se reintenta", rojo)
+                Text(
+                    "Motivo: " + (envio.ultimoError ?: "el servidor no lo aceptó."),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = rojo,
+                )
+                TextButton(onClick = { confirmar = true }, contentPadding = PaddingValues(0.dp)) { Text("Archivar aviso") }
+            }
+        }
+    }
+    if (confirmar) {
+        AlertDialog(
+            onDismissRequest = { confirmar = false },
+            title = { Text("Archivar aviso") },
+            text = {
+                Text(
+                    "Se quita este aviso de la lista. No se borra nada: la foto o el registro siguen en el teléfono y en la nube tal como están. " +
+                        "Si hace falta, pide al supervisor que lo resuelva desde la web.",
+                )
+            },
+            confirmButton = { TextButton(onClick = { confirmar = false; alArchivar() }) { Text("Archivar") } },
+            dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } },
+        )
+    }
+}
+
+/** La fecha y la hora exactas (Lima): «09/12/2026 18:40». */
+private fun fechaHora(instante: Long): String =
+    java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+        .format(Instant.ofEpochMilli(instante).atZone(ZoneId.of("America/Lima")))
 
 @Composable
 private fun Chip(texto: String, color: Color) {

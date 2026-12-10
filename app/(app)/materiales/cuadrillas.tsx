@@ -13,7 +13,7 @@ import { EmptyState } from '@/components/shared/misc'
 import { f8Xlsx } from '@/lib/formato-f8'
 import { logoServicon } from '@/components/programacion/formato-covinca'
 import { mensajeAmigable } from '@/lib/errores'
-import { fmtDate } from '@/lib/utils'
+import { fmtDate, fmtDateTime } from '@/lib/utils'
 import { useInsumos, useCuadrillas, InsumoPicker, Selector, hoyLima, leerCifra } from './comun'
 
 /** Lo que pasa con el material dentro de la cuadrilla (Formato 8). */
@@ -127,13 +127,17 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
       <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
         <Card>
           <CardContent className="p-0">
-            <div className="border-b border-border px-4 py-3 text-[13px] font-semibold">Lo que tiene hoy la cuadrilla</div>
+            <div className="border-b border-border px-4 py-3">
+              <p className="text-[13px] font-semibold">Lo que tiene hoy la cuadrilla</p>
+              {/* Ronda 7 (R7-MAT-01): saldo oficial (lo validado) y consumo por validar, por separado */}
+              <p className="text-muted-foreground text-[11.5px]">Stock oficial: entregas, devoluciones y consumos de partes validados. El consumo de un parte sin validar va en «Por validar» y no descuenta todavía.</p>
+            </div>
             {(stock.data ?? []).length === 0 ? (
               <EmptyState title="Sin material en la cuadrilla" description="Aparece al entregarle un pedido o registrar su saldo inicial." />
             ) : (
               <table className="w-full text-[12.5px]">
                 <thead className="text-muted-foreground text-left text-[11px]">
-                  <tr><th className="px-4 py-2">Insumo</th><th className="px-2 py-2 text-right">Entró</th><th className="px-2 py-2 text-right">Salió</th><th className="px-4 py-2 text-right">Stock</th></tr>
+                  <tr><th className="px-4 py-2">Insumo</th><th className="px-2 py-2 text-right">Entró</th><th className="px-2 py-2 text-right">Salió</th><th className="px-2 py-2 text-right">Stock oficial</th><th className="px-4 py-2 text-right">Por validar</th></tr>
                 </thead>
                 <tbody>
                   {stock.data!.map((s) => (
@@ -141,7 +145,10 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
                       <td className="px-4 py-2"><span className="font-medium">{s.supply_name}</span> <span className="text-muted-foreground">{s.unit_symbol}</span></td>
                       <td className="px-2 py-2 text-right tabular-nums">{tres(s.entradas)}</td>
                       <td className="px-2 py-2 text-right tabular-nums">{tres(s.salidas)}</td>
-                      <td className={`px-4 py-2 text-right font-semibold tabular-nums ${Number(s.stock) < 0 ? 'text-destructive' : ''}`}>{tres(s.stock)}</td>
+                      <td className={`px-2 py-2 text-right font-semibold tabular-nums ${Number(s.stock) < 0 ? 'text-destructive' : ''}`}>{tres(s.stock)}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">
+                        {Number(s.por_validar) ? <span className="text-warning" title={`Saldo operativo si se validan: ${tres(s.stock_operativo)}`}>−{tres(s.por_validar)}</span> : ''}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -178,6 +185,13 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
                         {ETIQUETA_KARDEX[k.tipo] ?? k.tipo}
                         {k.documento && <span className="text-muted-foreground"> · {k.documento}</span>}
                         {k.notes && <span className="text-muted-foreground block text-[11px]">{k.notes}</span>}
+                        {k.work_order_id && (
+                          <span className={`block text-[11px] ${k.confirmado ? 'text-success' : 'text-warning'}`}>
+                            {k.confirmado
+                              ? `Validado${k.validado_por ? ` por ${k.validado_por}` : ''}${k.validado_at ? ` el ${fmtDateTime(k.validado_at)}` : ''}`
+                              : `Por validar · parte ${k.parte_estado === 'borrador' ? 'en borrador' : k.parte_estado ?? ''}: no descuenta del stock oficial`}
+                          </span>
+                        )}
                       </td>
                       <td className="px-2 py-2">{k.supply_name}</td>
                       <td className="px-2 py-2 text-right tabular-nums text-success">{Number(k.entrada) ? tres(k.entrada) : ''}</td>

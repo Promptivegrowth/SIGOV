@@ -115,6 +115,11 @@ export function EvidenceGrid({
           .map((l: any) => ({ ...l.evidences, linked: true, link_id: l.id })),
       ]
       if (!rows.length) return []
+      // Ronda 7 (R7-TR-01): las miniaturas van Antes → Durante → Después (y luego generales),
+      // y dentro de cada fase por hora de toma; no por orden de llegada. Etiquetas y metadatos no cambian.
+      const ordenFase: Record<string, number> = { antes: 0, durante: 1, despues: 2, general: 3 }
+      rows.sort((x, y) => (ordenFase[x.phase] ?? 9) - (ordenFase[y.phase] ?? 9)
+        || String(x.taken_at ?? '').localeCompare(String(y.taken_at ?? '')))
 
       const { data: signed } = await sb.storage
         .from('evidencias')

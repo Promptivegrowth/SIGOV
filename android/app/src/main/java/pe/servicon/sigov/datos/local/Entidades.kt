@@ -13,8 +13,16 @@ import androidx.room.PrimaryKey
  * jornada, el trabajo del día sigue estando al encenderlo.
  */
 
-/** Estado de un envío pendiente. */
-enum class EstadoEnvio { PENDIENTE, ENVIANDO, ENVIADO, ERROR }
+/**
+ * Estado de un envío pendiente.
+ *
+ * Ronda 7 (R7-JEF-03): RECHAZADO es lo que el servidor rechazó para siempre
+ * (permiso o validación): no se reintenta, no cuenta como «por enviar» y se
+ * muestra con su motivo hasta que el capataz archiva el aviso. Para él,
+ * `enviadoEn` guarda cuándo respondió el servidor. Room guarda el nombre del
+ * enum como texto: no hace falta migrar la base.
+ */
+enum class EstadoEnvio { PENDIENTE, ENVIANDO, ENVIADO, ERROR, RECHAZADO }
 
 /**
  * La cola de envío.

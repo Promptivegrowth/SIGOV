@@ -15,6 +15,8 @@ import { SkeletonList } from '@/components/ui/skeleton'
 import { tablaPdf, tablaXlsx, num, textoCelda, type Tabla, type Valor } from '@/lib/formato-mrpci'
 import { cn, fmtDate, fmtDateTime, fmtProgresiva } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
+import { useSession } from '@/lib/hooks/use-session'
+import { cabeceraContrato } from '@/lib/contrato'
 
 /**
  * «Insumos» (MRPCI_02 y el modelo de requerimiento de recursos).
@@ -35,6 +37,9 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
 }) {
   const sb = React.useMemo(() => createClient(), [])
   const qc = useQueryClient()
+  // Ronda 7 (R7-MR-01): proyecto del contrato activo y rótulo si es de prueba
+  const { service } = useSession()
+  const contrato = React.useMemo(() => cabeceraContrato(service), [service])
   const [lineas, setLineas] = React.useState<Linea[]>([])
   const [sel, setSel] = React.useState(0)
   const [guardando, setGuardando] = React.useState(false)
@@ -78,7 +83,7 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
   const l = lineas[sel]
   const primera = lineas[0]
   const version = d?.guardado ? String(d.guardado.version).padStart(2, '0') : 'sin guardar'
-  const meta = `PROYECTO: COVINCA ${new Date().getFullYear()} · EMPRESA: GRUPO SERVICON V&D E.I.R.L. · CUADRILLA: ${crewNombre.toUpperCase()} · SEMANA ${semana} · FECHA: ${fmtDate(new Date())}`
+  const meta = `PROYECTO: ${contrato.proyecto} · EMPRESA: GRUPO SERVICON V&D E.I.R.L. · CUADRILLA: ${crewNombre.toUpperCase()} · SEMANA ${semana} · FECHA: ${fmtDate(new Date())}`
   const misRows = rows.filter((r) => r.crew_id === crewId && r.status !== 'cancelado')
   const porPartida = React.useMemo(() => {
     const m = new Map<string, { activity_id: string; partida: string; und: string; origen: string; lado: Set<string>; de: number | null; a: number | null; total: number; det: any[] }>()
@@ -127,7 +132,7 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
   }, [porPartida])
 
   const tablaPlanilla = (): Tabla => ({
-    titulo: 'PLANILLA DE METRADO', meta,
+    titulo: 'PLANILLA DE METRADO', meta, marca: contrato.marca || undefined,
     cabecera: [
       [{ t: 'N°', cs: 3, rs: 2 }, ...['Partida', 'Prog. inicial [km]', 'Prog. final [km]', 'Lado', 'Unid.', 'Elem. simil. [und]'].map((t) => ({ t, rs: 2 })),
         { t: 'Dimensiones (1)', cs: 4 }, { t: 'Dimensiones (2)', cs: 4 }, { t: 'Tachas', cs: 3 },
@@ -139,14 +144,14 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
     pie: ['Pre-parcial = Elem. simil. × Long. × Ancho (× Altura, Cant.); sin dimensiones, el metrado programado. Parcial = Pre-parcial × % Afectado × (1 + % Desperdicio). El total redondea una sola vez.'],
   })
   const tablaResumen = (): Tabla => ({
-    titulo: 'RESUMEN DE METRADO', meta,
+    titulo: 'RESUMEN DE METRADO', meta, marca: contrato.marca || undefined,
     cabecera: [[{ t: 'N°', cs: 3 }, ...['Partida', 'Prog. inicial [km]', 'Prog. final [km]', 'Lado'].map((t) => ({ t })), { t: 'Unidad', cs: 2 }, { t: 'Total' }]],
     filas: porPartida.map((p, i) => ['-', p.origen, i + 1, p.partida, prog(p.de), prog(p.a), [...p.lado].join('/'), p.und, '',
       { v: p.total, f: `'${HOJA_PLA}'!Y{r:${planilla.totalDe[i]}@${HOJA_PLA}}`, negrita: true }]),
     anchos: [12, 18, 18, 170, 50, 50, 36, 30, 10, 46], fijas: 4,
   })
   const tablaReq = (): Tabla => ({
-    titulo: 'REQUERIMIENTO DE RECURSOS', meta,
+    titulo: 'REQUERIMIENTO DE RECURSOS', meta, marca: contrato.marca || undefined,
     cabecera: [[
       { t: 'N°', cs: 3, rs: 2 }, ...['Partida', 'Unid. part.', 'Metrado', 'Unid. rend.', 'Rendi.', 'Recursos (mano de obra, materiales y/o equipos)', 'Unid. recurso', 'MR / PCI / E'].map((t) => ({ t, rs: 2 })),
       { t: 'Materiales', cs: 9 }, { t: 'Nota', rs: 2 },
@@ -168,7 +173,7 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
     anchos: [12, 18, 14, 70, 24, 34, 28, 26, 90, 24, 22, 34, 32, 32, 36, 30, 34, 30, 40, 30, 70], fijas: 4,
     pie: ['Pre-cantidad = Metrado × Rendi. · Cantidad a requerir = máx(0; Pre-cantidad − Stock) · Remanente = Stock + Pedido − Pre-cantidad. El pedido no modifica existencias.'],
   })
-  const nombre = `Requerimiento_semana_${semana}_${crewNombre.replace(/\W+/g, '_')}`
+  const nombre = `${contrato.noOperativo ? 'PRUEBA-NO-OPERATIVO_' : ''}Requerimiento_semana_${semana}_${crewNombre.replace(/\W+/g, '_')}`
 
   if (!crewId) return <Card><CardContent className="text-muted-foreground p-6 text-[13px]">Elige una cuadrilla en el filtro: el requerimiento es por cuadrilla.</CardContent></Card>
   if (!plan) return <Card><CardContent className="text-muted-foreground p-6 text-[13px]">Esta semana aún no tiene programación.</CardContent></Card>

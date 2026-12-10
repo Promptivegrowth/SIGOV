@@ -83,6 +83,11 @@ export function AlertasClient() {
       return (data ?? []) as unknown as Alerta[]
     },
     refetchInterval: 120_000,
+    // Ronda 7 (SUP-06): al volver a Alertas se consulta de nuevo; un parte ya
+    // observado o validado no sigue figurando «por validar» por la copia en memoria
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   })
 
   const avisos = useQuery({
@@ -97,6 +102,9 @@ export function AlertasClient() {
       return data ?? []
     },
     refetchInterval: 120_000,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   })
 
   const sinLeer = (avisos.data ?? []).filter((n: any) => !n.read_at).length

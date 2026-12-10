@@ -44,8 +44,14 @@ export async function POST(req: NextRequest) {
     const { data: { user } } = token ? await admin.auth.getUser(token) : await (await createClient()).auth.getUser()
     if (!user) return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
     if (evento === 'ingreso') {
-      const { data: previo } = await admin.from('accesos' as any).select('dispositivo').eq('profile_id', user.id).eq('evento', 'ingreso')
+      const { data: previo } = await admin.from('accesos' as any).select('dispositivo, cuando').eq('profile_id', user.id).eq('evento', 'ingreso')
         .order('cuando', { ascending: false }).limit(1).maybeSingle()
+      // Ronda 7 (R7-ADM-02): un ingreso cuenta una vez (el mismo aviso repetido en segundos no duplica)
+      const { data: ultimo } = await admin.from('accesos' as any).select('evento').eq('profile_id', user.id).in('evento', ['ingreso', 'salida'])
+        .order('cuando', { ascending: false }).limit(1).maybeSingle()
+      if ((ultimo as any)?.evento === 'ingreso' && (previo as any)?.dispositivo === dispositivo && Date.now() - new Date((previo as any).cuando).getTime() < 30_000) {
+        return NextResponse.json({ ok: true, repetido: true })
+      }
       if ((previo as any)?.dispositivo && (previo as any).dispositivo !== dispositivo) {
         await anotar({ profile_id: user.id, usuario: usuarioDeCorreo(user.email ?? ''), evento: 'cambio_dispositivo', resultado: 'exitoso', detalle: `Antes: ${(previo as any).dispositivo}` })
       }

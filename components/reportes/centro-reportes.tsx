@@ -21,7 +21,7 @@ import { SkeletonList } from '@/components/ui/skeleton'
 import { Kpi } from '@/components/gestion/gestion-nav'
 import { cn, fmtDate, fmtDateTime, fmtNumber, toISODate, addDays } from '@/lib/utils'
 import { pdfBlob, excelBlob, guardarArchivo, nombreCliente, type ReportMeta } from '@/lib/reports'
-import { fotosOficiales } from '@/lib/fotos-oficiales'
+import { fotosOficiales, capturaDesconocida } from '@/lib/fotos-oficiales'
 import { panelJpg, type FilaPanel } from '@/lib/panel-jpg'
 import { usuarioDeCorreo } from '@/lib/usuario'
 import { mensajeAmigable } from '@/lib/errores'
@@ -77,13 +77,34 @@ export function CentroReportes() {
     } catch { /* sin sesión */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // Ronda 7 (R7-REP-01): además, cada familia recuerda su propia consulta en el contrato. Pasar por
+  // Inicio o alternar Diario ↔ Niveles vuelve a la misma consulta (rango, cuadrilla y estado).
+  const claveFamilia = (k: string) => `${claveConsulta}:f:${k}`
   React.useEffect(() => {
-    if (sp.toString()) try { sessionStorage.setItem(claveConsulta, sp.toString()) } catch { /* sin sesión */ }
+    if (!sp.toString()) return
+    try {
+      sessionStorage.setItem(claveConsulta, sp.toString())
+      const k = sp.get('f')
+      if (k) sessionStorage.setItem(claveFamilia(k), sp.toString())
+    } catch { /* sin sesión */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sp, claveConsulta])
+  // Ronda 7 (REP-01 C03): mientras la URL no refleja el último filtro pedido, la consulta «se está
+  // aplicando»: la vista previa muestra «Cargando» y las exportaciones esperan.
+  const [pedida, setPedida] = React.useState<string | null>(null)
+  const aplicando = pedida != null && pedida !== sp.toString()
   const poner = (cambios: Record<string, string | null>) => {
     const n = new URLSearchParams(sp.toString())
     for (const [k, v] of Object.entries(cambios)) (v ? n.set(k, v) : n.delete(k))
+    setPedida(n.toString())
     router.replace(`${pathname}?${n.toString()}`, { scroll: false })
+  }
+  const irAFamilia = (k: string) => {
+    let previa: string | null = null
+    try { previa = sessionStorage.getItem(claveFamilia(k)) } catch { /* sin sesión */ }
+    const n = previa ?? new URLSearchParams({ f: k }).toString()
+    setPedida(n)
+    router.replace(`${pathname}?${n}`, { scroll: false })
   }
 
   const permitidas = useQuery({
@@ -123,6 +144,10 @@ export function CentroReportes() {
   const [porPagina, setPorPagina] = React.useState(10)
   const [pagina, setPagina] = React.useState(0)
   React.useEffect(() => { setSeleccion(new Set()); setOrden(null) }, [fam?.key, f.desde, f.hasta])
+  // Ronda 7 (R7-REP-02): la selección es de la consulta visible; al cambiar un filtro se descarta
+  // (antes quedaba «Selección: 1 registros» con un filtro sin filas)
+  const firmaFiltros = `${f.estado}|${f.q}|${(fam?.selectores ?? []).map((s) => sel(s.k)).join('|')}`
+  React.useEffect(() => { setSeleccion(new Set()) }, [firmaFiltros])
   // La página se recuerda por consulta: al volver de una ficha se ve la misma página
   const clavePagina = `sigov:reportes-pag:${service.id}:${fam?.key}:${sp.toString()}:${porPagina}`
   React.useEffect(() => {
@@ -155,7 +180,7 @@ export function CentroReportes() {
   for (const s of fam?.selectores ?? []) aplicados.push(`${s.t}: ${sel(s.k) ? etiquetaSel(s, sel(s.k)) : 'Todos'}`)
   aplicados.push(`Estado: ${fam?.estados?.find((e) => e[0] === f.estado)?.[1] ?? 'Todos'}`)
   if (f.q) aplicados.push(`Búsqueda: «${f.q}»`)
-  if (seleccion.size) aplicados.push(`Selección: ${seleccion.size} registros`)
+  if (seleccion.size && elegidas.length) aplicados.push(`Selección: ${elegidas.length} de ${ordenadas.length} registros`)
   const nFiltros = (fam?.selectores ?? []).filter((s) => sel(s.k)).length + (f.estado ? 1 : 0) + (f.q ? 1 : 0) + 2
   const corte = datos.data?.corte ?? new Date().toISOString()
   const usuario = usuarioDeCorreo(profile.email) || profile.full_name
@@ -208,12 +233,12 @@ export function CentroReportes() {
     return cols.map((c) => ({ header: c.t, key: c.k, align: c.alinear, width: (c.ancho ?? 12) * k }))
   }
 
-  const fotosDe = async (rs: any[]): Promise<FilaPanel[]> => {
+  const fotosDe = async (rs: any[]): Promise<{ filas: FilaPanel[]; registros: number }> => {
     const def = fam!.fotos!
     const conFotos = rs.filter((r) => fam!.conFotos?.(r))
     // Ronda 6 (REP-02): en Reportes diarios el bloque es la actividad, no el parte:
     // dos actividades del mismo día salen en bloques separados, sin cruzar fotos
-    type Bloque = { clave: string; numero: string; titulo: string; lineas: string[]; detalle?: string }
+    type Bloque = { clave: string; numero: string; titulo: string; lineas: string[]; detalle?: string; origen: string }
     let bloques: Bloque[]
     let columna: 'pci_item_id' | 'work_entry_id'
     if (def.tipo === 'parte') {
@@ -227,27 +252,29 @@ export function CentroReportes() {
         if (error) throw error
         for (const e of (data ?? []) as any[]) {
           const r = rotuloEntrada(e)
-          bloques.push({ clave: e.id, numero: String(e.id).slice(0, 6), titulo: r.titulo, lineas: r.lineas })
+          bloques.push({ clave: e.id, numero: String(e.id).slice(0, 6), titulo: r.titulo, lineas: r.lineas, origen: e.work_order_id })
         }
       }
     } else {
       columna = def.tipo === 'pci' ? 'pci_item_id' : 'work_entry_id'
       bloques = conFotos.map((r) => ({ clave: def.id(r), numero: def.tipo === 'pci' ? String(r.item) : def.id(r).slice(0, 6),
-        titulo: def.titulo(r), lineas: def.lineas?.(r) ?? [], detalle: def.detalle(r) }))
+        titulo: def.titulo(r), lineas: def.lineas?.(r) ?? [], detalle: def.detalle(r), origen: def.id(r) }))
     }
     const porId = new Map<string, any[]>()
     const claves = bloques.map((b) => b.clave)
     for (let i = 0; i < claves.length; i += 150) {
-      let q: any = sb.from('v_evidences').select('id, phase, storage_path, taken_at, created_at, pci_item_id, work_entry_id').in(columna, claves.slice(i, i + 150))
+      let q: any = sb.from('v_evidences').select('id, phase, storage_path, taken_at, created_at, pci_item_id, work_entry_id, origen_captura, fecha_original').in(columna, claves.slice(i, i + 150))
       if (def.tipo === 'pci') q = q.eq('autorizacion_pendiente', false)
       const { data, error } = await q
       if (error) throw error
       for (const e of (data ?? []) as any[]) porId.set(e[columna], [...(porId.get(e[columna]) ?? []), e])
     }
     const salida: FilaPanel[] = []
+    const origenes = new Set<string>()
     for (const b of bloques) {
       const fotos = porId.get(b.clave) ?? []
       if (!fotos.length) continue
+      origenes.add(b.origen)
       // Todas las oficiales: Antes, Durante y hasta tres Después (3), (3)_A, (3)_B;
       // la lámina las rotula «Después 1 de 2»… sin crear otra fase
       const { oficiales } = fotosOficiales(b.numero, fotos)
@@ -256,10 +283,12 @@ export function CentroReportes() {
       salida.push({
         titulo: b.titulo, detalle: b.detalle, lineas: b.lineas,
         fotos: oficiales.map((o) => ({ fase: o.fase === 1 ? 'antes' : o.fase === 2 ? 'durante' : 'despues', url: url.get(o.foto.storage_path) ?? null,
-          nombre: def.tipo === 'pci' ? o.nombre : undefined, captura: o.foto.taken_at ? fmtDateTime(o.foto.taken_at) : undefined })) as any,
+          // Ronda 7 (R7-REP-04): la foto de galería sin fecha original no recibe la hora de carga como captura
+          nombre: def.tipo === 'pci' ? o.nombre : undefined,
+          captura: capturaDesconocida(o.foto) ? 'desconocida (galería sin fecha original)' : o.foto.taken_at ? fmtDateTime(o.foto.taken_at) : undefined })) as any,
       })
     }
-    return salida
+    return { filas: salida, registros: origenes.size }
   }
 
   const puntosDe = async (rs: any[]) => {
@@ -291,7 +320,7 @@ export function CentroReportes() {
     const base = `SIGOV_${fam.key.toUpperCase()}_${stamp}`
     const { data: fila, error } = await sb.from('exportaciones' as any).insert({
       service_id: service.id, familia: fam.key, formato, nombre: base, registros: formato === 'jpg' ? null : rs.length,
-      filtros: { desde: f.desde, hasta: f.hasta, estado: f.estado, q: f.q, seleccion: seleccion.size,
+      filtros: { desde: f.desde, hasta: f.hasta, estado: f.estado, q: f.q, seleccion: seleccion.size ? rs.length : 0, universo: ordenadas.length,
         selectores: Object.fromEntries((fam.selectores).map((s) => [s.k, sel(s.k)])) },
       filtros_texto: aplicados.join(' · '), corte,
     }).select('id').single()
@@ -313,7 +342,7 @@ export function CentroReportes() {
         })
       } else if (formato === 'jpg') {
         setProgreso({ id, texto: 'Reuniendo fotos…' })
-        const panel = await fotosDe(rs)
+        const { filas: panel, registros: conFotos } = await fotosDe(rs)
         if (!panel.length) throw new Error('Sin evidencias en el filtro: no se genera un JPG vacío')
         if (cancelar.current === id) throw new Error('cancelado')
         setProgreso({ id, texto: `Componiendo ${panel.length} registros…` })
@@ -322,7 +351,8 @@ export function CentroReportes() {
         ], panel)
         blob = r.blob
         archivo = r.archivo
-        registros = panel.length
+        // Ronda 7 (R7-REP-02): registros de origen que entraron al panel (partes o ítems), no bloques
+        registros = conFotos
       } else {
         const feats = await puntosDe(rs)
         if (!feats.length) throw new Error('Sin coordenadas en lo filtrado: no se genera el mapa')
@@ -360,25 +390,31 @@ export function CentroReportes() {
   // Android no dibuja (quedaba en blanco). Ahora es una tabla: se ve igual en
   // la app y en el navegador, con carga, sin datos y error diferenciados.
   type Previa = { estado: 'cargando' | 'lista' | 'vacia' | 'error'; filas: Record<string, string>[]; kpis: { t: string; v: string }[]; error?: string }
-  const [previa, setPrevia] = React.useState<Previa | null>(null)
-  const abrirPrevia = async () => {
-    if (!fam) return
-    setPrevia({ estado: 'cargando', filas: [], kpis: [] })
-    // un respiro para que se pinte el estado «cargando» antes de armar filas grandes
-    await new Promise((r) => setTimeout(r, 30))
-    if (!elegidas.length) { setPrevia({ estado: 'vacia', filas: [], kpis: [] }); return }
+  // Ronda 7 (REP-01 C03): la vista previa ya no es una foto tomada al abrir: se arma con la
+  // consulta vigente. Mientras la consulta se aplica o se carga muestra «Cargando», y filas,
+  // cabecera y contadores cambian a la vez (no quedan filas de la consulta anterior).
+  const [previaAbierta, setPreviaAbierta] = React.useState(false)
+  const cargandoConsulta = aplicando || datos.isLoading || datos.isFetching
+  const previa: Previa | null = React.useMemo(() => {
+    if (!previaAbierta || !fam) return null
+    if (cargandoConsulta) return { estado: 'cargando', filas: [], kpis: [] }
+    if (datos.isError) return { estado: 'error', filas: [], kpis: [], error: mensajeAmigable(datos.error, 'No se pudo cargar el reporte') }
+    if (!elegidas.length) return { estado: 'vacia', filas: [], kpis: [] }
     try {
       const filas = filasExport(elegidas.slice(0, 300)).map((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v == null ? '' : String(v)])))
-      setPrevia({ estado: 'lista', filas, kpis: fam.kpis(elegidas).map((k) => ({ t: k.t, v: String(k.v) })) })
+      return { estado: 'lista', filas, kpis: fam.kpis(elegidas).map((k) => ({ t: k.t, v: String(k.v) })) }
     } catch (e) {
-      setPrevia({ estado: 'error', filas: [], kpis: [], error: mensajeAmigable(e, 'No se pudo armar la vista previa') })
+      return { estado: 'error', filas: [], kpis: [], error: mensajeAmigable(e, 'No se pudo armar la vista previa') }
     }
-  }
-  const cerrarPrevia = () => setPrevia(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previaAbierta, fam, cargandoConsulta, datos.isError, elegidas])
+  const abrirPrevia = () => { if (datos.isError) datos.refetch(); setPreviaAbierta(true) }
+  const cerrarPrevia = () => setPreviaAbierta(false)
 
   const hayFotos = !!fam?.fotos && elegidas.some((r) => fam.conFotos?.(r))
   const hayPuntos = !!fam?.conCoordenadas && elegidas.some((r) => fam.conCoordenadas!(r))
-  const ocupado = !!progreso
+  // Ronda 7 (REP-01 C03): no se exporta mientras la consulta se aplica o se carga
+  const ocupado = !!progreso || cargandoConsulta
 
   if (permitidas.isLoading) return <PageBody><SkeletonList rows={8} /></PageBody>
   if (!fam) {
@@ -409,14 +445,14 @@ export function CentroReportes() {
             {/* Familias */}
             <div className="bg-card flex flex-wrap items-center gap-1 rounded-xl border border-border p-1">
               {principales.map((x) => (
-                <button key={x.key} onClick={() => poner({ f: x.key, desde: null, estado: null, q: null, ...Object.fromEntries(fam.selectores.map((s) => [`s_${s.k}`, null])) })}
+                <button key={x.key} onClick={() => x.key !== fam.key && irAFamilia(x.key)}
                   className={cn('flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors',
                     x.key === fam.key ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-secondary')}>
                   <x.icono className="size-4" />{x.label}
                 </button>
               ))}
               {extras.length > 0 && (
-                <Select value={fam.extra ? fam.key : '__'} onValueChange={(v) => v !== '__' && poner({ f: v, desde: null, estado: null, q: null, ...Object.fromEntries(fam.selectores.map((s) => [`s_${s.k}`, null])) })}>
+                <Select value={fam.extra ? fam.key : '__'} onValueChange={(v) => v !== '__' && v !== fam.key && irAFamilia(v)}>
                   <SelectTrigger className={cn('h-9 w-auto min-w-36 border-0 text-[13px] font-semibold', fam.extra ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}>
                     <SelectValue />
                   </SelectTrigger>
@@ -438,7 +474,7 @@ export function CentroReportes() {
               <div className="relative min-w-60 flex-1">
                 <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                 <Input defaultValue={f.q} key={fam.key} placeholder={fam.buscar} className="h-10 pl-9"
-                  onChange={(e) => { const v = e.target.value; window.clearTimeout((window as any).__qRep); (window as any).__qRep = window.setTimeout(() => poner({ q: v || null }), 300) }} />
+                  onChange={(e) => { const v = e.target.value; setPedida('…'); window.clearTimeout((window as any).__qRep); (window as any).__qRep = window.setTimeout(() => poner({ q: v || null }), 300) }} />
               </div>
               <Button variant="outline" onClick={abrirPrevia} className="text-info border-info/40"><Eye className="size-4" />Vista previa</Button>
               <Button variant="outline" onClick={() => exportar('excel')} disabled={ocupado}><FileSpreadsheet className="text-success size-4" />Exportar Excel</Button>
@@ -578,7 +614,10 @@ export function CentroReportes() {
                           <span className={cn('grid size-8 shrink-0 place-items-center rounded-lg', F.c)}><F.i className="size-4" /></span>
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold">{new Date(e.created_at).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })} · {F.t}</p>
-                            <p className="text-muted-foreground truncate">{familia} · {e.registros != null ? `${fmtNumber(e.registros)} registros` : '—'}{progreso?.id === e.id ? ` · ${progreso?.texto}` : ''}</p>
+                            {/* Ronda 7 (R7-REP-02): exportados, aparte del universo filtrado y de la selección */}
+                            <p className="text-muted-foreground truncate">{familia} · {e.registros != null ? `${fmtNumber(e.registros)} exportados` : '—'}
+                              {e.filtros?.universo != null && e.filtros.universo !== e.registros ? ` de ${fmtNumber(e.filtros.universo)} en el filtro` : ''}
+                              {e.filtros?.seleccion ? ` · ${fmtNumber(e.filtros.seleccion)} seleccionados` : ''}{progreso?.id === e.id ? ` · ${progreso?.texto}` : ''}</p>
                           </div>
                           {e.estado === 'listo' ? (
                             <>
@@ -610,7 +649,7 @@ export function CentroReportes() {
         <DialogContent className="max-w-5xl">
           <DialogHeader>
             <DialogTitle>Vista previa · {fam.titulo}</DialogTitle>
-            <DialogDescription>{fmtNumber(elegidas.length)} registros · corte {fmtDateTime(corte)} · {aplicados.join(' · ')}</DialogDescription>
+            <DialogDescription>{previa?.estado === 'cargando' ? 'Cargando la consulta…' : `${fmtNumber(elegidas.length)} registros · corte ${fmtDateTime(corte)} · ${aplicados.join(' · ')}`}</DialogDescription>
           </DialogHeader>
           {previa?.estado === 'cargando' ? <div className="grid h-40 place-items-center" role="status"><span className="text-muted-foreground flex items-center gap-2 text-[13px]"><Loader2 className="text-primary size-5 animate-spin" />Armando la vista previa…</span></div>
             : previa?.estado === 'vacia' ? <div className="text-muted-foreground grid h-40 place-items-center text-center text-[13px]"><span><strong className="text-foreground block text-[15px]">0 registros</strong>Sin registros con estos filtros: no hay nada que previsualizar.</span></div>

@@ -60,6 +60,8 @@ export function ImportarClient() {
   const [issues, setIssues] = React.useState<RowIssue[]>([])
   // Lo que entra igual, pero conviene revisar (el encargado que no es de ninguna cuadrilla)
   const [avisos, setAvisos] = React.useState<RowIssue[]>([])
+  // Ronda 7 (R7-PCI-04): conciliación por plazo de lo leído en el Excel (válido o no)
+  const [leidosPorPlazo, setLeidosPorPlazo] = React.useState<Map<number, number>>(new Map())
   // La fila del Excel donde están los encabezados (0 = la primera)
   const [filaEncabezado, setFilaEncabezado] = React.useState(0)
   const [valid, setValid] = React.useState<any[]>([])
@@ -214,6 +216,7 @@ export function ImportarClient() {
     const filaExcel = (i: number) => i + filaEncabezado + 2
     // Un PCI no puede traer dos veces el mismo ítem (el PCI 55 trae el 607 dos veces)
     const itemsVistos = new Map<string, number>()
+    const porPlazo = new Map<number, number>()
 
     rows.forEach((raw, i) => {
       const out: any = {}
@@ -289,13 +292,35 @@ export function ImportarClient() {
       }
       if (schema.key === 'pci' && pciId === PCI_NUEVO) out.pci_code = codigoNuevo.trim() || null
       if (schema.key === 'pci' && out.longitud_km != null) out.longitud_km = Math.round(Number(out.longitud_km) * 1000) / 1000
+      // Ronda 7 (R7-PCI-04): la longitud se contrasta con las progresivas sin perder la fila.
+      // Punto (inicio = fin): 0.000 km es válido. Tramo sin longitud, con 0 o que no cuadra:
+      // entra «Por revisar» con su número de ítem y el motivo; nunca se inventa ni se descarta.
+      if (schema.key === 'pci' && mapping.longitud_km && out.prog_start_m != null) {
+        const fin = out.prog_end_m ?? out.prog_start_m
+        const esperado = Math.round(Math.abs(fin - out.prog_start_m)) / 1000
+        const lon = out.longitud_km
+        let motivo: string | null = null
+        if (esperado === 0) {
+          if (lon != null && lon > 0) motivo = `Ítem puntual (${fmtProgresiva(out.prog_start_m)}) con longitud ${lon.toFixed(3)} km: revisa si el fin es correcto`
+        } else if (lon == null || lon === 0) {
+          motivo = `Tramo de ${fmtProgresiva(out.prog_start_m)} a ${fmtProgresiva(fin)} (${esperado.toFixed(3)} km) ${lon == null ? 'sin longitud' : 'con longitud 0'}: complétala en la ficha`
+        } else if (Math.abs(lon - esperado) > 0.0015) {
+          motivo = `La longitud ${lon.toFixed(3)} km no cuadra con las progresivas (${esperado.toFixed(3)} km)`
+        }
+        if (motivo) {
+          out._porRevisar = motivo
+          advertencias.push({ row: filaExcel(i), field: 'Longitud (km)', message: motivo })
+        }
+      }
       if (schema.key === 'pci' && usaCodigo && !out.pci_code) {
         problems.push({ row: filaExcel(i), field: 'N.º de PCI', message: 'Falta el número de PCI de la fila' })
         rowOk = false
       }
+      if (schema.key === 'pci' && out.term_days != null) porPlazo.set(Number(out.term_days), (porPlazo.get(Number(out.term_days)) ?? 0) + 1)
       if (rowOk) ok.push(out)
     })
 
+    setLeidosPorPlazo(porPlazo)
     setIssues(problems)
     setAvisos(advertencias)
     setValid(ok)
@@ -563,6 +588,8 @@ export function ImportarClient() {
     enabled: !!pciUnico?.id,
     queryFn: async () => ((await sb.rpc('pci_plazos_resumen' as any, { p_pci: pciUnico.id } as any)).data as any) ?? null,
   })
+  const filasConAviso = React.useMemo(() => new Set(avisos.map((a) => a.row)).size, [avisos])
+  const filasPorRevisar = React.useMemo(() => valid.filter((v) => v._porRevisar).length, [valid])
   const plazosImport: PlazoItems[] = React.useMemo(() => {
     const n = new Map<number, number>()
     const porDefecto = Number(pciUnico?.default_days ?? (plazos.includes(7) ? 7 : plazos[plazos.length - 1]))
@@ -643,7 +670,7 @@ export function ImportarClient() {
     if (f.key === 'activity_code') return etq?.activity.get(v) ?? v
     if (f.key === 'crew_code') return etq?.crew.get(v) ?? v
     if (f.key === 'side') return etiquetaDeLado(v)
-    if (f.key === 'longitud_km') return `${Number(v).toLocaleString('es-PE', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} km`
+    if (f.key === 'longitud_km') return `${Number(v).toLocaleString('es-PE', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} km${Number(v) === 0 && (r.prog_end_m == null || r.prog_end_m === r.prog_start_m) ? ' (puntual)' : ''}${r._porRevisar ? ' · por revisar' : ''}`
     if (f.key === 'received_on') return fmtDate(v)
     return String(v)
   }
@@ -944,12 +971,17 @@ export function ImportarClient() {
                 </div>
                 <Card className="h-fit"><CardContent className="space-y-3 p-4">
                   <p className="flex items-center gap-2 text-[13.5px] font-semibold"><ListChecks className="size-4" />Vista previa de importación</p>
+                  {/* Ronda 7 (R7-PCI-04): leídos = válidos + con error; «por revisar» son filas que sí entran; los avisos se cuentan aparte */}
                   <p className={cn('flex items-center gap-2 rounded-lg px-3 py-2.5 text-[13px]', rows.length - valid.length ? 'bg-warning/10' : 'bg-success/10')}>
-                    <CircleCheck className="text-success size-5" /><span><strong>{fmtNumber(valid.length)} filas válidas</strong> · <strong className={rows.length - valid.length ? 'text-destructive' : 'text-success'}>{fmtNumber(rows.length - valid.length)} errores</strong>
-                      {avisos.length > 0 && <> · {fmtNumber(avisos.length)} por revisar</>}</span>
+                    <CircleCheck className="text-success size-5" /><span>{fmtNumber(rows.length)} leídas · <strong>{fmtNumber(valid.length)} entran</strong>
+                      {filasPorRevisar > 0 && <> (de ellas {fmtNumber(filasPorRevisar)} por revisar)</>} · <strong className={rows.length - valid.length ? 'text-destructive' : 'text-success'}>{fmtNumber(rows.length - valid.length)} con error</strong>
+                      {avisos.length > 0 && <span className="text-muted-foreground"> · {fmtNumber(avisos.length)} avisos</span>}</span>
                   </p>
                   <div className="text-muted-foreground space-y-1 text-[12.5px]">
-                    {plazosImport.map((p) => <p key={p.plazo} className="flex justify-between"><span>{p.plazo} {p.plazo === 1 ? 'día' : 'días'}</span><span>{fmtNumber(p.items)} ítems</span></p>)}
+                    {plazosImport.map((p) => {
+                      const leidos = leidosPorPlazo.get(p.plazo)
+                      return <p key={p.plazo} className="flex justify-between"><span>{p.plazo} {p.plazo === 1 ? 'día' : 'días'}</span><span>{fmtNumber(p.items)} ítems{leidos != null && leidos !== p.items ? <span className="text-destructive"> de {fmtNumber(leidos)} en el Excel</span> : ''}</span></p>
+                    })}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button variant="outline" onClick={() => setVerErrores(true)} disabled={!issues.length && !avisos.length}><Eye className="size-4" />Ver errores</Button>
@@ -986,8 +1018,8 @@ export function ImportarClient() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {[
                   { label: 'Filas leídas', value: rows.length, tone: 'default' },
-                  { label: 'Válidas para importar', value: valid.length, tone: 'success' },
-                  { label: 'Con errores', value: rows.length - valid.length, tone: 'danger' },
+                  { label: filasPorRevisar ? `Entran (${fmtNumber(filasPorRevisar)} por revisar)` : 'Válidas para importar', value: valid.length, tone: 'success' },
+                  { label: 'Con errores (se omiten)', value: rows.length - valid.length, tone: 'danger' },
                 ].map((s) => (
                   <div key={s.label} className="bg-card rounded-xl border border-border p-4">
                     <p className="text-muted-foreground text-[11px] tracking-wide uppercase">{s.label}</p>
@@ -1037,7 +1069,7 @@ export function ImportarClient() {
                     <div className="border-b border-border px-4 py-3">
                       <p className="flex items-center gap-2 text-[13px] font-semibold">
                         <TriangleAlert className="text-warning size-4" />
-                        {avisos.length} {avisos.length === 1 ? 'fila entra' : 'filas entran'} con un dato por revisar
+                        {filasConAviso} {filasConAviso === 1 ? 'fila entra' : 'filas entran'} con un dato por revisar ({avisos.length} {avisos.length === 1 ? 'aviso' : 'avisos'})
                       </p>
                       <p className="text-muted-foreground text-[11.5px]">
                         Se importan igual. Asígnalas después desde el detalle del PCI.

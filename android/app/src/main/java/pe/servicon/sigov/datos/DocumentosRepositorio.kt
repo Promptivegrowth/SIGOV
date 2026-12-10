@@ -70,7 +70,23 @@ data class DocumentoDelDia(
         }
 
     /** Lo que falta hacer hoy: va en rojo (Elvis: «si no has tomado la foto, que aparezca en rojo»). */
-    val falta: Boolean get() = (estado == "pendiente" && porEnviar == 0) || estado == "observado"
+    val falta: Boolean get() = (estado == "pendiente" && porEnviar == 0) || estado == "observado" ||
+        // Ronda 7 (R7-SSO-04): la higiene con un «No» sin motivo (o sin responder todo) está incompleta
+        (estado == "incompleto" && porEnviar == 0)
+
+    /**
+     * Ronda 7 (R7-SSO-04): en qué grupo va en el resumen de Mi Jornada. Solo
+     * lo conforme, validado o registrado completo cuenta como «al día».
+     */
+    val grupo: GrupoDocumento
+        get() = when {
+            estado == "observado" -> GrupoDocumento.CON_OBSERVACIONES
+            porEnviar > 0 -> GrupoDocumento.POR_REVISAR
+            estado in setOf("pendiente", "incompleto", "borrador") -> GrupoDocumento.INCOMPLETO
+            estado in setOf("pendiente_revision", "subsanado", "enviado") -> GrupoDocumento.POR_REVISAR
+            estado == "incumplimiento" -> GrupoDocumento.CON_OBSERVACIONES
+            else -> GrupoDocumento.REGISTRADO
+        }
 
     /** Se carga como foto del formato físico (el reporte y la higiene son digitales). */
     val esFoto: Boolean get() = tipo !in setOf("reporte_diario", "higiene")
@@ -79,23 +95,37 @@ data class DocumentoDelDia(
         get() = when {
             porEnviar > 0 && tipo == "reporte_diario" -> "Enviado · por enviar (sin señal)"
             porEnviar > 0 && tipo == "higiene" -> "Guardado · por enviar"
-            // Ya está hecho: va a revisión SSOMA en cuanto haya señal (SEG-V2-OBS-02/03)
-            porEnviar > 0 && estado in setOf("pendiente", "cargado", "observado", "pendiente_revision") ->
-                "Pendiente de revisión SSOMA · " +
-                    (if (porEnviar == 1) "1 foto por enviar" else "$porEnviar fotos por enviar")
+            // Ronda 7 (R7-JEF-06): lo que sigue en el teléfono no es «pendiente de
+            // revisión SSOMA» (SSOMA aún no lo tiene); y solo se cuenta lo que de
+            // verdad falta enviar, aparte de lo ya recibido
+            porEnviar > 0 && estado in setOf("pendiente", "cargado", "observado", "pendiente_revision", "subsanado") ->
+                "Pendiente en el teléfono · " +
+                    (if (porEnviar == 1) "1 foto por enviar" else "$porEnviar fotos por enviar") +
+                    (if (paginas > 0) " · " + (if (paginas == 1) "1 recibida" else "$paginas recibidas") else "")
             else -> when (estado) {
                 "pendiente" -> "Pendiente"
                 "cargado" -> "Registrado en la app"
-                "pendiente_revision" -> "Pendiente de revisión SSOMA"
-                "subsanado" -> "Subsanado · por revisar"
+                "pendiente_revision" -> "Recibido · pendiente de revisión SSOMA"
+                // Ronda 7 (R7-SSO-04): la higiene con su estado propio (0208)
+                "incompleto" -> if (tipo == "higiene") "Incompleto · falta responder o el motivo de un «No»" else "Incompleto"
+                "incumplimiento" -> "Registrado · con incumplimiento" + (observacion?.let { " ($it)" } ?: "")
+                "subsanado" -> "Corrección recibida · pendiente de revisión SSOMA"
                 "observado" -> "Observado"
                 "conforme" -> "Conforme"
-                "borrador" -> "En borrador"
+                "borrador" -> if (tipo == "reporte_diario") "En borrador · sin enviar al supervisor" else "En borrador"
                 "enviado" -> "Enviado · por validar"
                 "validado" -> "Validado"
                 else -> estado
             }
         }
+}
+
+/** Ronda 7 (R7-SSO-04): los grupos del resumen de documentos en Mi Jornada. */
+enum class GrupoDocumento(val etiqueta: String) {
+    REGISTRADO("Registrados"),
+    POR_REVISAR("Pendientes de revisión"),
+    CON_OBSERVACIONES("Con observaciones"),
+    INCOMPLETO("Incompletos"),
 }
 
 /**
@@ -245,6 +275,24 @@ class DocumentosRepositorio @Inject constructor(
         }.getOrDefault(emptyList())
     }
 
+    /**
+     * Ronda 7 (R7-SSO-03): las páginas en la nube con su toma (original o
+     * corrección n), cuándo se tomaron y recibieron y su estado (observada,
+     * pendiente de revisión, vigente o reemplazada), según la RPC
+     * documento_paginas_tomas (0209). Sin señal o si falla, la lista simple.
+     */
+    suspend fun paginasConToma(documentoId: String): List<PaginaConToma> = withContext(Dispatchers.IO) {
+        val simples = paginas(documentoId)
+        val tomas = runCatching {
+            supabase.postgrest.rpc("documento_paginas_tomas", buildJsonObject { put("p_documento_id", documentoId) })
+                .decodeList<TomaDePagina>()
+        }.getOrDefault(emptyList()).associateBy { it.id }
+        val ordenadas = simples.map { p -> PaginaConToma(p, tomas[p.id]) }
+        // En el orden de las tomas: el original primero, después cada corrección
+        if (tomas.isEmpty()) ordenadas
+        else ordenadas.sortedWith(compareBy<PaginaConToma> { it.toma?.toma ?: Int.MAX_VALUE }.thenBy { it.pagina.tomadaEn ?: "" })
+    }
+
     /** Fotos del teléfono que aún no suben, para mostrarlas igual. */
     suspend fun paginasLocales(cuadrillaId: String, fecha: LocalDate, clave: String): List<File> =
         withContext(Dispatchers.IO) {
@@ -318,6 +366,23 @@ class DocumentosRepositorio @Inject constructor(
         private val ORDEN = listOf("reporte_diario", "ats", "ats_conductor", "charla", "checklist_vehicular", "higiene", "inspeccion_equipos", "petar", "otro")
     }
 }
+
+/** Ronda 7 (R7-SSO-03): una fila de documento_paginas_tomas (0209). */
+@Serializable
+data class TomaDePagina(
+    val id: String,
+    @SerialName("taken_at") val tomadaEn: String? = null,
+    @SerialName("recibida_at") val recibidaEn: String? = null,
+    /** 0 = original; n = corrección n. */
+    val toma: Int = 0,
+    val etiqueta: String? = null,
+    /** observada · por_revisar · vigente · reemplazada */
+    @SerialName("estado_toma") val estado: String? = null,
+    val motivo: String? = null,
+    @SerialName("revisada_at") val revisadaEn: String? = null,
+)
+
+data class PaginaConToma(val pagina: PaginaDeDocumento, val toma: TomaDePagina?)
 
 @Serializable
 data class PaginaDeDocumento(

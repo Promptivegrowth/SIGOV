@@ -72,6 +72,43 @@ fun Throwable.enCristiano(): String {
     }
 }
 
+/**
+ * Ronda 7 (R7-JEF-03): un rechazo del servidor que no se arregla
+ * reintentando (falta de permiso o una regla de la base que no se cumple),
+ * a diferencia de la falta de señal o un servidor caído, que sí. Lo rechazado
+ * no es «por enviar»: se muestra aparte, con su motivo, y no se reintenta solo.
+ * La sesión vencida (401) no cuenta: se arregla al volver a entrar.
+ */
+fun Throwable.esRechazoDefinitivo(): Boolean {
+    if (sinRed() != null || causa() != null) return false
+    val rest = this as? RestException
+    val codigo = rest?.statusCode
+    if (codigo == 401) return false
+    if (codigo != null && (codigo >= 500 || codigo == 408 || codigo == 429)) return false
+    val texto = ((rest?.let { listOfNotNull(it.error, it.description).joinToString(" ") }) ?: message).orEmpty()
+    return codigo == 403 ||
+        texto.contains("SIGOV:") ||
+        texto.contains("row-level security", ignoreCase = true) ||
+        texto.contains("permission denied", ignoreCase = true) ||
+        texto.contains("policy \"permiso_", ignoreCase = true) ||
+        texto.contains("violates check constraint", ignoreCase = true) ||
+        texto.contains("violates not-null", ignoreCase = true) ||
+        // La foto que ya no está en el teléfono no aparece por reintentar
+        texto.contains("ya no está en el teléfono", ignoreCase = true)
+}
+
+/**
+ * Ronda 7 (R7-JEF-03): los motivos ya guardados (de versiones anteriores, que
+ * los dejaban como «Error · reintentando») que son un rechazo de permiso o de
+ * validación: con ellos se reclasifica lo que ya estaba en la cola.
+ */
+val MOTIVOS_DE_RECHAZO = listOf(
+    "No tienes permiso para esto. Avisa al coordinador.",
+    "El Administrador desactivó esta acción para tu rol (Roles y permisos). Avisa al coordinador.",
+    "Hay un dato incompleto o fuera de rango. Revisa lo que escribiste.",
+    "La foto ya no está en el teléfono: vuelve a tomarla.",
+)
+
 private const val GENERICO = "No se pudo completar. Vuelve a intentarlo; si se repite, avisa al coordinador."
 
 /**

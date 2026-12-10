@@ -179,7 +179,18 @@ class CampoRepositorio @Inject constructor(
         servicioId: String,
         cuadrillaId: String?,
         fecha: LocalDate = Peru.hoy(),
-    ): List<ItemProgramado> = withContext(Dispatchers.IO) {
+    ): List<ItemProgramado> = programacionConOrigen(servicioId, cuadrillaId, fecha).first
+
+    /**
+     * Ronda 7 (MR-02 C4): la programación del día y, si salió de la copia del
+     * teléfono porque no hubo conexión, cuándo se guardó esa copia (null =
+     * vino de la nube ahora). Así la pantalla dice «Último dato guardado el…».
+     */
+    suspend fun programacionConOrigen(
+        servicioId: String,
+        cuadrillaId: String?,
+        fecha: LocalDate = Peru.hoy(),
+    ): Pair<List<ItemProgramado>, Long?> = withContext(Dispatchers.IO) {
         runCatching {
             val filas = todasLasPaginas { desde, hasta ->
                 supabase.postgrest.from("v_plan_items")
@@ -199,13 +210,41 @@ class CampoRepositorio @Inject constructor(
                     .decodeList<JsonObject>()
             }
             espejar("plan_items", servicioId, filas)
-            filas.map { fila -> json.decodeFromString<ItemProgramado>(fila.toString()) }
+            filas.map { fila -> json.decodeFromString<ItemProgramado>(fila.toString()) } to null
         }.getOrElse {
-            deLaCopia<ItemProgramado>("plan_items", servicioId)
+            val copia = catalogo.de("plan_items", servicioId)
+            copia.mapNotNull { runCatching { json.decodeFromString<ItemProgramado>(it.datos) }.getOrNull() }
                 .filter { it.fecha == fecha.toString() }
                 .filter { cuadrillaId == null || it.cuadrillaId == cuadrillaId }
-                .sortedWith(compareBy({ it.priority ?: 0 }, { it.progresivaInicio ?: 0.0 }, { it.id }))
+                .sortedWith(compareBy({ it.priority ?: 0 }, { it.progresivaInicio ?: 0.0 }, { it.id })) to
+                (copia.maxOfOrNull { it.bajadoEn } ?: 0L)
         }
+    }
+
+    /**
+     * Ronda 7 (R7-MR-03): el metrado de cada partida según el estado de su
+     * parte (vista v_plan_item_metrado, 0220): registrado (borrador u
+     * observado), enviado por validar y validado. Sin señal, la última copia.
+     */
+    suspend fun metradoPorEstado(servicioId: String, partidas: List<String>): Map<String, MetradoPorEstado> = withContext(Dispatchers.IO) {
+        if (partidas.isEmpty()) return@withContext emptyMap()
+        fun num(o: JsonObject, k: String) = o[k]?.jsonPrimitive?.contentOrNull?.toDoubleOrNull() ?: 0.0
+        fun leer(o: JsonObject): MetradoPorEstado? {
+            val id = o["plan_item_id"]?.jsonPrimitive?.contentOrNull ?: return null
+            return MetradoPorEstado(id, num(o, "registrado"), num(o, "observado"), num(o, "por_validar"), num(o, "validado"))
+        }
+        runCatching {
+            val filas = supabase.postgrest.from("v_plan_item_metrado")
+                .select { filter { isIn("plan_item_id", partidas) } }
+                .decodeList<JsonObject>()
+            catalogo.guardar(filas.mapNotNull { f ->
+                f["plan_item_id"]?.jsonPrimitive?.contentOrNull?.let { FilaCatalogo("plan_metrado", it, servicioId, f.toString()) }
+            })
+            filas.mapNotNull(::leer)
+        }.getOrElse {
+            catalogo.de("plan_metrado", servicioId).filter { it.id in partidas }
+                .mapNotNull { runCatching { json.parseToJsonElement(it.datos) as JsonObject }.getOrNull()?.let(::leer) }
+        }.associateBy { it.partidaId }
     }
 
     /**
@@ -986,6 +1025,19 @@ class CampoRepositorio @Inject constructor(
 }
 
 /** La semana publicada que rige hoy, como la ve el jefe en su jornada. */
+/** Ronda 7 (R7-MR-03): el metrado de una partida según el estado del parte. */
+data class MetradoPorEstado(
+    val partidaId: String,
+    /** En partes en borrador u observados (en manos de la cuadrilla). */
+    val registrado: Double = 0.0,
+    /** La parte de [registrado] que está en un parte observado (devuelto). */
+    val observado: Double = 0.0,
+    /** En partes enviados, esperando al Supervisor. */
+    val porValidar: Double = 0.0,
+    /** En partes validados. */
+    val validado: Double = 0.0,
+)
+
 data class SemanaPublicada(
     val semana: Int,
     val version: Int,

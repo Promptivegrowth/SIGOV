@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SkeletonList } from '@/components/ui/skeleton'
-import { cn, fmtDateTime, fmtNumber, toISODate, addDays } from '@/lib/utils'
+import { cn, fmtDate, fmtDateTime, fmtNumber, toISODate, addDays } from '@/lib/utils'
 import { descargarExcel } from '@/lib/reports'
 import { usuarioDeCorreo } from '@/lib/usuario'
 import { GestionNav, Kpi } from './gestion-nav'
@@ -42,8 +42,15 @@ export function HistorialAccesos() {
   })
   const q = useQuery({
     queryKey: ['accesos', service.id, f.desde, f.hasta],
-    queryFn: async () => ((await sb.from('accesos' as any).select('*, profiles(full_name, email)').gte('cuando', f.desde).lte('cuando', f.hasta + 'T23:59:59')
-      .order('cuando', { ascending: false }).limit(1000)).data ?? []) as any[],
+    // Ronda 7 (R7-ADM-02): el rango es de días de Perú (UTC−5). Antes se cortaba en UTC y un ingreso
+    // después de las 7 p. m. quedaba fuera del día consultado. Un error ya no se presenta como «sin registros».
+    queryFn: async () => {
+      const { data, error } = await sb.from('accesos' as any).select('*, profiles(full_name, email)')
+        .gte('cuando', `${f.desde}T00:00:00-05:00`).lte('cuando', `${f.hasta}T23:59:59.999-05:00`)
+        .order('cuando', { ascending: false }).limit(1000)
+      if (error) throw error
+      return (data ?? []) as any[]
+    },
   })
   const rolDe = new Map((miembros.data ?? []).map((m) => [m.profile_id, m.role]))
   const todos = (q.data ?? []).filter((a) => !a.profile_id || rolDe.has(a.profile_id))
@@ -84,10 +91,13 @@ export function HistorialAccesos() {
         <div className={cn('grid gap-4', sel && 'xl:grid-cols-[minmax(0,1fr)_340px]')}>
         <Card className="min-w-0">
           <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-[14px]">Registros de accesos (recientes)</CardTitle>
-            <span className="text-muted-foreground text-[12px]">Mostrando {fmtNumber(Math.min(filas.length, 200))} de {fmtNumber(filas.length)} registros</span></CardHeader>
+            <span className="text-muted-foreground text-[12px]">{q.isFetching && !q.isLoading ? 'Actualizando… · ' : ''}Mostrando {fmtNumber(Math.min(filas.length, 200))} de {fmtNumber(filas.length)} registros · hora de Perú</span></CardHeader>
           <CardContent className="p-0">
-            {q.isLoading ? <div className="p-4"><SkeletonList rows={6} /></div> : filas.length === 0 ? (
-              <p className="text-muted-foreground px-4 pb-6 text-[13px]">Sin registros en el periodo. Los accesos se anotan desde esta versión.</p>
+            {q.isLoading || miembros.isLoading ? <div className="p-4"><p className="text-muted-foreground pb-2 text-[12.5px]">Consultando el historial…</p><SkeletonList rows={6} /></div>
+            : q.isError ? (
+              <p className="text-destructive px-4 pb-6 text-[13px]">No se pudo consultar el historial. <button className="underline" onClick={() => q.refetch()}>Reintentar</button></p>
+            ) : filas.length === 0 ? (
+              <p className="text-muted-foreground px-4 pb-6 text-[13px]">Sin registros del {fmtDate(f.desde)} al {fmtDate(f.hasta)} (hora de Perú){todos.length ? ' con los filtros elegidos' : ''}.</p>
             ) : (
               <ul className="divide-y divide-border">
                 {filas.slice(0, 200).map((a) => {

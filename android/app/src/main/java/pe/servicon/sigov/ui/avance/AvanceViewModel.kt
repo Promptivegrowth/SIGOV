@@ -27,6 +27,18 @@ data class AvanceDePartida(
     val meta: Double,
     val ejecutado: Double,
     val unidad: String?,
+    /**
+     * Ronda 7 (R7-MR-03): lo ejecutado según el estado del parte, cada cosa
+     * una vez: registrado (borrador u observado), enviado por validar,
+     * validado, y lo que aún está en el teléfono sin llegar a la nube.
+     */
+    val registrado: Double = 0.0,
+    val observado: Double = 0.0,
+    val porValidar: Double = 0.0,
+    val validado: Double = 0.0,
+    val enTelefono: Double = 0.0,
+    /** Si hubo con qué separarlo (con señal o con copia guardada). */
+    val desglose: Boolean = false,
 )
 
 data class EstadoAvance(
@@ -149,11 +161,14 @@ class AvanceViewModel @Inject constructor(
                         porAtender = delPci.count { i -> pe.servicon.sigov.ui.pci.estadoDe(i) == pe.servicon.sigov.ui.pci.Estado.POR_ATENDER },
                         enEjecucion = delPci.count { i -> pe.servicon.sigov.ui.pci.estadoDe(i) == pe.servicon.sigov.ui.pci.Estado.EN_EJECUCION },
                         conformes = delPci.count { i -> pe.servicon.sigov.ui.pci.estadoDe(i) == pe.servicon.sigov.ui.pci.Estado.CONFORMES },
+                        // Ronda 7 (R7-JEF-01): lo publicado a COVINCA no es «por validar» de SERVICON
+                        sinPublicar = delPci.count { i -> pe.servicon.sigov.ui.pci.estadoDe(i) == pe.servicon.sigov.ui.pci.Estado.SIN_PUBLICAR },
+                        publicados = delPci.count { i -> pe.servicon.sigov.ui.pci.estadoDe(i) == pe.servicon.sigov.ui.pci.Estado.PUBLICADO },
                         validados = delPci.count { i -> pe.servicon.sigov.ui.pci.estadoDe(i) == pe.servicon.sigov.ui.pci.Estado.VALIDADOS },
                         observados = delPci.count { i -> pe.servicon.sigov.ui.pci.estadoDe(i) == pe.servicon.sigov.ui.pci.Estado.OBSERVADOS },
                         vencidos = abiertos.count { i -> (pe.servicon.sigov.ui.pci.diasQueLeQuedan(i) ?: 0) < 0 },
                     )
-                }.filter { p -> p.porAtender + p.enEjecucion + p.conformes + p.validados + p.observados > 0 }
+                }.filter { p -> p.porAtender + p.enEjecucion + p.conformes + p.sinPublicar + p.publicados + p.validados + p.observados > 0 }
                 val urgentes = items.count { i ->
                     !pe.servicon.sigov.ui.pci.yaAtendido(i) &&
                         (pe.servicon.sigov.ui.pci.diasQueLeQuedan(i) ?: 99) <= 1
@@ -164,6 +179,13 @@ class AvanceViewModel @Inject constructor(
                 val parte = campo.abrirParteDeHoy(cuadrilla.servicioId, cuadrilla.id)
                 val registros = partes.registrosDelParte(parte.clientId)
                 val conFoto = registros.count { partes.cuantasEvidencias(it.clientId) > 0 }
+                // Ronda 7 (R7-MR-03): el metrado por estado del parte, y lo que sigue
+                // solo en el teléfono (nunca llegó a la nube: no se cuenta dos veces)
+                val porEstado = runCatching { campo.metradoPorEstado(cuadrilla.servicioId, programadas.map { p -> p.id }) }
+                    .getOrDefault(emptyMap())
+                val soloAqui = registros.filter { r ->
+                    r.planItemId != null && r.idEnServidor == null && cola.envio(r.clientId)?.idEnServidor == null
+                }.groupBy { r -> r.planItemId!! }.mapValues { (_, l) -> l.sumOf { r -> r.cantidad } }
 
                 _estado.update {
                     it.copy(
@@ -189,6 +211,12 @@ class AvanceViewModel @Inject constructor(
                                 meta = p.meta ?: 0.0,
                                 ejecutado = p.ejecutado ?: 0.0,
                                 unidad = p.unidad,
+                                registrado = porEstado[p.id]?.registrado ?: 0.0,
+                                observado = porEstado[p.id]?.observado ?: 0.0,
+                                porValidar = porEstado[p.id]?.porValidar ?: 0.0,
+                                validado = porEstado[p.id]?.validado ?: 0.0,
+                                enTelefono = soloAqui[p.id] ?: 0.0,
+                                desglose = p.id in porEstado || (soloAqui[p.id] ?: 0.0) > 0 || (p.ejecutado ?: 0.0) == 0.0,
                             )
                         },
                     )
@@ -206,8 +234,12 @@ data class PanelDePci(
     val codigo: String,
     val porAtender: Int,
     val enEjecucion: Int,
-    /** Por validar: con sus tres fotos, esperando a COVINCA. */
+    /** En revisión SERVICON: con sus tres fotos, aún sin validar (Ronda 7, R7-JEF-01). */
     val conformes: Int,
+    /** Validados por SERVICON, aún sin publicar a COVINCA. */
+    val sinPublicar: Int = 0,
+    /** Publicados a COVINCA, pendientes de su decisión. */
+    val publicados: Int = 0,
     /** Conformes: ya validados por COVINCA. */
     val validados: Int = 0,
     val observados: Int,

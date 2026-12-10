@@ -25,6 +25,7 @@ import { cn, fmtDate, fmtNumber, truncate, toISODate } from '@/lib/utils'
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
 import { usePlazosPci, etiquetaPlazo } from '@/lib/hooks/use-plazos-pci'
+import { usePendingCounts, type AlcancePci } from '@/lib/hooks/use-pending-counts'
 
 export function PciListClient() {
   const { service, can, profile, role } = useSession()
@@ -34,6 +35,8 @@ export function PciListClient() {
   const [priority, setPriority] = React.useState<string>('todas')
   const [newOpen, setNewOpen] = React.useState(false)
   const { plazos } = usePlazosPci()
+  // R7-SUP-01: el mismo alcance que la insignia del menú, dicho en la lista
+  const { pciAlcance } = usePendingCounts()
 
   const pciFields: FormField[] = [
     { name: 'code', label: 'Código del PCI', type: 'text', required: true, placeholder: 'PCI-2026-048' },
@@ -205,6 +208,8 @@ export function PciListClient() {
           </div>
         )}
 
+        {pciAlcance && role !== 'visor' && <AlcancePendientes a={pciAlcance} />}
+
         {/* Aviso del motor de reprogramación */}
         {pendienteSuspension && can.manage && (
           <motion.div
@@ -290,6 +295,47 @@ export function PciListClient() {
         footerNote="Si la prioridad es alta o crítica, al abrir el PCI podrás reprogramar automáticamente la semana en curso."
       />
     </>
+  )
+}
+
+/**
+ * R7-SUP-01: «Mis pendientes» (la insignia del menú), «Total del contrato» y lo que
+ * aún no tiene cuadrilla, por separado. Un Supervisor sin cuadrillas lo lee explícito.
+ */
+function AlcancePendientes({ a }: { a: AlcancePci }) {
+  const n = (x: number) => fmtNumber(Number(x ?? 0))
+  const sinCuadrillas = a.acotado && a.cuadrillas === 0
+  const chips: [string, string, string][] = [
+    [a.acotado ? 'Mis pendientes' : 'Pendientes del contrato', n(a.mis_pendientes),
+      a.acotado ? `en tus ${n(a.cuadrillas)} cuadrilla${a.cuadrillas === 1 ? '' : 's'} · es el número del menú` : 'es el número del menú'],
+    ...(a.acotado ? [['Total del contrato', n(a.total_contrato), 'informativo, todas las cuadrillas'] as [string, string, string]] : []),
+    ['Sin cuadrilla asignada', n(a.sin_cuadrilla), 'ítems publicados que aún no tienen cuadrilla'],
+    ...(a.en_borrador ? [['En borradores', n(a.en_borrador), 'aparte: no son pendientes de ninguna cuadrilla'] as [string, string, string]] : []),
+  ]
+  return (
+    <div className={cn('rounded-xl border px-4 py-3', sinCuadrillas ? 'border-warning/40 bg-warning/8' : 'bg-card border-border')} data-alcance-pci>
+      {sinCuadrillas ? (
+        <p className="text-[13.5px] font-semibold">Sin cuadrillas asignadas</p>
+      ) : (
+        <p className="text-[13.5px] font-semibold">Ítems de PCI vencidos o por vencer en 7 días</p>
+      )}
+      <p className="text-muted-foreground text-[12px]">
+        {sinCuadrillas
+          ? 'No tienes cuadrillas a tu cargo en este contrato, así que no tienes pendientes de PCI. La lista de abajo es el catálogo del contrato, solo de consulta.'
+          : a.acotado
+            ? 'Tus pendientes son los de tus cuadrillas; el total del contrato es solo de referencia.'
+            : 'Solo PCI publicados; los borradores se cuentan aparte.'}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1.5">
+        {chips.map(([t, v, h]) => (
+          <div key={t} className="text-[12.5px]">
+            <span className="text-muted-foreground">{t}: </span>
+            <strong className="tabular-nums">{v}</strong>
+            <span className="text-muted-foreground text-[11px]"> · {h}</span>
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 

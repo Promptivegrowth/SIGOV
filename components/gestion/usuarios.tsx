@@ -145,7 +145,11 @@ function VerUsuario({ u, cerrar }: { u: any; cerrar: () => void }) {
   const conRoles = (t: string) => t.replace(/\b(admin|supervisor|residente|jefe_cuadrilla|ing_seguridad|visor)\b/g, (r) => nombreRol(r))
   const acc = useQuery({
     queryKey: ['accesos-de', u.id],
-    queryFn: async () => ((await sb.from('accesos' as any).select('*').eq('profile_id', u.id).order('cuando', { ascending: false }).limit(8)).data ?? []) as any[],
+    queryFn: async () => {
+      const { data, error } = await sb.from('accesos' as any).select('*').eq('profile_id', u.id).order('cuando', { ascending: false }).limit(8)
+      if (error) throw error
+      return (data ?? []) as any[]
+    },
   })
   return (
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
@@ -157,8 +161,16 @@ function VerUsuario({ u, cerrar }: { u: any; cerrar: () => void }) {
             <p key={k} className="flex justify-between gap-3"><span className="text-muted-foreground">{k}</span><span>{v}</span></p>
           ))}
           <p className="pt-2 font-semibold">Últimos accesos</p>
-          {(acc.data ?? []).length === 0 && <p className="text-muted-foreground">Sin registros.</p>}
-          {(acc.data ?? []).map((a) => <p key={a.id} className="text-muted-foreground text-[12px]">{fmtDateTime(a.cuando)} · {a.evento} · {a.dispositivo ?? ''} · {a.ip ?? ''}</p>)}
+          {/* Ronda 7 (R7-ADM-02): en carga, error y vacío real se distinguen; el evento dice usuario, estado y hora de Perú */}
+          {acc.isLoading && <p className="text-muted-foreground">Consultando los accesos…</p>}
+          {acc.isError && <p className="text-destructive">No se pudieron consultar los accesos. <button className="underline" onClick={() => acc.refetch()}>Reintentar</button></p>}
+          {acc.isSuccess && acc.data.length === 0 && <p className="text-muted-foreground">Sin accesos registrados.</p>}
+          {(acc.data ?? []).map((a) => (
+            <p key={a.id} className="text-muted-foreground text-[12px]">
+              {fmtDateTime(a.cuando)} · {usuarioDeCorreo(u.email)} · {({ ingreso: 'Ingreso', salida: 'Salida', fallido: 'Intento fallido', bloqueado: 'Bloqueo', desbloqueo: 'Desbloqueo', restablecimiento: 'Restablecimiento', cambio_dispositivo: 'Cambio de dispositivo', denegado: 'Acceso denegado' } as Record<string, string>)[a.evento] ?? a.evento} · {a.resultado === 'exitoso' ? 'Exitoso' : a.resultado === 'fallido' ? 'Fallido' : a.resultado === 'bloqueado' ? 'Bloqueado' : a.resultado ?? ''}{a.dispositivo ? ` · ${a.dispositivo}` : ''}
+            </p>
+          ))}
+          {acc.isSuccess && u.ultimo_ingreso && <p className="text-muted-foreground text-[11px]">El «Último ingreso» es el del inicio de sesión; cada ingreso queda una sola vez en Usuarios › Historial de accesos (fechas en hora de Perú).</p>}
           <p className="pt-2 font-semibold">Historial de cambios</p>
           {hist.isLoading && <p className="text-muted-foreground">Cargando…</p>}
           {!hist.isLoading && (hist.data ?? []).length === 0 && <p className="text-muted-foreground">Sin cambios registrados.</p>}

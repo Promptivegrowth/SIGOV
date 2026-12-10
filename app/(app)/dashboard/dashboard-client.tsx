@@ -25,6 +25,7 @@ import { PCI_PRIORITY, WORK_ORDER_STATUS } from '@/lib/constants'
 import { InicioUnico } from '@/components/inicio/inicio-unico'
 import { ControlSsoma } from '@/components/ssoma/control-ssoma'
 import { SupervisorDashboard } from './supervisor-dashboard'
+import { metradoPorUnidad, textoPorUnidad } from '@/lib/metrados'
 
 // ── Lazy: los gráficos y el mapa no deben pesar en el bundle inicial ──────
 const ProductionChart = dynamic(() => import('@/components/dashboard/production-chart').then((m) => m.ProductionChart), {
@@ -80,21 +81,35 @@ function PanelGeneral() {
     },
   })
 
+  // Ronda 7 (R7-MR-06): por día y unidad; registrado por estado del parte y
+  // programado separado de lo ejecutado sin meta (no se suman unidades)
   const series = useQuery({
-    queryKey: ['dashboard-series', service.id, range.from, range.to],
+    queryKey: ['dashboard-avance-unidad', service.id, range.from, range.to],
     queryFn: async () => {
-      const { data, error } = await sb.rpc('dashboard_daily_series', {
+      const { data, error } = await sb.rpc('avance_diario_por_unidad' as any, {
         p_service_id: service.id,
         p_from: range.from,
         p_to: range.to,
-      })
+      } as any)
       if (error) throw error
       return (data ?? []) as any[]
     },
   })
 
   const k = kpis.data
-  const spark = (series.data ?? []).slice(-14).map((d: any) => Number(d.metrado) || 0)
+  // La línea de la tarjeta cuenta registros por día (una cifra que sí se puede sumar)
+  const spark = React.useMemo(() => {
+    const porDia = new Map<string, number>()
+    for (const f of series.data ?? []) porDia.set(f.dia, (porDia.get(f.dia) ?? 0) + Number(f.registros ?? 0))
+    return [...porDia.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-14).map(([, v]) => v)
+  }, [series.data])
+  const registradoPorUnidad = React.useMemo(
+    () => metradoPorUnidad((series.data ?? []).filter((f: any) => Number(f.registrado) > 0), (f: any) => f.registrado, (f: any) => f.unidad),
+    [series.data])
+  const registros = (series.data ?? []).reduce((a: number, f: any) => a + Number(f.registros ?? 0), 0)
+  // Partidas del mismo alcance que el gráfico (el Jefe, su cuadrilla); sin canceladas
+  const partidas = (series.data ?? []).reduce((a: number, f: any) => a + Number(f.partidas ?? 0), 0)
+  const culminadas = (series.data ?? []).reduce((a: number, f: any) => a + Number(f.culminadas ?? 0), 0)
 
   const greeting = (() => {
     const h = new Date().getHours()
@@ -119,25 +134,26 @@ function PanelGeneral() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {/* Ronda 7 (R7-MR-06): el metrado no se suma entre unidades («76 und» mezclaba m³, m², m, jgo y und) */}
               <StatCard
                 index={0}
-                label="Metrado ejecutado"
-                value={Number(k?.produccion?.metrado ?? 0)}
-                unit="und"
+                label="Registros de campo"
+                value={series.isLoading ? Number(k?.produccion?.registros ?? 0) : registros}
                 icon={Ruler}
                 tone="primary"
-                hint={`${fmtNumber(k?.produccion?.registros ?? 0)} registros de campo`}
+                hint={registradoPorUnidad.length ? `Registrado: ${textoPorUnidad(registradoPorUnidad)}` : 'Sin metrado registrado en el período'}
                 sparkline={spark}
               />
+              {/* Cuenta partidas culminadas; el avance del metrado va por unidad en «Avance diario por unidad» */}
               <StatCard
                 index={1}
-                label="Cumplimiento del plan"
-                value={Number(k?.programacion?.cumplimiento ?? 0)}
-                unit="%"
+                label="Partidas culminadas"
+                value={partidas > 0 ? (100 * culminadas) / partidas : 'Sin partidas'}
+                unit={partidas > 0 ? '%' : undefined}
                 decimals={1}
                 icon={ClipboardCheck}
-                tone={Number(k?.programacion?.cumplimiento ?? 0) >= 85 ? 'success' : 'warning'}
-                hint={`${fmtNumber(k?.programacion?.ejecutados ?? 0)} de ${fmtNumber(k?.programacion?.items ?? 0)} ítems`}
+                tone={partidas > 0 && (100 * culminadas) / partidas >= 85 ? 'success' : 'warning'}
+                hint={`${fmtNumber(culminadas)} de ${fmtNumber(partidas)} partidas programadas (culminadas o por validar) · no mide metrado`}
                 href="/programacion"
               />
               <StatCard
@@ -173,7 +189,7 @@ function PanelGeneral() {
             {series.isLoading ? (
               <SkeletonChart />
             ) : (
-              <ProductionChart data={series.data ?? []} />
+              <ProductionChart data={series.data ?? []} desde={range.from} hasta={range.to} />
             )}
           </div>
           <div>

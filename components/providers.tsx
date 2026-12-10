@@ -28,6 +28,16 @@ function makeQueryClient() {
 
 let browserQueryClient: QueryClient | undefined
 
+/**
+ * Ronda 7 (R7-JEF-04): al salir o entrar con otra cuenta en la misma pestaña no debe quedar en
+ * memoria nada de la cuenta anterior (p. ej., PCI en borrador visibles para Residente que
+ * aparecían un instante a un Jefe mientras se recargaba la lista).
+ */
+export function limpiarCacheDeConsultas() {
+  browserQueryClient?.cancelQueries()
+  browserQueryClient?.clear()
+}
+
 function getQueryClient() {
   if (typeof window === 'undefined') return makeQueryClient()
   return (browserQueryClient ??= makeQueryClient())

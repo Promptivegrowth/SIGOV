@@ -56,6 +56,11 @@ export function Sidebar({
     if (key === 'alertas') return counts.alertasAbiertas
     return 0
   }
+  // R7-SUP-01: la insignia de PCI dice su alcance (mis pendientes, no el contrato)
+  const a = counts.pciAlcance
+  const tituloBadge = (key?: string) => key === 'pci' && a
+    ? `Mis pendientes: ${a.mis_pendientes} ítem${a.mis_pendientes === 1 ? '' : 's'} de PCI publicados, vencidos o por vencer en 7 días ${a.acotado ? 'en tus cuadrillas' : 'en el contrato'}${a.acotado ? ` · Total del contrato: ${a.total_contrato}` : ''}`
+    : undefined
 
   const content = (
     <>
@@ -123,6 +128,8 @@ export function Sidebar({
                     <span className="bg-destructive absolute top-1.5 right-2 size-2 rounded-full ring-2 ring-sidebar" />
                   ) : (
                     <span
+                      title={tituloBadge(item.badge)}
+                      aria-label={tituloBadge(item.badge)}
                       className={cn(
                         'min-w-5 rounded-full px-1.5 py-0.5 text-center text-[10px] font-bold tabular-nums',
                         item.badge === 'pci' || item.badge === 'alertas'

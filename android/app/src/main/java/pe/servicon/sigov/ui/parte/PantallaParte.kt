@@ -40,6 +40,7 @@ import pe.servicon.sigov.ui.componentes.ArmazonDeApartado
 import pe.servicon.sigov.ui.theme.Marca
 import pe.servicon.sigov.ui.theme.Semaforo
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
  * El parte diario: lo que la cuadrilla ejecutó hoy.
@@ -85,6 +86,9 @@ fun PantallaParte(
     var filtro by rememberSaveable { mutableStateOf("todos") }
     var busqueda by rememberSaveable { mutableStateOf("") }
     var verTodas by rememberSaveable { mutableStateOf(false) }
+    // Ronda 7 (R7-JEF-05): «Reporte diario → Corregir» baja a la observación del supervisor
+    val lista = androidx.compose.foundation.lazy.rememberLazyListState()
+    val alcance = rememberCoroutineScope()
 
     // Desde una partida («Registrar avance») el formulario se abre solo
     LaunchedEffect(estado.partidaInicial) {
@@ -192,14 +196,36 @@ fun PantallaParte(
             }
 
             else -> LazyColumn(
+                state = lista,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item { Resumen(estado) }
-                estado.observacion?.let { nota -> item { ObservacionDelSupervisor(nota) } }
+                // Ronda 7 (R7-JEF-05): la observación del PARTE dice quién la hizo y cuándo,
+                // y lleva a la actividad observada (el registro que se corrige)
+                estado.observacion?.let { nota ->
+                    val quien = estado.historial.lastOrNull { it.accion == "observado" }
+                    val actividad = actividadObservada(nota, estado.registros) { r -> estado.itemDe(r) }
+                    item {
+                        ObservacionDelSupervisor(
+                            nota = nota,
+                            por = quien?.por,
+                            cuando = quien?.at?.let { Peru.fechaHora(it) },
+                            actividad = actividad?.actividadNombre,
+                            alAbrirActividad = actividad?.let { a -> { abierto = a.clientId } },
+                            alVerActividades = { alcance.launch { lista.animateScrollToItem(3.coerceAtMost(lista.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)) } },
+                        )
+                    }
+                }
                 if (estado.documentosJornada.isNotEmpty()) {
-                    item { DocumentosDeLaJornada(estado.fecha, estado.documentosJornada, estado.parte?.estado, alAbrirDocumento) }
+                    item {
+                        DocumentosDeLaJornada(
+                            estado.fecha, estado.documentosJornada, estado.parte?.estado, alAbrirDocumento,
+                            // El reporte diario no es un formato SSOMA: se corrige aquí mismo
+                            alAbrirReporte = { alcance.launch { lista.animateScrollToItem(if (estado.observacion != null) 1 else 0) } },
+                        )
+                    }
                 }
                 if (estado.historial.isNotEmpty()) item { HistorialDelParte(estado.historial) }
                 estado.parte?.let { p ->
@@ -706,6 +732,7 @@ private fun DocumentosDeLaJornada(
     docs: List<pe.servicon.sigov.datos.DocumentoDelDia>,
     estadoParte: String?,
     alAbrir: (pe.servicon.sigov.datos.DocumentoDelDia) -> Unit,
+    alAbrirReporte: () -> Unit = {},
 ) {
     val hoy = pe.servicon.sigov.datos.Peru.hoy()
     val jornada = pe.servicon.sigov.datos.Peru.fechaLarga(fecha).replaceFirstChar { it.lowercase() }
@@ -724,9 +751,16 @@ private fun DocumentosDeLaJornada(
             )
             docs.forEach { d ->
                 val falta = d.falta
+                // Ronda 7 (R7-JEF-05): el reporte diario observado por el supervisor se
+                // corrige en este mismo parte (sus actividades), no con la cámara de
+                // formatos SSOMA; el ATS y la charla siguen su propio flujo SSOMA
+                val esReporte = d.tipo == "reporte_diario"
                 Row(
                     Modifier.fillMaxWidth()
-                        .then(if (!cerrada || d.estado == "observado") Modifier.clickable { alAbrir(d) } else Modifier)
+                        .then(
+                            if (esReporte) Modifier.clickable { alAbrirReporte() }
+                            else if (!cerrada || d.estado == "observado") Modifier.clickable { alAbrir(d) } else Modifier
+                        )
                         .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -740,10 +774,19 @@ private fun DocumentosDeLaJornada(
                             color = if (falta) Semaforo.Vencido else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (d.estado == "observado" && !d.observacion.isNullOrBlank()) {
-                            Text("Motivo SSOMA: " + d.observacion, style = MaterialTheme.typography.bodySmall, color = Semaforo.Vencido)
+                            Text(
+                                (if (esReporte) "Observación del supervisor: " else "Motivo SSOMA: ") + d.observacion,
+                                style = MaterialTheme.typography.bodySmall, color = Semaforo.Vencido,
+                            )
                         }
                     }
-                    if (!cerrada || d.estado == "observado") {
+                    if (esReporte) {
+                        Text(
+                            if (d.estado == "observado") "Corregir" else "Ver",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Marca.Azul,
+                        )
+                    } else if (!cerrada || d.estado == "observado") {
                         Text(
                             when {
                                 d.estado == "observado" -> "Subsanar"
@@ -756,7 +799,7 @@ private fun DocumentosDeLaJornada(
                     }
                 }
             }
-            if (cerrada && docs.any { it.paginas + it.porEnviar == 0 }) {
+            if (cerrada && docs.any { it.tipo != "reporte_diario" && it.paginas + it.porEnviar == 0 }) {
                 Text(
                     "El reporte de esta jornada ya está validado: los adjuntos faltantes los regulariza el Encargado SSOMA o el Administrador en SIGOV web.",
                     style = MaterialTheme.typography.bodySmall,
@@ -765,4 +808,18 @@ private fun DocumentosDeLaJornada(
             }
         }
     }
+}
+
+/**
+ * Ronda 7 (R7-JEF-05): la actividad a la que apunta la observación del
+ * supervisor, si la nota la nombra (por su nombre o «ítem N»). Si no se
+ * reconoce ninguna, null: el jefe revisa las actividades de la lista.
+ */
+private fun actividadObservada(nota: String, registros: List<RegistroLocal>, itemDe: (RegistroLocal) -> Int?): RegistroLocal? {
+    val n = nota.lowercase(Locale("es", "PE"))
+    val porItem = Regex("""[íi]tem\s*(\d+)""").find(n)?.groupValues?.get(1)?.toIntOrNull()
+    porItem?.let { i -> registros.firstOrNull { itemDe(it) == i }?.let { return it } }
+    return registros
+        .filter { it.actividadNombre.length >= 4 && n.contains(it.actividadNombre.lowercase(Locale("es", "PE"))) }
+        .maxByOrNull { it.actividadNombre.length }
 }

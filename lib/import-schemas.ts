@@ -23,6 +23,8 @@ export interface ImportField {
   siNoExiste?: 'error' | 'aviso'
   /** Número que debe ser mayor que cero (CP-15: metrado, cantidad y plazo). */
   positivo?: boolean
+  /** Número que puede ser cero pero no negativo (Ronda 7, R7-PCI-04: longitud de un ítem puntual). */
+  noNegativo?: boolean
   /** Si la columna existe pero la celda está vacía, es un error con este texto (CP-08). */
   vacioError?: string
 }
@@ -101,7 +103,8 @@ export const IMPORT_KINDS: Record<ImportKind['key'], ImportKind> = {
         aliases: ['actividad', 'partida', 'solucion', 'codigo'] },
       // Ronda 6 (PCI-04): la longitud del expediente («Total de Km.») va aparte:
       // no es la cantidad por ejecutar
-      { key: 'longitud_km', label: 'Longitud (km)', required: false, type: 'number', positivo: true,
+      // Ronda 7 (R7-PCI-04): un ítem puntual (inicio = fin) tiene longitud 0 y es válido
+      { key: 'longitud_km', label: 'Longitud (km)', required: false, type: 'number', noNegativo: true,
         aliases: ['totaldekm', 'totalkm', 'totaldekms', 'longitud', 'longitudkm', 'km total', 'kmtotal'],
         hint: 'La longitud del expediente («Total (km)»); no se usa como metrado' },
       { key: 'quantity', label: 'Cantidad por ejecutar', required: false, type: 'number', positivo: true,
@@ -223,6 +226,7 @@ export function coerce(
       const n = Number(String(value).replace(/,/g, '.').replace(/[^\d.\-]/g, ''))
       if (!Number.isFinite(n)) return { value: null, error: `${field.label}: "${value}" no es un número` }
       if (field.positivo && n <= 0) return { value: null, error: `${field.label}: debe ser mayor que cero (vino "${value}")` }
+      if (field.noNegativo && n < 0) return { value: null, error: `${field.label}: no puede ser negativa (vino "${value}")` }
       return { value: n }
     }
     case 'progresiva': {

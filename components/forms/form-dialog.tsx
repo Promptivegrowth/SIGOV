@@ -55,15 +55,23 @@ export interface FormDialogProps {
   onSubmit: (values: Record<string, any>) => Promise<void | boolean> | void | boolean
   size?: 'sm' | 'md' | 'lg'
   footerNote?: React.ReactNode
+  /**
+   * Ronda 7 (R7-MR-02): con cambios sin guardar, cerrar (Escape, X, clic fuera
+   * o Cancelar) pregunta antes de descartarlos. Sin cambios, cierra sin avisar.
+   */
+  avisarSinGuardar?: boolean
 }
 
 export function FormDialog({
   open, onOpenChange, title, description, fields, initial,
-  submitLabel = 'Guardar', onSubmit, size = 'md', footerNote,
+  submitLabel = 'Guardar', onSubmit, size = 'md', footerNote, avisarSinGuardar = true,
 }: FormDialogProps) {
   const [values, setValues] = React.useState<Record<string, any>>({})
   const [errors, setErrors] = React.useState<Record<string, string>>({})
   const [saving, setSaving] = React.useState(false)
+  // Lo que tenía el formulario al abrirse: para saber si hay cambios sin guardar
+  const [base, setBase] = React.useState<Record<string, any>>({})
+  const [avisoCierre, setAvisoCierre] = React.useState(false)
 
   // `fields` e `initial` se crean nuevos en cada render del padre. Si el efecto
   // dependiera de ellos, cualquier refresco en segundo plano borraría lo que el
@@ -81,8 +89,18 @@ export function FormDialog({
       base[f.name] = initialRef.current?.[f.name] ?? f.defaultValue ?? (f.type === 'switch' ? true : '')
     }
     setValues(base)
+    setBase(base)
     setErrors({})
+    setAvisoCierre(false)
   }, [open, initial?.id])
+
+  const norm = (v: any) => (v == null ? '' : typeof v === 'string' ? v.trim() : String(v))
+  const conCambios = Object.keys(values).some((k) => norm(values[k]) !== norm(base[k]))
+  // Escape, la X, el clic fuera y «Cancelar» pasan por aquí
+  const pedirCierre = (v: boolean) => {
+    if (!v && avisarSinGuardar && conCambios && !saving) { setAvisoCierre(true); return }
+    onOpenChange(v)
+  }
 
   const set = (name: string, v: any) => {
     setValues((prev) => ({ ...prev, [name]: v }))
@@ -122,12 +140,26 @@ export function FormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={pedirCierre}>
       <DialogContent size={size}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
+
+        {/* Ronda 7 (R7-MR-02): seguir editando o descartar de forma expresa */}
+        <Dialog open={avisoCierre} onOpenChange={setAvisoCierre}>
+          <DialogContent size="sm">
+            <DialogHeader>
+              <DialogTitle>¿Descartar los cambios?</DialogTitle>
+              <DialogDescription>Hay cambios sin guardar en «{title}». Si cierras ahora, se pierden.</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="ghost" onClick={() => setAvisoCierre(false)} autoFocus>Seguir editando</Button>
+              <Button variant="destructive" onClick={() => { setAvisoCierre(false); onOpenChange(false) }}>Descartar cambios</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <div className="grid grid-cols-2 gap-3">
           {visible.map((f) => (
@@ -208,7 +240,7 @@ export function FormDialog({
         {footerNote && <div className="text-muted-foreground text-[11.5px] leading-snug">{footerNote}</div>}
 
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" onClick={() => pedirCierre(false)}>
             <X className="size-4" />
             Cancelar
           </Button>

@@ -1,5 +1,6 @@
 'use client'
 
+import { limpiarCacheDeConsultas } from '@/components/providers'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -109,6 +110,7 @@ export function SessionProvider({
     await fetch('/api/accesos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evento: 'salida', plataforma: 'web' }) }).catch(() => {})
     await sb.auth.signOut({ scope: 'local' })
     localStorage.removeItem(STORAGE_KEY)
+    limpiarCacheDeConsultas()
     router.push('/login')
     router.refresh()
   }, [router])

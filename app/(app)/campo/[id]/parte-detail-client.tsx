@@ -187,6 +187,9 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
     setReviewOpen(false)
     qc.invalidateQueries({ queryKey: ['work-order', orderId] })
     qc.invalidateQueries({ queryKey: ['parte-historial', orderId] })
+    // Ronda 7 (SUP-06): Alertas, avisos y tableros dejan de contarlo «por validar»
+    for (const k of ['alertas-operativas', 'notificaciones', 'notifications', 'dashboard-kpis', 'pending-review', 'panel-ultimas', 'panel-metrado-unidad', 'dashboard-avance-unidad'])
+      qc.invalidateQueries({ queryKey: [k] })
   }
 
   // Residente: publicar a COVINCA un parte validado (una vez; validado ya no cambia)

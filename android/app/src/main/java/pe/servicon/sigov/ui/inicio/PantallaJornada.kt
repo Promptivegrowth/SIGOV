@@ -224,9 +224,19 @@ fun PantallaJornada(
                     FichaDato(
                         // Lo que espera señal, y dicho así (SEG-V2-OBS-01): lo que
                         // falta hacer está en «Documentos del día» y en PCI
+                        // Ronda 7 (R7-JEF-03): lo rechazado por el servidor no es «por enviar»: va aparte
                         Icons.Outlined.CloudUpload, "Por sincronizar",
-                        if (estado.pendientes == 0) "Todo enviado" else estado.pendientes.toString(),
-                        if (estado.pendientes == 0) Marca.VerdeBandera else Marca.Naranja,
+                        when {
+                            estado.pendientes == 0 && estado.rechazados == 0 -> "Todo enviado"
+                            estado.pendientes == 0 -> "0 · ${estado.rechazados} rechazado${if (estado.rechazados == 1) "" else "s"}"
+                            estado.rechazados > 0 -> "${estado.pendientes} · ${estado.rechazados} rech."
+                            else -> estado.pendientes.toString()
+                        },
+                        when {
+                            estado.rechazados > 0 -> pe.servicon.sigov.ui.theme.Semaforo.Vencido
+                            estado.pendientes == 0 -> Marca.VerdeBandera
+                            else -> Marca.Naranja
+                        },
                         Modifier.weight(1f),
                         alTocar = alAbrirSincronizacion,
                     )
@@ -244,7 +254,9 @@ fun PantallaJornada(
                     ) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                             Text(
-                                if (s != null) "Semana ${s.semana.toString().padStart(2, '0')} publicada · versión ${s.version}"
+                                if (s != null) "Semana ${s.semana.toString().padStart(2, '0')} publicada · versión ${s.version}" +
+                                    // Ronda 7 (R7-MR-05): la semana es la del día elegido
+                                    (if (estado.diaDocumentos != pe.servicon.sigov.datos.Peru.hoy()) " · día ${estado.fechaCorta}" else "")
                                 else if (sinConfirmar) "Semana sin confirmar"
                                 else "Semana sin publicar",
                                 style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
@@ -260,6 +272,16 @@ fun PantallaJornada(
                             )
                             if (s != null && s.version > 1 && !s.motivo.isNullOrBlank()) {
                                 Text("Último cambio: ${s.motivo}", style = MaterialTheme.typography.bodySmall, color = Marca.Naranja)
+                            }
+                            // Ronda 7 (MR-02 C4): sin señal, de cuándo es lo que se ve
+                            if (s != null && !estado.semanaConfirmada) {
+                                Text(
+                                    "Último dato guardado el " + (estado.semanaGuardadaEn?.let {
+                                        java.time.Instant.ofEpochMilli(it).atZone(pe.servicon.sigov.datos.Peru.zona)
+                                            .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM HH:mm"))
+                                    } ?: "—") + " · sin conexión, no se pudo confirmar si hay una versión más nueva",
+                                    style = MaterialTheme.typography.bodySmall, color = Marca.Naranja,
+                                )
                             }
                         }
                     }
@@ -461,7 +483,10 @@ private fun DocumentosDelDia(
     documentos: List<pe.servicon.sigov.datos.DocumentoDelDia>,
     alTocar: (pe.servicon.sigov.datos.DocumentoDelDia) -> Unit,
 ) {
-    val faltan = documentos.count { it.falta }
+    // Ronda 7 (R7-SSO-04): «Todo al día» solo si todo está completo y conforme;
+    // si no, cuántos hay en cada grupo (registrados, por revisar, observados, incompletos)
+    val porGrupo = documentos.groupingBy { it.grupo }.eachCount()
+    val alDia = documentos.all { it.grupo == pe.servicon.sigov.datos.GrupoDocumento.REGISTRADO }
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -480,10 +505,43 @@ private fun DocumentosDelDia(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    if (faltan == 0) "Todo al día" else if (faltan == 1) "Falta 1" else "Faltan $faltan",
+                    if (alDia) "Todo al día" else "Hay pendientes",
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (faltan == 0) Marca.VerdeBandera else pe.servicon.sigov.ui.theme.Semaforo.Vencido,
+                    color = if (alDia) Marca.VerdeBandera else pe.servicon.sigov.ui.theme.Semaforo.Vencido,
                 )
+            }
+            if (!alDia) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    pe.servicon.sigov.datos.GrupoDocumento.entries.forEach { g ->
+                        val n = porGrupo[g] ?: 0
+                        val c = when (g) {
+                            pe.servicon.sigov.datos.GrupoDocumento.REGISTRADO -> Marca.VerdeBandera
+                            pe.servicon.sigov.datos.GrupoDocumento.POR_REVISAR -> Marca.Azul
+                            pe.servicon.sigov.datos.GrupoDocumento.CON_OBSERVACIONES -> pe.servicon.sigov.ui.theme.Semaforo.Vencido
+                            pe.servicon.sigov.datos.GrupoDocumento.INCOMPLETO -> Marca.Naranja
+                        }
+                        Column(
+                            Modifier.weight(1f).background(c.copy(alpha = 0.10f), RoundedCornerShape(8.dp)).padding(vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text("$n", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = c)
+                            Text(
+                                when (g) {
+                                    pe.servicon.sigov.datos.GrupoDocumento.REGISTRADO -> "Registrados"
+                                    pe.servicon.sigov.datos.GrupoDocumento.POR_REVISAR -> "Pendientes\nde revisión"
+                                    pe.servicon.sigov.datos.GrupoDocumento.CON_OBSERVACIONES -> "Con\nobservaciones"
+                                    pe.servicon.sigov.datos.GrupoDocumento.INCOMPLETO -> "Incompletos"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                maxLines = 2,
+                            )
+                        }
+                    }
+                }
             }
             documentos.forEach { d ->
                 val color = pe.servicon.sigov.ui.documentos.colorDelEstado(d)

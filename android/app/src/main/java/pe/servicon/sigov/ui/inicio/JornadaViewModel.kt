@@ -56,6 +56,10 @@ data class EstadoJornada(
     val semana: pe.servicon.sigov.datos.SemanaPublicada? = null,
     /** Ronda 6 (MR-02): la consulta de la semana respondió (si no, no se afirma «sin publicar»). */
     val semanaConfirmada: Boolean = false,
+    /** Ronda 7 (MR-02 C4): cuándo se confirmó por última vez la semana con la nube. */
+    val semanaGuardadaEn: Long? = null,
+    /** Ronda 7 (R7-JEF-03): envíos rechazados por el servidor; no son «por sincronizar». */
+    val rechazados: Int = 0,
 )
 
 @HiltViewModel
@@ -68,6 +72,7 @@ class JornadaViewModel @Inject constructor(
     private val avisosRepo: pe.servicon.sigov.datos.AvisosRepositorio,
     private val materialRepo: pe.servicon.sigov.datos.MaterialRepositorio,
     private val configuracion: pe.servicon.sigov.datos.Configuracion,
+    private val diaElegido: pe.servicon.sigov.datos.DiaElegido,
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(EstadoJornada())
@@ -81,8 +86,21 @@ class JornadaViewModel @Inject constructor(
                 saludo = saludoSegunLaHora(),
             )
         }
+        // Ronda 7 (R7-MR-05): el día elegido (aquí o en Programación) manda en la
+        // portada: sus documentos y el aviso de SU semana, no la de hoy
+        val inicial = diaElegido.actual().let { if (it.isAfter(Peru.hoy())) Peru.hoy() else it }
+        _estado.update { it.copy(diaDocumentos = inicial, fechaCorta = Peru.fechaCorta(inicial)) }
         cargar()
         vigilarPendientes()
+        viewModelScope.launch {
+            diaElegido.dia.collectLatest { d ->
+                val dia = if (d.isAfter(Peru.hoy())) Peru.hoy() else d
+                if (dia != _estado.value.diaDocumentos) mostrarDia(dia)
+            }
+        }
+        viewModelScope.launch {
+            colaEnvio.cuantosRechazados.collectLatest { n -> _estado.update { it.copy(rechazados = n) } }
+        }
         viewModelScope.launch {
             avisosRepo.sinLeer.collectLatest { n -> _estado.update { it.copy(avisos = n) } }
         }
@@ -152,7 +170,7 @@ class JornadaViewModel @Inject constructor(
                 runCatching { materialRepo.rendimientos(cuadrilla.servicioId) }
 
                 val programado = campo.programacionDelDia(cuadrilla.servicioId, cuadrilla.id)
-                val consultaSemana = runCatching { campo.semanaPublicada(cuadrilla.servicioId, cuadrilla.id) }
+                val consultaSemana = runCatching { campo.semanaPublicada(cuadrilla.servicioId, cuadrilla.id, _estado.value.diaDocumentos) }
                 val pci = campo.pciAsignados(cuadrilla.servicioId, cuadrilla.id)
                 val miCaja = runCatching { caja.miCaja(cuadrilla.servicioId, cuadrilla.id) }.getOrNull()
                 val jefe = runCatching { sesion.supervisor(cuadrilla.servicioId, cuadrilla.id) }.getOrNull()
@@ -172,6 +190,7 @@ class JornadaViewModel @Inject constructor(
                         pci = pci.size,
                         semana = consultaSemana.getOrNull() ?: it.semana.takeIf { _ -> consultaSemana.isFailure },
                         semanaConfirmada = consultaSemana.isSuccess,
+                        semanaGuardadaEn = if (consultaSemana.isSuccess) System.currentTimeMillis() else it.semanaGuardadaEn,
                         // El sector sale de lo que hoy toca; si no hay nada
                         // programado, el tramo de la cuadrilla.
                         sector = (programado.firstOrNull()?.tramo
@@ -201,8 +220,19 @@ class JornadaViewModel @Inject constructor(
     fun refrescarSemana() {
         viewModelScope.launch {
             val cuadrilla = runCatching { sesion.cuadrilla() }.getOrNull() ?: return@launch
-            runCatching { campo.semanaPublicada(cuadrilla.servicioId, cuadrilla.id) }
-                .onSuccess { s -> _estado.update { it.copy(semana = s, semanaConfirmada = true) } }
+            // Ronda 7 (R7-MR-05): la semana del día que se mira, no la de hoy
+            val dia = _estado.value.diaDocumentos
+            runCatching { campo.semanaPublicada(cuadrilla.servicioId, cuadrilla.id, dia) }
+                .onSuccess { s ->
+                    _estado.update {
+                        if (it.diaDocumentos != dia) it
+                        else it.copy(semana = s, semanaConfirmada = true, semanaGuardadaEn = System.currentTimeMillis())
+                    }
+                }
+                .onFailure { _ ->
+                    // Sin señal: lo que se ve deja de estar confirmado (y si era de otra semana, no se muestra)
+                    _estado.update { if (it.diaDocumentos != dia) it else it.copy(semanaConfirmada = false) }
+                }
         }
     }
 
@@ -223,8 +253,28 @@ class JornadaViewModel @Inject constructor(
     /** Ver los documentos de otro día: hoy o uno anterior, nunca a futuro. */
     fun verDia(dia: java.time.LocalDate) {
         val elegido = if (dia.isAfter(Peru.hoy())) Peru.hoy() else dia
-        _estado.update { it.copy(diaDocumentos = elegido, fechaCorta = Peru.fechaCorta(elegido)) }
+        mostrarDia(elegido)
+        // Ronda 7 (R7-MR-05): el día se comparte con Programación
+        diaElegido.fijar(elegido)
+    }
+
+    /** Ronda 7 (R7-MR-05): la portada en ese día: sus documentos y su semana. */
+    private fun mostrarDia(elegido: java.time.LocalDate) {
+        val otraSemana = _estado.value.semana?.let { s ->
+            val desde = s.desde?.let { runCatching { java.time.LocalDate.parse(it.take(10)) }.getOrNull() }
+            val hasta = s.hasta?.let { runCatching { java.time.LocalDate.parse(it.take(10)) }.getOrNull() }
+            desde == null || hasta == null || elegido.isBefore(desde) || elegido.isAfter(hasta)
+        } ?: true
+        _estado.update {
+            it.copy(
+                diaDocumentos = elegido, fechaCorta = Peru.fechaCorta(elegido),
+                // El aviso de otra semana no se queda mientras llega el de la elegida
+                semana = if (otraSemana) null else it.semana,
+                semanaConfirmada = if (otraSemana) false else it.semanaConfirmada,
+            )
+        }
         refrescarDocumentos()
+        refrescarSemana()
     }
 
     fun salir(alSalir: () -> Unit) {

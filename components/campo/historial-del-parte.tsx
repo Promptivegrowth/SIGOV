@@ -4,7 +4,8 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, History } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { cn, fmtNumber } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+import { metradoPorUnidad, textoPorUnidad } from '@/lib/metrados'
 
 type Version = {
   version: number
@@ -14,6 +15,8 @@ type Version = {
   por: string | null
   actividades: number | null
   metrado_total: number | null
+  /** Lo enviado en esa versión: una fila por actividad con su metrado y unidad. */
+  detalle?: { metrado: number | null; unidad: string | null }[] | null
 }
 
 const fechaHora = (iso: string) =>
@@ -65,7 +68,10 @@ export function HistorialDelParte({ orderId, estado, revisadoEn }: { orderId: st
                 <p className="text-[12.5px] font-medium">{titulo}</p>
                 <p className="text-muted-foreground text-[11.5px]">
                   {[fechaHora(v.at), v.por,
-                    v.accion === 'enviado' && v.actividades ? `${v.actividades} actividades · metrado ${fmtNumber(Number(v.metrado_total ?? 0))}` : null,
+                    // Ronda 7 (SUP-06): el metrado por unidad («0,50 m³ · 1 und»), nunca una suma de unidades distintas («metrado 2»)
+                    v.accion === 'enviado' && v.actividades
+                      ? `${v.actividades} ${v.actividades === 1 ? 'actividad' : 'actividades'}${v.detalle?.length ? ` · ${textoPorUnidad(metradoPorUnidad(v.detalle, (x) => x.metrado, (x) => x.unidad))}` : ''}`
+                      : null,
                   ].filter(Boolean).join(' · ')}
                 </p>
                 {v.nota && <p className="mt-0.5 text-[12px]">«{v.nota}»</p>}

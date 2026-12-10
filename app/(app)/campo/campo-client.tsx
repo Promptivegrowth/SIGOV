@@ -1,5 +1,6 @@
 'use client'
 
+import { coincideBusqueda } from '@/lib/busqueda'
 import { metradoPorUnidad, textoPorUnidad, totalUnico } from '@/lib/metrados'
 import * as React from 'react'
 import Link from 'next/link'
@@ -109,9 +110,8 @@ export function CampoClient() {
 
   const filtered = (orders.data ?? []).filter((o: any) => {
     if (status !== 'todos' && o.status !== status) return false
-    if (!q) return true
-    const s = q.toLowerCase()
-    return o.crews?.name?.toLowerCase().includes(s) || o.work_date.includes(s)
+    // Ronda 7 (R7-REP-08): misma búsqueda que la bandeja y el Centro de reportes (30/11/2026 o 2026-11-30)
+    return coincideBusqueda(q, [o.crews?.name, o.crews?.code], [o.work_date])
   })
 
   const createToday = async () => {
@@ -273,7 +273,7 @@ export function CampoClient() {
 
         {/* Lista de partes */}
         {esBandeja ? (
-          <BandejaPartes desde={range.from} hasta={range.to} crewFilter={crewFilter} crews={crews.data ?? []} />
+          <BandejaPartes desde={range.from} hasta={range.to} crewFilter={crewFilter} crews={crews.data ?? []} q={q} />
         ) : orders.isLoading ? (
           <SkeletonList rows={6} />
         ) : !filtered.length ? (

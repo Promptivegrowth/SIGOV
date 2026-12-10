@@ -2,51 +2,64 @@
 
 import * as React from 'react'
 import {
-  Area, AreaChart, CartesianGrid, Line, ResponsiveContainer,
+  Area, ComposedChart, CartesianGrid, Line, ResponsiveContainer,
   Tooltip, XAxis, YAxis,
 } from 'recharts'
-import { Table2, ChartArea } from 'lucide-react'
+import { Table2, ChartArea, Info } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardAction } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { fmtNumber, fmtDate, cn } from '@/lib/utils'
+import { fmtDate, fmtMetrado, toISODate, addDays, cn } from '@/lib/utils'
+import { totalesPorUnidad, estadoDelRegistrado, cant, pct, type FilaAvanceUnidad, type TotalesUnidad, CAMPOS_AVANCE } from '@/lib/avance-unidad'
+
+export type { FilaAvanceUnidad }
 
 /**
- * Avance diario: metrado ejecutado (área) contra la meta programada (línea).
- * Un solo eje — las dos series comparten unidad, que es la única forma
- * honesta de superponerlas.
+ * Avance diario por unidad (ronda 7, R7-MR-06).
+ *
+ * Antes se sumaban metros, m², m³, juegos y unidades en una sola cifra y se
+ * comparaban con la suma de metas de otras unidades: «5392,9 % de
+ * cumplimiento» y un «22,0» sin unidad. Ahora cada unidad va por separado y
+ * cada indicador dice qué mide:
+ *   · Avance físico = metrado VALIDADO de partidas programadas ÷ meta de esas
+ *     partidas, en la misma unidad. Sin meta en esa unidad: «Sin meta comparable».
+ *   · Registrado = todo lo cargado en partes (borrador, por validar, observado
+ *     y validado), con su estado; un borrador no cuenta como validado.
+ *   · Ejecutado sin meta en el período: aparte, no infla el avance.
  */
-export function ProductionChart({ data }: { data: any[] }) {
+export function ProductionChart({ data, desde, hasta }: { data: FilaAvanceUnidad[]; desde: string; hasta: string }) {
   const [view, setView] = React.useState<'chart' | 'table'>('chart')
+  const filas = React.useMemo(() => data.map((d) => ({
+    ...d, ...Object.fromEntries(CAMPOS_AVANCE.map((c) => [c, Number(d[c] ?? 0)])),
+  }) as FilaAvanceUnidad), [data])
+  const totales = React.useMemo(() => totalesPorUnidad(filas), [filas])
+  const [elegida, setElegida] = React.useState('')
+  const unidad = totales.some((t) => t.unidad === elegida) ? elegida : (totales[0]?.unidad ?? '')
+  const t = totales.find((x) => x.unidad === unidad)
 
-  const rows = React.useMemo(
-    () =>
-      data.map((d) => ({
-        dia: d.dia,
-        label: new Date(`${d.dia}T12:00:00`).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' }),
-        metrado: Number(d.metrado) || 0,
-        meta: Number(d.meta) || 0,
-        registros: Number(d.registros) || 0,
-        evidencias: Number(d.evidencias) || 0,
-      })),
-    [data]
-  )
+  // Serie diaria de la unidad elegida, con los días sin datos en cero
+  const serie = React.useMemo(() => {
+    const out: { dia: string; label: string; meta: number; validado: number; registrado: number }[] = []
+    if (!unidad || !desde || !hasta) return out
+    const porDia = new Map(filas.filter((f) => f.unidad === unidad).map((f) => [f.dia, f]))
+    for (let d = new Date(desde + 'T12:00:00'), n = 0; toISODate(d) <= hasta && n < 400; d = addDays(d, 1), n++) {
+      const k = toISODate(d)
+      const f = porDia.get(k)
+      out.push({
+        dia: k, label: d.toLocaleDateString('es-PE', { day: '2-digit', month: 'short' }),
+        meta: f?.meta ?? 0, validado: f?.validado ?? 0, registrado: f?.registrado ?? 0,
+      })
+    }
+    return out
+  }, [filas, unidad, desde, hasta])
 
-  const totals = React.useMemo(
-    () => ({
-      metrado: rows.reduce((s, r) => s + r.metrado, 0),
-      meta: rows.reduce((s, r) => s + r.meta, 0),
-    }),
-    [rows]
-  )
-  const cumpl = totals.meta > 0 ? (totals.metrado / totals.meta) * 100 : 0
+  const conDatos = filas.filter((f) => f.meta > 0 || f.registrado > 0)
 
   return (
     <Card className="h-full">
       <CardHeader className="flex-row items-start justify-between">
-        <div>
-          <CardTitle className="text-[15px]">Avance diario</CardTitle>
+        <div className="min-w-0">
+          <CardTitle className="text-[15px]">Avance diario por unidad</CardTitle>
           <CardDescription className="text-[12px]">
-            Metrado ejecutado contra la meta programada · {cumpl.toFixed(1)}% de cumplimiento
+            Meta programada contra metrado validado, una unidad a la vez: no se suman m, m², m³, jgo ni und.
           </CardDescription>
         </div>
         <CardAction>
@@ -59,6 +72,7 @@ export function ProductionChart({ data }: { data: any[] }) {
                 key={v.k}
                 onClick={() => setView(v.k)}
                 aria-label={v.label}
+                aria-pressed={view === v.k}
                 className={cn(
                   'rounded-md px-2 py-1.5 transition-all',
                   view === v.k ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'
@@ -71,116 +85,142 @@ export function ProductionChart({ data }: { data: any[] }) {
         </CardAction>
       </CardHeader>
 
-      <CardContent>
-        {/* Leyenda: la identidad nunca depende solo del color */}
-        <div className="mb-3 flex flex-wrap items-center gap-4">
-          <LegendItem color="var(--chart-1)" label="Ejecutado" value={fmtNumber(totals.metrado)} />
-          <LegendItem color="var(--chart-2)" label="Meta" value={fmtNumber(totals.meta)} dashed />
-        </div>
-
-        {view === 'chart' ? (
-          <div className="h-[260px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={rows} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="grad-metrado" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.28} />
-                    <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis
-                  dataKey="label"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 10.5, fill: 'var(--muted-foreground)' }}
-                  interval="preserveStartEnd"
-                  minTickGap={22}
-                />
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 10.5, fill: 'var(--muted-foreground)' }}
-                  width={56}
-                  tickFormatter={(v) => new Intl.NumberFormat('es-PE', { notation: 'compact' }).format(v)}
-                />
-                <Tooltip
-                  cursor={{ stroke: 'var(--muted-foreground)', strokeWidth: 1, strokeDasharray: '3 3' }}
-                  content={<ChartTooltip />}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="metrado"
-                  name="Ejecutado"
-                  stroke="var(--chart-1)"
-                  strokeWidth={2}
-                  fill="url(#grad-metrado)"
-                  activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="meta"
-                  name="Meta"
-                  stroke="var(--chart-2)"
-                  strokeWidth={2}
-                  strokeDasharray="5 4"
-                  dot={false}
-                  activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+      <CardContent className="space-y-3">
+        {!totales.length ? (
+          <p className="text-muted-foreground py-10 text-center text-[12.5px]">Sin metas ni registros de campo en el período.</p>
         ) : (
-          <div className="max-h-[260px] overflow-auto rounded-lg border border-border">
-            <table className="w-full text-[12px]">
-              <thead className="bg-muted/50 sticky top-0">
-                <tr>
-                  {['Fecha', 'Ejecutado', 'Meta', 'Registros', 'Fotos'].map((h) => (
-                    <th key={h} className="text-muted-foreground px-3 py-2 text-left font-medium first:text-left [&:not(:first-child)]:text-right">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {rows.map((r) => (
-                  <tr key={r.dia} className="hover:bg-secondary/40">
-                    <td className="px-3 py-1.5">{fmtDate(r.dia)}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{fmtNumber(r.metrado, 1)}</td>
-                    <td className="text-muted-foreground px-3 py-1.5 text-right tabular-nums">{fmtNumber(r.meta, 1)}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{r.registros}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{r.evidencias}</td>
+          <>
+            {/* Una unidad a la vez */}
+            <div role="tablist" aria-label="Unidad" className="flex flex-wrap gap-1.5">
+              {totales.map((x) => (
+                <button key={x.unidad} role="tab" aria-selected={x.unidad === unidad} onClick={() => setElegida(x.unidad)}
+                  className={cn('rounded-full border px-2.5 py-1 text-[12px] font-semibold transition-colors',
+                    x.unidad === unidad ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-secondary')}>
+                  {x.unidad}{x.meta > 0 ? '' : ' · sin meta'}
+                </button>
+              ))}
+            </div>
+
+            {t && <ResumenUnidad t={t} />}
+
+            {view === 'chart' ? (
+              <div className="h-[220px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={serie} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="grad-validado" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.28} />
+                        <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 10.5, fill: 'var(--muted-foreground)' }}
+                      interval="preserveStartEnd" minTickGap={22} />
+                    <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 10.5, fill: 'var(--muted-foreground)' }} width={56}
+                      tickFormatter={(v) => new Intl.NumberFormat('es-PE', { notation: 'compact' }).format(v)} />
+                    <Tooltip cursor={{ stroke: 'var(--muted-foreground)', strokeWidth: 1, strokeDasharray: '3 3' }}
+                      content={<ChartTooltip unidad={unidad} />} />
+                    <Area type="monotone" dataKey="validado" name="Validado" stroke="var(--chart-1)" strokeWidth={2}
+                      fill="url(#grad-validado)" activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />
+                    <Line type="monotone" dataKey="registrado" name="Registrado (todos los estados)" stroke="var(--chart-3)" strokeWidth={1.5}
+                      dot={false} activeDot={{ r: 3 }} />
+                    <Line type="monotone" dataKey="meta" name="Meta programada" stroke="var(--chart-2)" strokeWidth={2}
+                      strokeDasharray="5 4" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div className="max-h-[300px] overflow-auto rounded-lg border border-border">
+                <table className="w-full min-w-[640px] text-[12px] tabular-nums">
+                  <thead className="bg-muted/50 sticky top-0">
+                    <tr>
+                      {['Fecha', 'Unidad', 'Meta', 'Registrado', 'Estado del registrado', 'Avance validado', 'Registros', 'Fotos'].map((h, i) => (
+                        <th key={h} className={cn('text-muted-foreground px-2.5 py-2 font-medium whitespace-nowrap', i < 2 || i === 4 ? 'text-left' : 'text-right')}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {conDatos.map((f) => (
+                      <tr key={f.dia + f.unidad} className={cn('hover:bg-secondary/40', f.unidad === unidad && 'bg-primary/[0.04]')}>
+                        <td className="px-2.5 py-1.5 whitespace-nowrap">{fmtDate(f.dia)}</td>
+                        <td className="px-2.5 py-1.5">{f.unidad}</td>
+                        <td className="text-muted-foreground px-2.5 py-1.5 text-right whitespace-nowrap">{f.meta > 0 ? cant(f.meta, f.unidad) : '—'}</td>
+                        <td className="px-2.5 py-1.5 text-right whitespace-nowrap">{f.registrado > 0 ? cant(f.registrado, f.unidad) : '—'}</td>
+                        <td className="text-muted-foreground px-2.5 py-1.5 text-[11.5px]">{estadoDelRegistrado(f, f.unidad)}</td>
+                        <td className="px-2.5 py-1.5 text-right whitespace-nowrap">
+                          {f.meta > 0 ? `${cant(f.validado_programado, f.unidad)} de ${cant(f.meta, f.unidad)}` : <span className="text-muted-foreground">Sin meta comparable</span>}
+                        </td>
+                        <td className="px-2.5 py-1.5 text-right">{f.registros}</td>
+                        <td className="px-2.5 py-1.5 text-right">{f.fotos}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Totales del período, cada unidad en su fila */}
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <table className="w-full min-w-[560px] text-[12px] tabular-nums">
+                <thead className="bg-muted/40">
+                  <tr>
+                    {['Unidad', 'Meta (partidas)', 'Validado de lo programado', 'Avance físico', 'Registrado', 'Sin meta en el período'].map((h, i) => (
+                      <th key={h} className={cn('text-muted-foreground px-2.5 py-2 font-medium whitespace-nowrap', i === 0 ? 'text-left' : 'text-right')}>{h}</th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {totales.map((x) => (
+                    <tr key={x.unidad}>
+                      <td className="px-2.5 py-1.5 font-semibold">{x.unidad}</td>
+                      <td className="px-2.5 py-1.5 text-right whitespace-nowrap">{x.meta > 0 ? `${cant(x.meta, x.unidad)} (${x.partidas})` : '—'}</td>
+                      <td className="px-2.5 py-1.5 text-right whitespace-nowrap">{x.meta > 0 ? cant(x.validado_programado, x.unidad) : '—'}</td>
+                      <td className="px-2.5 py-1.5 text-right font-semibold whitespace-nowrap">{x.meta > 0 ? pct(x.validado_programado, x.meta) : <span className="text-muted-foreground font-normal">Sin meta comparable</span>}</td>
+                      <td className="px-2.5 py-1.5 text-right whitespace-nowrap">{cant(x.registrado, x.unidad)}</td>
+                      <td className="px-2.5 py-1.5 text-right whitespace-nowrap">{x.registrado_sin_meta > 0 ? cant(x.registrado_sin_meta, x.unidad) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-muted-foreground flex items-start gap-1.5 text-[11.5px] leading-snug">
+              <Info className="mt-0.5 size-3.5 shrink-0" />
+              Avance físico = metrado validado de las partidas programadas en el período ÷ su meta, en la misma unidad. Registrado
+              incluye borradores, partes por validar y observados; lo ejecutado sin partida programada se informa aparte y no entra en el avance.
+            </p>
+          </>
         )}
       </CardContent>
     </Card>
   )
 }
 
-function LegendItem({
-  color, label, value, dashed,
-}: { color: string; label: string; value?: string; dashed?: boolean }) {
+function ResumenUnidad({ t }: { t: TotalesUnidad }) {
+  const u = t.unidad
   return (
-    <span className="flex items-center gap-2">
-      <span
-        className="h-0.5 w-4 rounded-full"
-        style={{
-          background: dashed
-            ? `repeating-linear-gradient(90deg, ${color} 0 5px, transparent 5px 9px)`
-            : color,
-        }}
-      />
-      <span className="text-muted-foreground text-[11.5px]">{label}</span>
-      {value && <span className="text-[12px] font-semibold tabular-nums">{value}</span>}
-    </span>
+    <div className="bg-secondary/40 space-y-1 rounded-lg px-3 py-2.5 text-[12.5px]">
+      {t.meta > 0 ? (
+        <p>
+          <span className="text-muted-foreground">Avance físico validado: </span>
+          <strong>{cant(t.validado_programado, u)} de {cant(t.meta, u)}</strong>
+          <span className="font-semibold"> · {pct(t.validado_programado, t.meta)}</span>
+          <span className="text-muted-foreground"> ({t.partidas} {t.partidas === 1 ? 'partida programada' : 'partidas programadas'})</span>
+        </p>
+      ) : (
+        <p><strong>Sin meta comparable</strong><span className="text-muted-foreground"> en {u}: no hay partidas programadas en esta unidad en el período.</span></p>
+      )}
+      {t.meta > 0 && t.registrado_programado !== t.validado_programado && (
+        <p className="text-muted-foreground">Registrado contra la meta, aún sin validar todo: {cant(t.registrado_programado, u)} (no cuenta en el avance hasta su validación).</p>
+      )}
+      <p className="text-muted-foreground">Registrado en el período: <span className="text-foreground font-medium">{cant(t.registrado, u)}</span> · {estadoDelRegistrado(t, u)}</p>
+      {t.registrado_sin_meta > 0 && (
+        <p className="text-muted-foreground">Ejecutado sin meta en el período (aparte, no entra en el avance): <span className="text-foreground font-medium">{cant(t.registrado_sin_meta, u)}</span></p>
+      )}
+    </div>
   )
 }
 
-export function ChartTooltip({ active, payload, label }: any) {
+export function ChartTooltip({ active, payload, label, unidad }: any) {
   if (!active || !payload?.length) return null
   return (
     <div className="bg-popover rounded-lg border border-border px-3 py-2 shadow-xl">
@@ -190,7 +230,7 @@ export function ChartTooltip({ active, payload, label }: any) {
           <div key={p.dataKey} className="flex items-center gap-2 text-[11.5px]">
             <span className="size-2 rounded-full" style={{ background: p.color ?? p.stroke }} />
             <span className="text-muted-foreground">{p.name}</span>
-            <span className="ml-auto font-semibold tabular-nums">{fmtNumber(p.value, 1)}</span>
+            <span className="ml-auto font-semibold tabular-nums">{fmtMetrado(p.value)}{unidad ? ` ${unidad}` : ''}</span>
           </div>
         ))}
       </div>

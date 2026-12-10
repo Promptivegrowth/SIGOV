@@ -16,6 +16,7 @@ import { semanaDelContrato } from '@/lib/covinca'
 import { agruparSemana, tablaSemana, datosSemana, metaSemana } from './grilla-semanal'
 import { tablaPdf } from '@/lib/formato-mrpci'
 import { mensajeAmigable } from '@/lib/errores'
+import { cabeceraContrato } from '@/lib/contrato'
 
 /** El logo de la cabecera del formato, una sola vez por sesión. */
 let logoCache: ArrayBuffer | null = null
@@ -44,6 +45,7 @@ export function FormatoCovinca({
   asegurarPlan: () => Promise<string>
 }) {
   const { service, can } = useSession()
+  const contrato = React.useMemo(() => cabeceraContrato(service), [service])
   const sb = React.useMemo(() => createClient(), [])
   const qc = useQueryClient()
   const [cuadrilla, setCuadrilla] = React.useState(cuadrillas[0]?.id ?? '')
@@ -110,6 +112,7 @@ export function FormatoCovinca({
       const { buffer, nombre, filas } = await programacionSemanalXlsx({
         sb, servicioId: service.id, cliente: service.client_name, fecha: lunes,
         cuadrillaId: cuadrilla, logo: await logoServicon(),
+        proyecto: contrato.proyecto, marca: contrato.marca || null,
       })
       const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
       const a = document.createElement('a')
@@ -145,9 +148,9 @@ export function FormatoCovinca({
       const iso = (() => { const d = new Date(Date.UTC(monday.getFullYear(), monday.getMonth(), monday.getDate())); const n = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - n); return Math.ceil(((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7) })()
       const semana = cab.semana_contrato || String(semanaDelContrato(lunes) >= 1 ? semanaDelContrato(lunes) : iso).padStart(2, '0')
       const planCab = { ...plan, residente: cab.residente, supervisor: cab.supervisor, inspector: cab.inspector, semana_contrato: cab.semana_contrato || null, emitido_on: cab.emitido_on || null }
-      const t = tablaSemana(lineas, monday, metaSemana({ semana, cuadrilla: c?.name, fecha: monday, cliente: service.client_name ?? undefined }), semana,
-        datosSemana({ plan: planCab, cuadrilla: c?.name, subtramos: lineas.map((l) => l.st), fecha: monday, semana, cliente: service.client_name ?? undefined }))
-      await tablaPdf(`Programacion_semanal_${semana}_${(c?.code ?? 'cuadrilla').replace(/\W+/g, '_')}`, [t])
+      const t = tablaSemana(lineas, monday, metaSemana({ semana, cuadrilla: c?.name, fecha: monday, contrato }), semana,
+        datosSemana({ plan: planCab, cuadrilla: c?.name, subtramos: lineas.map((l) => l.st), fecha: monday, semana, contrato }), contrato)
+      await tablaPdf(`${contrato.noOperativo ? 'PRUEBA-NO-OPERATIVO_' : ''}Programacion_semanal_${semana}_${(c?.code ?? 'cuadrilla').replace(/\W+/g, '_')}`, [t])
       toast.success('Programación en PDF descargada', { description: `${lineas.length} partidas` })
     } catch (e: any) {
       toast.error(mensajeAmigable(e, 'No se pudo generar el PDF'))
@@ -169,6 +172,11 @@ export function FormatoCovinca({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><FileSpreadsheet className="size-4" />Programación en formato COVINCA</DialogTitle>
           <DialogDescription>«PROGRAMACION SEMANAL» (PS-ST04), una cuadrilla por archivo, con el nombre de la estructura documental.</DialogDescription>
+          {contrato.noOperativo && (
+            <p role="note" className="bg-destructive/10 text-destructive rounded-md px-2.5 py-1.5 text-[12px] font-semibold">
+              Contrato de prueba: los archivos salen rotulados «{contrato.marca}».
+            </p>
+          )}
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">

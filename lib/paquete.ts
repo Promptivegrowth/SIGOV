@@ -319,7 +319,13 @@ export async function armarPaquete(opciones: {
     })
     const { data: fotos } = await cFotos
 
-    const lista = fotos ?? []
+    // Ronda 7 (R7-TR-01): por día y actividad, Antes → Durante → Después → general; luego por hora de toma
+    const ordenFase: Record<string, number> = { antes: 0, durante: 1, despues: 2 }
+    const lista = [...(fotos ?? [])].sort((x: any, y: any) =>
+      String(x.work_date ?? '').localeCompare(String(y.work_date ?? ''))
+      || String(x.activity_name ?? '').localeCompare(String(y.activity_name ?? ''), 'es')
+      || (ordenFase[x.phase] ?? 3) - (ordenFase[y.phase] ?? 3)
+      || String(x.taken_at ?? '').localeCompare(String(y.taken_at ?? '')))
     // Las urls se firman en tandas: una por una tarda una eternidad
     const rutas = lista.map((f: any) => f.storage_path)
     const firmadas = new Map<string, string>()

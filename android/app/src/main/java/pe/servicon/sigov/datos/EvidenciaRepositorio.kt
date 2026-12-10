@@ -438,7 +438,7 @@ class EvidenciaRepositorio @Inject constructor(
             // comprueba que sea de quien la tomó y que nadie la validó
             cola.encolar(
                 tabla = "rpc:dar_de_baja_evidencia",
-                etiqueta = "Foto eliminada",
+                etiqueta = referenciaDeBaja(foto),
                 cuerpo = buildJsonObject { put("p_client_id", foto.clientId) },
             )
         }
@@ -516,14 +516,34 @@ class EvidenciaRepositorio @Inject constructor(
         partes.evidencia(clientId)?.rutaLocal?.takeIf { File(it).exists() }
     }
 
-    suspend fun eliminarPorClientId(clientId: String) = withContext(Dispatchers.IO) {
+    suspend fun eliminarPorClientId(clientId: String, referencia: String? = null) = withContext(Dispatchers.IO) {
         val local = partes.evidencia(clientId)
         if (local != null) eliminar(local)
         else cola.encolar(
             tabla = "rpc:dar_de_baja_evidencia",
-            etiqueta = "Foto eliminada",
+            // Ronda 7 (R7-JEF-03): qué foto era, para reconocerla si la nube la rechaza
+            etiqueta = referencia?.let { "Eliminar $it" } ?: "Foto eliminada",
             cuerpo = buildJsonObject { put("p_client_id", clientId) },
         )
+    }
+
+    /**
+     * Ronda 7 (R7-JEF-03): la baja de una foto dice cuál era (etapa,
+     * actividad o ítem PCI y fecha del parte), no solo «Foto eliminada».
+     */
+    private suspend fun referenciaDeBaja(foto: EvidenciaLocal): String {
+        val registro = foto.registroClientId?.let { partes.registro(it) }
+        val parte = registro?.let { partes.parteDe(it.parteClientId) }
+        val fase = when (foto.fase) {
+            "antes" -> "foto del antes"; "durante" -> "foto del durante"; "despues" -> "foto del después"
+            else -> "foto"
+        }
+        return listOfNotNull(
+            "Eliminar $fase",
+            registro?.pciCodigo?.let { pe.servicon.sigov.datos.codigoCortoDePci(it) ?: it }?.let { "PCI $it" },
+            registro?.actividadNombre?.takeIf { it.isNotBlank() },
+            parte?.fecha?.split("-")?.takeIf { it.size == 3 }?.let { (a, m, d) -> "parte del $d/$m/$a" },
+        ).joinToString(" · ")
     }
 
     // ─── La galería ───────────────────────────────────────────────────────

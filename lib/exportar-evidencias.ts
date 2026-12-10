@@ -128,8 +128,10 @@ export function rutasDeExportacion(
 ): { foto: FotoExportable; carpeta: string; archivo: string }[] {
   const usados = new Set<string>()
   const correlativos = new Map<string, number>()
+  // Ronda 7 (R7-TR-01): en cada fecha, Antes → Durante → Después → general; luego por hora de toma
+  const of = (f: FotoExportable) => String(({ antes: 0, durante: 1, despues: 2 } as Record<string, number>)[f.phase ?? ''] ?? 3)
   const ordenadas = [...fotos].sort((a, b) =>
-    (fechaDeFoto(a) + (a.taken_at ?? '') + a.id).localeCompare(fechaDeFoto(b) + (b.taken_at ?? '') + b.id))
+    (fechaDeFoto(a) + of(a) + (a.taken_at ?? '') + a.id).localeCompare(fechaDeFoto(b) + of(b) + (b.taken_at ?? '') + b.id))
   return ordenadas.filter((f) => f.revision !== 'observada').flatMap((f) => {
     let destinos: { carpeta: string; archivo: string }[]
     if (op.oficial) {

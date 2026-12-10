@@ -245,6 +245,18 @@ object Numeros {
     fun tres(n: Double): String =
         if (n % 1.0 == 0.0) n.toLong().toString()
         else "%.3f".format(java.util.Locale.US, n).trimEnd('0').trimEnd('.')
+
+    /**
+     * Ronda 7 (R7-MR-04): un metrado o una meta con la precisión guardada
+     * (hasta 3 decimales, sin ceros de sobra), con el separador de la app
+     * (es-PE). Antes se redondeaba a 1 decimal y una meta de 0,75 m³ se veía
+     * «0,8 m³». Los porcentajes siguen con su propio formato.
+     */
+    fun metrado(n: Double): String {
+        if (n % 1.0 == 0.0) return n.toLong().toString()
+        val t = String.format(java.util.Locale("es", "PE"), "%.3f", n)
+        return t.trimEnd('0').trimEnd('.', ',')
+    }
 }
 
 /**

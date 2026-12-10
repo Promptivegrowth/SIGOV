@@ -235,6 +235,13 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
   const [enviando, setEnviando] = React.useState(false)
   const [adoptando, setAdoptando] = React.useState<any>(null)
   const [confirmarAnular, setConfirmarAnular] = React.useState(false)
+  // Ronda 7 (KARDEX-01 C02): si la entrega no se confirma, el motivo queda a la vista en el
+  // formulario, no solo en un aviso que desaparece.
+  const [errorAccion, setErrorAccion] = React.useState('')
+
+  // Ronda 7 (R7-MAT-03): el stock se vuelve a leer al abrir el pedido. Si la pantalla llevaba
+  // horas abierta, el ingreso que registró otro usuario no aparecía y la ficha decía 0.
+  React.useEffect(() => { insumos.refetch() }, [pedidoId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const pedido = useQuery({
     queryKey: ['pedido', pedidoId],
@@ -251,7 +258,7 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
     },
   })
 
-  const recargar = () => { pedido.refetch(); onCambio() }
+  const recargar = () => { setErrorAccion(''); pedido.refetch(); insumos.refetch(); onCambio() }
 
   React.useEffect(() => { setCantidades({}); setNota('') }, [pedido.data?.p?.status])
 
@@ -324,6 +331,7 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
     const envio = Object.fromEntries(renglones.map((r) => [r.id, valor(r)]).filter(([, v]) => Number(v) > 0))
     if (!Object.keys(envio).length) { toast.error('No hay nada que entregar'); return }
     setEnviando(true)
+    setErrorAccion('')
     const { data, error } = await sb.rpc('entregar_pedido', {
       p_request_id: pedidoId,
       p_cantidades: envio,
@@ -331,7 +339,13 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
       p_fecha: fecha || undefined,
     })
     setEnviando(false)
-    if (error) { toast.error(mensajeAmigable(error)); return }
+    if (error) {
+      const msg = mensajeAmigable(error)
+      setErrorAccion(`La entrega no se registró: ${msg}`)
+      toast.error(msg)
+      pedido.refetch()
+      return
+    }
     toast.success(data === 'parcial' ? 'Entrega parcial registrada' : 'Pedido entregado')
     recargar()
   }
@@ -360,7 +374,9 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
             {estado && <Badge variant={estado.variant}>{estado.label}</Badge>}
           </DialogTitle>
           <DialogDescription>
-            {p ? [p.crew_name ?? 'Sin cuadrilla', `para el ${fmtDate(p.needed_on)}`, p.activity_name, p.section_name]
+            {/* Ronda 7 (R7-MAT-02): la fecha requerida y la de creación, por separado */}
+            {p ? [p.crew_name ?? 'Sin cuadrilla', `requerido para el ${fmtDate(p.needed_on)}`,
+              p.created_at && `pedido el ${fmtDateTime(p.created_at)}`, p.activity_name, p.section_name]
               .filter(Boolean).join(' · ') : 'Cargando…'}
           </DialogDescription>
         </DialogHeader>
@@ -386,7 +402,7 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
                     <th className="px-2 py-2 text-right font-medium">Pedido</th>
                     <th className="px-2 py-2 text-right font-medium">Autorizado</th>
                     <th className="px-2 py-2 text-right font-medium">Entregado</th>
-                    <th className="px-2 py-2 text-right font-medium">En almacén</th>
+                    <th className="px-2 py-2 text-right font-medium" title="Stock físico del almacén del contrato; debajo, lo comprometido con pedidos aprobados y lo libre">En almacén (físico)</th>
                     {editaCantidades && (
                       <th className="px-3 py-2 text-right font-medium">{esRevision ? 'Aprobar' : esCorreccion ? 'Corregido' : 'Entregar ahora'}</th>
                     )}
@@ -416,7 +432,14 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
                         <td className="px-2 py-2 text-right tabular-nums">{r.qty_approved != null ? cifra(r.qty_approved) : '—'}</td>
                         <td className="px-2 py-2 text-right tabular-nums">{cifra(r.qty_delivered)}</td>
                         <td className={cn('px-2 py-2 text-right tabular-nums', disponible != null && disponible <= 0 && 'text-destructive')}>
-                          {disponible != null ? cifra(disponible) : '—'}
+                          {/* Ronda 7 (R7-MAT-03): la misma base en todos los roles y pasos: físico en
+                              grande; debajo, lo comprometido con pedidos aprobados y lo libre. */}
+                          {s ? cifra(s.stock) : '—'}
+                          {s && (
+                            <span className="text-muted-foreground block text-[10.5px] leading-tight font-normal whitespace-nowrap">
+                              {cifra(s.committed)} compr. · {cifra(estadoDeStock(s).disponible)} libre
+                            </span>
+                          )}
                         </td>
                         {editaCantidades && (
                           <td className="px-3 py-2 text-right">
@@ -464,6 +487,12 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
                   </p>
                 )}
               </div>
+            )}
+
+            {errorAccion && (
+              <p role="alert" className="bg-destructive/10 text-destructive rounded-md px-3 py-2 text-[12.5px]">
+                <AlertTriangle className="mr-1 inline size-3.5" />{errorAccion}
+              </p>
             )}
 
             {/* Historial */}
@@ -623,6 +652,9 @@ function NuevoPedido({ serviceId, puedeAprobar, onClose, onCreado }: {
 
   const crear = async () => {
     if (!renglones.length) { toast.error('Añade al menos un insumo'); return }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) { toast.error('Indica para qué fecha se requiere'); return }
+    // Ronda 7 (R7-MAT-02, caso 3): un pedido no se requiere para una fecha ya pasada; se avisa antes de guardar
+    if (fecha < hoyLima()) { toast.error(`La fecha requerida (${fmtDate(fecha)}) ya pasó: elige hoy o una fecha posterior.`); return }
     for (const r of renglones) {
       if (!(leerCifra(r.qty) > 0)) { toast.error(`Falta la cantidad de ${r.insumo?.name ?? (r.nombre || 'un renglón')}`); return }
       if (!r.insumo && !r.nombre?.trim()) { toast.error('Escribe qué se pide en el renglón suelto'); return }
@@ -645,7 +677,7 @@ function NuevoPedido({ serviceId, puedeAprobar, onClose, onCreado }: {
     }
     setEnviando(false)
     if (error) { toast.error(mensajeAmigable(error)); return }
-    toast.success(puedeAprobar && aprobar ? 'Pedido creado y aprobado' : 'Pedido enviado al residente para su aprobación')
+    toast.success(`${puedeAprobar && aprobar ? 'Pedido creado y aprobado' : 'Pedido enviado al residente para su aprobación'} · requerido para el ${fmtDate(fecha)}`)
     onCreado(data as string)
   }
 
@@ -666,8 +698,11 @@ function NuevoPedido({ serviceId, puedeAprobar, onClose, onCreado }: {
               {cuadrillas.data?.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Selector>
           </Field>
-          <Field label="Para el">
-            <Input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          <Field
+            label="Requerido para el"
+            hint={!fecha ? 'Elige la fecha' : fecha < hoyLima() ? `${fmtDate(fecha)} ya pasó: no se permite; elige hoy o una fecha posterior` : `Se guardará para el ${fmtDate(fecha)}; la fecha de creación va aparte`}
+          >
+            <Input type="date" value={fecha} min={hoyLima()} required onChange={(e) => setFecha(e.target.value)} />
           </Field>
           <Field label="Partida de la programación" hint={crewId ? 'Opcional' : 'Elige antes la cuadrilla'}>
             <Selector
@@ -719,7 +754,7 @@ function NuevoPedido({ serviceId, puedeAprobar, onClose, onCreado }: {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-medium">{r.insumo.name}</p>
                   <p className="text-muted-foreground text-[11.5px]">
-                    {r.insumo.code} · en almacén {cifra(estadoDeStock(r.insumo).disponible)} {r.insumo.unit_symbol ?? ''}
+                    {r.insumo.code} · libre {cifra(estadoDeStock(r.insumo).disponible)} de {cifra(r.insumo.stock)} {r.insumo.unit_symbol ?? ''} en almacén
                   </p>
                 </div>
               ) : (

@@ -20,6 +20,19 @@ import { cn, fmtDate, fmtDateTime, fmtNumber, fmtProgresiva, fmtMetrado } from '
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
 import { codigoDeLado, etiquetaDeLado } from '@/lib/lados'
+import { capturaDesconocida } from '@/lib/fotos-oficiales'
+
+// Ronda 7 (R7-TR-01 / REP-02 C03-C04): las fotos de cada registro van Antes → Durante → Después
+// (y en cada fase, por hora de toma), no por orden de llegada.
+const ORDEN_FASE: Record<string, number> = { antes: 1, durante: 2, despues: 3, general: 4 }
+const porFase = (a: any, b: any) =>
+  (ORDEN_FASE[a.phase] ?? 9) - (ORDEN_FASE[b.phase] ?? 9) || String(a.taken_at ?? '').localeCompare(String(b.taken_at ?? ''))
+/** «Después 1 de 2» cuando una fase tiene varias tomas; si es una sola, el nombre de la fase. */
+export function rotuloDeFase(f: any, fotosDelRegistro: any[]) {
+  const base = EVIDENCE_PHASE[f.phase as keyof typeof EVIDENCE_PHASE]?.label ?? 'Foto'
+  const misma = fotosDelRegistro.filter((x) => x.phase === f.phase)
+  return misma.length > 1 ? `${base} ${misma.indexOf(f) + 1} de ${misma.length}` : base
+}
 
 /**
  * El parte diario visto como informe.
@@ -52,8 +65,8 @@ export function ParteInforme({
       const ids = (entries ?? []).map((e: any) => e.id)
       if (!ids.length) return []
       const { data } = await sb
-        .from('evidences')
-        .select('id, work_entry_id, phase, storage_path, caption, taken_at, lat, lng, accuracy_m, progresiva_m, sha256')
+        .from('v_evidences')
+        .select('id, work_entry_id, phase, storage_path, caption, taken_at, lat, lng, accuracy_m, progresiva_m, sha256, origen_captura, fecha_original')
         .in('work_entry_id', ids)
         .order('taken_at')
       const rows = data ?? []
@@ -73,6 +86,7 @@ export function ParteInforme({
       arr.push(ev)
       m.set(ev.work_entry_id, arr)
     }
+    for (const arr of m.values()) arr.sort(porFase)
     return m
   }, [evidencias.data])
 
@@ -122,16 +136,27 @@ export function ParteInforme({
           ],
           // Las fotos van al PDF: un parte sin panel fotográfico no sirve
           // para sustentar la valorización.
-          fotos: (evidencias.data ?? []).map((f: any) => {
-            const reg = (entries ?? []).find((e: any) => e.id === f.work_entry_id)
-            return {
-              url: f.url,
-              titulo: `${reg?.activity_name ?? 'Evidencia'} · ${EVIDENCE_PHASE[f.phase as keyof typeof EVIDENCE_PHASE]?.label ?? ''}`,
-              pie:
-                `${reg?.section_name ?? ''} ${fmtProgresiva(f.progresiva_m ?? reg?.prog_start_m)}` +
-                ` · ${fmtDateTime(f.taken_at)}` +
-                ` · ${Number(f.lat).toFixed(5)}, ${Number(f.lng).toFixed(5)}`,
-            }
+          // Ronda 7 (REP-02 C03/C04): por registro y en orden de fase. Cada foto lleva en la franja
+          // su fase con correlativo («DESPUÉS 1 DE 2») y el lado del registro (LD/LI), y en el título
+          // el número de registro, la actividad, el lado y las progresivas: dos registros con las
+          // mismas progresivas y distinto lado quedan separados. Sin ubicación: «Sin GPS», no 0,00000.
+          fotos: (entries ?? []).flatMap((reg: any, n: number) => {
+            const fotosReg = porRegistro.get(reg.id) ?? []
+            const lado = reg.side ? codigoDeLado(reg.side) : 'sin lado'
+            const prog = `${fmtProgresiva(reg.prog_start_m)}${reg.prog_end_m != null && reg.prog_end_m !== reg.prog_start_m ? ` – ${fmtProgresiva(reg.prog_end_m)}` : ''}`
+            return fotosReg.map((f: any) => {
+              const fase = rotuloDeFase(f, fotosReg)
+              const conGps = f.lat != null && f.lng != null && !(Number(f.lat) === 0 && Number(f.lng) === 0)
+              return {
+                url: f.url,
+                fase: { texto: `${fase.toUpperCase()} · ${lado}`, tono: (f.phase === 'antes' ? 'antes' : f.phase === 'durante' ? 'durante' : 'despues') as 'antes' | 'durante' | 'despues' },
+                titulo: `Registro ${n + 1} · ${reg.activity_name ?? 'Evidencia'} · ${lado} · ${prog}`,
+                pie:
+                  `${reg.section_name ?? ''} ${fmtProgresiva(f.progresiva_m ?? reg.prog_start_m)}` +
+                  ` · captura ${capturaDesconocida(f) ? 'desconocida (galería sin fecha original)' : fmtDateTime(f.taken_at)}` +
+                  ` · ${conGps ? `${Number(f.lat).toFixed(5)}, ${Number(f.lng).toFixed(5)}` : 'Sin GPS'}`,
+              }
+            })
           }),
           intro:
             `Cuadrilla ${order.crews?.name ?? '—'}` +
@@ -282,7 +307,7 @@ export function ParteInforme({
                                   f.phase === 'despues' && 'bg-success/80',
                                   f.phase === 'general' && 'bg-black/60'
                                 )}>
-                                  {EVIDENCE_PHASE[f.phase as keyof typeof EVIDENCE_PHASE].label.toUpperCase()}
+                                  {rotuloDeFase(f, fotos).toUpperCase()}
                                 </span>
                               </button>
                             ))}
@@ -305,7 +330,9 @@ export function ParteInforme({
 
           <DialogFooter>
             <Button variant="ghost" onClick={() => onOpenChange(false)}>Cerrar</Button>
-            <Button onClick={descargar} loading={bajando}>
+            {/* Ronda 7 (REP-02 C04): no se exporta hasta tener las fotos; así el PDF no sale con 0 evidencias */}
+            <Button onClick={descargar} loading={bajando || evidencias.isLoading} disabled={evidencias.isLoading || evidencias.isFetching}
+              title={evidencias.isLoading ? 'Cargando las fotos del parte…' : undefined}>
               <Download className="size-4" />
               Descargar el informe en PDF
             </Button>

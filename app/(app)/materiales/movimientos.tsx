@@ -11,7 +11,12 @@ import {
 } from '@/components/ui/dialog'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/shared/misc'
-import { fmtDate } from '@/lib/utils'
+import { fmtDate, fmtDateTime } from '@/lib/utils'
+
+/** Ronda 7 (R7-MAT-01): sincronizado no es validado. El consumo de un parte cuenta en el saldo oficial al validarse. */
+const estadoKardex = (m: any) => !m.work_order_id ? 'Confirmado'
+  : m.confirmado ? 'Validado (cuenta en el saldo oficial)'
+  : `Por validar · parte ${m.parte_estado === 'borrador' ? 'en borrador' : m.parte_estado ?? ''} (no descuenta)`
 import { descargarExcel, type ReportMeta } from '@/lib/reports'
 import { toast } from 'sonner'
 import { MOVIMIENTO, type TipoMovimiento, cifra, paraBuscar, hoyLima, useCuadrillas, Selector } from './comun'
@@ -121,8 +126,12 @@ export function MovimientosTab({ service, profileName, can }: {
         { header: 'Insumo', key: 'insumo', width: 40 }, { header: 'Entrada', key: 'entrada', width: 10 },
         { header: 'Salida', key: 'salida', width: 10 }, { header: 'Unidad', key: 'unidad', width: 8 },
         { header: 'Documento', key: 'documento', width: 16 }, { header: 'Nota', key: 'nota', width: 40 },
+        // Ronda 7 (R7-MAT-01): estado del movimiento, quién validó y cuándo
+        { header: 'Estado', key: 'estado', width: 30 }, { header: 'Validó', key: 'valido', width: 26 },
+        { header: 'Validado el', key: 'validado_el', width: 18 },
       ],
       rows: filasCuadrilla.map((m: any) => ({
+        estado: estadoKardex(m), valido: m.validado_por ?? '', validado_el: m.validado_at ? fmtDateTime(m.validado_at) : '',
         fecha: m.occurred_on, cuadrilla: m.crew_name ?? '', tipo: ETIQUETA_KARDEX[m.tipo] ?? m.tipo, codigo: m.supply_code ?? '',
         insumo: m.supply_name, entrada: Number(m.entrada) || '', salida: Number(m.salida) || '', unidad: m.unit_symbol ?? '',
         documento: m.documento ?? '', nota: m.notes ?? '',
@@ -244,7 +253,8 @@ export function MovimientosTab({ service, profileName, can }: {
                       <td className="px-3 py-2 whitespace-nowrap">{fmtDate(k.occurred_on)}</td>
                       <td className="px-2 py-2">{k.crew_code ?? k.crew_name}</td>
                       <td className="px-2 py-2">{ETIQUETA_KARDEX[k.tipo] ?? k.tipo}{k.documento && <span className="text-muted-foreground"> · {k.documento}</span>}
-                        {k.notes && <span className="text-muted-foreground block text-[11px]">{k.notes}</span>}</td>
+                        {k.notes && <span className="text-muted-foreground block text-[11px]">{k.notes}</span>}
+                        {k.work_order_id && <span className={`block text-[11px] ${k.confirmado ? 'text-success' : 'text-warning'}`}>{estadoKardex(k)}{k.validado_por ? ` · ${k.validado_por}` : ''}{k.validado_at ? ` · ${fmtDateTime(k.validado_at)}` : ''}</span>}</td>
                       <td className="px-2 py-2">{k.supply_name} <span className="text-muted-foreground">{k.unit_symbol}</span></td>
                       <td className="text-success px-2 py-2 text-right tabular-nums">{Number(k.entrada) ? tres(k.entrada) : ''}</td>
                       <td className="text-destructive px-3 py-2 text-right tabular-nums">{Number(k.salida) ? tres(k.salida) : ''}</td>

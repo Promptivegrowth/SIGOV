@@ -64,7 +64,21 @@ export function HallazgosSsoma() {
   })
   // Selector de cuadrillas con el alcance del rol (el Jefe, solo la suya)
   const cuadrillas = useCuadrillasDelAlcance('id, code, name')
-  const filas = (datos.data?.filas ?? []) as any[]
+  // Ronda 7 (R7-SSO-02): orden elegido y recordado; por defecto vence primero, desempate por código
+  const [ordenLista, setOrdenLista] = React.useState<'vence' | 'reciente' | 'codigo'>('vence')
+  React.useEffect(() => {
+    const g = localStorage.getItem('sigov.hallazgos.orden')
+    if (g === 'vence' || g === 'reciente' || g === 'codigo') setOrdenLista(g)
+  }, [])
+  const ordenar = (o: 'vence' | 'reciente' | 'codigo') => { setOrdenLista(o); localStorage.setItem('sigov.hallazgos.orden', o) }
+  const filas = React.useMemo(() => {
+    const porCodigo = (a: any, b: any) => String(a.codigo ?? '').localeCompare(String(b.codigo ?? ''), 'es', { numeric: true })
+    const cerrado = (x: any) => (x.estado === 'cerrado' ? 1 : 0)
+    return [...((datos.data?.filas ?? []) as any[])].sort((a, b) =>
+      ordenLista === 'codigo' ? porCodigo(a, b)
+        : ordenLista === 'reciente' ? String(b.creado_at ?? '').localeCompare(String(a.creado_at ?? '')) || porCodigo(a, b)
+        : cerrado(a) - cerrado(b) || String(a.fecha_limite ?? '9999').localeCompare(String(b.fecha_limite ?? '9999')) || porCodigo(a, b))
+  }, [datos.data, ordenLista])
   const pag = usePagina(filas)
   const k = datos.data?.kpis ?? {}
   const h = filas.find((x) => x.id === sel) ?? filas[0]
@@ -93,6 +107,7 @@ export function HallazgosSsoma() {
           <Elegir etiqueta="Estado:" valor={f.estado} cambiar={(v) => setF({ ...f, estado: v })} todos="Todos" opciones={[['abierto', 'Abierto'], ['por_verificar', 'Por verificar'], ['cerrado', 'Cerrado'], ['vencido', 'Vencido (fecha límite pasada)']]} />
           <label className="text-[12px]"><span className="text-muted-foreground block">Desde:</span><Input type="date" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} className="h-9" /></label>
           <label className="text-[12px]"><span className="text-muted-foreground block">Hasta:</span><Input type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} className="h-9" /></label>
+          <Elegir etiqueta="Ordenar:" valor={ordenLista === 'vence' ? '' : ordenLista} cambiar={(v) => ordenar((v || 'vence') as any)} todos="Vence primero" opciones={[['reciente', 'Más recientes'], ['codigo', 'Código']]} />
           <Button onClick={() => setAplicado(f)}><Filter className="size-4" />Aplicar</Button>
           <SiPuede modulo="ssoma" accion="exportar"><Button variant="outline" onClick={exportar} disabled={!filas.length}><Download className="size-4" />Exportar</Button></SiPuede>
         </CardContent>
@@ -102,7 +117,13 @@ export function HallazgosSsoma() {
           {datos.isLoading ? <div className="p-4"><SkeletonList rows={4} /></div> : (
             <table className="w-full text-[12.5px]">
               <thead className="bg-secondary/60 text-muted-foreground text-[11.5px]"><tr>
-                {['Hallazgo', 'Inspección origen', 'Cuadrilla', 'Responsable', 'Fecha límite', 'Estado', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}
+                {['Hallazgo', 'Inspección origen', 'Cuadrilla', 'Responsable', 'Fecha límite', 'Estado', 'Acciones'].map((t) => (
+                  <th key={t} className="px-3 py-2 text-left font-medium">
+                    {t === 'Fecha límite'
+                      ? <button className="underline-offset-2 hover:underline" onClick={() => ordenar(ordenLista === 'vence' ? 'codigo' : 'vence')} title="Ordenar por fecha límite">{t}{ordenLista === 'vence' ? ' ↑' : ''}</button>
+                      : t}
+                  </th>
+                ))}
               </tr></thead>
               <tbody>
                 {filas.length === 0 && <tr><td colSpan={7} className="text-muted-foreground px-3 py-6 text-center">Sin hallazgos en el filtro.</td></tr>}

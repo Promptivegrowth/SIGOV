@@ -231,14 +231,25 @@ private fun ListaDeItems(estado: EstadoPci, vm: PciViewModel, alRegistrarFotos: 
             }
         }
         if (general) {
-            // Los cuatro contadores filtran al tocarlos
+            // Los contadores filtran al tocarlos. Ronda 7 (R7-JEF-01): arriba lo
+            // que está en manos de la cuadrilla; abajo, ya con sus tres fotos,
+            // cada etapa de la revisión aparte (SERVICON, sin publicar,
+            // pendiente de COVINCA y conforme): un ítem cuenta en uno solo.
             item {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    listOf(Estado.POR_ATENDER, Estado.EN_EJECUCION, Estado.CONFORMES, Estado.VALIDADOS, Estado.OBSERVADOS).forEach { e ->
+                    listOf(Estado.POR_ATENDER, Estado.EN_EJECUCION, Estado.OBSERVADOS).forEach { e ->
                         Contador(e, estado.cuantos(e), estado.estado == e, Modifier.weight(1f)) { vm.elegirContador(e) }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(start = 12.dp, end = 12.dp, top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(Estado.CONFORMES, Estado.SIN_PUBLICAR, Estado.PUBLICADO, Estado.VALIDADOS).forEach { e ->
+                        Contador(e, estado.cuantos(e), estado.estado == e, Modifier.weight(1f).fillMaxHeight()) { vm.elegirContador(e) }
                     }
                 }
             }
@@ -278,21 +289,6 @@ private fun ListaDeItems(estado: EstadoPci, vm: PciViewModel, alRegistrarFotos: 
                 }
             }
         }
-        // Ronda 6 (PCI-03): dentro de «Por validar», la etapa: SERVICON, sin publicar o publicado
-        if (estado.estadoEnVista == Estado.CONFORMES) {
-            item {
-                Fichas {
-                    Etapa.entries.forEach { e ->
-                        FilterChip(
-                            selected = estado.etapa == e,
-                            onClick = { vm.filtrarEtapa(e) },
-                            label = { Text("${e.etiqueta} · ${estado.cuantos(e)}") },
-                        )
-                    }
-                }
-            }
-        }
-
         item {
             OutlinedTextField(
                 value = estado.busqueda,
@@ -360,7 +356,7 @@ private fun ListaDeItems(estado: EstadoPci, vm: PciViewModel, alRegistrarFotos: 
         if (!general) {
             item {
                 Text(
-                    "A = Antes · D = Durante · DP = Después, con cuántas fotos lleva cada etapa. Con las tres el ítem pasa solo a «Por validar»: primero lo valida SERVICON y después se publica a COVINCA.",
+                    "A = Antes · D = Durante · DP = Después, con cuántas fotos lleva cada etapa. Con las tres el ítem pasa solo a «En revisión SERVICON»; validado, se publica a COVINCA y queda «Publicado · pendiente COVINCA» hasta su decisión.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
@@ -385,14 +381,23 @@ private fun Contador(e: Estado, n: Int, elegido: Boolean, modifier: Modifier, al
         // Cinco contadores en una fila: el rótulo baja de línea entre
         // palabras, nunca a mitad de una («Observado/s»)
         Text(
-            e.etiqueta.replace(' ', '\n'),
+            rotuloDeContador(e),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
             textAlign = TextAlign.Center,
-            maxLines = 2,
+            maxLines = 3,
             softWrap = false,
             color = MaterialTheme.colorScheme.onSurface,
         )
     }
+}
+
+/** Ronda 7 (R7-JEF-01): el rótulo del contador, en dos líneas a lo más. */
+private fun rotuloDeContador(e: Estado): String = when (e) {
+    Estado.CONFORMES -> "En revisión\nSERVICON"
+    Estado.SIN_PUBLICAR -> "Validado\nsin publicar"
+    Estado.PUBLICADO -> "Publicado\npendiente\nCOVINCA"
+    Estado.VALIDADOS -> "Conformes\nCOVINCA"
+    else -> e.etiqueta.replace(' ', '\n')
 }
 
 /** El PCI: solo su código y cuántos ítems tiene (un PCI trae defectos mezclados). */
@@ -739,7 +744,7 @@ private fun FichaDelItem(
                 cargandoFotos -> "Cargando evidencias… las etapas se revisan cuando terminen de cargar."
                 faltan.isNotEmpty() && item.exigeEvidencia ->
                     "Falta la foto del " + (if (faltan.size == 1) faltan[0] else faltan.dropLast(1).joinToString(", ") + " y " + faltan.last()) +
-                        ". Con las tres pasa solo a «Por validar»."
+                        ". Con las tres pasa solo a «En revisión SERVICON»."
                 fotosPorEnviar > 0 ->
                     "Ya tiene las tres fotos. ${if (fotosPorEnviar == 1) "1 foto sigue" else "$fotosPorEnviar fotos siguen"} en el teléfono: se envían solas al haber señal y entonces pasa a validación de SERVICON."
                 // Ronda 6 (PCI-03): la etapa real; primero valida SERVICON y después se publica a COVINCA
@@ -947,13 +952,14 @@ private fun ubicacion(item: ItemPci): String =
 /** El estado dicho como en la propuesta, con el matiz que hace falta. */
 private fun etiquetaDe(item: ItemPci): String = when (estadoDe(item)) {
     // Ronda 6 (PCI-03): cada etapa con su nombre; publicado no es conforme
+    // Ronda 7 (R7-JEF-01): cada etapa es su propio estado
     Estado.CONFORMES -> when {
-        !item.estaLevantado -> "Por validar · por enviar"
-        etapaDe(item) == Etapa.PUBLICADO -> "Publicado v" + (item.versionPublicada ?: 0) + " · pendiente de decisión COVINCA"
-        etapaDe(item) == Etapa.VALIDADO_SIN_PUBLICAR -> "Validado SERVICON · sin publicar"
-        item.status == "subsanado" -> "Subsanado · por validar SERVICON"
-        else -> "Por validar SERVICON"
+        !item.estaLevantado -> "Por enviar · luego revisión SERVICON"
+        item.status == "subsanado" -> "Subsanado · en revisión SERVICON"
+        else -> "En revisión SERVICON"
     }
+    Estado.SIN_PUBLICAR -> "Validado SERVICON · sin publicar"
+    Estado.PUBLICADO -> "Publicado v" + (item.versionPublicada ?: 0) + " · pendiente de decisión COVINCA"
     Estado.VALIDADOS -> "Conforme COVINCA"
     Estado.OBSERVADOS -> item.observadoEntidad?.let { if (it == "COVINCA") "Observado por COVINCA" else "Observado por SERVICON" } ?: "Observado"
     Estado.EN_EJECUCION -> "En ejecución"
@@ -996,13 +1002,16 @@ private fun colorDe(e: Estado): Color = when (e) {
     Estado.POR_ATENDER -> Color(0xFF616161)
     Estado.EN_EJECUCION -> Semaforo.PorVencer
     Estado.CONFORMES -> Semaforo.Levantado
+    Estado.SIN_PUBLICAR -> Color(0xFF0E7490)
+    Estado.PUBLICADO -> Color(0xFF6D28D9)
     Estado.VALIDADOS -> Color(0xFF166534)
     Estado.OBSERVADOS -> Semaforo.Vencido
     Estado.PENDIENTES, Estado.TODOS -> Marca.Azul
 }
 
+// Ronda 7 (R7-MR-04): hasta 3 decimales, como se guardó (también va al campo de cantidad)
 private fun numero(n: Double): String =
-    if (n % 1.0 == 0.0) n.toLong().toString() else "%.2f".format(java.util.Locale.US, n).trimEnd('0').trimEnd('.')
+    if (n % 1.0 == 0.0) n.toLong().toString() else "%.3f".format(java.util.Locale.US, n).trimEnd('0').trimEnd('.')
 
 /** El orden de la lista: por vencimiento, por km (en los dos sentidos) o por ítem. */
 @Composable

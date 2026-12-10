@@ -17,7 +17,8 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { usePendingCounts } from '@/lib/hooks/use-pending-counts'
-import { fmtDate, fmtNumber, toISODate, cn } from '@/lib/utils'
+import { fmtDate, fmtNumber, toISODate, cn, startOfWeek, isoWeek } from '@/lib/utils'
+import { semanaDelContrato } from '@/lib/covinca'
 import { PLAN_ITEM_STATUS } from '@/lib/constants'
 
 /**
@@ -34,7 +35,26 @@ export function JornadaClient() {
   const { service, profile, crew } = useSession()
   const sb = React.useMemo(() => createClient(), [])
   const pendientes = usePendingCounts()
-  const hoy = React.useMemo(() => toISODate(new Date()), [])
+  // Ronda 7 (R7-MR-05): la fecha se recalcula en cada visita (no queda fija si la
+  // pestaña sigue abierta de un día para otro) y la semana sale de esa misma fecha
+  const hoy = toISODate(new Date())
+  const lunes = toISODate(startOfWeek(new Date(hoy + 'T12:00:00')))
+  const nSemana = semanaDelContrato(lunes)
+  const semanaTxt = String(nSemana >= 1 ? nSemana : isoWeek(new Date(lunes + 'T12:00:00'))).padStart(2, '0')
+  const semana = useQuery({
+    queryKey: ['mi-jornada-semana', service.id, lunes],
+    queryFn: async () => {
+      const { data } = await sb.from('weekly_plans').select('status, version_publicada, cambios_sin_publicar')
+        .eq('service_id', service.id).eq('starts_on', lunes).is('deleted_at', null).maybeSingle()
+      return (data ?? null) as { status: string; version_publicada: number | null; cambios_sin_publicar: boolean | null } | null
+    },
+    staleTime: 0,
+  })
+  const estadoSemana = semana.isLoading ? 'consultando…'
+    : !semana.data ? 'sin programación'
+    : semana.data.status === 'publicado' ? `publicada · versión ${semana.data.version_publicada ?? 1}${semana.data.cambios_sin_publicar ? ' (con cambios por publicar)' : ''}`
+    : semana.data.status === 'suspendido' ? 'suspendida por PCI'
+    : 'sin publicar a la cuadrilla'
 
   const dia = useQuery({
     queryKey: ['mi-jornada', service.id, crew?.id, hoy],
@@ -112,7 +132,7 @@ export function JornadaClient() {
   ]
 
   const atajos = [
-    { href: '/programacion', icon: CalendarRange, titulo: 'Actividades del día',
+    { href: `/programacion?fecha=${hoy}`, icon: CalendarRange, titulo: 'Actividades del día',
       detalle: `${plan.length} asignadas`, tono: 'primary' as const },
     // Ítems y documentos por separado: «314 PCI» eran 314 ítems de un solo PCI
     { href: '/pci', icon: TriangleAlert, titulo: 'Ítems PCI asignados',
@@ -188,7 +208,7 @@ export function JornadaClient() {
             <CardHeader className="pb-2">
               <CardTitle className="text-[15px]">Resumen del día</CardTitle>
               <CardDescription className="text-[12px]">
-                Lo que el supervisor te asignó para hoy
+                Lo que el supervisor te asignó para hoy, {fmtDate(hoy)} · Semana {semanaTxt} {estadoSemana}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -279,7 +299,7 @@ export function JornadaClient() {
               )}
 
               {observadas > 0 && (
-                <Link href="/programacion"
+                <Link href={`/programacion?fecha=${hoy}`}
                   className="bg-warning/10 border-warning/30 flex items-center gap-2.5 rounded-xl border px-3.5 py-3 transition-colors hover:shadow-sm">
                   <Flag className="text-warning size-4 shrink-0" />
                   <span className="text-[12px]">

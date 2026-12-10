@@ -292,13 +292,43 @@ private fun Partida(p: AvanceDePartida) {
                 trackColor = Marca.Azul.copy(alpha = 0.10f),
             )
             Spacer(Modifier.height(6.dp))
+            val u = p.unidad?.let { " $it" } ?: ""
             Text(
-                "${cifra(p.ejecutado)} de ${cifra(p.meta)}${p.unidad?.let { " $it" } ?: ""}" +
-                    if (!cerrada && p.meta > p.ejecutado) " · faltan ${cifra(p.meta - p.ejecutado)}" else "",
+                "${cifra(p.ejecutado + p.enTelefono)} de ${cifra(p.meta)}$u reportados" +
+                    if (!cerrada && p.meta > p.ejecutado + p.enTelefono) " · faltan ${cifra(p.meta - p.ejecutado - p.enTelefono)}" else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // Ronda 7 (R7-MR-03): lo reportado no es lo validado: cada estado aparte,
+            // como en la web («0 m³ validados»), sin contar dos veces un parte reenviado
+            if (p.desglose) {
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MetradoDe("Registrado", p.registrado + p.enTelefono, u, Marca.Naranja, Modifier.weight(1f))
+                    MetradoDe("Por validar", p.porValidar, u, Marca.Azul, Modifier.weight(1f))
+                    MetradoDe("Validado", p.validado, u, Marca.VerdeBandera, Modifier.weight(1f))
+                }
+                listOfNotNull(
+                    p.enTelefono.takeIf { it > 0 }?.let { "${cifra(it)}$u en el teléfono, por enviar" },
+                    p.observado.takeIf { it > 0 }?.let { "${cifra(it)}$u en un parte observado, por corregir y reenviar" },
+                    "Registrado = parte en borrador u observado; por validar = parte enviado al supervisor.",
+                ).forEach {
+                    Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
+    }
+}
+
+/** Ronda 7 (R7-MR-03): una cifra de metrado con su estado. */
+@Composable
+private fun MetradoDe(etiqueta: String, valor: Double, unidad: String, color: Color, modifier: Modifier) {
+    Column(
+        modifier.background(color.copy(alpha = 0.10f), RoundedCornerShape(8.dp)).padding(vertical = 6.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(cifra(valor) + unidad, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
+        Text(etiqueta, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -315,7 +345,8 @@ private fun Aviso(texto: String, color: Color) {
     }
 }
 
-private fun cifra(valor: Double): String = String.format(Locale("es", "PE"), "%.1f", valor)
+// Ronda 7 (R7-MR-04): la precisión guardada, no 1 decimal (0,75 no es 0,8)
+private fun cifra(valor: Double): String = pe.servicon.sigov.datos.Numeros.metrado(valor)
 
 // ─── El resumen de la semana (OBS-49) ──────────────────────────────────
 
@@ -552,9 +583,14 @@ private fun BloquePci(panel: List<PanelDePci>, alAbrir: (estado: String?, plazo:
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 CifraPci("Por atender", p.porAtender, Color(0xFF616161), Modifier.weight(1f)) { alAbrir("POR_ATENDER", null, p.pciId) }
                 CifraPci("En ejecución", p.enEjecucion, Semaforo.PorVencer, Modifier.weight(1f)) { alAbrir("EN_EJECUCION", null, p.pciId) }
-                CifraPci("Por validar", p.conformes, Semaforo.Levantado, Modifier.weight(1f)) { alAbrir("CONFORMES", null, p.pciId) }
-                CifraPci("Conformes", p.validados, Color(0xFF166534), Modifier.weight(1f)) { alAbrir("VALIDADOS", null, p.pciId) }
                 CifraPci("Observados", p.observados, Semaforo.Vencido, Modifier.weight(1f)) { alAbrir("OBSERVADOS", null, p.pciId) }
+            }
+            // Ronda 7 (R7-JEF-01): la revisión SERVICON y la decisión de COVINCA, cada una aparte
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                CifraPci("Revisión\nSERVICON", p.conformes, Semaforo.Levantado, Modifier.weight(1f)) { alAbrir("CONFORMES", null, p.pciId) }
+                CifraPci("Validado\nsin publicar", p.sinPublicar, Color(0xFF0E7490), Modifier.weight(1f)) { alAbrir("SIN_PUBLICAR", null, p.pciId) }
+                CifraPci("Pendiente\nCOVINCA", p.publicados, Color(0xFF6D28D9), Modifier.weight(1f)) { alAbrir("PUBLICADO", null, p.pciId) }
+                CifraPci("Conformes\nCOVINCA", p.validados, Color(0xFF166534), Modifier.weight(1f)) { alAbrir("VALIDADOS", null, p.pciId) }
             }
             if (p.vencidos > 0) {
                 Text(
@@ -578,7 +614,7 @@ private fun CifraPci(etiqueta: String, n: Int, color: Color, modifier: Modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("$n", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
-        Text(etiqueta, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Text(etiqueta, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 

@@ -88,7 +88,10 @@ export function useRevisionDatos(itemId: string) {
       const { data } = await sb.from('v_evidences')
         .select('id, phase, storage_path, thumb_path, master_path, taken_at, cargada_at, created_at, origen_captura, fecha_original, created_by_name, publicada_version, sello_aplicado, lat, lng, apoyo_id, autorizacion_pendiente, archivo_original_path')
         .eq('pci_item_id', itemId).order('taken_at')
-      const filas = (data ?? []) as any[]
+      // Ronda 7 (R7-TR-01): Antes → Durante → Después → general, no el orden de llegada
+      const ordenFase: Record<string, number> = { antes: 0, durante: 1, despues: 2 }
+      const filas = ((data ?? []) as any[]).sort((x, y) => (ordenFase[x.phase] ?? 3) - (ordenFase[y.phase] ?? 3)
+        || String(x.taken_at ?? '').localeCompare(String(y.taken_at ?? '')))
       const rutas = [...new Set(filas.flatMap((f) => [f.thumb_path, f.storage_path, f.master_path]).filter(Boolean))] as string[]
       const urls = new Map<string, string>()
       for (let i = 0; i < rutas.length; i += 100) {

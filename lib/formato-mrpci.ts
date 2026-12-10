@@ -40,6 +40,12 @@ export interface Tabla {
   vertical?: boolean
   /** Columnas que quedan fijas al desplazarse en Excel. */
   fijas?: number
+  /**
+   * Ronda 7 (R7-MR-01): rótulo de documento no operativo («PRUEBA SIGOV – NO OPERATIVO»).
+   * En el PDF va en cada página (franja roja y marca de agua); en Excel, en la
+   * cabecera y el pie de impresión de la hoja y en una fila roja bajo la meta.
+   */
+  marca?: string
 }
 
 const AZUL = '17365D'
@@ -99,12 +105,38 @@ function rejilla(cab: Celda[][]) {
 /** Las fuentes estándar del PDF no traen «−», «≥»…: se cambian por sus equivalentes ASCII. */
 const pdfTxt = (s: string) => s.replace(/[−–]/g, '-').replace(/≥/g, '>=').replace(/≤/g, '<=')
 
+/**
+ * Ronda 7 (R7-MR-01): rótulo de documento no operativo en una página del PDF:
+ * franja roja al pie con el texto y una marca de agua diagonal tenue, para
+ * que siga a la vista al imprimir o si la hoja circula separada de SIGOV.
+ */
+function marcarPagina(doc: any, pagina: number, marca: string) {
+  doc.setPage(pagina)
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight()
+  // Marca de agua: en diagonal, centrada y casi transparente (no tapa las cifras)
+  const agua = 'PRUEBA - NO OPERATIVO'
+  const ang = 24, rad = (ang * Math.PI) / 180
+  doc.saveGraphicsState?.()
+  try { if (doc.GState) doc.setGState(new doc.GState({ opacity: 0.09 })) } catch { /* visor sin transparencia */ }
+  doc.setTextColor(192, 0, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(Math.min(64, W / 11))
+  const ancho = doc.getTextWidth(agua)
+  doc.text(agua, W / 2 - (ancho / 2) * Math.cos(rad), H / 2 + (ancho / 2) * Math.sin(rad), { angle: ang })
+  doc.restoreGraphicsState?.()
+  try { if (doc.GState) doc.setGState(new doc.GState({ opacity: 1 })) } catch { /* nada */ }
+  // Franja al pie de cada página
+  doc.setFillColor(192, 0, 0); doc.rect(24, H - 20, W - 48, 13, 'F')
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8)
+  doc.text(marca.toUpperCase(), W / 2, H - 11, { align: 'center' })
+  doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'normal')
+}
+
 export async function tablaPdf(nombre: string, tablas: Tabla[]) {
   const [{ jsPDF }, autoTable] = await Promise.all([import('jspdf'), import('jspdf-autotable').then((m) => m.default)])
   const doc = new jsPDF({ orientation: tablas[0]?.vertical ? 'portrait' : 'landscape', unit: 'pt', format: 'a4' })
   const lg = await logo()
   tablas.forEach((t, k) => {
     if (k > 0) doc.addPage('a4', t.vertical ? 'portrait' : 'landscape')
+    const inicioPag = doc.getNumberOfPages()
     const W = doc.internal.pageSize.getWidth()
     if (lg) doc.addImage(lg.data, 'PNG', 24, 16, 90, (90 * lg.h) / lg.w)
     doc.setFillColor(...hex(AZUL)); doc.rect(124, 16, W - 148, 22, 'F')
@@ -159,7 +191,8 @@ export async function tablaPdf(nombre: string, tablas: Tabla[]) {
       doc.setFont('helvetica', 'normal')
     }
     autoTable(doc, {
-      startY: y0 + 2, margin: { left: 24, right: 24 },
+      // Con rótulo de prueba, la tabla deja libre la franja roja del pie
+      startY: y0 + 2, margin: { left: 24, right: 24, ...(t.marca ? { bottom: 26 } : {}) },
       head: t.cabecera.map((f) => f.map((c) => ({ content: pdfTxt(c.t), colSpan: c.cs, rowSpan: c.rs,
         styles: c.fondo ? { fillColor: hex(c.fondo), textColor: [23, 54, 93] as [number, number, number] } : undefined }))),
       body: t.filas.map((f, i) => bandas.has(i)
@@ -179,6 +212,7 @@ export async function tablaPdf(nombre: string, tablas: Tabla[]) {
     let y = (doc as any).lastAutoTable.finalY + 12
     doc.setTextColor(80, 80, 80); doc.setFont('helvetica', 'normal'); doc.setFontSize(7)
     for (const p of t.pie ?? []) { const l = doc.splitTextToSize(pdfTxt(p), W - 48); doc.text(l, 24, y); y += 9 * l.length + 2 }
+    if (t.marca) for (let p = inicioPag; p <= doc.getNumberOfPages(); p++) marcarPagina(doc, p, pdfTxt(t.marca))
   })
   doc.save(nombre + '.pdf')
 }
@@ -208,8 +242,14 @@ export async function tablaXlsx(nombre: string, tablas: (Tabla & { hoja: string 
     ws.getCell(1, 1).font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 13 }
     ws.getCell(1, 1).alignment = { horizontal: 'center' }
     ws.mergeCells(2, 1, 2, columnas)
-    ws.getCell(2, 1).value = t.meta
-    ws.getCell(2, 1).font = { bold: true, size: 9, color: { argb: 'FF' + AZUL } }
+    ws.getCell(2, 1).value = t.marca ? `${t.marca.toUpperCase()} · ${t.meta}` : t.meta
+    ws.getCell(2, 1).font = { bold: true, size: 9, color: { argb: t.marca ? 'FFC00000' : 'FF' + AZUL } }
+    if (t.marca) {
+      // Ronda 7 (R7-MR-01): el rótulo también sale en cada hoja impresa y en la pestaña
+      const m = t.marca.toUpperCase().replace(/&/g, '&&')
+      ws.headerFooter = { oddHeader: `&C&"Arial,Bold"&11&KC00000${m}`, oddFooter: `&L&"Arial,Bold"&9&KC00000${m}&R&9Página &P de &N` }
+      ws.properties.tabColor = { argb: 'FFC00000' }
+    }
     // Bloque de datos: cada tramo ocupa una parte igual del ancho
     ;(t.datos ?? []).forEach((fila, i) => {
       const r = 3 + i

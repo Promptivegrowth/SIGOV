@@ -20,7 +20,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { SkeletonKpi, SkeletonChart } from '@/components/ui/skeleton'
-import { cn, fmtDate, fmtNumber, fmtProgresiva, toISODate, addDays } from '@/lib/utils'
+import { cn, fmtDate, fmtNumber, fmtProgresiva, toISODate, addDays, fmtMetrado } from '@/lib/utils'
 import { descargarExcel, descargarPdf, nombreCliente, type ReportMeta } from '@/lib/reports'
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
@@ -43,6 +43,16 @@ const VERDE = 'var(--success)'
 const NARANJA = 'oklch(0.72 0.17 55)'
 
 const pct = (v: number | null | undefined) => (v == null ? '—' : `${fmtNumber(Number(v), Number(v) % 1 === 0 ? 0 : 1)} %`)
+// R7-ADM-01: el estado elegido se nombra en pantalla y en las exportaciones
+const ESTADO_FILTRO: Record<string, string> = {
+  atendido: 'Atendidos', sin_atencion: 'Sin atención', observado: 'Observados', vencido: 'Vencidos', evidencia_incompleta: 'Evidencia incompleta',
+}
+/** El universo de referencia: el PCI elegido o, sin PCI, los PCI publicados del alcance */
+const nombreUniverso = (d: any, pci: string) => {
+  const p = ((d?.pcis ?? []) as any[]).find((x) => x.id === pci)
+  return p ? `del ${p.code}` : 'de los PCI publicados'
+}
+const fraccion = (a: any, b: any) => `${fmtNumber(Number(a ?? 0))}/${fmtNumber(Number(b ?? 0))}`
 const nombreFase = (f: string) => ({ antes: 'Antes', durante: 'Durante', despues: 'Después' } as Record<string, string>)[f] ?? f
 
 export function InicioUnico({
@@ -146,12 +156,13 @@ export function InicioUnico({
   const [buscarMr, setBuscarMr] = React.useState('')
   const [cifra, setCifra] = React.useState<{ cifra: string; plazo?: number; titulo: string } | null>(null)
   const detalle = useQuery({
-    queryKey: ['inicio-pci-items', service.id, f.pci, f.corte, f.crew, f.sector, cifra?.cifra, cifra?.plazo, f.pdesde, f.estado],
+    queryKey: ['inicio-pci-items', service.id, f.pci, f.corte, f.crew, f.sector, cifra?.cifra, cifra?.plazo, f.pdesde, f.estado, f.q],
     enabled: !!cifra,
     queryFn: async () => {
       const { data, error } = await sb.rpc('inicio_pci_items', {
         p_service: service.id, p_pci: f.pci || null, p_corte: f.corte, p_crew: f.crew || null, p_sector: f.sector || null,
         p_cifra: cifra!.cifra, p_plazo: cifra!.plazo ?? null, p_desde: f.pdesde || null, p_estado: f.estado || null,
+        p_busqueda: f.q || null,
       } as any)
       if (error) throw error
       return (data ?? []) as any[]
@@ -170,7 +181,13 @@ export function InicioUnico({
     cuadrilla: nombreCuadrilla ?? (rol === 'supervisor' ? 'Mis cuadrillas' : 'Todas'),
     filtros: [
       // Ronda 6 (VIS-05): un PCI fuera del alcance del usuario no se nombra en vacío
-      f.pci && `PCI ${((pci.data?.pcis ?? []) as any[]).find((p) => p.id === f.pci)?.code ?? 'no disponible para tu perfil'}`,
+      f.pci && (() => {
+        const p = ((pci.data?.pcis ?? []) as any[]).find((x) => x.id === f.pci)
+        return `PCI ${p?.code ?? 'no disponible para tu perfil'}${p?.borrador ? ' (borrador, no publicado)' : ''}`
+      })(),
+      // R7-ADM-01: el estado y la fecha inicial también acotan lo exportado
+      f.tab === 'pci' && f.estado && `Estado: ${ESTADO_FILTRO[f.estado] ?? f.estado}`,
+      f.tab === 'pci' && f.pdesde && `PCI notificados desde ${fmtDate(f.pdesde)}`,
       f.sector && `Sector ${f.sector}`, f.q && `Búsqueda «${f.q}»`,
       f.act && `Actividad ${unidadDeActividad?.name ?? ''}`,
     ].filter(Boolean).join(' · ') || undefined,
@@ -184,7 +201,11 @@ export function InicioUnico({
           plazo: `${p.plazo} ${p.plazo === 1 ? 'día' : 'días'}`, vencimiento: fmtDate(p.vencimiento),
           total: p.total, atendidos: p.atendidos, pendientes: p.pendientes, avance: pct(p.avance),
         }))
-        filas.push({ plazo: 'TOTAL', vencimiento: '', total: d.total, atendidos: d.atendidos, pendientes: d.sin_atencion, avance: pct(d.avance) })
+        // R7-ADM-01: con filtro, el TOTAL es de la selección y el universo va en su propia fila
+        const u = d.universo ?? { total: d.total, atendidos: d.atendidos, avance: d.avance }
+        const nomU = nombreUniverso(d, f.pci)
+        filas.push({ plazo: d.filtrado ? 'TOTAL DE LA SELECCIÓN' : 'TOTAL', vencimiento: '', total: d.total, atendidos: d.atendidos, pendientes: d.sin_atencion, avance: d.borrador ? 'No aplica' : pct(d.avance) })
+        if (d.filtrado) filas.push({ plazo: `UNIVERSO ${nomU.replace(/^del? /, '').toUpperCase()}`, vencimiento: '', total: u.total, atendidos: u.atendidos, pendientes: Number(u.total) - Number(u.atendidos), avance: pct(u.avance) })
         const cols = [
           { header: 'Plazo', key: 'plazo', width: 14 }, { header: 'Vencimiento', key: 'vencimiento', width: 14 },
           { header: rol === 'visor' ? 'Universo' : 'Total', key: 'total', width: 10 },
@@ -195,22 +216,29 @@ export function InicioUnico({
         // Ronda 6 (VIS-06): las filas del cuadro son plazos, no registros; cada cifra va rotulada
         const visorRep = rol === 'visor'
         const n = (x: any) => fmtNumber(Number(x ?? 0))
-        const cifras = visorRep
+        const cifrasBase = visorRep
           ? `Universo del PCI: ${n(d.total)} ítems (cifra agregada) · Publicados al corte: ${n(d.atendidos)} · Sin publicar: ${n(d.sin_atencion)} · Vencidos al corte: ${n(d.vencidos)}`
-          : `Total: ${n(d.total)} ítems · Atendidos: ${n(d.atendidos)} · Sin atención: ${n(d.sin_atencion)} · Vencidos al corte: ${n(d.vencidos)}`
+          : d.borrador
+            ? `PCI EN BORRADOR, no publicado a las cuadrillas: ${n(d.total)} ítems en preparación, ${n(d.vencidos)} con plazo ya vencido; no son pendientes de atención ni cuentan en el avance operativo`
+            : `Total: ${n(d.total)} ítems · Atendidos: ${n(d.atendidos)} · Sin atención: ${n(d.sin_atencion)} · Vencidos al corte: ${n(d.vencidos)}`
+        // R7-ADM-01 / R7-RES-01: el universo exportado se dice siempre
+        const cifras = d.filtrado
+          ? `Selección filtrada: ${cifrasBase} · Avance de la selección: ${fraccion(d.atendidos, d.total)} (${pct(d.avance)}) · Universo ${nomU}: ${fraccion(u.atendidos, u.total)} ${visorRep ? 'publicados' : 'atendidos'} (${pct(u.avance)})`
+          : `${cifrasBase}${!d.borrador && !f.pci ? ' · Universo: PCI publicados' : ''}${d.borradores?.items ? ` · Aparte, no incluidos: ${n(d.borradores.items)} ítems en ${n(d.borradores.pcis)} PCI en borrador` : ''}`
         const metaPci = { ...meta('Inicio · Avance PCI'), registrosTexto: cifras }
         if (formato === 'excel') {
-          const { data: items } = await sb.rpc('inicio_pci_items', { p_service: service.id, p_pci: f.pci || null, p_corte: f.corte, p_crew: f.crew || null, p_sector: f.sector || null, p_cifra: 'total', p_plazo: null, p_desde: f.pdesde || null, p_estado: f.estado || null } as any)
+          const { data: items } = await sb.rpc('inicio_pci_items', { p_service: service.id, p_pci: f.pci || null, p_corte: f.corte, p_crew: f.crew || null, p_sector: f.sector || null, p_cifra: 'total', p_plazo: null, p_desde: f.pdesde || null, p_estado: f.estado || null, p_busqueda: f.q || null } as any)
           // Ronda 6 (VIS-05): rótulos legibles, no códigos internos («levantado», «por_revisar»)
           const REV_COVINCA: Record<string, string> = { sin_revisar: 'Sin publicar', por_revisar: 'Por revisar', conforme: 'Conforme', observado: 'Observado' }
           const estadoTxt = (s: string) => visorRep && ['levantado', 'subsanado'].includes(s)
             ? 'Atendido · publicado'
             : (PCI_ITEM_STATUS as Record<string, { label: string }>)[s]?.label ?? s
           const filasItems = ((items ?? []) as any[]).map((i) => ({
-            ...i, vencimiento: fmtDate(i.vencimiento), estado: estadoTxt(i.estado), covinca: REV_COVINCA[i.covinca] ?? i.covinca,
+            ...i, pci: i.pci_borrador ? `${i.pci} (borrador)` : i.pci,
+            vencimiento: fmtDate(i.vencimiento), estado: estadoTxt(i.estado), covinca: REV_COVINCA[i.covinca] ?? i.covinca,
           }))
           await descargarExcel(nombre, metaPci, [
-            { name: 'Detalle por plazo', columns: cols, rows: filas, alcance: `${cifras} · ${fmtNumber(filas.length - 1)} plazos + fila TOTAL` },
+            { name: 'Detalle por plazo', columns: cols, rows: filas, alcance: `${cifras} · ${fmtNumber(filas.length - (d.filtrado ? 2 : 1))} plazos + fila TOTAL${d.filtrado ? ' de la selección + fila del universo' : ''}` },
             {
               name: 'Ítems', rows: filasItems,
               alcance: visorRep
@@ -231,14 +259,22 @@ export function InicioUnico({
             cover: false,
             kpis: visorRep
               ? [
-                  { label: 'Universo del PCI', value: n(d.total) }, { label: 'Publicados al corte', value: n(d.atendidos) },
+                  { label: d.filtrado ? 'Universo de la selección' : 'Universo del PCI', value: n(d.total) }, { label: 'Publicados al corte', value: n(d.atendidos) },
                   { label: 'Vencidos al corte', value: n(d.vencidos) },
-                  { label: 'Avance publicado', value: Number(d.atendidos) > 0 ? pct(d.avance) : 'Sin ítems publicados' },
+                  { label: d.filtrado ? 'Avance publicado de la selección' : 'Avance publicado', value: Number(d.atendidos) > 0 ? `${pct(d.avance)} (${fraccion(d.atendidos, d.total)})` : 'Sin ítems publicados' },
+                  ...(d.filtrado ? [{ label: `Avance publicado ${nomU}`, value: `${pct(u.avance)} (${fraccion(u.atendidos, u.total)})` }] : []),
                 ]
-              : [
-                  { label: 'Total', value: n(d.total) }, { label: 'Atendidos', value: n(d.atendidos) },
-                  { label: 'Vencidos al corte', value: n(d.vencidos) }, { label: 'Avance', value: pct(d.avance) },
-                ],
+              : d.borrador
+                ? [
+                    { label: 'Ítems en borrador', value: n(d.total) }, { label: 'Con plazo vencido (borrador)', value: n(d.vencidos) },
+                    { label: 'Avance', value: 'No aplica: PCI en borrador' },
+                  ]
+                : [
+                    { label: d.filtrado ? 'Total de la selección' : 'Total', value: n(d.total) }, { label: 'Atendidos', value: n(d.atendidos) },
+                    { label: 'Vencidos al corte', value: n(d.vencidos) },
+                    { label: d.filtrado ? 'Avance de la selección' : 'Avance', value: `${pct(d.avance)} (${fraccion(d.atendidos, d.total)})` },
+                    ...(d.filtrado ? [{ label: `Avance total ${nomU}`, value: `${pct(u.avance)} (${fraccion(u.atendidos, u.total)})` }] : []),
+                  ],
             intro: visorRep
               ? 'El universo del PCI es una cifra agregada; solo los ítems publicados por SERVICON se detallan. Publicado no equivale a conformidad del cliente.'
               : 'Atendido no equivale a expediente completo ni a conformidad del cliente.',
@@ -481,6 +517,12 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
   const alDia = !!ultimaSync && Date.now() - new Date(ultimaSync).getTime() < 30 * 60_000
   const plazos = (d?.por_plazo ?? []) as any[]
   const ev = d?.evidencia ?? {}
+  // R7-RES-01: un borrador no es atención pendiente; R7-ADM-01: selección ≠ universo
+  const borrador = !!d?.borrador
+  const filtrado = !!d?.filtrado
+  const u = d?.universo ?? null
+  const nomU = nombreUniverso(d, f.pci)
+  const verbo = rol === 'visor' ? 'publicados' : 'atendidos'
   return (
     <div className="space-y-4">
       <Card>
@@ -501,7 +543,7 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
           </Filtro>
           <Filtro etiqueta="PCI">
             <SelectSimple valor={f.pci} alCambiar={(v) => fijar({ pci: v })} todos="Todos los PCI"
-              opciones={((d?.pcis ?? []) as any[]).map((p) => ({ v: p.id, t: p.code }))} />
+              opciones={((d?.pcis ?? []) as any[]).map((p) => ({ v: p.id, t: p.borrador ? `${p.code} · borrador` : p.code }))} />
           </Filtro>
           <Filtro etiqueta="Estado">
             <SelectSimple valor={f.estado} alCambiar={(v) => fijar({ estado: v })} todos="Todos"
@@ -519,11 +561,34 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}</div>
       ) : d && (
         <>
+          {borrador && (
+            <div className="border-warning/40 bg-warning/8 rounded-xl border px-4 py-3" role="note" data-pci-borrador>
+              <p className="text-[13.5px] font-semibold">PCI en borrador · no publicado a las cuadrillas</p>
+              <p className="text-muted-foreground text-[12.5px]">
+                Sus {fmtNumber(Number(d.total))} ítems están en preparación: no son pendientes de atención de ninguna cuadrilla y no cuentan en el avance
+                ni en los vencidos del contrato. Al publicarlo entrará al total una sola vez.
+              </p>
+            </div>
+          )}
+          {filtrado && u && !borrador && (
+            <div className="bg-card flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border border-border px-4 py-2.5 text-[13px]" data-universo>
+              <span>Avance de la selección: <strong className="tabular-nums">{fraccion(d.atendidos, d.total)}</strong> {verbo} ({pct(d.avance)})</span>
+              <span>Avance total {nomU}: <strong className="tabular-nums">{fraccion(u.atendidos, u.total)}</strong> {verbo} ({pct(u.avance)})</span>
+              <span className="text-muted-foreground text-[12px]">La selección muestra {fmtNumber(Number(d.total))} de {fmtNumber(Number(u.total))} ítems{f.estado ? ` · Estado: ${ESTADO_FILTRO[f.estado] ?? f.estado}` : ''}</span>
+            </div>
+          )}
+          {!f.pci && rol !== 'visor' && Number(d.borradores?.items ?? 0) > 0 && (
+            <p className="text-muted-foreground text-[12.5px]" data-borradores-aparte>
+              Aparte, sin contar en estas cifras: {fmtNumber(Number(d.borradores.items))} ítem{Number(d.borradores.items) === 1 ? '' : 's'} en {fmtNumber(Number(d.borradores.pcis))} PCI en borrador
+              {Number(d.borradores.vencidos) > 0 ? ` (${fmtNumber(Number(d.borradores.vencidos))} con plazo ya vencido)` : ''}. No son pendientes de las cuadrillas hasta que se publiquen.
+            </p>
+          )}
           {rol === 'visor' ? (
             // Ronda 6 (VIS-05/06): el universo es una cifra agregada (no abre filas);
             // publicados, sin publicar y vencidos van rotulados por separado.
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-kpis-visor>
-              <StatCard index={0} label="Universo del PCI" value={Number(d.total)} icon={Layers} tone="primary" hint="cifra agregada, sin detalle" />
+              <StatCard index={0} label={filtrado ? 'Universo de la selección' : 'Universo del PCI'} value={Number(d.total)} icon={Layers} tone="primary"
+                hint={filtrado && u ? `de ${fmtNumber(Number(u.total))} ítems ${nomU}` : 'cifra agregada, sin detalle'} />
               <button onClick={() => abrir({ cifra: 'atendidos', titulo: 'Publicados al corte' })} className="text-left" disabled={Number(d.atendidos) === 0}>
                 <StatCard index={1} label="Publicados al corte" value={Number(d.atendidos)} icon={CheckCircle2} tone="success" href={Number(d.atendidos) > 0 ? '#' : undefined}
                   hint={Number(d.atendidos) === 0 ? 'Sin ítems publicados' : 'abre el detalle'} />
@@ -534,15 +599,20 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
           ) : (
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <button onClick={() => abrir({ cifra: 'total', titulo: 'Total de ítems' })} className="text-left">
-              <StatCard index={0} label="Total" value={Number(d.total)} icon={Layers} tone="primary" href="#" />
+              <StatCard index={0} label={borrador ? 'Ítems en borrador' : filtrado ? 'Total de la selección' : 'Total'} value={Number(d.total)} icon={Layers} tone="primary" href="#"
+                hint={borrador ? 'PCI sin publicar' : filtrado && u ? `de ${fmtNumber(Number(u.total))} ítems ${nomU}` : f.pci ? undefined : 'PCI publicados'} />
             </button>
             <button onClick={() => abrir({ cifra: 'atendidos', titulo: 'Atendidos al corte' })} className="text-left">
               <StatCard index={1} label="Atendidos" value={Number(d.atendidos)} icon={CheckCircle2} tone="success" href="#" />
             </button>
             <button onClick={() => abrir({ cifra: 'sin_atencion', titulo: 'Sin atención registrada' })} className="text-left">
-              <StatCard index={2} label="Sin atención" value={Number(d.sin_atencion)} icon={Clock} tone="warning" href="#" />
+              <StatCard index={2} label={borrador ? 'Sin publicar a cuadrilla' : 'Sin atención'} value={Number(d.sin_atencion)} icon={Clock} tone="warning" href="#"
+                hint={borrador ? 'no es atención pendiente' : undefined} />
             </button>
-            <StatCard index={3} label="Avance" value={d.avance == null ? 'Sin registros' : `${fmtNumber(Number(d.avance), 1)} %`} icon={Target} tone="info" />
+            {/* R7-ADM-01: con filtro es el avance de la selección; el del PCI va aparte, con numerador y denominador */}
+            <StatCard index={3} label={borrador ? 'Avance' : filtrado ? 'Avance de la selección' : f.pci ? 'Avance del PCI' : 'Avance'}
+              value={borrador ? 'No aplica' : d.avance == null ? 'Sin registros' : `${fmtNumber(Number(d.avance), 1)} %`} icon={Target} tone="info"
+              hint={borrador ? 'PCI en borrador' : `${fraccion(d.atendidos, d.total)} atendidos${filtrado && u ? ` · total ${nomU}: ${fraccion(u.atendidos, u.total)}` : ''}`} />
           </div>
           )}
 
@@ -550,7 +620,7 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
           <div className="bg-card flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border px-4 py-2.5 text-[13px]">
             <span className="flex items-center gap-1.5"><MessageSquareWarning className="text-info size-4" />Observaciones abiertas: <strong>{fmtNumber(ev.observaciones_abiertas ?? 0)}</strong></span>
             <span className="flex items-center gap-1.5"><CalendarClock className="size-4" style={{ color: NARANJA }} />Plazos por completar: <strong>{fmtNumber(d.plazos_por_completar)}</strong></span>
-            <span className="flex items-center gap-1.5"><Clock className="text-destructive size-4" />Pendientes vencidos al corte: <strong>{fmtNumber(d.vencidos)}</strong></span>
+            <span className="flex items-center gap-1.5"><Clock className="text-destructive size-4" />{borrador ? 'Con plazo vencido (borrador, sin publicar)' : 'Pendientes vencidos al corte'}: <strong>{fmtNumber(d.vencidos)}</strong></span>
             {rol !== 'visor' && (
               <span className="flex items-center gap-1.5">Por validar SERVICON: <strong>{fmtNumber(ev.por_validar ?? 0)}</strong></span>
             )}
@@ -576,10 +646,18 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
               </CardContent>
             </Card>
             <Card>
-              <CardHeader><CardTitle>{rol === 'visor' ? 'Avance publicado' : 'Avance global'}</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle>{borrador ? 'Borrador · sin avance operativo' : filtrado ? (rol === 'visor' ? 'Avance publicado de la selección' : 'Avance de la selección') : rol === 'visor' ? 'Avance publicado' : 'Avance global'}</CardTitle>
+                {filtrado && u && !borrador && <CardDescription>Total {nomU}: {fraccion(u.atendidos, u.total)} {verbo} ({pct(u.avance)})</CardDescription>}
+              </CardHeader>
               <CardContent>
                 {Number(d.total) === 0 ? <p className="text-muted-foreground py-6 text-center text-[13px]">Sin registros.</p>
-                  : rol === 'visor' && Number(d.atendidos) === 0 ? (
+                  : borrador ? (
+                    <p className="text-muted-foreground py-6 text-center text-[13px]">
+                      <strong className="text-foreground block text-[15px]">No aplica</strong>
+                      {fmtNumber(Number(d.total))} ítems en borrador, sin publicar a las cuadrillas
+                    </p>
+                  ) : rol === 'visor' && Number(d.atendidos) === 0 ? (
                     // Ronda 6 (VIS-06): sin publicaciones no se dibuja proporción
                     <p className="text-muted-foreground py-6 text-center text-[13px]" data-sin-publicados>
                       <strong className="text-foreground block text-[15px]">Sin ítems publicados</strong>
@@ -788,7 +866,7 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
                       <div className="flex h-36 items-end gap-1">
                         {([['programado', 'bg-primary', undefined], ['ejecutado', '', VERDE]] as const).map(([k, cls, color]) => (
                           <div key={k} className="flex h-full w-7 flex-col items-center justify-end">
-                            {Number(x[k]) > 0 && <span className="mb-0.5 text-[8.5px] leading-none tabular-nums">{fmtNumber(Number(x[k]), 0)}</span>}
+                            {Number(x[k]) > 0 && <span className="mb-0.5 text-[8.5px] leading-none tabular-nums">{fmtMetrado(Number(x[k]))}</span>}
                             <div className={cn('w-4 rounded-t', cls)} style={{ height: `${(88 * Number(x[k])) / maxDia}%`, background: color }} title={`${k === 'programado' ? 'Programado' : 'Ejecutado'} ${x[k]}`} />
                           </div>
                         ))}
@@ -813,7 +891,7 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
               <CardHeader><CardTitle>Avance</CardTitle></CardHeader>
               <CardContent>
                 <Dona a={ejecutado} b={Math.max(programado - ejecutado, 0)} centro={avance == null ? '—' : `${fmtNumber(avance, 0)} %`}
-                  etiquetaA={`${fmtNumber(ejecutado, 1)}${u} ejecutados`} etiquetaB={`${fmtNumber(Math.max(programado - ejecutado, 0), 1)}${u} saldo`} />
+                  etiquetaA={`${fmtMetrado(ejecutado)}${u} ejecutados`} etiquetaB={`${fmtMetrado(Math.max(programado - ejecutado, 0))}${u} saldo`} />
                 <div className="mt-4 space-y-1.5 border-t border-border pt-3 text-[13px]">
                   <p className="font-semibold">Evidencia</p>
                   <p className="flex justify-between"><span>{fmtNumber(d.partes_publicados)} reportes publicados</span><Badge variant="success">{fmtNumber(d.partes_publicados)}</Badge></p>
@@ -829,7 +907,7 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
               <CardContent>
                 <Apiladas filas={(d.por_cuadrilla as any[]).map((c) => ({
                   etiqueta: c.cuadrilla, a: Number(c.ejecutado), b: Number(c.saldo), total: Number(c.programado),
-                  texto: `${fmtNumber(Number(c.ejecutado), 0)} / ${fmtNumber(Number(c.programado), 0)}`,
+                  texto: `${fmtMetrado(Number(c.ejecutado))} / ${fmtMetrado(Number(c.programado))}${u}`,
                 }))} />
                 <Leyenda a="Ejecutado" b="Saldo" />
               </CardContent>
@@ -840,7 +918,7 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
               <Card>
                 <CardHeader><CardTitle>Detalle de programación por cuadrilla</CardTitle></CardHeader>
                 <CardContent className="overflow-x-auto">
-                  <table className="w-full text-[13px] tabular-nums">
+                  <table className="w-full min-w-[520px] text-[13px] tabular-nums [&_th]:whitespace-nowrap">
                     <thead className="bg-primary text-primary-foreground text-[11.5px]"><tr>
                       <th className="px-2 py-2 text-left font-medium">Cuadrilla</th><th className="px-2 text-right font-medium">Programado ({d.unidad ?? '—'})</th>
                       <th className="px-2 text-right font-medium">Ejecutado ({d.unidad ?? '—'})</th><th className="px-2 text-right font-medium">Saldo ({d.unidad ?? '—'})</th><th className="px-2 text-right font-medium">Avance</th>
@@ -879,7 +957,7 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
           <Card>
             <CardHeader><CardTitle>Detalle de programación</CardTitle></CardHeader>
             <CardContent className="overflow-x-auto">
-              <table className="w-full text-[13px] tabular-nums">
+              <table className="w-full min-w-[760px] text-[13px] tabular-nums [&_td]:px-1.5 [&_th]:px-1.5 [&_th]:whitespace-nowrap">
                 <thead className="text-muted-foreground text-[11.5px]">
                   <tr className="border-b border-border">
                     <th className="py-2 text-left font-medium">Fecha</th><th className="text-left font-medium">Cuadrilla</th>
@@ -930,28 +1008,49 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
           </div>
           <Card>
             <CardHeader><CardTitle>Detalle de actividades</CardTitle></CardHeader>
-            <CardContent className="overflow-x-auto">
-              <table className="w-full text-[13px] tabular-nums">
+            <CardContent>
+              {/* Ronda 7 (MR-03, Residente en vertical): en pantallas angostas cada actividad es una
+                  ficha con sus cuatro cifras rotuladas; las cabeceras ya no quedan pegadas */}
+              <ul className="space-y-2 sm:hidden">
+                {(d.por_actividad as any[]).filter((x) => coincide(x.actividad, x.codigo, x.unidad)).map((x) => (
+                  <li key={`${x.activity_id}-${x.unidad}`}>
+                    <button type="button" onClick={() => fijar({ act: x.activity_id })}
+                      className="hover:bg-primary/[0.06] w-full rounded-lg border border-border px-3 py-2.5 text-left">
+                      <span className="block text-[13.5px] font-medium leading-snug">{x.actividad}</span>
+                      <span className="text-muted-foreground block text-[12px]">Unidad: {x.unidad ?? '—'}</span>
+                      <span className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[12.5px] tabular-nums">
+                        <span><span className="text-muted-foreground block text-[11px]">Programado</span>{fmtNumber(Number(x.programado), 2)} {x.unidad ?? ''}</span>
+                        <span><span className="text-muted-foreground block text-[11px]">Ejecutado</span><span style={{ color: VERDE }}>{fmtNumber(Number(x.ejecutado), 2)} {x.unidad ?? ''}</span></span>
+                        <span><span className="text-muted-foreground block text-[11px]">Saldo</span><span style={{ color: NARANJA }}>{fmtNumber(Number(x.saldo), 2)} {x.unidad ?? ''}</span></span>
+                        <span><span className="text-muted-foreground block text-[11px]">Avance</span>{pct(x.avance)}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full min-w-[600px] text-[13px] tabular-nums">
                 <thead className="text-muted-foreground text-[11.5px]">
                   <tr className="border-b border-border">
-                    <th className="py-2 text-left font-medium">Actividad</th><th className="text-left font-medium">Unidad</th>
-                    <th className="text-right font-medium">Programado</th><th className="text-right font-medium">Ejecutado</th>
-                    <th className="text-right font-medium">Saldo</th><th className="text-right font-medium">Avance</th>
+                    <th className="py-2 pr-3 text-left font-medium">Actividad</th><th className="px-2 text-left font-medium">Unidad</th>
+                    <th className="px-2 text-right font-medium">Programado</th><th className="px-2 text-right font-medium">Ejecutado</th>
+                    <th className="px-2 text-right font-medium">Saldo</th><th className="pl-2 text-right font-medium">Avance</th>
                   </tr>
                 </thead>
                 <tbody>
                   {(d.por_actividad as any[]).filter((x) => coincide(x.actividad, x.codigo, x.unidad)).map((x) => (
                     <tr key={`${x.activity_id}-${x.unidad}`} onClick={() => fijar({ act: x.activity_id })}
                       className="even:bg-secondary/40 hover:bg-primary/[0.06] cursor-pointer border-b border-border/60">
-                      <td className="py-2">{x.actividad}</td><td>{x.unidad ?? '—'}</td>
-                      <td className="text-right">{fmtNumber(Number(x.programado), 2)}</td>
-                      <td className="text-right" style={{ color: VERDE }}>{fmtNumber(Number(x.ejecutado), 2)}</td>
-                      <td className="text-right" style={{ color: NARANJA }}>{fmtNumber(Number(x.saldo), 2)}</td>
-                      <td className="text-right">{pct(x.avance)}</td>
+                      <td className="py-2 pr-3">{x.actividad}</td><td className="px-2">{x.unidad ?? '—'}</td>
+                      <td className="px-2 text-right">{fmtNumber(Number(x.programado), 2)}</td>
+                      <td className="px-2 text-right" style={{ color: VERDE }}>{fmtNumber(Number(x.ejecutado), 2)}</td>
+                      <td className="px-2 text-right" style={{ color: NARANJA }}>{fmtNumber(Number(x.saldo), 2)}</td>
+                      <td className="pl-2 text-right whitespace-nowrap">{pct(x.avance)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              </div>
               {(d.por_actividad as any[]).length === 0 && <p className="text-muted-foreground py-6 text-center text-[13px]">Sin programación MR en el período.</p>}
             </CardContent>
           </Card>
