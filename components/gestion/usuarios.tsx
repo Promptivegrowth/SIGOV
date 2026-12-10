@@ -219,13 +219,23 @@ function CrearUsuario({ cerrar, alCrear }: { cerrar: () => void; alCrear: () => 
   const sb = React.useMemo(() => createClient(), [])
   const [v, setV] = React.useState({ usuario: '', full_name: '', role: 'jefe_cuadrilla', crew_id: '', password: '', dni: '', position: '' })
   const [cred, setCred] = React.useState<any>(null)
+  const [existe, setExiste] = React.useState(false)
   const crews = useQuery({ queryKey: ['crews-sel', service.id], queryFn: async () => ((await sb.from('crews').select('id, name').eq('service_id', service.id).is('deleted_at', null).order('code')).data ?? []) as any[] })
   const crear = async () => {
     const r = await fetch('/api/usuarios', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ service_id: service.id, email: correoDeUsuario(v.usuario), full_name: v.full_name, role: v.role, crew_id: v.crew_id || null, password: v.password || undefined, dni: v.dni || null, position: v.position || null }) })
     const j = await r.json().catch(() => ({}))
-    if (!r.ok) return toast.error(j.error ?? 'No se pudo crear')
+    if (!r.ok) { if (j.existe) setExiste(true); return toast.error(j.error ?? 'No se pudo crear') }
     setCred(j); toast.success('Usuario creado: queda «Pendiente» hasta su primer ingreso')
+  }
+  // Ronda 7 (TR-09 C03): la misma cuenta vuelve al contrato con su usuario y contraseña
+  const vincular = async () => {
+    const r = await fetch('/api/usuarios', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vincular: true, service_id: service.id, email: correoDeUsuario(v.usuario), role: v.role, crew_id: v.crew_id || null }) })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) return toast.error(j.error ?? 'No se pudo vincular')
+    toast.success(`Cuenta ${usuarioDeCorreo(j.email)} vinculada como ${nombreRol(v.role)}`, { description: 'Conserva su usuario y su contraseña. Su ámbito (cuadrillas) se ajusta en «Editar ámbito».' })
+    cerrar(); alCrear()
   }
   return (
     <Dialog open onOpenChange={(o) => { if (!o) { cerrar(); if (cred) alCrear() } }}>
@@ -239,7 +249,13 @@ function CrearUsuario({ cerrar, alCrear }: { cerrar: () => void; alCrear: () => 
           </div>
         ) : (
           <div className="space-y-2 text-[13px]">
-            <Input value={v.usuario} onChange={(e) => setV({ ...v, usuario: e.target.value.trim().toLowerCase() })} placeholder="Usuario (p. ej. jramos)" />
+            <Input value={v.usuario} onChange={(e) => { setV({ ...v, usuario: e.target.value.trim().toLowerCase() }); setExiste(false) }} placeholder="Usuario (p. ej. jramos)" />
+            {existe && (
+              <div className="border-info/40 bg-info/5 space-y-2 rounded-md border p-2.5">
+                <p>La cuenta <b>{v.usuario}</b> ya existe. Si es la misma persona, vincúlala a este contrato con el rol elegido: conserva su usuario y su contraseña.</p>
+                <Button size="sm" onClick={vincular}>Vincular la cuenta existente</Button>
+              </div>
+            )}
             <Input value={v.full_name} onChange={(e) => setV({ ...v, full_name: e.target.value })} placeholder="Nombre completo" />
             <div className="grid grid-cols-2 gap-2"><Input value={v.dni} onChange={(e) => setV({ ...v, dni: e.target.value })} placeholder="DNI" />
               <Input value={v.position} onChange={(e) => setV({ ...v, position: e.target.value })} placeholder="Cargo" /></div>

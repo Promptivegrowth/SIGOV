@@ -240,6 +240,23 @@ export function ConfiguracionClient() {
       }),
     })
     const json = await res.json()
+    // Ronda 7 (TR-09 C03): si la cuenta ya existe, se ofrece vincularla a este contrato (conserva usuario y contraseña)
+    if (!isEdit && res.status === 409 && json.existe) {
+      setConfirm({
+        open: true, title: 'La cuenta ya existe',
+        description: `«${usuarioDeCorreo(correoDeUsuario(v.email))}» ya tiene cuenta en SIGOV. ¿Vincularla a este contrato como ${v.role}? Conserva su usuario y su contraseña; no se crea otra cuenta.`,
+        confirmLabel: 'Vincular la cuenta existente',
+        action: async () => {
+          const r2 = await fetch('/api/usuarios', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ vincular: true, service_id: service.id, email: correoDeUsuario(v.email), role: v.role, crew_id: v.crew_id || null }) })
+          const j2 = await r2.json().catch(() => ({}))
+          if (!r2.ok) { toast.error(mensajeAmigable(j2.error, 'No se pudo vincular')); return }
+          toast.success('Cuenta vinculada al contrato', { description: 'Conserva su usuario y su contraseña.' })
+          refresh()
+        },
+      } as any)
+      return
+    }
     if (!res.ok) { toast.error(mensajeAmigable(json.error, 'No se pudo guardar el usuario')); return }
     if (!isEdit && json.password) setNewCred({ email: usuarioDeCorreo(json.email), password: json.password })
     toast.success(isEdit ? 'Usuario actualizado' : 'Usuario creado')

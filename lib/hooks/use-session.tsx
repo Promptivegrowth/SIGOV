@@ -150,11 +150,14 @@ export function SessionProvider({
     return (
       <div className="flex min-h-[calc(var(--vh)_*_100)] items-center justify-center p-8 text-center">
         <div>
-          <h2 className="text-lg font-semibold">Sin servicios asignados</h2>
+          {/* Ronda 7 (TR-09 C02): la cuenta entra bien pero no tiene contrato; no es clave ni sesión vencida */}
+          <h2 className="text-lg font-semibold">Tu cuenta no está asignada a ningún contrato</h2>
           <p className="text-muted-foreground mt-1 max-w-sm text-sm">
-            Tu usuario no pertenece a ningún servicio. Contacta al administrador del sistema
-            para que te asigne un contrato.
+            Tu usuario y tu contraseña son correctos y la sesión está activa, pero todavía no perteneces a ningún
+            contrato. Pide al Administrador del contrato que te vincule en Gestión › Usuarios › Crear usuario
+            (con tu mismo usuario) › «Vincular la cuenta existente».
           </p>
+          <button className="text-primary mt-4 text-sm font-semibold underline" onClick={() => void signOut()}>Cerrar sesión</button>
         </div>
       </div>
     )

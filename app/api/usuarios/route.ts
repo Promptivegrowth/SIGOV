@@ -82,6 +82,8 @@ async function objetivoGestionable(g: Guardia, targetId: string, serviceId: stri
 // ─── Crear usuario ────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null)
+  // Ronda 7 (TR-09 C03): vincular a este contrato una cuenta que ya existe, conservando su usuario y contraseña
+  if (body?.vincular) return vincularExistente(body)
   if (!body?.email || !body?.full_name || !body?.role || !body?.service_id) {
     return NextResponse.json(
       { error: 'Faltan datos: usuario, nombre, rol y servicio son obligatorios' },
@@ -111,10 +113,11 @@ export async function POST(req: NextRequest) {
   })
 
   if (authErr) {
-    const msg = authErr.message.includes('already been registered')
-      ? 'Ya existe una cuenta con ese usuario o correo'
+    const existe = authErr.message.includes('already been registered')
+    const msg = existe
+      ? 'Ya existe una cuenta con ese usuario o correo. Si es la misma persona, vincúlala a este contrato: conserva su usuario y su contraseña.'
       : authErr.message
-    return NextResponse.json({ error: msg }, { status: 400 })
+    return NextResponse.json({ error: msg, existe }, { status: existe ? 409 : 400 })
   }
 
   const uid = created.user.id
@@ -155,6 +158,30 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ ok: true, id: uid, email: body.email, password })
+}
+
+async function vincularExistente(body: any) {
+  if (!body?.email || !body?.role || !body?.service_id) {
+    return NextResponse.json({ error: 'Faltan datos: usuario, rol y servicio' }, { status: 400 })
+  }
+  const g = await guard(body.service_id)
+  if ('error' in g) return g.error
+  const admin = g.admin
+  if (body.role === 'admin' && !g.esAdmin) return prohibido('Solo un administrador de la plataforma asigna administradores')
+  const { data: perfil } = await admin.from('profiles').select('id, full_name, role, is_active, email')
+    .eq('email', String(body.email).toLowerCase()).maybeSingle()
+  if (!perfil) return NextResponse.json({ error: 'No existe una cuenta con ese usuario' }, { status: 404 })
+  if (perfil.role === 'admin' && !g.esAdmin) return prohibido('A un administrador solo lo vincula otro administrador')
+  if (!perfil.is_active) return NextResponse.json({ error: 'La cuenta está desactivada: actívala antes de vincularla' }, { status: 400 })
+  const { data: ya } = await admin.from('service_members').select('role').eq('service_id', body.service_id).eq('profile_id', perfil.id).maybeSingle()
+  if (ya) return NextResponse.json({ error: 'Esa cuenta ya pertenece a este contrato' }, { status: 409 })
+  const { error: memErr } = await admin.from('service_members').insert({ service_id: body.service_id, profile_id: perfil.id, role: body.role })
+  if (memErr) return NextResponse.json({ error: memErr.message }, { status: 400 })
+  if (body.crew_id && body.role === 'jefe_cuadrilla') {
+    await admin.from('crews').update({ leader_id: perfil.id }).eq('id', body.crew_id).eq('service_id', body.service_id)
+    await admin.from('crew_members').insert({ crew_id: body.crew_id, profile_id: perfil.id, full_name: perfil.full_name, position: 'Jefe de cuadrilla' })
+  }
+  return NextResponse.json({ ok: true, id: perfil.id, email: perfil.email, vinculada: true })
 }
 
 // ─── Actualizar usuario ───────────────────────────────────────────────────
