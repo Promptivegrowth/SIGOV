@@ -394,9 +394,9 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
             )}
 
             {/* Renglones */}
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="w-0 min-w-full overflow-x-auto rounded-lg border">
               <table className="w-full text-[13px]">
-                <thead className="bg-secondary/50 text-muted-foreground text-left text-[11.5px]">
+                <thead className="bg-secondary/50 text-muted-foreground text-left text-[12px]">
                   <tr>
                     <th className="px-3 py-2 font-medium">Insumo</th>
                     <th className="px-2 py-2 text-right font-medium">Pedido</th>
@@ -419,7 +419,7 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
                       <tr key={r.id} className={cn('border-t', r.fuera_de_catalogo && 'bg-warning/5')}>
                         <td className="px-3 py-2">
                           <p className="font-medium">{r.nombre}</p>
-                          <p className="text-muted-foreground text-[11.5px]">
+                          <p className="text-muted-foreground text-[12px]">
                             {r.fuera_de_catalogo ? 'Escrito por la cuadrilla · no está en el catálogo' : r.codigo}
                           </p>
                           {r.fuera_de_catalogo && can.manage && !['rechazado', 'anulado', 'entregado'].includes(p.status) && (
@@ -436,7 +436,7 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
                               grande; debajo, lo comprometido con pedidos aprobados y lo libre. */}
                           {s ? cifra(s.stock) : '—'}
                           {s && (
-                            <span className="text-muted-foreground block text-[10.5px] leading-tight font-normal whitespace-nowrap">
+                            <span className="text-muted-foreground block text-[12px] leading-tight font-normal whitespace-nowrap">
                               {cifra(s.committed)} compr. · {cifra(estadoDeStock(s).disponible)} libre
                             </span>
                           )}
@@ -451,7 +451,7 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
                               className={cn('ml-auto h-8 w-24 text-right', falta && 'border-warning')}
                               aria-label={`Cantidad de ${r.nombre}`}
                             />
-                            {falta && <p className="text-warning mt-1 text-[11px]">No alcanza el stock</p>}
+                            {falta && <p className="text-warning mt-1 text-[12px]">No alcanza el stock</p>}
                           </td>
                         )}
                       </tr>
@@ -497,7 +497,7 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
 
             {/* Historial */}
             <div>
-              <p className="text-muted-foreground mb-2 text-[11.5px] font-semibold tracking-wide uppercase">Trazabilidad</p>
+              <p className="text-muted-foreground mb-2 text-[12px] font-semibold tracking-wide uppercase">Trazabilidad</p>
               <ol className="space-y-2.5">
                 {(pedido.data?.historial ?? []).map((h, i) => {
                   const paso = PASO[h.paso] ?? { label: h.paso, color: '' }
@@ -753,7 +753,7 @@ function NuevoPedido({ serviceId, puedeAprobar, onClose, onCreado }: {
               {r.insumo ? (
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-medium">{r.insumo.name}</p>
-                  <p className="text-muted-foreground text-[11.5px]">
+                  <p className="text-muted-foreground text-[12px]">
                     {r.insumo.code} · libre {cifra(estadoDeStock(r.insumo).disponible)} de {cifra(r.insumo.stock)} {r.insumo.unit_symbol ?? ''} en almacén
                   </p>
                 </div>

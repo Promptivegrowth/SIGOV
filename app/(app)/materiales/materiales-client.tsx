@@ -30,6 +30,11 @@ import { CuadrillasTab } from './cuadrillas'
  *   el Formato 8 del mes.
  * · Maestro: de dónde nacen los insumos, con su código correlativo; aquí se
  *   crean, se editan y se desactivan.
+ *
+ * Rediseño UX (22/12), solo presentación: las cuatro cifras en rejilla de
+ * 2×2 en el celular (antes, cuatro tarjetas altas apiladas), los pedidos
+ * por revisar y por entregar por separado, y las pestañas deslizables sin
+ * ensanchar la página.
  */
 export function MaterialesClient() {
   const { service, profile, can } = useSession()
@@ -67,20 +72,22 @@ export function MaterialesClient() {
       />
 
       <PageBody>
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+          <Resumen
+            titulo="Pedidos por revisar · por entregar"
+            valor={<>{porRevisar}<span className="text-muted-foreground mx-1 text-lg font-normal">·</span><span className={cn(porEntregar ? 'text-info' : 'text-foreground')}>{porEntregar}</span></>}
+            tono={porRevisar ? 'aviso' : undefined}
+            onClick={() => setTab('pedidos')}
+            destacado
+          />
           <Resumen titulo="Insumos activos" valor={activos.length} onClick={() => setTab('maestro')} />
           <Resumen titulo="Sin stock" valor={sinStock} tono={sinStock ? 'apagado' : undefined} onClick={() => setTab('almacen')} />
           <Resumen titulo="Bajo el mínimo" valor={bajoMinimo} tono={bajoMinimo ? 'alerta' : undefined} onClick={() => setTab('almacen')} />
-          <Resumen
-            titulo="Pedidos por revisar · por entregar"
-            valor={`${porRevisar} · ${porEntregar}`}
-            tono={porRevisar ? 'aviso' : undefined}
-            onClick={() => setTab('pedidos')}
-          />
         </div>
 
-        <Tabs value={tab} onValueChange={setTab} className="mt-6">
-          <TabsList>
+        <Tabs value={tab} onValueChange={setTab} className="mt-6 min-w-0">
+          {/* w-0 + min-w-full: en el celular la fila se desliza sin ensanchar la página */}
+          <TabsList className="max-lg:w-0 max-lg:min-w-full">
             <TabsTrigger value="pedidos">
               Pedidos {porRevisar + porEntregar > 0 && (
                 <Badge variant="warning" className="ml-1.5">{porRevisar + porEntregar}</Badge>
@@ -113,19 +120,28 @@ export function MaterialesClient() {
   )
 }
 
-function Resumen({ titulo, valor, tono, onClick }: {
+function Resumen({ titulo, valor, tono, onClick, destacado }: {
   titulo: string
   valor: React.ReactNode
   tono?: 'alerta' | 'aviso' | 'apagado'
   onClick?: () => void
+  /** Lo que pide acción: a todo lo ancho en el celular y con borde de color */
+  destacado?: boolean
 }) {
   return (
     <Card
-      className={cn(onClick && 'hover:border-primary/40 cursor-pointer transition-colors')}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      className={cn(
+        onClick && 'hover:border-primary/40 cursor-pointer transition-colors',
+        destacado && 'col-span-2 border-l-4 lg:order-last lg:col-span-1',
+        destacado && (tono === 'aviso' ? 'border-l-warning' : 'border-l-info'),
+      )}
       onClick={onClick}
+      onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } : undefined}
     >
-      <CardContent className="p-4">
-        <p className="text-muted-foreground text-[12px]">{titulo}</p>
+      <CardContent className="p-3 sm:p-4">
+        <p className="text-muted-foreground text-[12px] leading-tight">{titulo}</p>
         <p className={cn(
           'text-2xl font-bold tabular-nums',
           tono === 'alerta' && 'text-destructive',

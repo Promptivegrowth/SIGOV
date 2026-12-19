@@ -241,7 +241,7 @@ export function SsomaClient() {
             {q && (
               <button
                 onClick={() => setQ('')}
-                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2"
+                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center rounded-md max-lg:size-11"
                 aria-label="Limpiar"
               >
                 <X className="size-3.5" />
@@ -268,11 +268,12 @@ export function SsomaClient() {
 
       <PageBody className="space-y-5">
         {kpis.isLoading ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          /* Rediseño UX (22/12): dos por fila en el celular (antes ocupaban dos pantallas) */
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <StatCard index={0} label="Charlas (30 días)" value={Number(k?.charlas ?? 0)} icon={Megaphone} tone="primary" hint={`${fmtNumber(k?.asistentes ?? 0)} asistencias firmadas`} />
             <StatCard index={1} label="Checklists" value={Number(k?.checklists ?? 0)} icon={ClipboardCheck} tone="info" hint="EPP, vehículo, zona de trabajo" />
             <StatCard index={2} label="Con hallazgos" value={Number(k?.hallazgos ?? 0)} icon={TriangleAlert} tone={Number(k?.hallazgos ?? 0) ? 'warning' : 'success'} hint="requieren seguimiento" />
@@ -281,7 +282,7 @@ export function SsomaClient() {
         )}
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList>
+          <TabsList className="max-lg:w-full">
             <TabsTrigger value="documentos"><CircleCheck className="size-3.5" />Documentos del día</TabsTrigger>
             <TabsTrigger value="charlas"><Megaphone className="size-3.5" />Charlas</TabsTrigger>
             <TabsTrigger value="checklists"><ClipboardCheck className="size-3.5" />Checklists</TabsTrigger>
@@ -302,17 +303,17 @@ export function SsomaClient() {
             ) : (
               <ul className="stagger space-y-2">
                 {filteredTalks.map((t: any) => (
-                  <li key={t.id} className="bg-card group flex items-center gap-3.5 rounded-xl border border-border p-3.5 transition-all hover:border-primary/40 hover:shadow-sm">
+                  <li key={t.id} className="bg-card group flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-xl border border-border p-3.5 transition-all hover:border-primary/40 hover:shadow-sm sm:flex-nowrap">
                     <button
                       onClick={() => setDetail({ kind: 'talk', data: t })}
-                      className="flex min-w-0 flex-1 items-center gap-3.5 text-left"
+                      className="flex min-w-0 flex-1 basis-full items-center gap-3.5 text-left sm:basis-auto"
                     >
                       <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
                         <Megaphone className="size-4.5" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13.5px] font-semibold">{t.topic}</p>
-                        <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px]">
+                        <p className="truncate text-[14px] font-semibold">{t.topic}</p>
+                        <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px]">
                           <span className="flex items-center gap-1"><Calendar className="size-3" />{fmtDate(t.talk_date)}</span>
                           {t.crews && (
                             <span className="flex items-center gap-1">
@@ -330,7 +331,7 @@ export function SsomaClient() {
                       </Badge>
                     </button>
                     {can.write && (
-                      <span className="flex shrink-0 gap-1">
+                      <span className="ml-auto flex shrink-0 gap-1">
                         <Tip label="Registrar asistencia">
                           <Button variant="ghost" size="icon-sm" onClick={() => setAttendance(t)}>
                             <Signature className="size-3.5" />
@@ -357,7 +358,7 @@ export function SsomaClient() {
                         )}
                       </span>
                     )}
-                    <ChevronRight className="text-muted-foreground size-4 shrink-0" />
+                    <ChevronRight className="text-muted-foreground hidden size-4 shrink-0 sm:block" />
                   </li>
                 ))}
               </ul>
@@ -398,17 +399,17 @@ export function SsomaClient() {
                         {c.has_findings ? <TriangleAlert className="size-4.5" /> : <CircleCheck className="size-4.5" />}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13.5px] font-semibold">{c.checklist_templates?.name}</p>
-                        <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-[11.5px]">
+                        <p className="truncate text-[14px] font-semibold">{c.checklist_templates?.name}</p>
+                        <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-[12px]">
                           <span>{fmtDate(c.responded_on)}</span>
                           {c.crews && <span>{c.crews.name}</span>}
                           <span>{c.checklist_templates?.category}</span>
                         </p>
                         {c.has_findings && (
-                          <p className="text-warning mt-0.5 truncate text-[11.5px]">{truncate(c.findings, 90)}</p>
+                          <p className="text-warning mt-0.5 truncate text-[12px]">{truncate(c.findings, 90)}</p>
                         )}
                       </div>
-                      <div className="w-24 shrink-0">
+                      <div className="w-16 shrink-0 sm:w-24">
                         <ProgressBar value={Number(c.score ?? 0)} tone={Number(c.score) >= 90 ? 'success' : 'warning'} />
                       </div>
                       <ChevronRight className="text-muted-foreground size-4 shrink-0" />
@@ -455,7 +456,7 @@ export function SsomaClient() {
                           : <HardHat className="size-4.5" />}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="flex items-center gap-2 truncate text-[13.5px] font-semibold">
+                        <p className="flex items-center gap-2 truncate text-[14px] font-semibold">
                           {a.task}
                           {/* Un conductor que se declaró no apto es lo primero
                               que el supervisor tiene que ver de esta lista */}
@@ -465,7 +466,7 @@ export function SsomaClient() {
                             </Badge>
                           )}
                         </p>
-                        <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-[11.5px]">
+                        <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-[12px]">
                           <span>{fmtDate(a.doc_date)}</span>
                           {a.crews && <span>{a.crews.name}</span>}
                           <span className="flex items-center gap-1">
@@ -474,7 +475,7 @@ export function SsomaClient() {
                           </span>
                         </p>
                       </div>
-                      <div className="flex shrink-0 items-center gap-2">
+                      <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
                         <Badge variant="outline" className="capitalize" style={{ color: RISK_COLORS[a.max_risk], borderColor: RISK_COLORS[a.max_risk] }}>
                           Riesgo {a.max_risk}
                         </Badge>
@@ -658,7 +659,7 @@ function AttendanceDialog({
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] font-medium">{m.full_name}</span>
-                    <span className="text-muted-foreground block text-[11px]">
+                    <span className="text-muted-foreground block text-[12px]">
                       {m.position}{m.dni ? ' - DNI ' + m.dni : ''}
                     </span>
                   </span>
@@ -1002,13 +1003,13 @@ Contenido tratado: ${t.content}` : ''),
             </DialogHeader>
             <p className="text-[12.5px] leading-relaxed">{d.content}</p>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-[12px]">
-              <div><dt className="text-muted-foreground text-[11px]">Expositor</dt><dd className="font-medium">{d.speaker_name}</dd></div>
-              <div><dt className="text-muted-foreground text-[11px]">Cuadrilla</dt><dd className="font-medium">{d.crews?.name ?? '—'}</dd></div>
-              <div><dt className="text-muted-foreground text-[11px]">Lugar</dt><dd className="font-medium">{d.location}</dd></div>
-              <div><dt className="text-muted-foreground text-[11px]">Asistentes</dt><dd className="font-medium">{d.attendees_count}</dd></div>
+              <div><dt className="text-muted-foreground text-[12px]">Expositor</dt><dd className="font-medium">{d.speaker_name}</dd></div>
+              <div><dt className="text-muted-foreground text-[12px]">Cuadrilla</dt><dd className="font-medium">{d.crews?.name ?? '—'}</dd></div>
+              <div><dt className="text-muted-foreground text-[12px]">Lugar</dt><dd className="font-medium">{d.location}</dd></div>
+              <div><dt className="text-muted-foreground text-[12px]">Asistentes</dt><dd className="font-medium">{d.attendees_count}</dd></div>
             </dl>
             <div className="border-border border-t pt-3">
-              <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-[11px] font-medium tracking-wide uppercase">
+              <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-[12px] font-medium tracking-wide uppercase">
                 <Signature className="size-3" />
                 Asistencia con firma digital
               </p>
@@ -1018,7 +1019,7 @@ Contenido tratado: ${t.content}` : ''),
                     <CircleCheck className="text-success size-3.5 shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{a.full_name}</span>
-                      <span className="text-muted-foreground block text-[10.5px]">
+                      <span className="text-muted-foreground block text-[12px]">
                         DNI {a.dni} · {a.position}
                       </span>
                     </span>
@@ -1030,9 +1031,9 @@ Contenido tratado: ${t.content}` : ''),
                         className="h-8 w-20 shrink-0 object-contain dark:invert"
                       />
                     ) : (
-                      <span className="text-muted-foreground shrink-0 text-[10.5px]">sin firma</span>
+                      <span className="text-muted-foreground shrink-0 text-[12px]">sin firma</span>
                     )}
-                    <span className="text-muted-foreground shrink-0 text-[10.5px]">
+                    <span className="text-muted-foreground shrink-0 text-[12px]">
                       {a.signed_at ? new Date(a.signed_at).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) : '—'}
                     </span>
                   </li>
@@ -1059,7 +1060,7 @@ Contenido tratado: ${t.content}` : ''),
             </DialogHeader>
             {d.has_findings && (
               <div className="bg-warning/10 border-warning/25 rounded-lg border px-3 py-2.5">
-                <p className="text-warning flex items-center gap-1.5 text-[11px] font-semibold tracking-wide uppercase">
+                <p className="text-warning flex items-center gap-1.5 text-[12px] font-semibold tracking-wide uppercase">
                   <TriangleAlert className="size-3" />
                   Hallazgo registrado
                 </p>
@@ -1102,15 +1103,15 @@ Contenido tratado: ${t.content}` : ''),
                             <img src={foto} alt={q.label} loading="lazy" className="size-full object-cover" />
                           </button>
                         ) : (
-                          <span className="text-muted-foreground block text-[11px]">Sin foto</span>
+                          <span className="text-muted-foreground block text-[12px]">Sin foto</span>
                         )
                       ) : !isBool && ans ? (
-                        <span className="text-muted-foreground block text-[11px]">{String(ans)}</span>
+                        <span className="text-muted-foreground block text-[12px]">{String(ans)}</span>
                       ) : null}
                     </span>
                     {isBool && (
                       <span className={cn(
-                        'shrink-0 text-[11px] font-semibold',
+                        'shrink-0 text-[12px] font-semibold',
                         estado === 'ok' ? 'text-success'
                           : estado === 'no' ? 'text-destructive'
                           : 'text-muted-foreground'
@@ -1130,7 +1131,7 @@ Contenido tratado: ${t.content}` : ''),
                   className="h-10 w-28 shrink-0 object-contain dark:invert" />
                 <span className="text-[12px]">
                   <span className="block font-medium">Firma del responsable</span>
-                  <span className="text-muted-foreground block text-[11px]">{fmtDate(d.responded_on, 'long')}</span>
+                  <span className="text-muted-foreground block text-[12px]">{fmtDate(d.responded_on, 'long')}</span>
                 </span>
               </div>
             )}
@@ -1154,7 +1155,7 @@ Contenido tratado: ${t.content}` : ''),
             </DialogHeader>
 
             <div>
-              <p className="text-muted-foreground mb-2 text-[11px] font-medium tracking-wide uppercase">
+              <p className="text-muted-foreground mb-2 text-[12px] font-medium tracking-wide uppercase">
                 Matriz de riesgos
               </p>
               <ul className="space-y-2">
@@ -1163,7 +1164,7 @@ Contenido tratado: ${t.content}` : ''),
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-[12.5px] font-semibold">{h.peligro}</p>
-                        <p className="text-muted-foreground text-[11.5px]">Riesgo: {h.riesgo}</p>
+                        <p className="text-muted-foreground text-[12px]">Riesgo: {h.riesgo}</p>
                       </div>
                       <Badge
                         variant="outline"
@@ -1173,11 +1174,11 @@ Contenido tratado: ${t.content}` : ''),
                         {h.nivel}
                       </Badge>
                     </div>
-                    <p className="mt-1.5 text-[11.5px] leading-snug">
+                    <p className="mt-1.5 text-[12px] leading-snug">
                       <span className="text-muted-foreground">Controles: </span>
                       {h.controles}
                     </p>
-                    <p className="text-muted-foreground mt-1 text-[10.5px]">
+                    <p className="text-muted-foreground mt-1 text-[12px]">
                       Probabilidad {h.probabilidad} × Severidad {h.severidad} · Responsable: {h.responsable}
                     </p>
                   </li>
@@ -1186,7 +1187,7 @@ Contenido tratado: ${t.content}` : ''),
             </div>
 
             <div className="border-border border-t pt-3">
-              <p className="text-muted-foreground mb-2 text-[11px] font-medium tracking-wide uppercase">
+              <p className="text-muted-foreground mb-2 text-[12px] font-medium tracking-wide uppercase">
                 EPP requerido
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -1198,7 +1199,7 @@ Contenido tratado: ${t.content}` : ''),
 
             {/* Un ATS sin firmas a la vista no sirve ante una fiscalización */}
             <div className="border-border border-t pt-3">
-              <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-[11px] font-medium tracking-wide uppercase">
+              <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-[12px] font-medium tracking-wide uppercase">
                 <Signature className="size-3" />
                 Firmas del documento
               </p>
@@ -1217,7 +1218,7 @@ Contenido tratado: ${t.content}` : ''),
                       />
                       <span className="min-w-0 text-[12px]">
                         <span className="block font-medium">Supervisor que aprueba</span>
-                        <span className="text-muted-foreground block text-[11px]">
+                        <span className="text-muted-foreground block text-[12px]">
                           {d.approved_at ? fmtDate(d.approved_at, 'long') : 'Sin fecha de aprobación'}
                         </span>
                       </span>
@@ -1229,7 +1230,7 @@ Contenido tratado: ${t.content}` : ''),
                       <li key={f.id} className="bg-muted/40 flex items-center gap-3 rounded-lg px-3 py-2 text-[12px]">
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{f.full_name}</span>
-                          {f.dni && <span className="text-muted-foreground block text-[10.5px]">DNI {f.dni}</span>}
+                          {f.dni && <span className="text-muted-foreground block text-[12px]">DNI {f.dni}</span>}
                         </span>
                         {f.signature_path && firmasAts.data?.urls?.[f.signature_path] ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
@@ -1239,7 +1240,7 @@ Contenido tratado: ${t.content}` : ''),
                             className="h-8 w-20 shrink-0 object-contain dark:invert"
                           />
                         ) : (
-                          <span className="text-muted-foreground shrink-0 text-[10.5px]">sin firma</span>
+                          <span className="text-muted-foreground shrink-0 text-[12px]">sin firma</span>
                         )}
                       </li>
                     ))}

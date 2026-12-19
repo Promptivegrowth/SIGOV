@@ -105,7 +105,9 @@ fun PantallaConfiguracion(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("SELLO FOTOGRÁFICO", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            // Rediseño UX (12/2026): títulos de sección grises en mayúsculas y
+            // tarjetas blancas, como el resto de la app.
+            pe.servicon.sigov.ui.documentos.TituloSeccion("Sello fotográfico")
             Text(
                 "Lo que se imprime sobre la foto. Las coordenadas, la hora real y la actividad se " +
                     "guardan siempre dentro del archivo y en SIGOV, aunque no se impriman.",
@@ -115,14 +117,11 @@ fun PantallaConfiguracion(
 
             VistaPrevia(sello)
 
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = CardDefaults.outlinedCardBorder(),
-            ) {
+            pe.servicon.sigov.ui.documentos.TarjetaBlanca {
                 Column(Modifier.padding(vertical = 4.dp)) {
                     Opcion("Fecha", "Siempre se imprime", true, fija = true) {}
                     Opcion("Hora", "Siempre se imprime", true, fija = true) {}
-                    HorizontalDivider()
+                    HorizontalDivider(color = pe.servicon.sigov.ui.theme.Borde)
                     Opcion("Coordenadas GPS", "Latitud y longitud", sello.geo) { si -> vm.cambiar { it.copy(geo = si, precision = si && it.precision) } }
                     Opcion("Precisión GPS", "El ± en metros", sello.precision, habilitada = sello.geo) { si -> vm.cambiar { it.copy(precision = si) } }
                     Opcion("Tramo", null, sello.tramo) { si -> vm.cambiar { it.copy(tramo = si) } }
@@ -135,7 +134,11 @@ fun PantallaConfiguracion(
             }
 
             if (estado.delEquipo != null) {
-                OutlinedButton(onClick = vm::volverAlContrato, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = vm::volverAlContrato,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                ) {
                     Text("Volver a lo que fija el contrato")
                 }
             } else {
@@ -154,7 +157,7 @@ fun PantallaConfiguracion(
 
             // OBS-23: el original 4080 × 3060 de cada foto, para COVINCA
             Spacer(Modifier.height(8.dp))
-            Text("FOTOS ORIGINALES", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            pe.servicon.sigov.ui.documentos.TituloSeccion("Fotos originales")
             Text(
                 "Cada foto guarda además su original en JPG de 4080 × 3060, el que pide COVINCA. " +
                     "Cada original pesa unos 3 MB: 20 fotos son unos 60 MB del plan de datos. " +
@@ -162,16 +165,14 @@ fun PantallaConfiguracion(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = CardDefaults.outlinedCardBorder(),
-            ) {
+            pe.servicon.sigov.ui.documentos.TarjetaBlanca {
                 Column(Modifier.padding(vertical = 4.dp)) {
                     pe.servicon.sigov.datos.ModoOriginales.entries.forEach { m ->
                         Row(
                             Modifier
                                 .fillMaxWidth()
                                 .clickable { vm.fijarModoOriginales(m) }
+                                .heightIn(min = 56.dp)
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -189,7 +190,7 @@ fun PantallaConfiguracion(
             Spacer(Modifier.height(12.dp))
             Text(
                 "SIGOV ${BuildConfig.VERSION_NAME}",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
@@ -212,6 +213,7 @@ private fun Opcion(
         Modifier
             .fillMaxWidth()
             .toggleable(value = activa, enabled = !fija && habilitada, role = Role.Switch, onValueChange = alCambiar)
+            .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -258,12 +260,12 @@ private fun VistaPrevia(sello: Sello) {
         Modifier
             .fillMaxWidth()
             .aspectRatio(4f / 3f)
-            .background(Color(0xFF5B6B57), RoundedCornerShape(12.dp))
+            .background(Color(0xFF5B6B57), RoundedCornerShape(16.dp))
             .padding(12.dp),
     ) {
         Text(
             "Vista previa",
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = Color.White.copy(alpha = 0.7f),
             modifier = Modifier.align(Alignment.TopStart),
         )

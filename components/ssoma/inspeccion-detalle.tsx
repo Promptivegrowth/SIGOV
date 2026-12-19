@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
+import { LoadError } from '@/components/shared/misc'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
@@ -54,7 +55,10 @@ export function InspeccionDetalle({ id }: { id: string }) {
   const [nuevoHz, setNuevoHz] = React.useState(false)
 
   if (q.isLoading) return <PageBody><SkeletonList rows={6} /></PageBody>
-  if (q.error || !q.data) return <PageBody><p className="text-destructive text-[13px]">{mensajeAmigable(q.error ?? 'No existe')}</p></PageBody>
+  // Rediseño UX (22/12): el error se puede reintentar y «no existe» lleva de vuelta a la bandeja
+  if (q.error) return <PageBody><Card><LoadError message={mensajeAmigable(q.error)} onRetry={() => q.refetch()} /></Card></PageBody>
+  if (!q.data) return <PageBody><Card><CardContent className="p-6 text-center text-[14px]"><p className="font-semibold">La inspección no existe o no tienes acceso.</p>
+    <Link href="/ssoma/inspecciones" className="text-primary mt-2 inline-flex min-h-11 items-center text-[13px] font-medium">Volver a la bandeja de inspecciones</Link></CardContent></Card></PageBody>
   const d = q.data
   const i = d.inspeccion
   const tipo = TIPOS_INSPECCION[i.tipo] ?? TIPOS_INSPECCION.otro
@@ -73,14 +77,14 @@ export function InspeccionDetalle({ id }: { id: string }) {
             <Button onClick={() => window.dispatchEvent(new CustomEvent('ssoma-revision', { detail: 'registrar' }))}><CheckCircle2 className="size-4" />Registrar revisión</Button>
           </>
         )}>
-        <nav className="text-muted-foreground mt-1 flex items-center gap-1.5 text-[12.5px]"><Home className="size-3.5" />
+        <nav className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5 text-[13px]"><Home className="size-3.5" />
           <Link href="/dashboard" className="hover:text-foreground">Inicio</Link> › <Link href="/ssoma/inspecciones" className="hover:text-foreground">Inspecciones</Link> › <strong className="text-foreground">{i.codigo}</strong></nav>
       </PageHeader>
       <PageBody className="space-y-4">
-        <div className="bg-secondary inline-flex flex-wrap rounded-lg p-1">
+        <div role="tablist" aria-label="Secciones de la inspección" className="bg-secondary no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-xl p-1 sm:inline-flex">
           {([['general', 'General', Info], ['documentos', 'Documentos', FolderOpen], ['evidencias', 'Evidencias', ImageIcon], ['hallazgos', `Hallazgos (${d.hallazgos.length})`, TriangleAlert], ['historial', 'Historial', Clock]] as const).map(([k, t, I]) => (
-            <button key={k} onClick={() => irA(k)} className={cn('flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-semibold',
-              tab === k ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}><I className="size-3.5" />{t}</button>
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => irA(k)} className={cn('flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold whitespace-nowrap lg:min-h-9',
+              tab === k ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-card hover:text-foreground')}><I className="size-4 shrink-0" />{t}</button>
           ))}
         </div>
 
@@ -90,7 +94,7 @@ export function InspeccionDetalle({ id }: { id: string }) {
               <CardContent className="grid grid-cols-2 gap-3 p-4 text-[12.5px] sm:grid-cols-4">
                 {[[Users, 'Cuadrilla', i.crew_name ?? '—'], [i.vehicle_id ? Truck : tipo.i, i.vehicle_id ? 'Vehículo' : 'Objeto', i.objeto ?? tipo.t],
                   [User, 'Inspector', i.inspector_nombre ?? '—'], [Calendar, 'Fecha', fmtDateTime(i.fecha)]].map(([I, k, v]: any) => (
-                  <div key={k} className="flex items-center gap-2"><I className="text-muted-foreground size-4" /><div><p className="text-muted-foreground text-[11px]">{k}</p><p className="font-semibold">{v}</p></div></div>
+                  <div key={k} className="flex items-center gap-2"><I className="text-muted-foreground size-4" /><div><p className="text-muted-foreground text-[12px]">{k}</p><p className="font-semibold">{v}</p></div></div>
                 ))}
               </CardContent>
             </Card>
@@ -98,7 +102,7 @@ export function InspeccionDetalle({ id }: { id: string }) {
               {[[Wrench, 'Estado mecánico', i.estado_mecanico ? i.estado_mecanico.toLowerCase().replace(/ /g, '_') : 'no_aplica', i.estado_mecanico],
                 [FileText, 'Vigencia documental', i.vigencia, undefined], [ClipboardCheck, 'Última revisión', i.ultima_revision, undefined], [ShieldX, 'Aptitud', i.aptitud, undefined]].map(([I, t, e, txt]: any) => (
                 <div key={t} className="bg-card rounded-xl border border-border px-3 py-2.5">
-                  <p className="text-muted-foreground flex items-center gap-1.5 text-[11.5px]"><I className="size-3.5" />{t}</p>
+                  <p className="text-muted-foreground flex items-center gap-1.5 text-[12px]"><I className="size-3.5" />{t}</p>
                   <ChipSsoma estado={e} texto={txt} mayus className="mt-1" />
                 </div>
               ))}
@@ -110,7 +114,7 @@ export function InspeccionDetalle({ id }: { id: string }) {
                 <CardHeader className="pb-2"><CardTitle className="text-[14px]">Documentos y controles</CardTitle></CardHeader>
                 <CardContent className="overflow-x-auto p-0">
                   <table className="w-full text-[12.5px]">
-                    <thead className="bg-secondary/60 text-muted-foreground text-[11.5px]"><tr>{['Tipo', 'Referencia', 'Vencimiento', 'Resultado', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}</tr></thead>
+                    <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>{['Tipo', 'Referencia', 'Vencimiento', 'Resultado', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}</tr></thead>
                     <tbody>
                       {(d.documentos as any[]).map((x) => (
                         <tr key={x.id} className="border-t border-border">
@@ -142,7 +146,7 @@ export function InspeccionDetalle({ id }: { id: string }) {
                   {puedeRevisar && <Button size="sm" onClick={() => setNuevoHz(true)}><Plus className="size-4" />Registrar hallazgo</Button>}</CardHeader>
                 <CardContent className="overflow-x-auto p-0">
                   <table className="w-full text-[12.5px]">
-                    <thead className="bg-secondary/60 text-muted-foreground text-[11.5px]"><tr>{['Código', 'Descripción', 'Responsable', 'Fecha', 'Estado', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}</tr></thead>
+                    <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>{['Código', 'Descripción', 'Responsable', 'Fecha', 'Estado', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}</tr></thead>
                     <tbody>
                       {(d.hallazgos as any[]).length === 0 && <tr><td colSpan={6} className="text-muted-foreground px-3 py-4 text-center">Sin hallazgos.</td></tr>}
                       {(d.hallazgos as any[]).map((h) => (
@@ -237,7 +241,7 @@ function FormRevision({ id, borrador, alCambiar }: { id: string; borrador: any; 
         <input ref={input} type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="outline" onClick={() => input.current?.click()}><Paperclip className="size-3.5" />Adjuntar evidencia</Button>
-          {archivo && <span className="bg-secondary flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px]"><ImageIcon className="size-3" />{archivo.name}<button onClick={() => setArchivo(null)}>✕</button></span>}
+          {archivo && <span className="bg-secondary flex items-center gap-1 rounded-md px-2 py-1 text-[12px]"><ImageIcon className="size-3" />{archivo.name}<button onClick={() => setArchivo(null)}>✕</button></span>}
         </div>
         <NotaSsoma>Registrar no cierra hallazgos automáticamente</NotaSsoma>
         <div className="grid grid-cols-2 gap-2">

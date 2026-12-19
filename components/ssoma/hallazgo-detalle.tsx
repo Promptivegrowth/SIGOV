@@ -19,6 +19,8 @@ import { ChipSsoma, NotaSsoma, abrirArchivoSsoma, subirArchivoSsoma, pesoArchivo
 import { EvidenciasSsoma } from './evidencias-ssoma'
 import { FlujoHallazgo } from './hallazgos-ssoma'
 import { Elegir } from './control-ssoma'
+import { LoadError } from '@/components/shared/misc'
+import { ArrowLeft, ArrowDown } from 'lucide-react'
 import { HistorialSsoma } from './historial-ssoma'
 
 /**
@@ -54,8 +56,11 @@ export function HallazgoDetalle({ id }: { id: string }) {
     },
   })
   const refrescar = () => { qc.invalidateQueries({ queryKey: ['ssoma-hz', id] }); qc.invalidateQueries({ queryKey: ['ssoma-hallazgos'] }) }
-  if (q.isLoading) return <PageBody><SkeletonList rows={6} /></PageBody>
-  if (!q.data) return <PageBody><p className="text-muted-foreground text-[13px]">El hallazgo no existe o no tienes acceso.</p></PageBody>
+  // Rediseño UX (22/12): un error del servidor (500/504) ya no se confunde con «no existe»
+  const volver = <Link href="/ssoma/hallazgos" className="text-primary -my-2 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-medium lg:min-h-0"><ArrowLeft className="size-4" />Seguimiento de hallazgos</Link>
+  if (q.isLoading) return <><PageHeader title="Hallazgo" description="Seguimiento y verificación de subsanación">{volver}</PageHeader><PageBody><SkeletonList rows={6} /></PageBody></>
+  if (q.isError) return <><PageHeader title="Hallazgo" description="Seguimiento y verificación de subsanación">{volver}</PageHeader><PageBody><Card><LoadError message={mensajeAmigable(q.error)} onRetry={() => q.refetch()} /></Card></PageBody></>
+  if (!q.data) return <><PageHeader title="Hallazgo" description="Seguimiento y verificación de subsanación">{volver}</PageHeader><PageBody><Card><CardContent className="p-6 text-center text-[14px]"><p className="font-semibold">El hallazgo no existe o no tienes acceso.</p><p className="text-muted-foreground mt-1 text-[13px]">Vuelve a la bandeja y ábrelo desde la lista.</p></CardContent></Card></PageBody></>
   const { h, evidencias, historial, doc } = q.data
   const vencido = h.estado !== 'cerrado' && h.fecha_limite < new Date().toISOString().slice(0, 10)
   const puedeRevisar = ['ing_seguridad', 'admin'].includes(role)
@@ -67,27 +72,33 @@ export function HallazgoDetalle({ id }: { id: string }) {
 
   return (
     <>
-      <PageHeader title={`Hallazgo ${h.codigo}`} description="Seguimiento y verificación de subsanación" />
+      <PageHeader title={`Hallazgo ${h.codigo}`} description="Seguimiento y verificación de subsanación">{volver}</PageHeader>
       <PageBody className="space-y-4">
         <Card>
-          <CardContent className="space-y-3 p-4 text-[12.5px]">
+          <CardContent className={cn('space-y-3 border-l-4 p-4 text-[13px]', h.estado === 'cerrado' ? 'border-l-success' : vencido || h.estado === 'abierto' ? 'border-l-destructive' : 'border-l-warning')}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="flex items-center gap-2 text-[15px] font-bold"><Truck className="text-info size-5" />{h.descripcion}{h.ssoma_inspecciones?.tipo === 'vehiculo' ? '' : ''}</p>
+              <p className="flex min-w-0 items-center gap-2 text-[15px] leading-snug font-bold"><Truck className="text-info size-5 shrink-0" />{h.descripcion}{h.ssoma_inspecciones?.tipo === 'vehiculo' ? '' : ''}</p>
               <span className="flex gap-1"><ChipSsoma estado={h.estado} />{vencido && <ChipSsoma estado="vencido" />}</span>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[[Users, 'Cuadrilla', h.crews?.name ?? '—'], [ClipboardCheck, 'Origen', h.ssoma_inspecciones ? <Link key="o" href={`/ssoma/inspecciones/${h.ssoma_inspecciones.id}`} className="text-primary underline">{h.ssoma_inspecciones.codigo}</Link> : '—'],
                 [User, 'Responsable', responsable], [Calendar, 'Fecha límite', fmtDate(h.fecha_limite)]].map(([I, k, v]: any) => (
-                <div key={k} className="flex items-center gap-2"><I className="text-muted-foreground size-4" /><div><p className="text-muted-foreground text-[11px]">{k}</p><p className={cn('font-semibold', k === 'Fecha límite' && vencido && 'text-destructive')}>{v}</p></div></div>
+                <div key={k} className="flex min-w-0 items-start gap-2"><I className="text-muted-foreground mt-0.5 size-4 shrink-0" /><div className="min-w-0"><p className="text-muted-foreground text-[12px]">{k}</p><p className={cn('font-semibold', k === 'Fecha límite' && vencido && 'text-destructive')}>{v}</p></div></div>
               ))}
             </div>
             <FlujoHallazgo estado={h.estado} />
+            {/* En el celular el formulario de acción queda al final: un atajo lo trae a la vista */}
+            {h.estado !== 'cerrado' && (
+              <Button asChild className="w-full xl:hidden" variant={puedeRevisar ? 'default' : 'accent'}>
+                <a href="#accion-hallazgo"><ArrowDown className="size-4" />{puedeRevisar ? 'Registrar revisión' : 'Responder (subsanación)'}</a>
+              </Button>
+            )}
           </CardContent>
         </Card>
-        <div className="bg-secondary inline-flex flex-wrap rounded-lg p-1">
+        <div role="tablist" aria-label="Secciones del hallazgo" className="bg-secondary grid grid-cols-3 gap-1 rounded-xl p-1 sm:inline-grid sm:w-auto">
           {([['detalle', 'Detalle', FileText], ['evidencias', 'Evidencias', ImageIcon], ['historial', 'Historial', Clock]] as const).map(([k, t, I]) => (
-            <button key={k} onClick={() => irA(k)} className={cn('flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-semibold',
-              tab === k ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}><I className="size-3.5" />{t}</button>
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => irA(k)} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold sm:px-4 lg:min-h-9',
+              tab === k ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-card hover:text-foreground')}><I className="size-4 shrink-0" />{t}</button>
           ))}
         </div>
         {h.estado !== 'cerrado' && h.bloquea_aptitud && <NotaSsoma tono="rojo">No apto hasta revisión documental conforme.</NotaSsoma>}
@@ -106,7 +117,7 @@ export function HallazgoDetalle({ id }: { id: string }) {
             {tab === 'evidencias' && <EvidenciasSsoma objetoTipo="hallazgo" objetoId={id} codigoObjeto={h.codigo} evidencias={evidencias} alCambiar={refrescar} />}
             {tab === 'historial' && <HistorialSsoma eventos={historial} titulo={h.codigo} />}
           </div>
-          <div className="space-y-4">
+          <div id="accion-hallazgo" className="scroll-mt-20 space-y-4">
             {h.estado !== 'cerrado' && !puedeRevisar && <Responder id={id} alCambiar={refrescar} />}
             {h.estado !== 'cerrado' && puedeRevisar && <NuevaRevision id={id} estado={h.estado} vigencia={vigenciaDoc} alCambiar={refrescar} />}
             {h.estado === 'cerrado' && <NotaSsoma>Hallazgo cerrado tras verificación. Se conserva el historial.</NotaSsoma>}
@@ -163,18 +174,18 @@ function NuevaRevision({ id, estado, vigencia, alCambiar }: { id: string; estado
     <Card>
       <CardHeader className="pb-2"><CardTitle className="text-[14px]">Nueva revisión</CardTitle></CardHeader>
       <CardContent className="space-y-3 text-[12.5px]">
-        {borr.data && <p className="bg-warning/10 text-warning rounded-md px-2 py-1 text-[11.5px]">Borrador recuperado del {fmtDateTime(borr.data.cuando)}.</p>}
+        {borr.data && <p className="bg-warning/10 text-warning rounded-md px-2 py-1 text-[12px]">Borrador recuperado del {fmtDateTime(borr.data.cuando)}.</p>}
         <Elegir etiqueta="Resultado" valor={resultado} cambiar={setResultado} todos="Seleccionar" opciones={[['conforme', 'Conforme (cerrar)'], ['observado', conSubsanacion ? 'Observado (vuelve a abierto)' : 'Observado (sigue abierto)']]} />
         <label className="block"><span className="text-muted-foreground text-[12px]">Vigencia documental</span><Input readOnly value={vigencia} className="bg-secondary h-9" /></label>
         <label className="block space-y-1"><span className="font-medium">Motivo o detalle de la revisión</span>
           <Textarea rows={3} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ingrese el motivo o detalle de la revisión..." />
-          <span className="text-muted-foreground block text-right text-[11px]">{motivo.length} / 500</span></label>
+          <span className="text-muted-foreground block text-right text-[12px]">{motivo.length} / 500</span></label>
         <input ref={input} type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
         <div className="flex items-center gap-2"><Button size="sm" variant="outline" onClick={() => input.current?.click()}><Paperclip className="size-3.5" />Adjuntar evidencia</Button>
-          {archivo && <span className="text-[11.5px]">{archivo.name} <button onClick={() => setArchivo(null)}>✕</button></span>}</div>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={verificado} onChange={(e) => setVerificado(e.target.checked)} />He verificado el documento y el vehículo.</label>
+          {archivo && <span className="flex min-w-0 items-center gap-1 text-[12px]"><span className="truncate">{archivo.name}</span><button type="button" onClick={() => setArchivo(null)} aria-label="Quitar el archivo" className="hover:bg-secondary flex size-9 shrink-0 items-center justify-center rounded-md max-lg:size-11">✕</button></span>}</div>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2"><input type="checkbox" className="size-5 shrink-0 accent-[var(--primary)]" checked={verificado} onChange={(e) => setVerificado(e.target.checked)} />He verificado el documento y el vehículo.</label>
         <NotaSsoma>Cerrar hallazgo solo si la revisión resulta conforme. Se conserva el historial.</NotaSsoma>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           <Button variant="outline" onClick={() => enviar(true)} loading={ocupado}><Save className="size-4" />Guardar borrador</Button>
           <Button onClick={() => enviar(false)} loading={ocupado} disabled={!resultado || !motivo.trim() || (resultado === 'conforme' && !verificado)}><CheckCircle2 className="size-4" />Registrar revisión</Button>
         </div>
@@ -209,7 +220,8 @@ function Responder({ id, alCambiar }: { id: string; alCambiar: () => void }) {
       <CardHeader className="pb-2"><CardTitle className="text-[14px]">Responder (subsanación)</CardTitle></CardHeader>
       <CardContent className="space-y-3 text-[12.5px]">
         <Textarea rows={3} maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Qué se corrigió. Ej.: Adjunto SOAT vigente." />
-        <input type="file" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
+        <input type="file" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
+          className="file:bg-secondary file:text-foreground w-full text-[13px] file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:px-4 file:font-medium lg:file:min-h-9" />
         <NotaSsoma tono="ambar">Responder no cierra el hallazgo: queda «Por verificar» hasta que SSOMA lo revise.</NotaSsoma>
         <Button className="w-full" onClick={enviar} loading={ocupado} disabled={!texto.trim()}><Send className="size-4" />Enviar subsanación</Button>
       </CardContent>

@@ -19,6 +19,9 @@ import { cn, toISODate } from '@/lib/utils'
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
 import { EntregaCovinca } from '@/components/paquetes/entrega-covinca'
+import { AtajosFecha } from '@/components/paquetes/descarga-ui'
+import Link from 'next/link'
+import { FileArchive } from 'lucide-react'
 
 /** El valor de «sin filtrar»: Radix no admite un SelectItem de valor vacío. */
 const TODO = '__todo__'
@@ -243,13 +246,26 @@ export function PaquetesClient() {
   return (
     <>
       <PageHeader
-        title="Paquete de entrega"
-        description="Arma el ZIP con la estructura de carpetas que espera el cliente y su índice en Excel"
+        title="Descargar evidencias"
+        description="Elige el intervalo y qué incluir; el ZIP sale con sus carpetas y su índice en Excel"
         icon={PackageCheck}
+        actions={
+          <Link href="/reportes/expediente">
+            <Button variant="outline"><FileArchive className="size-4" />Expediente de un PCI</Button>
+          </Link>
+        }
       />
 
       <PageBody className="space-y-6">
         <EntregaCovinca />
+
+        {/* El paquete general (apartado 12.3): otra estructura, por secciones */}
+        <div className="border-t border-border pt-5">
+          <h2 className="text-[15px] font-semibold">Paquete general por secciones</h2>
+          <p className="text-muted-foreground text-[12.5px]">
+            Otra forma de entregar: carpetas 01_PROGRAMACION a 07_INVENTARIO con PDF consolidados, para un periodo y filtros libres.
+          </p>
+        </div>
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <div className="space-y-3">
             {PARTES.filter((p) => !p.soloAdmin || can.admin).map((p) => {
@@ -272,7 +288,7 @@ export function PaquetesClient() {
                       <p className="font-medium">{p.titulo}</p>
                       <p className="text-muted-foreground text-[13px]">{p.detalle}</p>
                     </div>
-                    <code className="text-muted-foreground shrink-0 text-[11px]">
+                    <code className="text-muted-foreground shrink-0 text-[12px] max-sm:hidden">
                       {p.carpeta}
                     </code>
                   </CardContent>
@@ -297,6 +313,10 @@ export function PaquetesClient() {
           <div className="space-y-4">
             <Card>
               <CardContent className="space-y-4 p-4">
+                <div>
+                  <p className="mb-2 text-[13px] font-medium">Periodo</p>
+                  <AtajosFecha desde={desde} hasta={hasta} alElegir={(d, h) => { setDesde(d); setHasta(h) }} />
+                </div>
                 <Field label="Desde">
                   <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
                 </Field>
@@ -425,9 +445,9 @@ export function PaquetesClient() {
             <Card>
               <CardContent className="p-4">
                 <p className="text-[13px] font-medium">Cómo queda</p>
-                <pre className="text-muted-foreground mt-2 text-[11px] leading-relaxed">
+                <pre className="text-muted-foreground mt-2 overflow-x-auto text-[12px] leading-relaxed">
 {[
-  `ENTREGA_${desde}_a_${hasta}.zip`,
+  `${nombreSeguro(service.code ?? 'SIGOV', 12)}_ENTREGA_${desde}_a_${hasta}.zip`,
   ...PARTES.filter((p) => contenido[p.clave] && (!p.soloAdmin || can.admin)).map(
     (p) => `├── ${p.carpeta}/`
   ),

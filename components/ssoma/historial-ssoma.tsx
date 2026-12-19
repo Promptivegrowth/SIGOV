@@ -68,7 +68,7 @@ export function HistorialSsoma({ eventos, titulo, alcance }: { eventos: any[]; t
         {alcance && <p className="text-muted-foreground text-[12px]">{alcance}</p>}
         <div className="overflow-x-auto">
           <table className="w-full text-[12.5px]">
-            <thead className="bg-secondary/60 text-muted-foreground text-[11.5px]"><tr>
+            <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>
               <th className="w-6" /><th className="px-2 py-2 text-left font-medium">Fecha/hora</th><th className="text-left font-medium">Actor</th>
               <th className="text-left font-medium">Evento</th><th className="text-left font-medium">Versión</th><th className="text-left font-medium">Resultado</th><th />
             </tr></thead>
@@ -81,7 +81,7 @@ export function HistorialSsoma({ eventos, titulo, alcance }: { eventos: any[]; t
                     <td className="px-2 py-2 whitespace-nowrap">{fmtDateTime(e.cuando)}</td>
                     <td>{e.actor}</td>
                     <td>{e.hallazgo_codigo ? String(e.titulo).replace(e.hallazgo_codigo, '').trim() : e.titulo}{e.hallazgo_id && <Link href={`/ssoma/hallazgos/${e.hallazgo_id}`} className="text-primary ml-1 underline">{e.hallazgo_codigo}</Link>}</td>
-                    <td>{e.version ? <span className="bg-secondary rounded-full px-2 py-0.5 text-[11px]">v{e.version}</span> : '—'}</td>
+                    <td>{e.version ? <span className="bg-secondary rounded-full px-2 py-0.5 text-[12px]">v{e.version}</span> : '—'}</td>
                     <td>{e.resultado ? <ChipSsoma estado={e.resultado} /> : '—'}</td>
                     <td className="pr-2 text-right"><Button size="sm" variant="outline" onClick={() => setAbierto(abierto === e.id ? '' : e.id)}><Eye className="size-3.5" />Ver evento</Button></td>
                   </tr>

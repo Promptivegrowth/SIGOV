@@ -22,6 +22,8 @@ interface MapCanvasProps {
   initialZoom?: number
   styleKey?: MapStyleKey
   showStyleSwitcher?: boolean
+  /** Dónde va el selector Calles/Satélite; abajo cuando arriba hay un panel propio (inventario) */
+  styleSwitcherPosition?: 'top-left' | 'bottom-left'
   showFullscreen?: boolean
   interactive?: boolean
   onReady?: (map: MLMap) => void
@@ -41,6 +43,7 @@ export const MapCanvas = React.forwardRef<MapCanvasHandle, MapCanvasProps>(funct
     initialZoom = 7,
     styleKey: initialStyle = 'calles',
     showStyleSwitcher = true,
+    styleSwitcherPosition = 'top-left',
     showFullscreen = false,
     interactive = true,
     onReady,
@@ -167,14 +170,14 @@ export const MapCanvas = React.forwardRef<MapCanvasHandle, MapCanvasProps>(funct
       )}
 
       {showStyleSwitcher && (
-        <div className="absolute top-3 left-3 z-10">
+        <div className={cn('absolute left-3 z-10', styleSwitcherPosition === 'bottom-left' ? 'bottom-8' : 'top-3')}>
           <div className="glass flex overflow-hidden rounded-lg border border-border shadow-md">
             {(Object.keys(MAP_STYLES) as MapStyleKey[]).map((k) => (
               <button
                 key={k}
                 onClick={() => changeStyle(k)}
                 className={cn(
-                  'px-2.5 py-1.5 text-[11.5px] font-medium transition-colors',
+                  'px-2.5 py-1.5 text-[12px] font-medium transition-colors max-lg:min-h-11 max-lg:px-3.5',
                   styleKey === k ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'
                 )}
               >

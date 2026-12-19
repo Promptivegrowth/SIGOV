@@ -83,6 +83,8 @@ export function MapaDeInventario() {
   const [semaforos, setSemaforos] = React.useState<Set<ClaveSemaforo>>(new Set())
   const [elegido, setElegido] = React.useState<any | null>(null)
   const [panel, setPanel] = React.useState(true)
+  // En el celular el panel abierto tapaba el mapa entero: empieza plegado
+  React.useEffect(() => { if (window.innerWidth < 1024) setPanel(false) }, [])
   const [soloObservados, setSoloObservados] = React.useState(false)
 
   // ── Los tramos, para acotar la vista a «mi tramo» ────────────────────
@@ -287,6 +289,8 @@ export function MapaDeInventario() {
         className="absolute inset-0"
         initialZoom={6}
         showFullscreen
+        // El panel de filtros ocupa la esquina superior: Calles/Satélite baja
+        styleSwitcherPosition="bottom-left"
       />
 
       {/* ═══ El panel de filtros ═══════════════════════════════════════ */}
@@ -294,7 +298,8 @@ export function MapaDeInventario() {
         <Card className="bg-card/97 shadow-lg backdrop-blur">
           <button
             onClick={() => setPanel((v) => !v)}
-            className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left"
+            aria-expanded={panel}
+            className="flex min-h-11 w-full items-center gap-2 px-3.5 py-2.5 text-left"
           >
             <Filter className="text-primary size-4" />
             <span className="flex-1 text-[13px] font-semibold">Filtros del inventario</span>

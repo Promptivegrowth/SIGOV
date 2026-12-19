@@ -72,7 +72,7 @@ fun PantallaMateriales(
             if (estado.enCanasta > 0) {
                 ExtendedFloatingActionButton(
                     onClick = { pidiendo = true },
-                    containerColor = Marca.Verde,
+                    containerColor = Marca.VerdeBandera,
                     contentColor = Color.White,
                     icon = { Icon(Icons.Outlined.Send, contentDescription = null) },
                     text = {
@@ -87,22 +87,32 @@ fun PantallaMateriales(
     ) { relleno ->
         Column(Modifier.fillMaxSize().padding(relleno)) {
 
-            TabRow(selectedTabIndex = pestana, containerColor = MaterialTheme.colorScheme.surface) {
-                Tab(
-                    selected = pestana == 0,
-                    onClick = { pestana = 0 },
-                    text = { Text("En almacén") },
-                )
-                Tab(
-                    selected = pestana == 1,
-                    onClick = { pestana = 1 },
-                    text = {
-                        Text(
-                            "Mis pedidos" +
-                                if (estado.todosLosPedidos.isNotEmpty()) " · ${estado.todosLosPedidos.size}" else ""
-                        )
-                    },
-                )
+            // Rediseño UX (12/2026): pestañas segmentadas en una pastilla
+            Surface(
+                color = Color.White,
+                shape = RoundedCornerShape(14.dp),
+                shadowElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+            ) {
+                Row(Modifier.padding(4.dp)) {
+                    listOf(
+                        "En almacén",
+                        "Mis pedidos" + if (estado.todosLosPedidos.isNotEmpty()) " · ${estado.todosLosPedidos.size}" else "",
+                    ).forEachIndexed { i, t ->
+                        val elegida = pestana == i
+                        Surface(
+                            onClick = { pestana = i },
+                            color = if (elegida) Marca.Azul else Color.White,
+                            contentColor = if (elegida) Color.White else TintaSuave,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f).height(44.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(t, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
             }
 
             when {
@@ -230,16 +240,15 @@ private fun Almacen(estado: EstadoMateriales, vm: MaterialesViewModel) {
  */
 @Composable
 private fun PedirAparte(onClick: () -> Unit) {
-    OutlinedCard(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-        shape = RoundedCornerShape(14.dp),
+    pe.servicon.sigov.ui.documentos.TarjetaBlanca(
+        alTocar = onClick,
+        modifier = Modifier.padding(top = 14.dp),
     ) {
         Row(
             Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.Add, contentDescription = null, tint = Marca.Verde)
+            pe.servicon.sigov.ui.documentos.IconoEnCuadro(Icons.Outlined.Add, Marca.VerdeBandera)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -370,12 +379,8 @@ private fun FilaInsumo(insumo: Insumo, cantidad: Double, alCambiar: (Double) -> 
         mutableStateOf(if (cantidad > 0) cifra(cantidad) else "")
     }
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
+    pe.servicon.sigov.ui.documentos.TarjetaBlanca(
+        borde = if (cantidad > 0) Marca.VerdeBandera.copy(alpha = 0.5f) else null,
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
@@ -387,8 +392,8 @@ private fun FilaInsumo(insumo: Insumo, cantidad: Double, alCambiar: (Double) -> 
                     )
                     Text(
                         insumo.code,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TintaSuave,
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -404,8 +409,8 @@ private fun FilaInsumo(insumo: Insumo, cantidad: Double, alCambiar: (Double) -> 
                         } else {
                             "disponible"
                         },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TintaSuave,
                     )
                 }
             }
@@ -566,14 +571,7 @@ private fun FilaPedido(pedido: Pedido, alTocar: () -> Unit) {
         else -> pedido.status to MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    Card(
-        onClick = alTocar,
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    pe.servicon.sigov.ui.documentos.TarjetaBlanca(alTocar = alTocar) {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
@@ -592,14 +590,8 @@ private fun FilaPedido(pedido: Pedido, alTocar: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Text(
-                    etiqueta,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = color,
-                    modifier = Modifier
-                        .background(color.copy(alpha = 0.10f), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                )
+                Spacer(Modifier.width(8.dp))
+                pe.servicon.sigov.ui.documentos.EtiquetaColor(etiqueta, color)
             }
 
             pedido.reason?.takeIf { it.isNotBlank() }?.let {

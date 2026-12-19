@@ -367,7 +367,7 @@ export function EstadoDelEquipo({ equipo, compacto = false }: { equipo: any; com
   return (
     <div className="flex flex-wrap gap-1.5">
       {chips.map((c) => (
-        <span key={c.texto} className={`rounded-md px-2 py-1 text-[11.5px] font-medium ${c.tono}`}>{c.texto}</span>
+        <span key={c.texto} className={`rounded-md px-2 py-1 text-[12px] font-medium ${c.tono}`}>{c.texto}</span>
       ))}
     </div>
   )

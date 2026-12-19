@@ -13,7 +13,9 @@ import { Input, Textarea } from '@/components/ui/input'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { cn, fmtDate, fmtDateTime, fmtNumber } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
-import { GestionNav } from './gestion-nav'
+import { GestionNav, SubPestanas } from './gestion-nav'
+import { LoadError } from '@/components/shared/misc'
+import { ChevronRight } from 'lucide-react'
 import { Elegir } from '@/components/ssoma/control-ssoma'
 import { ReglasEvidenciaPorModulo } from './reglas-evidencia-modulos'
 
@@ -49,14 +51,11 @@ export function GestionCatalogos() {
       <PageHeader title="Catálogos oficiales" description="Base oficial de actividades y recursos" />
       <PageBody className="space-y-4">
         <GestionNav activo="/gestion/catalogos" />
-        <div className="bg-secondary inline-flex flex-wrap rounded-lg p-1">
-          {([['actividades', 'Actividades', List], ['rendimientos', 'Rendimientos', Gauge], ['unidades', 'Unidades', Layers], ['materiales', 'Materiales', Box], ['evidencias', 'Evidencias', ImageIcon]] as const).map(([k, t, I]) => (
-            <button key={k} onClick={() => setTab(k)} className={cn('flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-semibold', tab === k ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground')}><I className="size-3.5" />{t}</button>
-          ))}
-        </div>
-        {!d ? <SkeletonList rows={6} /> : tab === 'actividades' ? <Actividades d={d} ir={setTab} /> : tab === 'rendimientos' ? <Rendimientos d={d} />
+        <SubPestanas valor={tab} cambiar={setTab} opciones={[['actividades', 'Actividades', List], ['rendimientos', 'Rendimientos', Gauge], ['unidades', 'Unidades', Layers], ['materiales', 'Materiales', Box], ['evidencias', 'Evidencias', ImageIcon]] as const} />
+        {/* Rediseño UX (22/12): un error de carga ya no deja el esqueleto girando para siempre */}
+        {base.isError ? <Card><LoadError message={mensajeAmigable(base.error)} onRetry={() => base.refetch()} /></Card> : !d ? <SkeletonList rows={6} /> : tab === 'actividades' ? <Actividades d={d} ir={setTab} /> : tab === 'rendimientos' ? <Rendimientos d={d} />
           : tab === 'unidades' ? <Unidades d={d} /> : tab === 'materiales' ? <Materiales d={d} /> : <Evidencias />}
-        <p className="bg-info/[0.08] text-info flex items-center gap-2 rounded-md px-3 py-2 text-[12.5px]"><Info className="size-4" />El reporte diario se genera de forma digital en el sistema, no se carga como archivo.</p>
+        <p className="bg-info/[0.08] text-info flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]"><Info className="mt-px size-4 shrink-0" />El reporte diario se genera de forma digital en el sistema, no se carga como archivo.</p>
         <p className="text-muted-foreground flex items-center gap-2 text-[12px]"><Users className="size-3.5" />La configuración por cuadrilla es específica y prevalece sobre la configuración general.</p>
       </PageBody>
     </>
@@ -75,6 +74,11 @@ function Actividades({ d, ir }: { d: any; ir: (t: Tab) => void }) {
   const unidad = (id: string) => d.units.find((u: any) => u.id === id)?.symbol ?? '—'
   const filas = d.acts.filter((a: any) => (!f.estado || (f.estado === 'activo') === !!a.is_active) && (!f.unidad || a.unit_id === f.unidad)
     && (!f.q || `${a.code} ${a.name}`.toLowerCase().includes(f.q.toLowerCase())))
+  // En el celular el panel va arriba de la lista: al abrir se lleva a la vista
+  const refPanel = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    if (sel && window.matchMedia('(max-width: 1279px)').matches) refPanel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [sel?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const abrir = (a: any, modo: 'ver' | 'editar' | 'asociaciones' | 'historial' = 'editar') => { setPanel(modo); setSel(a); setV({ fuente: a.fuente ?? 'Anexo 7', unit: a.unit_id ?? '', metodo: a.metodo ?? 'Manual', activa: !!a.is_active, motivo: '' }) }
   // Asociaciones: materiales (consumo referencial), rendimiento por jornada e ítems PCI/partidas que la usan
   const asoc = useQuery({
@@ -112,16 +116,34 @@ function Actividades({ d, ir }: { d: any; ir: (t: Tab) => void }) {
             <Elegir etiqueta="Estado:" valor={f.estado} cambiar={(x) => setF({ ...f, estado: x })} todos="Todos" opciones={[['activo', 'Activo'], ['inactivo', 'Inactivo']]} />
             <Elegir etiqueta="Unidad:" valor={f.unidad} cambiar={(x) => setF({ ...f, unidad: x })} todos="Todas" opciones={d.units.map((u: any) => [u.id, u.symbol])} />
           </div>
-          <div className="max-h-[calc(var(--vh)_*_60)] overflow-auto">
-            <table className="w-full text-[12.5px]">
-              <thead className="bg-secondary/60 text-muted-foreground sticky top-0 text-[11.5px]"><tr>{['', 'Código', 'Actividad', 'Unidad', 'Estado', 'Acciones'].map((t, i) => <th key={i} className="px-3 py-2 text-left font-medium">{t}</th>)}</tr></thead>
+          {/* Celular y tableta: una fila táctil por actividad; abre el panel con Detalle · Editar · Asociaciones · Historial */}
+          <ul className="max-h-[calc(var(--vh)_*_60)] divide-y divide-border overflow-auto rounded-lg border border-border lg:hidden">
+            {filas.map((a: any) => (
+              <li key={a.id}>
+                <button type="button" onClick={() => abrir(a, 'ver')} className={cn('flex min-h-14 w-full items-center gap-3 px-3 py-2.5 text-left', sel?.id === a.id ? 'bg-info/[0.07]' : 'hover:bg-secondary/40')}>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[14px] leading-snug"><span className="mr-1.5 font-mono text-[12.5px] font-semibold">{a.code}</span>{a.oficial && <Lock className="text-muted-foreground mr-1 inline size-3.5" aria-label="Código oficial" />}{a.name}</p>
+                    <p className="mt-1 flex items-center gap-2 text-[12px]">
+                      <span className="text-muted-foreground">Unidad: {unidad(a.unit_id)}</span>
+                      <span className={cn('rounded-full px-2 py-0.5 font-semibold', a.is_active ? 'bg-success/12 text-success' : 'bg-secondary text-muted-foreground')}>● {a.is_active ? 'Activo' : 'Inactivo'}</span>
+                    </p>
+                  </div>
+                  <ChevronRight className="text-muted-foreground size-5 shrink-0" />
+                </button>
+              </li>
+            ))}
+            {!filas.length && <li className="text-muted-foreground p-4 text-center text-[13px]">Sin actividades con estos filtros.</li>}
+          </ul>
+          <div className="hidden max-h-[calc(var(--vh)_*_60)] overflow-auto lg:block">
+            <table className="w-full text-[13px]">
+              <thead className="bg-secondary/60 text-muted-foreground sticky top-0 text-[12px]"><tr>{['', 'Código', 'Actividad', 'Unidad', 'Estado', 'Acciones'].map((t, i) => <th key={i} className="px-3 py-2 text-left font-medium">{t}</th>)}</tr></thead>
               <tbody>
                 {filas.map((a: any) => (
                   <tr key={a.id} className={cn('border-t border-border', sel?.id === a.id && 'bg-info/[0.07]')}>
                     <td className="pl-3"><input type="radio" readOnly checked={sel?.id === a.id} onClick={() => abrir(a)} /></td>
                     <td className="px-3 py-1.5 whitespace-nowrap font-semibold">{a.code}{a.oficial && <Lock className="text-muted-foreground ml-1 inline size-3" />}</td>
                     <td className="px-3">{a.name}</td><td className="px-3">{unidad(a.unit_id)}</td>
-                    <td className="px-3"><span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-semibold', a.is_active ? 'bg-success/12 text-success' : 'bg-secondary text-muted-foreground')}>● {a.is_active ? 'Activo' : 'Inactivo'}</span></td>
+                    <td className="px-3"><span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', a.is_active ? 'bg-success/12 text-success' : 'bg-secondary text-muted-foreground')}>● {a.is_active ? 'Activo' : 'Inactivo'}</span></td>
                     <td className="px-3"><span className="flex flex-wrap gap-1">
                       <Button size="sm" variant="outline" onClick={() => abrir(a, 'ver')}><Eye className="size-3.5" />Ver</Button>
                       <Button size="sm" variant="outline" onClick={() => abrir(a, 'editar')}><Pencil className="size-3.5" />Editar</Button>
@@ -137,13 +159,13 @@ function Actividades({ d, ir }: { d: any; ir: (t: Tab) => void }) {
         </CardContent>
       </Card>
       {sel && v && (
-        <Card className="h-fit">
+        <Card ref={refPanel} className="h-fit scroll-mt-20 max-xl:order-first">
           <CardHeader className="pb-2"><CardTitle className="flex items-center justify-between text-[14px]">{sel.code} · {panel === 'ver' ? 'Detalle' : panel === 'editar' ? 'Editar' : panel === 'asociaciones' ? 'Asociaciones' : 'Historial'}
-            <button onClick={() => setSel(null)} aria-label="Cerrar" className="text-muted-foreground text-[16px]">×</button></CardTitle></CardHeader>
+            <button onClick={() => setSel(null)} aria-label="Cerrar" className="text-muted-foreground hover:bg-secondary flex size-9 items-center justify-center rounded-md text-[20px] max-lg:size-11">×</button></CardTitle></CardHeader>
           <CardContent className="space-y-2.5 text-[12.5px]">
-            <div className="bg-secondary inline-flex rounded-md p-0.5 text-[12px]">
+            <div className="bg-secondary no-scrollbar flex max-w-full gap-0.5 overflow-x-auto rounded-lg p-0.5 text-[13px]">
               {(['ver', 'editar', 'asociaciones', 'historial'] as const).map((k) => (
-                <button key={k} onClick={() => setPanel(k)} className={cn('rounded px-2 py-0.5 font-semibold capitalize', panel === k ? 'bg-card shadow-sm' : 'text-muted-foreground')}>{k === 'ver' ? 'Detalle' : k}</button>
+                <button key={k} onClick={() => setPanel(k)} className={cn('min-h-11 shrink-0 rounded-md px-3 font-semibold capitalize lg:min-h-8', panel === k ? 'bg-card shadow-sm' : 'text-muted-foreground')}>{k === 'ver' ? 'Detalle' : k}</button>
               ))}
             </div>
             {panel === 'ver' && (
@@ -174,11 +196,11 @@ function Actividades({ d, ir }: { d: any; ir: (t: Tab) => void }) {
             <Elegir etiqueta="Fuente" valor={v.fuente} cambiar={(x) => setV({ ...v, fuente: x || v.fuente })} opciones={[['Anexo 7', 'Anexo 7'], ['Contrato', 'Contrato'], ['Propia', 'Propia']]} />
             <Elegir etiqueta="Unidad" valor={v.unit} cambiar={(x) => setV({ ...v, unit: x })} opciones={d.units.map((u: any) => [u.id, `${u.symbol} (${u.name})`])} />
             <Elegir etiqueta="Método" valor={v.metodo} cambiar={(x) => setV({ ...v, metodo: x || v.metodo })} opciones={METODOS.map((m) => [m, m])} />
-            <label className="flex items-center gap-2"><input type="checkbox" checked={v.activa} onChange={(e) => setV({ ...v, activa: e.target.checked })} />Activa</label>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 lg:min-h-8"><input type="checkbox" className="size-5 shrink-0" checked={v.activa} onChange={(e) => setV({ ...v, activa: e.target.checked })} />Activa</label>
             <label className="block"><span className="text-muted-foreground text-[12px]">Motivo <span className="text-destructive">*</span></span>
               <Textarea rows={2} maxLength={300} value={v.motivo} onChange={(e) => setV({ ...v, motivo: e.target.value })} placeholder="Ingrese el motivo del cambio" /></label>
             <p className="bg-info/[0.08] text-info rounded-md px-2.5 py-2 font-semibold">Los códigos oficiales y su descripción no se alteran desde este formulario. Los cambios no reescriben reportes anteriores.</p>
-            <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setSel(null)}>Cancelar</Button><Button onClick={guardar} disabled={!v.motivo.trim()}><Save className="size-4" />Guardar cambios</Button></div>
+            <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => setSel(null)}>Cancelar</Button><Button onClick={guardar} disabled={!v.motivo.trim()}><Save className="size-4" />Guardar cambios</Button></div>
             </>)}
             {panel === 'historial' && (
               <ul className="space-y-1.5 border-l-2 border-info/40 pl-3">
@@ -259,15 +281,15 @@ function Rendimientos({ d }: { d: any }) {
         </div>
         <div className="max-h-[calc(var(--vh)_*_60)] overflow-auto">
           <table className="w-full text-[12.5px]">
-            <thead className="bg-secondary/60 text-muted-foreground sticky top-0 text-[11.5px]"><tr>{['Código', 'Actividad', 'Método - Equipo', 'Rendimiento', 'Unidad', 'Cuadrilla', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}</tr></thead>
+            <thead className="bg-secondary/60 text-muted-foreground sticky top-0 text-[12px]"><tr>{['Código', 'Actividad', 'Método - Equipo', 'Rendimiento', 'Unidad', 'Cuadrilla', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}</tr></thead>
             <tbody>
               {r.isLoading && <tr><td colSpan={7} className="px-3 py-6"><SkeletonList rows={4} /></td></tr>}
               {r.isError && <tr><td colSpan={7} className="text-muted-foreground px-3 py-6 text-center">No se pudieron cargar los rendimientos. <button className="text-primary underline" onClick={() => r.refetch()}>Reintentar</button></td></tr>}
               {!r.isLoading && !r.isError && filas.length === 0 && <tr><td colSpan={7} className="text-muted-foreground px-3 py-6 text-center">Ningún rendimiento coincide con la búsqueda y los filtros.</td></tr>}
               {!r.isLoading && !r.isError && filas.slice(0, 300).map((x, i) => (
                 <tr key={x.id || `p${i}`} className="border-t border-border">
-                  <td className="px-3 py-1.5 font-semibold whitespace-nowrap">{act(x.activity_id)?.code}</td><td className="px-3">{act(x.activity_id)?.name}</td><td className="px-3">{x.metodo}{x.equipo ? ` · ${x.equipo}` : ''}{(x.vigente_desde || x.vigente_hasta) && <span className="text-muted-foreground block text-[11px]">Vigencia {x.vigente_desde ? fmtDate(x.vigente_desde) : 'inicio'} – {x.vigente_hasta ? fmtDate(x.vigente_hasta) : 'sin fin'}</span>}</td>
-                  <td className="px-3">{x.cantidad == null ? <span className="bg-secondary text-muted-foreground rounded-full px-2 py-0.5 text-[11px]">Por configurar</span> : fmtNumber(Number(x.cantidad), 2)}</td>
+                  <td className="px-3 py-1.5 font-semibold whitespace-nowrap">{act(x.activity_id)?.code}</td><td className="px-3">{act(x.activity_id)?.name}</td><td className="px-3">{x.metodo}{x.equipo ? ` · ${x.equipo}` : ''}{(x.vigente_desde || x.vigente_hasta) && <span className="text-muted-foreground block text-[12px]">Vigencia {x.vigente_desde ? fmtDate(x.vigente_desde) : 'inicio'} – {x.vigente_hasta ? fmtDate(x.vigente_hasta) : 'sin fin'}</span>}</td>
+                  <td className="px-3">{x.cantidad == null ? <span className="bg-secondary text-muted-foreground rounded-full px-2 py-0.5 text-[12px]">Por configurar</span> : fmtNumber(Number(x.cantidad), 2)}</td>
                   <td className="px-3">{d.units.find((u: any) => u.id === x.unit_id)?.symbol ?? '—'}/jornada</td>
                   <td className="px-3">{x.crew_id ? d.crews.find((c: any) => c.id === x.crew_id)?.name : 'Todas'}</td>
                   <td className="px-3"><span className="flex gap-1">
@@ -304,13 +326,13 @@ function Rendimientos({ d }: { d: any }) {
             {ed.metodo !== 'Manual' && <label className="block"><span className="text-muted-foreground text-[12px]">Equipo *</span><Input value={ed.equipo ?? ''} maxLength={80} onChange={(e) => setEd({ ...ed, equipo: e.target.value })} placeholder="Ej.: retroexcavadora, rodillo" className="h-9" /></label>}
             <label className="block"><span className="text-muted-foreground text-[12px]">Unidad (de la actividad)</span><div className="relative"><Input value={ed.activity_id ? (() => { const u = d.units.find((u: any) => u.id === act(ed.activity_id)?.unit_id); return u ? `${u.symbol} (${u.name})/jornada` : 'La actividad no tiene unidad' })() : 'Elige la actividad'} disabled readOnly className="h-9" /><Lock className="text-muted-foreground absolute top-2.5 right-2.5 size-4" /></div></label>
             <label className="block"><span className="text-muted-foreground text-[12px]">Rendimiento por jornada *</span><Input inputMode="decimal" value={ed.cantidad} onChange={(e) => setEd({ ...ed, cantidad: e.target.value })} placeholder="Ej.: 120,5" className="h-9" />
-              {String(ed.cantidad ?? '') !== '' && leerCantidad(ed.cantidad).error && <span className="text-destructive text-[11.5px]">{leerCantidad(ed.cantidad).error}</span>}</label>
+              {String(ed.cantidad ?? '') !== '' && leerCantidad(ed.cantidad).error && <span className="text-destructive text-[12px]">{leerCantidad(ed.cantidad).error}</span>}</label>
             <div className="grid grid-cols-2 gap-2">
               <label className="block"><span className="text-muted-foreground text-[12px]">Vigente desde</span><Input type="date" value={ed.vigente_desde ?? ''} onChange={(e) => setEd({ ...ed, vigente_desde: e.target.value })} className="h-9" /></label>
               <label className="block"><span className="text-muted-foreground text-[12px]">Vigente hasta</span><Input type="date" value={ed.vigente_hasta ?? ''} onChange={(e) => setEd({ ...ed, vigente_hasta: e.target.value })} className="h-9" /></label>
             </div>
             <Elegir etiqueta="Cuadrilla *" valor={ed.crew_id} cambiar={(x) => setEd({ ...ed, crew_id: x })} todos="Todas (general)" opciones={d.crews.map((c: any) => [c.id, c.name])} />
-            <p className="text-muted-foreground text-[11.5px]">Se aplica primero el rendimiento de la cuadrilla y, si no hay uno vigente, el general.</p>
+            <p className="text-muted-foreground text-[12px]">Se aplica primero el rendimiento de la cuadrilla y, si no hay uno vigente, el general.</p>
             <Textarea rows={2} maxLength={250} value={ed.motivo ?? ''} onChange={(e) => setEd({ ...ed, motivo: e.target.value })} placeholder="Motivo del cambio (obligatorio)" />
             <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setEd(null)}>Cancelar</Button><Button onClick={guardar} disabled={!ed.activity_id || !!leerCantidad(ed.cantidad).error || !String(ed.motivo ?? '').trim() || (ed.metodo !== 'Manual' && !String(ed.equipo ?? '').trim())}><Save className="size-4" />Guardar cambios</Button></div>
           </CardContent></Card>
@@ -352,7 +374,7 @@ function Unidades({ d }: { d: any }) {
         <Input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} placeholder="Descripción" className="flex-1" />
         <Button size="sm" onClick={crear} disabled={!v.code || !v.symbol || !v.name}><Plus className="size-4" />Nueva unidad</Button>
       </div>
-      <table className="w-full"><thead className="text-muted-foreground text-[11.5px]"><tr><th className="py-1 text-left font-medium">Unidad</th><th className="text-left font-medium">Descripción</th><th className="text-left font-medium">Alcance</th><th className="text-left font-medium">Acciones</th></tr></thead>
+      <table className="w-full"><thead className="text-muted-foreground text-[12px]"><tr><th className="py-1 text-left font-medium">Unidad</th><th className="text-left font-medium">Descripción</th><th className="text-left font-medium">Alcance</th><th className="text-left font-medium">Acciones</th></tr></thead>
         <tbody>{d.units.map((u: any) => ed?.id === u.id ? (
           <tr key={u.id} className="border-t border-border">
             <td className="py-1"><Input value={ed.symbol} onChange={(e) => setEd({ ...ed, symbol: e.target.value })} className="h-8 w-24" /></td>
@@ -431,7 +453,7 @@ function Materiales({ d }: { d: any }) {
             {!libres(nuevo.activity_id).length && <p className="text-warning w-full text-[12px]">Todos los materiales del catálogo ya están asociados a esta actividad.</p>}
           </div>
         )}
-        <table className="w-full"><thead className="text-muted-foreground text-[11.5px]"><tr><th className="py-1 text-left font-medium">Material</th><th className="text-left font-medium">Asociado a la actividad</th><th className="text-left font-medium">Consumo referencial</th><th className="text-left font-medium">Acciones</th></tr></thead>
+        <table className="w-full"><thead className="text-muted-foreground text-[12px]"><tr><th className="py-1 text-left font-medium">Material</th><th className="text-left font-medium">Asociado a la actividad</th><th className="text-left font-medium">Consumo referencial</th><th className="text-left font-medium">Acciones</th></tr></thead>
           <tbody>{filas.slice(0, 300).map((x) => <tr key={x.id} className="border-t border-border"><td className="py-1.5">{x.supplies?.name}</td><td>{act(x.activity_id)?.name}</td>
             <td>{ed?.id === x.id ? <Input type="number" step="0.0001" min={0} value={ed!.cantidad} onChange={(e) => setEd({ id: ed!.id, cantidad: e.target.value })} className="h-8 w-28" />
               : <>{fmtNumber(Number(x.cantidad), 4)} {x.supplies?.units?.symbol ?? ''} / {d.units.find((u: any) => u.id === act(x.activity_id)?.unit_id)?.symbol ?? 'und'}</>}</td>
@@ -439,7 +461,7 @@ function Materiales({ d }: { d: any }) {
               : <span className="flex gap-1"><Button size="icon-sm" variant="outline" aria-label="Editar consumo" onClick={() => setEd({ id: x.id, cantidad: String(x.cantidad) })}><Pencil className="size-3.5" /></Button>
                 <Button size="icon-sm" variant="outline" aria-label="Historial del consumo" onClick={() => setHistDe(histDe === x.id ? null : x.id)}><Clock className="size-3.5" /></Button>
                 <Button size="icon-sm" variant="outline" aria-label="Quitar material" onClick={() => quitar(x)}><Trash2 className="size-3.5" /></Button></span>}
-              {histDe === x.id && <ul className="text-muted-foreground mt-1 space-y-0.5 text-[11.5px]">{(hist.data ?? []).map((h: any, i: number) => <li key={i}>{fmtDateTime(h.cuando)} · {h.actor} · {h.accion}{h.motivo ? ` · ${h.motivo}` : ''}</li>)}{!(hist.data ?? []).length && <li>Sin cambios registrados.</li>}</ul>}</td></tr>)}</tbody></table>
+              {histDe === x.id && <ul className="text-muted-foreground mt-1 space-y-0.5 text-[12px]">{(hist.data ?? []).map((h: any, i: number) => <li key={i}>{fmtDateTime(h.cuando)} · {h.actor} · {h.accion}{h.motivo ? ` · ${h.motivo}` : ''}</li>)}{!(hist.data ?? []).length && <li>Sin cambios registrados.</li>}</ul>}</td></tr>)}</tbody></table>
         <p className="text-muted-foreground text-[12px]">El consumo referencial lo usa el requerimiento de insumos de Programación (pre-cantidad = metrado × consumo). Cambiarlo no altera requerimientos ya guardados.</p>
       </CardContent></Card>
       <Card className="h-fit"><CardHeader className="pb-2"><CardTitle className="text-[14px]">Presentación de despacho</CardTitle></CardHeader>

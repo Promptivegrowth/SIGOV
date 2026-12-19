@@ -16,7 +16,8 @@ import { SkeletonList } from '@/components/ui/skeleton'
 import { cn, fmtDate, fmtDateTime, fmtNumber } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { descargarExcel } from '@/lib/reports'
-import { ChipSsoma, TIPOS_DOCUMENTO, NotaSsoma, abrirArchivoSsoma, subirArchivoSsoma, usePagina, Paginador } from './comun-ssoma'
+import { ChipSsoma, TIPOS_DOCUMENTO, NotaSsoma, abrirArchivoSsoma, subirArchivoSsoma, usePagina, Paginador, KpiSsoma, PanelFiltros } from './comun-ssoma'
+import { LoadError, EmptyState } from '@/components/shared/misc'
 import { Elegir } from './control-ssoma'
 
 /**
@@ -58,20 +59,32 @@ export function DocumentosSsoma({ filtroObjeto }: { filtroObjeto?: { vehicle_id?
       { header: 'Versión', key: 'ver', width: 8 }, { header: 'Vencimiento', key: 'vence', width: 12 }, { header: 'Vigencia', key: 'vigencia', width: 12 }, { header: 'Última revisión', key: 'rev', width: 14 },
     ], rows: filas.map((x) => ({ ...x, ver: `v${x.ultima?.version}`, vence: x.ultima?.vence_on ? fmtDate(x.ultima.vence_on) : 'No aplica', rev: x.ultima?.revision })) }])
 
+  // Las mismas acciones en la tarjeta (celular) y en la tabla (escritorio)
+  const acciones = (x: any) => (
+    <>
+      <Button size="sm" variant="outline" disabled={!x.ultima?.archivo_path} onClick={() => abrirArchivoSsoma(x.ultima.archivo_path).catch((e) => toast.error(mensajeAmigable(e)))}><Eye className="size-3.5" />Ver archivo</Button>
+      <Button size="sm" variant="outline" onClick={() => setAbierto(x.id)}><Layers className="size-3.5" />Ver versiones</Button>
+      {puedeRevisar && <Button size="sm" variant="outline" onClick={() => setAbierto(x.id)}><Pencil className="size-3.5" />Revisar</Button>}
+      {['jefe_cuadrilla', 'admin', 'residente'].includes(role) && <Button size="sm" variant="outline" onClick={() => setNueva(x)}><Upload className="size-3.5" />Nueva versión</Button>}
+    </>
+  )
+
   return (
     <div className="space-y-4">
       {!filtroObjeto && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[[k.documentos, 'Documentos', 'text-info'], [k.pendiente, 'Pendiente', 'text-warning'], [k.observado, 'Observado', 'text-destructive'], [k.conformes, 'Conformes', 'text-success']].map(([v, t, c]: any) => (
-            <div key={t} className="bg-card rounded-xl border border-border px-4 py-3"><p className={cn('text-2xl font-bold tabular-nums', c)}>{v == null ? '—' : fmtNumber(v)}</p><p className="text-[12px]">{t}</p></div>
-          ))}
+          <KpiSsoma icono={FileText} valor={k.documentos} texto="Documentos" tono="info" cargando={datos.isLoading} />
+          <KpiSsoma icono={Layers} valor={k.pendiente} texto="Pendiente de revisión" tono="ambar" cargando={datos.isLoading} />
+          <KpiSsoma icono={Pencil} valor={k.observado} texto="Observado" tono="rojo" cargando={datos.isLoading} />
+          <KpiSsoma icono={CheckCircle2} valor={k.conformes} texto="Conformes" tono="verde" cargando={datos.isLoading} />
         </div>
       )}
       {!filtroObjeto && (
+        <PanelFiltros activos={[aplicado.q, aplicado.crew, aplicado.tipo, aplicado.vigencia, aplicado.revision].filter(Boolean).length}>
         <Card>
-          <CardContent className="flex flex-wrap items-end gap-3 p-4">
-            <div className="relative min-w-64 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-              <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar documento (código, nombre, tipo)..." className="pl-8" /></div>
+          <CardContent className="grid grid-cols-2 items-end gap-3 p-4 lg:flex lg:flex-wrap">
+            <div className="relative col-span-2 min-w-0 flex-1 lg:min-w-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+              <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && setAplicado(f)} placeholder="Buscar documento (código, nombre, tipo)..." className="pl-8" /></div>
             <Elegir etiqueta="Cuadrilla:" valor={f.crew} cambiar={(v) => setF({ ...f, crew: v })} todos="Todas" opciones={(cuadrillas.data ?? []).map((c) => [c.id, c.name])} />
             <Elegir etiqueta="Tipo:" valor={f.tipo} cambiar={(v) => setF({ ...f, tipo: v })} todos="Todos" opciones={Object.entries(TIPOS_DOCUMENTO)} />
             <Elegir etiqueta="Vigencia:" valor={f.vigencia} cambiar={(v) => setF({ ...f, vigencia: v })} todos="Todas" opciones={[['vigente', 'Vigente'], ['vencido', 'Vencido'], ['no_aplica', 'No aplica']]} />
@@ -80,32 +93,56 @@ export function DocumentosSsoma({ filtroObjeto }: { filtroObjeto?: { vehicle_id?
             <SiPuede modulo="ssoma" accion="exportar"><Button variant="outline" onClick={exportar} disabled={!filas.length}><Download className="size-4" />Exportar</Button></SiPuede>
           </CardContent>
         </Card>
+        </PanelFiltros>
       )}
       <Card>
         <CardContent className="overflow-x-auto p-0">
-          {datos.isLoading ? <div className="p-4"><SkeletonList rows={5} /></div> : (
-            <table className="w-full text-[12.5px]">
-              <thead className="bg-secondary/60 text-muted-foreground text-[11.5px]"><tr>
+          {/* Rediseño UX (22/12): carga, error (p. ej. el 504 del servidor) y vacío se distinguen */}
+          {datos.isLoading ? <div className="p-4"><SkeletonList rows={5} /></div> : datos.isError ? (
+            <LoadError message={mensajeAmigable(datos.error)} onRetry={() => datos.refetch()} />
+          ) : !filas.length ? (
+            <EmptyState icon={FileText} title="Sin documentos" description="No hay documentos con estos filtros." className="py-10" />
+          ) : (
+            <>
+            {/* Celular y tableta: una tarjeta por documento */}
+            <ul className="divide-y divide-border lg:hidden">
+              {pag.visibles.map((x) => (
+                <li key={x.id} className={cn('border-l-4 px-4 py-3.5', x.vigencia === 'vencido' ? 'border-l-destructive' : x.ultima?.revision === 'observado' ? 'border-l-observado' : x.ultima?.revision === 'conforme' ? 'border-l-success' : 'border-l-warning')}>
+                  <button type="button" onClick={() => setAbierto(abierto === x.id ? '' : x.id)} aria-expanded={abierto === x.id} className="flex w-full items-start gap-3 text-left">
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <p className="text-[14px] leading-snug font-semibold">{x.nombre}</p>
+                      <p className="text-muted-foreground text-[12.5px]">{x.codigo} · {TIPOS_DOCUMENTO[x.tipo] ?? x.tipo} · {x.crew_name ?? 'Sin cuadrilla'}</p>
+                      <p className="flex flex-wrap items-center gap-1.5">
+                        <span className="bg-secondary rounded-full px-2 py-0.5 text-[12px]">v{x.ultima?.version}</span>
+                        <ChipSsoma estado={x.vigencia} /><ChipSsoma estado={x.ultima?.revision} />
+                        <span className="text-muted-foreground text-[12.5px]">Vence: {x.ultima?.vence_on ? fmtDate(x.ultima.vence_on) : 'No aplica'}</span>
+                      </p>
+                    </div>
+                    {abierto === x.id ? <ChevronDown className="text-muted-foreground mt-1 size-5 shrink-0" /> : <ChevronRight className="text-muted-foreground mt-1 size-5 shrink-0" />}
+                  </button>
+                  <div className="mt-3 flex flex-wrap gap-2">{acciones(x)}</div>
+                  {abierto === x.id && <div className="bg-info/[0.04] -mx-4 mt-3 border-t border-border px-4 py-3"><PanelDocumento doc={x} puedeRevisar={puedeRevisar} alCambiar={refrescar} /></div>}
+                </li>
+              ))}
+            </ul>
+            <table className="hidden w-full text-[13px] lg:table">
+              <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>
                 <th className="w-8" />{['Documento', 'Equipo/cuadrilla', 'Versión', 'Vencimiento', 'Vigencia', 'Última revisión', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}
               </tr></thead>
               <tbody>
-                {filas.length === 0 && <tr><td colSpan={8} className="text-muted-foreground px-3 py-6 text-center">Sin documentos.</td></tr>}
                 {pag.visibles.map((x) => (
                   <React.Fragment key={x.id}>
                     <tr className={cn('border-t border-border', abierto === x.id && 'bg-info/[0.06]')}>
-                      <td className="pl-2"><button onClick={() => setAbierto(abierto === x.id ? '' : x.id)} aria-label="Expandir">{abierto === x.id ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}</button></td>
-                      <td className="px-3 py-2"><strong>{x.nombre}</strong><span className="text-muted-foreground block text-[11px]">{x.codigo} · {TIPOS_DOCUMENTO[x.tipo] ?? x.tipo}</span></td>
+                      <td className="pl-2"><button onClick={() => setAbierto(abierto === x.id ? '' : x.id)} aria-label={abierto === x.id ? 'Plegar' : 'Desplegar'} aria-expanded={abierto === x.id} className="hover:bg-secondary flex size-8 items-center justify-center rounded-md">{abierto === x.id ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}</button></td>
+                      <td className="px-3 py-2"><strong>{x.nombre}</strong><span className="text-muted-foreground block text-[12px]">{x.codigo} · {TIPOS_DOCUMENTO[x.tipo] ?? x.tipo}</span></td>
                       <td className="px-3">{x.crew_name ?? '—'}</td>
-                      <td className="px-3"><span className="bg-secondary rounded-full px-2 py-0.5 text-[11px]">v{x.ultima?.version}</span></td>
+                      <td className="px-3"><span className="bg-secondary rounded-full px-2 py-0.5 text-[12px]">v{x.ultima?.version}</span></td>
                       <td className="px-3 whitespace-nowrap">{x.ultima?.vence_on ? fmtDate(x.ultima.vence_on) : 'No aplica'}</td>
                       <td className="px-3"><ChipSsoma estado={x.vigencia} /></td>
                       <td className="px-3"><ChipSsoma estado={x.ultima?.revision} /></td>
                       <td className="px-3">
                         <span className="flex flex-wrap gap-1">
-                          <Button size="sm" variant="outline" disabled={!x.ultima?.archivo_path} onClick={() => abrirArchivoSsoma(x.ultima.archivo_path).catch((e) => toast.error(mensajeAmigable(e)))}><Eye className="size-3.5" />Ver archivo</Button>
-                          <Button size="sm" variant="outline" onClick={() => setAbierto(x.id)}><Layers className="size-3.5" />Ver versiones</Button>
-                          {puedeRevisar && <Button size="sm" variant="outline" onClick={() => setAbierto(x.id)}><Pencil className="size-3.5" />Revisar</Button>}
-                          {['jefe_cuadrilla', 'admin', 'residente'].includes(role) && <Button size="sm" variant="outline" onClick={() => setNueva(x)}><Upload className="size-3.5" />Nueva versión</Button>}
+                          {acciones(x)}
                         </span>
                       </td>
                     </tr>
@@ -116,6 +153,7 @@ export function DocumentosSsoma({ filtroObjeto }: { filtroObjeto?: { vehicle_id?
                 ))}
               </tbody>
             </table>
+            </>
           )}
           <Paginador p={pag} />
           <p className="text-muted-foreground border-t border-border px-3 py-2 text-[12px]">{fmtNumber(filas.length)} documentos</p>
@@ -161,11 +199,11 @@ function PanelDocumento({ doc, puedeRevisar, alCambiar }: { doc: any; puedeRevis
         {puedeRevisar ? (
           <>
             {!esUltima && <p className="bg-info/10 text-info rounded-md px-3 py-1.5 text-[12px]">Revisas la versión v{u.version} (hay una más reciente). Su fecha no cambia la aptitud del vehículo o equipo: rige la última versión.</p>}
-            {borr.data && <p className="bg-warning/10 text-warning rounded-md px-2 py-1 text-[11.5px]">Borrador recuperado del {fmtDateTime(borr.data.cuando)}.</p>}
+            {borr.data && <p className="bg-warning/10 text-warning rounded-md px-2 py-1 text-[12px]">Borrador recuperado del {fmtDateTime(borr.data.cuando)}.</p>}
             <p className="font-medium">Resultado <span className="text-destructive">*</span></p>
             <div className="flex gap-2">
               {(['conforme', 'observado'] as const).map((r) => (
-                <label key={r} className={cn('flex flex-1 cursor-pointer items-center gap-2 rounded-md border px-3 py-2',
+                <label key={r} className={cn('flex min-h-11 flex-1 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 lg:min-h-9',
                   resultado === r ? (r === 'conforme' ? 'border-success bg-success/10' : 'border-destructive bg-destructive/10') : 'border-border')}>
                   <input type="radio" name={`res-${doc.id}`} checked={resultado === r} onChange={() => setResultado(r)} />{r === 'conforme' ? 'Conforme' : 'Observado'}
                 </label>
@@ -174,7 +212,7 @@ function PanelDocumento({ doc, puedeRevisar, alCambiar }: { doc: any; puedeRevis
             <label className="block space-y-1"><span className="font-medium">Motivo de revisión <span className="text-destructive">*</span></span>
               <Textarea rows={2} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ingrese el motivo de la revisión..." /></label>
             <NotaSsoma>La carga de una nueva versión no otorga conformidad automática.</NotaSsoma>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={() => revisar(true)} loading={ocupado}><Save className="size-4" />Guardar borrador</Button>
               <Button onClick={() => revisar(false)} loading={ocupado} disabled={!resultado || !motivo.trim()}><CheckCircle2 className="size-4" />Registrar revisión</Button>
             </div>
@@ -183,8 +221,9 @@ function PanelDocumento({ doc, puedeRevisar, alCambiar }: { doc: any; puedeRevis
       </div>
       <div className="text-[12.5px]">
         <p className="mb-2 flex items-center gap-2 font-semibold"><Layers className="size-4" />Historial de versiones</p>
-        <table className="w-full">
-          <thead className="text-muted-foreground text-[11.5px]"><tr><th className="py-1 text-left font-medium">Versión</th><th className="text-left font-medium">Estado</th><th className="text-left font-medium">Vencimiento</th><th className="text-left font-medium">Última revisión</th><th /></tr></thead>
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[30rem]">
+          <thead className="text-muted-foreground text-[12px]"><tr><th className="py-1 text-left font-medium">Versión</th><th className="text-left font-medium">Estado</th><th className="text-left font-medium">Vencimiento</th><th className="text-left font-medium">Última revisión</th><th /></tr></thead>
           <tbody>
             {(doc.versiones as any[]).map((v) => (
               <tr key={v.id} className={cn('border-t border-border', v.id === u.id && 'bg-info/[0.07]')}>
@@ -198,7 +237,8 @@ function PanelDocumento({ doc, puedeRevisar, alCambiar }: { doc: any; puedeRevis
             ))}
           </tbody>
         </table>
-        {(doc.versiones as any[]).some((v) => !v.archivo_path) && <p className="text-muted-foreground mt-2 text-[11.5px]">Las versiones sin archivo son fechas registradas antes del control de versiones.</p>}
+        </div>
+        {(doc.versiones as any[]).some((v) => !v.archivo_path) && <p className="text-muted-foreground mt-2 text-[12px]">Las versiones sin archivo son fechas registradas antes del control de versiones.</p>}
       </div>
     </div>
   )
@@ -228,7 +268,8 @@ function NuevaVersion({ doc, cerrar, alGuardar }: { doc: any; cerrar: () => void
         <DialogHeader><DialogTitle>Nueva versión · {doc.nombre}</DialogTitle>
           <DialogDescription>La versión anterior se conserva en el historial. Cargar no otorga conformidad: SSOMA la revisa.</DialogDescription></DialogHeader>
         <div className="space-y-3 text-[13px]">
-          <input type="file" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
+          <input type="file" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
+            className="file:bg-secondary file:text-foreground w-full text-[13px] file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:px-4 file:font-medium lg:file:min-h-9" />
           {doc.tipo !== 'otro' && <label className="block"><span className="text-muted-foreground text-[12px]">Vence</span><Input type="date" value={vence} onChange={(e) => setVence(e.target.value)} /></label>}
           <Input value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Nota (opcional)" />
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={cerrar}>Cancelar</Button><Button onClick={guardar} loading={ocupado} disabled={!archivo}><Upload className="size-4" />Cargar versión</Button></div>

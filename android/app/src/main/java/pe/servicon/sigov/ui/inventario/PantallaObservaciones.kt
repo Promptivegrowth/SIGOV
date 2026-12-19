@@ -573,6 +573,14 @@ fun PantallaObservaciones(
             )
         },
     ) { relleno ->
+        // Rediseño UX (12/2026): fichas blancas con la elegida en azul, de 40 dp
+        // de alto; la lista en tarjetas blancas bajo el mapa.
+        val coloresFicha = FilterChipDefaults.filterChipColors(
+            containerColor = Color.White,
+            selectedContainerColor = Marca.Azul,
+            selectedLabelColor = Color.White,
+            selectedLeadingIconColor = Color.White,
+        )
         Column(Modifier.fillMaxSize().padding(relleno)) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -582,13 +590,17 @@ fun PantallaObservaciones(
                     onClick = { filtrando = true },
                     leadingIcon = { Icon(Icons.Outlined.FilterList, null, Modifier.size(18.dp)) },
                     label = { Text(if (estado.filtros.activos > 0) "Filtros · ${estado.filtros.activos}" else "Filtros") },
+                    colors = coloresFicha,
+                    modifier = Modifier.height(40.dp),
                 )
                 listOf("pendiente" to "Pendientes", "programada" to "Programadas", "atendida" to "Atendidas", null to "Todas").forEach { (k, t) ->
                     FilterChip(
                         selected = estado.estado == k,
                         onClick = { vm.filtrar(k) },
-                        leadingIcon = k?.let { c -> { Box(Modifier.size(9.dp).clip(CircleShape).background(COLOR_ESTADO[c] ?: Color.Gray)) } },
+                        leadingIcon = k?.let { c -> { Box(Modifier.size(10.dp).clip(CircleShape).background(COLOR_ESTADO[c] ?: Color.Gray)) } },
                         label = { Text("$t · ${estado.cuantas(k)}") },
+                        colors = coloresFicha,
+                        modifier = Modifier.height(40.dp),
                     )
                 }
             }
@@ -597,10 +609,10 @@ fun PantallaObservaciones(
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(selected = estado.categoria == null, onClick = { vm.filtrarCategoria(null) },
-                        label = { Text("Todas las actividades", fontSize = 12.sp) })
+                        label = { Text("Todas las actividades", fontSize = 13.sp) }, colors = coloresFicha)
                     estado.categorias.forEach { (c, n) ->
                         FilterChip(selected = estado.categoria == c, onClick = { vm.filtrarCategoria(if (estado.categoria == c) null else c) },
-                            label = { Text("$c · $n", fontSize = 12.sp) })
+                            label = { Text("$c · $n", fontSize = 13.sp) }, colors = coloresFicha)
                     }
                 }
             }
@@ -620,10 +632,19 @@ fun PantallaObservaciones(
                     modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
                 )
             }
-            HorizontalDivider()
-            LazyColumn(Modifier.fillMaxWidth().weight(1f), state = listaEstado, contentPadding = PaddingValues(bottom = 90.dp)) {
+            LazyColumn(
+                Modifier.fillMaxWidth().weight(1f),
+                state = listaEstado,
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 90.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 if (estado.visibles.isEmpty()) {
-                    item { Text("No hay observaciones en este filtro.", modifier = Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    item {
+                        pe.servicon.sigov.ui.documentos.VacioConIcono(
+                            icono = Icons.Outlined.Visibility,
+                            titulo = "No hay observaciones en este filtro.",
+                        )
+                    }
                 }
                 items(estado.visibles, key = { it.id }) { o ->
                     FilaObservacion(
@@ -731,35 +752,38 @@ private fun Selector(etiqueta: String, opciones: List<Pair<String, String>>, val
 @Composable
 private fun FilaObservacion(o: ObservacionDeCampo, seleccionada: Boolean, alTocar: () -> Unit, alVer: () -> Unit) {
     val color = COLOR_ESTADO[o.estado] ?: Color.Gray
-    Row(
-        Modifier.fillMaxWidth()
-            .background(if (seleccionada) Marca.Naranja.copy(alpha = 0.08f) else Color.Transparent)
-            .clickable(onClick = alTocar).padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    pe.servicon.sigov.ui.documentos.TarjetaBlanca(
+        alTocar = alTocar,
+        borde = if (seleccionada) Marca.Naranja else null,
     ) {
-        Box(Modifier.size(12.dp).clip(CircleShape).background(color))
-        Column(Modifier.weight(1f)) {
-            Text(o.descripcion, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            (o.actividad ?: o.categoria)?.let {
-                Text(listOfNotNull(o.codigo, o.categoria, o.actividad).joinToString(" · "), fontSize = 12.sp, color = Marca.Azul,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(
+            Modifier.fillMaxWidth().padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(Modifier.size(12.dp).clip(CircleShape).background(color))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(o.descripcion, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                (o.actividad ?: o.categoria)?.let {
+                    Text(listOfNotNull(o.codigo, o.categoria, o.actividad).joinToString(" · "), fontSize = 13.sp, color = Marca.Azul,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text(
+                    listOfNotNull(o.sector?.let { "Sector $it" } ?: o.tramoCorto, o.progresivas?.let { "km $it" },
+                        Lados.codigo(o.side)?.let { "lado $it" }, o.metradoTexto,
+                        o.fecha?.let { f -> f.take(10).split("-").reversed().joinToString("/") })
+                        .joinToString(" · "),
+                    fontSize = 12.sp, color = pe.servicon.sigov.ui.theme.TintaSuave,
+                )
+                pe.servicon.sigov.ui.documentos.EtiquetaColor(
+                    if (o.porEnviar) "Por enviar" else o.estadoLegible,
+                    if (o.porEnviar) Marca.Naranja else color,
+                    Modifier.padding(top = 2.dp),
+                )
             }
-            Text(
-                listOfNotNull(o.sector?.let { "Sector $it" } ?: o.tramoCorto, o.progresivas?.let { "km $it" },
-                    Lados.codigo(o.side)?.let { "lado $it" }, o.metradoTexto,
-                    o.fecha?.let { f -> f.take(10).split("-").reversed().joinToString("/") })
-                    .joinToString(" · "),
-                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            IconButton(onClick = alVer) { Icon(Icons.Outlined.Visibility, "Ver la observación", tint = Marca.Azul) }
         }
-        Text(if (o.porEnviar) "Por enviar" else o.estadoLegible, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-            color = if (o.porEnviar) Marca.Naranja else color,
-            modifier = Modifier.background((if (o.porEnviar) Marca.Naranja else color).copy(alpha = 0.12f), RoundedCornerShape(6.dp))
-                .padding(horizontal = 7.dp, vertical = 2.dp))
-        IconButton(onClick = alVer) { Icon(Icons.Outlined.Visibility, "Ver la observación", tint = Marca.Azul) }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 }
 
 @Composable
@@ -839,7 +863,7 @@ private fun DetalleObservacion(
                     }
                 }
                 if (puedeEditar && o.fotos.size == 1) {
-                    Text("La observación lleva al menos una foto.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("La observación lleva al menos una foto.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (o.porEnviar) Text("Guardada en el celular: sube al haber señal.", color = Marca.Naranja, style = MaterialTheme.typography.bodySmall)
             }
@@ -883,11 +907,14 @@ private fun DetalleObservacion(
 /** La X sobre una miniatura: chica, sin el círculo grande del botón de Material. */
 @Composable
 private fun BotonQuitar(descripcion: String, modifier: Modifier, alTocar: () -> Unit) {
-    Box(
-        modifier.padding(4.dp).size(26.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).clickable(onClick = alTocar),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(Icons.Outlined.Close, descripcion, tint = Color.White, modifier = Modifier.size(15.dp))
+    // Rediseño UX (12/2026): se ve igual de chica, pero se toca en 40 dp
+    Box(modifier.size(40.dp).clickable(onClick = alTocar), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Outlined.Close, descripcion, tint = Color.White, modifier = Modifier.size(16.dp))
+        }
     }
 }
 
@@ -1057,7 +1084,7 @@ private fun FormularioObservacion(estado: EstadoObservaciones, vm: Observaciones
                                                     Column {
                                                         Text(a.name, fontSize = 14.sp)
                                                         Text(listOfNotNull(a.code, unidadDe(a), if (esLineal(unidadDe(a))) "lineal" else "puntual").joinToString(" · "),
-                                                            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                     }
                                                 },
                                                 onClick = { entradas[i] = e.copy(actividad = a); abierto = null },
@@ -1089,7 +1116,7 @@ private fun FormularioObservacion(estado: EstadoObservaciones, vm: Observaciones
                     if (base != null) {
                         Surface(shape = RoundedCornerShape(12.dp), color = Marca.Azul.copy(alpha = 0.06f), modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(12.dp)) {
-                                Text("En el punto de ${base.codigo ?: "la observación"}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("En el punto de ${base.codigo ?: "la observación"}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(listOfNotNull(base.tramoCorto, base.progresivas?.let { "km $it" }, Lados.etiqueta(base.side)).joinToString(" · "),
                                     style = MaterialTheme.typography.bodyLarge)
                             }
@@ -1124,7 +1151,7 @@ private fun FormularioObservacion(estado: EstadoObservaciones, vm: Observaciones
                         )
                         OutlinedCard(onClick = { eligiendoTramo = true }, modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(12.dp)) {
-                                Text("Tramo (sale de la progresiva)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Tramo (sale de la progresiva)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(tramo?.let { "${it.code} · ${it.name}" } ?: "Elige el tramo", style = MaterialTheme.typography.bodyLarge)
                             }
                         }

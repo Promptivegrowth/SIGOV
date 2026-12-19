@@ -4,7 +4,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTheme } from 'next-themes'
-import { Menu, Moon, Sun, Search, LogOut, User, Settings, Monitor } from 'lucide-react'
+import { ChevronRight, Menu, Moon, Sun, Search, LogOut, User, Settings, Monitor } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/primitives'
 import {
@@ -16,6 +16,28 @@ import { CommandPalette } from './command-palette'
 import { useSession } from '@/lib/hooks/use-session'
 import { NAV, ROLES, rotuloDeNav } from '@/lib/constants'
 import { cn, initials } from '@/lib/utils'
+import { ServiconMark } from '@/components/shared/logo'
+import { grupoDeRuta } from './menu-grupos'
+
+/** Un identificador (uuid o número) en la ruta: se nombra «Detalle». */
+function esId(seg: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(seg) || /^\d+$/.test(seg)
+}
+
+const SEGMENTOS: Record<string, string> = {
+  item: 'Ítem',
+  estado: 'Estado situacional',
+  tablero: 'Tablero',
+  expediente: 'Expediente',
+  nuevo: 'Nuevo',
+  editar: 'Editar',
+}
+
+function rotuloDeSegmento(seg: string): string {
+  if (esId(seg)) return 'Detalle'
+  const s = decodeURIComponent(seg)
+  return SEGMENTOS[s] ?? s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, ' ')
+}
 
 
 export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
@@ -39,22 +61,57 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
   }, [])
 
   const current = NAV.filter((n) => pathname === n.href || pathname.startsWith(`${n.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]
+  const titulo = current ? rotuloDeNav(current, role) : 'SIGOV'
+  // Migas: grupo del menú › apartado › subpágina (detalle, ítem, estado…)
+  const grupo = current ? grupoDeRuta(current.href) : undefined
+  // Un id tras una palabra («item/<id>») ya está nombrado por ella: no se repite
+  const segmentos = current && pathname !== current.href
+    ? pathname.slice(current.href.length).split('/').filter(Boolean)
+    : []
+  const subpaginas = segmentos
+    .filter((seg, i) => !(esId(seg) && i > 0 && !esId(segmentos[i - 1])))
+    .map(rotuloDeSegmento)
 
   return (
     <>
-      <header className="glass sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 lg:px-6">
+      <header className="glass sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border px-2 sm:px-4 lg:h-16 lg:gap-3 lg:px-6">
         <Button variant="ghost" size="icon" onClick={onMenuClick} className="lg:hidden" aria-label="Abrir menú">
           <Menu className="size-5" />
         </Button>
 
+        {/* Celular: el isotipo y el apartado, en una sola línea compacta
+            (la banda de marca de 62 px ya no encabeza la pantalla) */}
+        <div className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
+          <ServiconMark size={24} />
+          <div className="min-w-0">
+            <p className="font-marca truncate text-[16px] leading-tight font-semibold">{titulo}</p>
+            {subpaginas.length > 0 && (
+              <p className="text-muted-foreground truncate text-[12px] leading-tight">{subpaginas.join(' › ')}</p>
+            )}
+          </div>
+        </div>
+
+        {/* Escritorio: migas claras y el contrato siempre a la vista */}
         <div className="hidden min-w-0 lg:block">
-          <h1 className="truncate text-[15px] font-semibold tracking-tight">
-            {current ? rotuloDeNav(current, role) : 'SIGOV'}
-          </h1>
-          <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 truncate text-[11.5px]">
+          <nav aria-label="Ubicación" className="text-muted-foreground flex min-w-0 items-center gap-1 text-[12px] leading-tight">
+            {grupo && <span className="shrink-0">{grupo.label}</span>}
+            {grupo && <ChevronRight className="size-3 shrink-0 opacity-60" aria-hidden />}
+            {subpaginas.length > 0 && current ? (
+              <Link href={current.href} className="hover:text-primary shrink-0 underline-offset-2 hover:underline">{titulo}</Link>
+            ) : (
+              <span className="text-foreground truncate font-medium" aria-current="page">{titulo}</span>
+            )}
+            {subpaginas.map((sp, i) => (
+              <React.Fragment key={`${sp}-${i}`}>
+                <ChevronRight className="size-3 shrink-0 opacity-60" aria-hidden />
+                <span className={cn('truncate', i === subpaginas.length - 1 && 'text-foreground font-medium')} aria-current={i === subpaginas.length - 1 ? 'page' : undefined}>{sp}</span>
+              </React.Fragment>
+            ))}
+          </nav>
+          <p className="text-muted-foreground mt-1 flex min-w-0 items-center gap-1.5 truncate text-[12px]">
             {/* El contrato, siempre a la vista: quien lleva dos servicios a
                 la vez necesita saber en cuál está antes de tocar nada */}
-            <span className="bg-primary/10 text-primary shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide">
+            <span className="bg-primary/10 text-primary shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold tracking-wide">
               {service.contract_code ?? service.code}
             </span>
             <span className="truncate">
@@ -64,7 +121,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
           </p>
         </div>
 
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1.5">
           <button
             onClick={() => setCmdOpen(true)}
             className={cn(
@@ -88,6 +145,8 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
             variant="ghost"
             size="icon"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            // En el celular el tema queda en el menú de la cuenta (Apariencia): la barra se aligera
+            className="hidden sm:inline-flex"
             aria-label="Cambiar tema"
           >
             {mounted && theme === 'dark' ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}
@@ -95,7 +154,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="hover:bg-secondary ml-0.5 flex items-center gap-2 rounded-lg p-1 pr-2 transition-colors">
+              <button aria-label="Mi cuenta" className="hover:bg-secondary ml-0.5 flex min-h-11 items-center gap-2 rounded-lg p-1 transition-colors lg:min-h-0 lg:pr-2">
                 <Avatar className="size-8">
                   {profile.avatar_url && <AvatarImage src={profile.avatar_url} alt={profile.full_name} />}
                   <AvatarFallback style={{ background: ROLES[role].color, color: 'white' }}>
@@ -106,7 +165,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
                   <span className="block max-w-[130px] truncate text-[12.5px] font-medium leading-tight">
                     {profile.full_name}
                   </span>
-                  <span className="text-muted-foreground block text-[10.5px] leading-tight">
+                  <span className="text-muted-foreground block text-[12px] leading-tight">
                     {ROLES[role].label}
                   </span>
                 </span>
@@ -115,9 +174,9 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
             <DropdownMenuContent align="end" className="w-60">
               <DropdownMenuLabel>
                 <div className="text-foreground text-[13px] font-semibold">{profile.full_name}</div>
-                <div className="text-muted-foreground text-[11px] font-normal">{profile.email}</div>
+                <div className="text-muted-foreground text-[12px] font-normal">{profile.email}</div>
                 <div
-                  className="mt-1.5 inline-flex rounded px-1.5 py-0.5 text-[10px] font-medium text-white"
+                  className="mt-1.5 inline-flex rounded px-1.5 py-0.5 text-[12px] font-medium text-white"
                   style={{ background: ROLES[role].color }}
                 >
                   {ROLES[role].label}
@@ -148,7 +207,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
                     key={t.v}
                     onClick={() => setTheme(t.v)}
                     className={cn(
-                      'flex flex-col items-center gap-1 rounded-md px-2 py-2 text-[10px] transition-colors',
+                      'flex min-h-11 flex-col items-center justify-center gap-1 rounded-md px-2 py-2 text-[12px] transition-colors',
                       mounted && theme === t.v ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary/60'
                     )}
                   >

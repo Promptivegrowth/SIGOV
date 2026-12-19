@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Search, Plus, CheckSquare, Download, MoreVertical, Info, X, User, CalendarDays, Layers, FileText, AlertTriangle, Paperclip, History,
   MessageSquare, Check, Users, Activity, Tag, Save, Upload, ArrowLeftRight, Fuel, Wrench, Car, RotateCcw, Coins, ShoppingCart, Lock, Wallet, Database, Clock, CheckCircle2,
-  Pencil,
+  Pencil, SlidersHorizontal, ChevronDown, ChevronRight,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -28,6 +28,12 @@ import { KpisCaja, soles } from './caja-presupuestal'
  * comprobante; transferencias internas) y Conciliación (saldo declarado −
  * saldo esperado, aclaraciones y cierre bloqueado con diferencia).
  * Uso interno SERVICON: nunca visible para COVINCA.
+ *
+ * Rediseño UX (22/12), solo presentación: por debajo de lg los movimientos
+ * son tarjetas (concepto, importe ejecutado y estado a la vista, con sus
+ * acciones como botones), los filtros se pliegan tras «Filtros» y el
+ * detalle o el formulario se traen a la vista al abrirlos. Mismas
+ * consultas, mismas acciones y mismas condiciones para revisar o aprobar.
  */
 const ESTADO: Record<string, [string, string]> = {
   conforme: ['Conforme', 'bg-success/12 text-success'], registrado: ['Registrado', 'bg-success/12 text-success'],
@@ -43,14 +49,41 @@ const primerDiaMes = () => { const d = new Date(); return toISODate(new Date(d.g
 
 function Chip({ e }: { e: string }) {
   const [t, c] = ESTADO[e] ?? [e, 'bg-secondary text-muted-foreground']
-  return <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap', c)}>● {t}</span>
+  return <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap', c)}>● {t}</span>
 }
 function Campo({ i: I, t, children }: { i: any; t: string; children: React.ReactNode }) {
-  return <label className="bg-card flex items-center gap-2 rounded-lg border border-border px-3 py-1.5"><I className="text-muted-foreground size-4" /><span className="flex flex-col text-[12.5px]"><span className="text-[11px] font-semibold">{t}</span>{children}</span></label>
+  return <label className="bg-card flex min-w-0 items-center gap-2 rounded-lg border border-border px-3 py-1.5 max-lg:min-h-11"><I className="text-muted-foreground size-4 shrink-0" /><span className="flex min-w-0 flex-1 flex-col text-[13px] lg:text-[12.5px]"><span className="text-[12px] font-semibold">{t}</span>{children}</span></label>
 }
 const Sel = ({ v, set, ops, todos = 'Todos' }: { v: string; set: (v: string) => void; ops: [string, string][]; todos?: string }) => (
-  <select value={v} onChange={(e) => set(e.target.value)} className="max-w-40 bg-transparent outline-none"><option value="">{todos}</option>{ops.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
+  <select value={v} onChange={(e) => set(e.target.value)} className="w-full bg-transparent outline-none lg:max-w-40"><option value="">{todos}</option>{ops.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
 )
+
+/** Filtros plegables en el celular: botón con cuántos hay activos y el período a la vista */
+function Plegable({ activos, resumen, children }: { activos: number; resumen: string; children: React.ReactNode }) {
+  const [abierto, setAbierto] = React.useState(false)
+  return (
+    <>
+      <div className="flex items-center gap-2 lg:hidden">
+        <Button variant="outline" className="shrink-0" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)}>
+          <SlidersHorizontal className="size-4" />Filtros
+          {activos > 0 && <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-[12px] font-bold">{activos}</span>}
+          <ChevronDown className={cn('size-4 transition-transform', abierto && 'rotate-180')} />
+        </Button>
+        <p className="text-muted-foreground min-w-0 flex-1 truncate text-[12.5px]">{resumen}</p>
+      </div>
+      <div className={cn('grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center', !abierto && 'max-lg:hidden')}>{children}</div>
+    </>
+  )
+}
+
+/** En el celular el panel lateral queda debajo: al abrirlo se trae a la vista */
+function useTraerAVista(clave: unknown) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    if (clave && window.innerWidth < 1280) setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }, [clave])
+  return ref
+}
 
 function usePeriodo(f: { desde: string; hasta: string; caja: string }) {
   const { service } = useSession()
@@ -83,11 +116,11 @@ function MenuExportar({ alElegir }: { alElegir: (f: 'excel' | 'pdf') => void }) 
   if (!puede('caja', 'exportar')) return null
   return (
     <div className="relative">
-      <Button variant="outline" onClick={() => setAbierto(!abierto)}><Download className="size-4" />Exportar ⌄</Button>
+      <Button variant="outline" className="w-full" onClick={() => setAbierto(!abierto)}><Download className="size-4" />Exportar<ChevronDown className="size-3.5" /></Button>
       {abierto && (<>
         <button className="fixed inset-0 z-10 cursor-default" onClick={() => setAbierto(false)} aria-label="Cerrar" />
         <div className="bg-popover absolute right-0 z-20 mt-1 w-40 rounded-lg border border-border p-1 shadow-lg">
-          {(['excel', 'pdf'] as const).map((f) => <button key={f} onClick={() => { setAbierto(false); alElegir(f) }} className="hover:bg-secondary block w-full rounded-md px-2.5 py-1.5 text-left text-[13px]">{f === 'excel' ? 'Excel' : 'PDF'}</button>)}
+          {(['excel', 'pdf'] as const).map((f) => <button key={f} type="button" onClick={() => { setAbierto(false); alElegir(f) }} className="hover:bg-secondary block w-full rounded-md px-2.5 py-1.5 text-left text-[13px] max-lg:min-h-11">{f === 'excel' ? 'Excel' : 'PDF'}</button>)}
         </div>
       </>)}
     </div>
@@ -109,7 +142,45 @@ function TablaMovimientos({ filas, cargando, conTipo, elegido, elegir, acciones 
   if (cargando) return <div className="p-4"><SkeletonList rows={5} /></div>
   if (!filas.length) return <p className="text-muted-foreground p-8 text-center text-[13px]">Sin movimientos en el período con estos filtros.</p>
   return (
-    <div className="overflow-x-auto">
+    <>
+    {/* Celular y tableta: una tarjeta por movimiento; tocarla abre su detalle */}
+    <ul className="divide-y divide-border lg:hidden">
+      {ordenadas.map((m) => {
+        const I = iconoConcepto(m.concepto ?? '')
+        const T = TIPO[m.tipo]
+        const acc = acciones(m)
+        const principal = acc.find((a) => a.t === 'Revisar gasto')
+        const otras = acc.filter((a) => a !== principal && a.t !== 'Ver detalle' && a.t !== 'Ver historial')
+        return (
+          <li key={m.id} className={cn(elegido === m.id && 'bg-primary/5', m.estado_ui === 'pendiente' && 'border-l-warning border-l-4', m.estado_ui === 'observado' && 'border-l-destructive border-l-4')}>
+            <button type="button" onClick={() => elegir(m)} className="flex w-full items-start gap-3 px-4 pt-3 pb-2 text-left">
+              <span className="bg-secondary grid size-9 shrink-0 place-items-center rounded-lg"><I className="text-muted-foreground size-4" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-start justify-between gap-2">
+                  <span className="min-w-0 text-[13.5px] font-semibold leading-snug">{m.concepto}</span>
+                  <span className="shrink-0 text-[15px] font-bold tabular-nums">{soles(m.ejecutado)}</span>
+                </span>
+                <span className="text-muted-foreground block truncate text-[12px]">
+                  <span className="text-primary font-semibold">{m.codigo}</span> · {fmtDate(m.fecha)} · {m.cuadrilla}{conTipo && T ? ` · ${T[0]}` : ''}
+                </span>
+                <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
+                  <Chip e={m.estado_ui} />
+                  <span className="text-muted-foreground tabular-nums">Sol. {soles(m.solicitado)} · Apr. {m.aprobado == null ? '—' : soles(m.aprobado)}</span>
+                </span>
+              </span>
+              <ChevronRight className="text-muted-foreground mt-1 size-4 shrink-0" />
+            </button>
+            {(principal || otras.length > 0) && (
+              <div className="flex flex-wrap gap-2 px-4 pb-3 pl-16">
+                {principal && <Button size="sm" onClick={principal.f}><CheckSquare className="size-4" />Revisar gasto</Button>}
+                {otras.map((a) => <Button key={a.t} size="sm" variant="outline" onClick={a.f}>{a.t === 'Ver comprobante' && <FileText className="size-4" />}{a.t}</Button>)}
+              </div>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+    <div className="hidden overflow-x-auto lg:block">
       <table className="w-full text-[12.5px]">
         <thead className="bg-secondary/50 text-left"><tr>
           <Th k="codigo" t="ID" /><Th k="fecha" t="Fecha" /><Th k="cuadrilla" t="Cuadrilla" />{conTipo && <Th t="Tipo" />}<Th t="Concepto" />
@@ -147,6 +218,7 @@ function TablaMovimientos({ filas, cargando, conTipo, elegido, elegir, acciones 
         </tbody>
       </table>
     </div>
+    </>
   )
 }
 
@@ -160,27 +232,30 @@ export function ResumenCaja({ cajas, onRevisar, verComprobante, irA }: { cajas: 
     && (!f.q || `${m.codigo} ${m.concepto} ${m.descripcion ?? ''} ${m.numero_comprobante ?? ''} ${m.proveedor ?? ''} ${m.cuadrilla}`.toLowerCase().includes(f.q.toLowerCase())))
   const responsables = [...new Map(cajas.filter((c) => c.holder_id).map((c) => [c.holder_id, c.holder_name ?? '—'])).entries()]
   React.useEffect(() => { if (elegido && !filas.some((m) => m.id === elegido.id)) setElegido(null) }, [filas, elegido])
+  const detalleRef = useTraerAVista(elegido?.id)
+  const porRevisar = filas.filter((m) => m.tipo === 'gasto' && m.estado !== 'aprobado').length
 
   return (
     <div className="space-y-4">
       <KpisCaja desde={f.desde} hasta={f.hasta} caja={f.caja || null} />
-      <div className="flex flex-wrap gap-2">
+      <Plegable activos={[f.caja, f.responsable, f.estado].filter(Boolean).length} resumen={`${fmtDate(f.desde)} – ${fmtDate(f.hasta)}`}>
         <Campo i={CalendarDays} t="Fecha inicial"><input type="date" value={f.desde} max={f.hasta} onChange={(e) => e.target.value && setF({ ...f, desde: e.target.value })} className="bg-transparent outline-none" /></Campo>
         <Campo i={CalendarDays} t="Fecha final"><input type="date" value={f.hasta} min={f.desde} onChange={(e) => e.target.value && setF({ ...f, hasta: e.target.value })} className="bg-transparent outline-none" /></Campo>
         <Campo i={Users} t="Cuadrilla"><Sel v={f.caja} set={(v) => setF({ ...f, caja: v })} ops={cajas.map((c) => [c.id, c.crew_name ?? c.name])} todos="Todas" /></Campo>
         <Campo i={User} t="Responsable"><Sel v={f.responsable} set={(v) => setF({ ...f, responsable: v })} ops={responsables as any} /></Campo>
         <Campo i={Activity} t="Estado"><Sel v={f.estado} set={(v) => setF({ ...f, estado: v })} ops={Object.entries(ESTADO).map(([k, [t]]) => [k, t])} /></Campo>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-64 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+      </Plegable>
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+        <div className="relative col-span-2 min-w-0 sm:min-w-64 sm:flex-1"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar comprobante (N.°, concepto, proveedor, etc.)" className="pl-9" /></div>
-        <Button onClick={() => irA('movimientos:nuevo')}><Plus className="size-4" />Registrar movimiento</Button>
+        <Button className="col-span-2 sm:col-auto" onClick={() => irA('movimientos:nuevo')}><Plus className="size-4" />Registrar movimiento</Button>
         <Button variant="outline" onClick={() => irA('rendiciones')}><CheckSquare className="size-4" />Revisar rendición</Button>
         <MenuExportar alElegir={(fmt) => exportar(fmt, 'Movimientos del período', filas, service, profile.full_name, `Del ${fmtDate(f.desde)} al ${fmtDate(f.hasta)}`)} />
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card className="min-w-0">
-          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-[14px]">Movimientos del período</CardTitle>
+          <CardHeader className="flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 space-y-0 pb-2"><CardTitle className="text-[14px]">Movimientos del período
+            {porRevisar > 0 && <span className="bg-warning/15 text-warning ml-2 rounded-full px-2 py-0.5 text-[12px] font-semibold">{porRevisar} gasto{porRevisar === 1 ? '' : 's'} sin aprobar</span>}</CardTitle>
             <span className="text-muted-foreground text-[12px]">Mostrando {filas.length} de {(q.data?.movimientos ?? []).length} movimientos</span></CardHeader>
           <CardContent className="p-0">
             <TablaMovimientos filas={filas} cargando={q.isLoading} elegido={elegido?.id} elegir={setElegido}
@@ -189,7 +264,7 @@ export function ResumenCaja({ cajas, onRevisar, verComprobante, irA }: { cajas: 
           </CardContent>
           <p className="bg-info/8 text-info flex gap-2 border-t border-border px-4 py-2.5 text-[12.5px]"><Info className="mt-0.5 size-4 shrink-0" />Las transferencias internas son movimientos de reasignación de fondos y no constituyen doble gasto.</p>
         </Card>
-        <DetalleRendicion m={elegido} cerrar={() => setElegido(null)} onRevisar={onRevisar} verComprobante={verComprobante} />
+        <div ref={detalleRef} className="scroll-mt-24"><DetalleRendicion m={elegido} cerrar={() => setElegido(null)} onRevisar={onRevisar} verComprobante={verComprobante} /></div>
       </div>
     </div>
   )
@@ -199,7 +274,7 @@ function DetalleRendicion({ m, cerrar, onRevisar, verComprobante }: { m: any | n
   const { profile } = useSession()
   const sb = React.useMemo(() => createClient(), [])
   const qc = useQueryClient()
-  if (!m) return <Card className="h-fit"><CardContent className="text-muted-foreground p-8 text-center text-[12.5px]">Elige un movimiento para ver el detalle de su rendición.</CardContent></Card>
+  if (!m) return <Card className="h-fit max-xl:hidden"><CardContent className="text-muted-foreground p-8 text-center text-[12.5px]">Elige un movimiento para ver el detalle de su rendición.</CardContent></Card>
   const revisarRendicion = async (aprobar: boolean) => {
     const motivo = aprobar ? '' : window.prompt('Motivo de la observación (obligatorio):') ?? ''
     if (!aprobar && !motivo.trim()) return
@@ -212,7 +287,7 @@ function DetalleRendicion({ m, cerrar, onRevisar, verComprobante }: { m: any | n
   return (
     <Card className="h-fit">
       <CardHeader className="flex-row items-start justify-between space-y-0 pb-2"><CardTitle className="text-[15px]">Detalle de rendición</CardTitle>
-        <button onClick={cerrar} className="hover:bg-secondary rounded-md p-1" aria-label="Cerrar"><X className="size-4" /></button></CardHeader>
+        <button type="button" onClick={cerrar} className="hover:bg-secondary grid size-8 place-items-center rounded-md max-lg:size-11" aria-label="Cerrar"><X className="size-4" /></button></CardHeader>
       <CardContent className="space-y-3 text-[12.5px]">
         <p className="flex flex-wrap items-center gap-2"><span className="bg-info/10 text-info grid size-9 place-items-center rounded-full"><FileText className="size-4" /></span>
           <strong className="text-[15px]">{m.rendicion_codigo ?? m.codigo}</strong><Chip e={m.rendicion_estado === 'aprobada' ? 'conforme' : m.rendicion_estado === 'observada' ? 'observado' : m.estado_ui} /></p>
@@ -224,15 +299,15 @@ function DetalleRendicion({ m, cerrar, onRevisar, verComprobante }: { m: any | n
           <p className="text-muted-foreground">N.° de movimiento {m.codigo} · Tipo: {TIPO[m.tipo]?.[0] ?? m.tipo}</p>
         </div>
         <div className="grid grid-cols-3 gap-2">
-          <div className="bg-secondary rounded-lg p-2"><p className="text-muted-foreground text-[11px]">Solicitado</p><p className="font-bold">{soles(m.solicitado)}</p></div>
-          <div className="bg-secondary rounded-lg p-2"><p className="text-muted-foreground text-[11px]">Aprobado</p><p className="font-bold">{m.aprobado == null ? '—' : soles(m.aprobado)}</p></div>
-          <div className="bg-success/10 rounded-lg p-2"><p className="text-success text-[11px]">Ejecutado</p><p className="text-success font-bold">{soles(m.ejecutado)}</p></div>
+          <div className="bg-secondary min-w-0 rounded-lg p-2"><p className="text-muted-foreground text-[12px]">Solicitado</p><p className="truncate font-bold tabular-nums">{soles(m.solicitado)}</p></div>
+          <div className="bg-secondary min-w-0 rounded-lg p-2"><p className="text-muted-foreground text-[12px]">Aprobado</p><p className="truncate font-bold tabular-nums">{m.aprobado == null ? '—' : soles(m.aprobado)}</p></div>
+          <div className="bg-success/10 min-w-0 rounded-lg p-2"><p className="text-success text-[12px]">Ejecutado</p><p className="text-success truncate font-bold tabular-nums">{soles(m.ejecutado)}</p></div>
         </div>
         {m.nota && <div className="bg-destructive/8 rounded-lg p-2.5"><p className="text-destructive flex items-center gap-1 font-semibold"><AlertTriangle className="size-4" />Observación</p><p>{m.nota}</p></div>}
         {m.justificacion && !m.archivo && <p className="bg-warning/10 rounded-lg p-2"><strong>Sin comprobante:</strong> {m.justificacion}</p>}
         <div>
           <p className="mb-1 flex items-center gap-1 font-semibold"><Paperclip className="size-3.5" />Adjuntos ({m.archivo ? 1 : 0})</p>
-          {m.archivo ? <button onClick={() => verComprobante(m.archivo)} className="hover:bg-secondary flex w-full items-center gap-2 rounded-lg border border-border p-2 text-left"><FileText className="size-4" /><span className="flex-1 truncate">{nombre}</span><Download className="text-info size-4" /></button>
+          {m.archivo ? <button type="button" onClick={() => verComprobante(m.archivo)} className="hover:bg-secondary flex min-h-11 w-full items-center gap-2 rounded-lg border border-border p-2 text-left lg:min-h-0"><FileText className="size-4" /><span className="flex-1 truncate">{nombre}</span><Download className="text-info size-4" /></button>
             : <p className="text-muted-foreground">Sin adjuntos.</p>}
         </div>
         <div>
@@ -243,10 +318,10 @@ function DetalleRendicion({ m, cerrar, onRevisar, verComprobante }: { m: any | n
           </ul>
         </div>
         {m.tipo === 'gasto' && (
-          <div className="flex flex-wrap gap-2">
+          <div className="grid gap-2 sm:flex sm:flex-wrap">
             {m.rendicion_id ? (<>
-              <Button variant="outline" onClick={() => revisarRendicion(false)} disabled={m.rendicion_estado !== 'por_revisar'}><MessageSquare className="size-4" />Observar rendición</Button>
-              <Button className="bg-success hover:bg-success/90" onClick={() => revisarRendicion(true)} disabled={m.rendicion_estado !== 'por_revisar'}><Check className="size-4" />Aprobar rendición</Button>
+              <Button variant="outline" className="text-observado max-sm:order-2" onClick={() => revisarRendicion(false)} disabled={m.rendicion_estado !== 'por_revisar'}><MessageSquare className="size-4" />Observar rendición</Button>
+              <Button className="bg-success hover:bg-success/90 max-sm:order-1" onClick={() => revisarRendicion(true)} disabled={m.rendicion_estado !== 'por_revisar'}><Check className="size-4" />Aprobar rendición</Button>
             </>) : m.estado !== 'aprobado' && (
               <Button onClick={() => onRevisar(m.id)}><CheckSquare className="size-4" />Revisar gasto (aprobar u observar)</Button>
             )}
@@ -276,6 +351,7 @@ export function MovimientosCaja({ cajas, onRevisar, verComprobante, nuevo, extra
   React.useEffect(() => { setEdicion(null) }, [elegido?.id])
   React.useEffect(() => { if (nuevo) setForm((x) => x ?? formVacio) }, [nuevo])
   const q = usePeriodo({ desde: f.desde, hasta: f.hasta, caja: f.caja })
+  const panelRef = useTraerAVista(form ? 'form' : elegido?.id)
   const filas = ((q.data?.movimientos ?? []) as any[]).filter((m) => (!f.tipo || m.tipo === f.tipo) && (!f.estado || m.estado_ui === f.estado)
     && (!f.q || `${m.codigo} ${m.concepto} ${m.numero_comprobante ?? ''} ${m.cuadrilla}`.toLowerCase().includes(f.q.toLowerCase())))
   const hist = useQuery({
@@ -346,19 +422,19 @@ export function MovimientosCaja({ cajas, onRevisar, verComprobante, nuevo, extra
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-64 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+        <div className="relative col-span-2 min-w-0 sm:min-w-64 sm:flex-1"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar movimiento (N.°, concepto, comprobante, etc.)" className="pl-9" /></div>
         <Button onClick={abrirNuevo}><Plus className="size-4" />Registrar movimiento</Button>
         <MenuExportar alElegir={(fmt) => exportar(fmt, 'Movimientos de caja', filas, service, profile.full_name, `Del ${fmtDate(f.desde)} al ${fmtDate(f.hasta)}`)} />
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <Plegable activos={[f.caja, f.tipo, f.estado].filter(Boolean).length} resumen={`${fmtDate(f.desde)} – ${fmtDate(f.hasta)}`}>
         <Campo i={CalendarDays} t="Fecha"><span className="flex items-center gap-1"><input type="date" value={f.desde} max={f.hasta} onChange={(e) => e.target.value && setF({ ...f, desde: e.target.value })} className="bg-transparent outline-none" />–<input type="date" value={f.hasta} min={f.desde} onChange={(e) => e.target.value && setF({ ...f, hasta: e.target.value })} className="bg-transparent outline-none" /></span></Campo>
         <Campo i={Users} t="Cuadrilla"><Sel v={f.caja} set={(v) => setF({ ...f, caja: v })} ops={cajas.map((c) => [c.id, c.crew_name ?? c.name])} todos="Todas" /></Campo>
         <Campo i={Layers} t="Tipo"><Sel v={f.tipo} set={(v) => setF({ ...f, tipo: v })} ops={[['deposito', 'Fondeo'], ['gasto', 'Gasto'], ['transferencia', 'Transferencia'], ['apertura', 'Apertura']]} /></Campo>
         <Campo i={Activity} t="Estado"><Sel v={f.estado} set={(v) => setF({ ...f, estado: v })} ops={Object.entries(ESTADO).map(([k, [t]]) => [k, t])} /></Campo>
-        {(f.caja || f.tipo || f.estado || f.q) && <button onClick={() => setF({ ...f, caja: '', tipo: '', estado: '', q: '' })} className="text-info text-[12.5px] font-semibold">Limpiar filtros</button>}
-      </div>
+        {(f.caja || f.tipo || f.estado || f.q) && <button type="button" onClick={() => setF({ ...f, caja: '', tipo: '', estado: '', q: '' })} className="text-info text-[12.5px] font-semibold max-lg:min-h-11">Limpiar filtros</button>}
+      </Plegable>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-3">
           <Card>
@@ -378,10 +454,11 @@ export function MovimientosCaja({ cajas, onRevisar, verComprobante, nuevo, extra
           </div>
           {extra}
         </div>
+        <div ref={panelRef} className="scroll-mt-24 max-xl:order-first">
         {form ? (
           <Card className="h-fit">
             <CardHeader className="flex-row items-start justify-between space-y-0 pb-2"><CardTitle className="text-[15px]">Registro de movimiento</CardTitle>
-              <button onClick={() => setForm(null)} className="hover:bg-secondary rounded-md p-1" aria-label="Cerrar"><X className="size-4" /></button></CardHeader>
+              <button type="button" onClick={() => setForm(null)} className="hover:bg-secondary grid size-8 place-items-center rounded-md max-lg:size-11" aria-label="Cerrar"><X className="size-4" /></button></CardHeader>
             <CardContent className="space-y-2.5 text-[12.5px]">
               <Etq t="Tipo de movimiento" req><select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} className="bg-card h-9 w-full rounded-md border border-border px-2">
                 <option value="gasto">Gasto</option><option value="deposito">Fondeo</option><option value="transferencia">Transferencia interna</option></select></Etq>
@@ -404,7 +481,7 @@ export function MovimientosCaja({ cajas, onRevisar, verComprobante, nuevo, extra
                 <Etq t="Comprobante" req={form.tipo === 'gasto'}>
                   <label className="hover:bg-secondary/50 flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-dashed border-border p-3 text-center">
                     <Upload className="text-info size-5" /><span className="text-info font-semibold">{archivo ? archivo.name : 'Adjuntar archivo'}</span>
-                    <span className="text-muted-foreground text-[11.5px]">Arrastra y suelta o selecciona un archivo · PDF, JPG o PNG (máx. 10 MB)</span>
+                    <span className="text-muted-foreground text-[12px]">Arrastra y suelta o selecciona un archivo · PDF, JPG o PNG (máx. 10 MB)</span>
                     <input type="file" accept="application/pdf,image/jpeg,image/png" className="hidden" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
                   </label>
                 </Etq>
@@ -420,13 +497,13 @@ export function MovimientosCaja({ cajas, onRevisar, verComprobante, nuevo, extra
                 <Button onClick={revisar} disabled={!valido} loading={guardando}><Check className="size-4" />Revisar</Button>
                 <Button variant="outline" onClick={() => setForm(null)}>Cancelar</Button>
               </div>
-              <p className="text-muted-foreground text-[11.5px]">«Revisar» registra el movimiento y lo deja pendiente de revisión; el borrador queda solo en este equipo.</p>
+              <p className="text-muted-foreground text-[12px]">«Revisar» registra el movimiento y lo deja pendiente de revisión; el borrador queda solo en este equipo.</p>
             </CardContent>
           </Card>
         ) : elegido ? (
           <Card className="h-fit">
             <CardHeader className="flex-row items-start justify-between space-y-0 pb-2"><CardTitle className="text-[15px]">Historial del movimiento: {elegido.codigo}</CardTitle>
-              <button onClick={() => setElegido(null)} className="hover:bg-secondary rounded-md p-1" aria-label="Cerrar"><X className="size-4" /></button></CardHeader>
+              <button type="button" onClick={() => setElegido(null)} className="hover:bg-secondary grid size-8 place-items-center rounded-md max-lg:size-11" aria-label="Cerrar"><X className="size-4" /></button></CardHeader>
             <CardContent className="space-y-2 text-[12.5px]">
               <p>{TIPO[elegido.tipo]?.[0]} · {elegido.concepto} · {elegido.cuadrilla} · <Chip e={elegido.estado_ui} /></p>
               <ul className="space-y-1.5 border-l-2 border-info/40 pl-3">
@@ -438,7 +515,7 @@ export function MovimientosCaja({ cajas, onRevisar, verComprobante, nuevo, extra
               {!edicion && (editable(elegido)
                 ? <Button size="sm" variant="outline" onClick={() => setEdicion({ fecha: elegido.fecha, concepto: elegido.descripcion ?? elegido.concepto ?? '', solicitado: elegido.solicitado ?? '', aprobado: elegido.aprobado ?? '',
                     ejecutado: elegido.ejecutado ?? '', numero: elegido.numero_comprobante ?? '', proveedor: elegido.proveedor ?? '', motivo: '' })}><Pencil className="size-3.5" />Editar movimiento</Button>
-                : <p className="text-muted-foreground text-[11.5px]">{elegido.tipo === 'transferencia' ? 'Las transferencias no se editan: se registran de nuevo.' : 'Aprobado o rendido: no se edita; se corrige con un ajuste.'}</p>)}
+                : <p className="text-muted-foreground text-[12px]">{elegido.tipo === 'transferencia' ? 'Las transferencias no se editan: se registran de nuevo.' : 'Aprobado o rendido: no se edita; se corrige con un ajuste.'}</p>)}
               {edicion && (
                 <div className="space-y-2 rounded-lg border border-border p-2.5">
                   <p className="font-semibold">Editar {elegido.codigo}</p>
@@ -461,8 +538,9 @@ export function MovimientosCaja({ cajas, onRevisar, verComprobante, nuevo, extra
             </CardContent>
           </Card>
         ) : (
-          <Card className="h-fit"><CardContent className="text-muted-foreground p-8 text-center text-[12.5px]">Registra un movimiento o elige uno para ver su historial.</CardContent></Card>
+          <Card className="h-fit max-xl:hidden"><CardContent className="text-muted-foreground p-8 text-center text-[12.5px]">Registra un movimiento o elige uno para ver su historial.</CardContent></Card>
         )}
+        </div>
       </div>
     </div>
   )
@@ -537,7 +615,7 @@ export function ConciliacionCaja({ cajas }: { cajas: any[] }) {
   return (
     <div className="space-y-4">
       <KpisCaja desde={f.desde} hasta={f.hasta} caja={f.caja || null} />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <Campo i={CalendarDays} t="Fecha inicio"><input type="date" value={f.desde} max={f.hasta} onChange={(e) => e.target.value && setF({ ...f, desde: e.target.value })} className="bg-transparent outline-none" /></Campo>
         <Campo i={CalendarDays} t="Fecha fin"><input type="date" value={f.hasta} min={f.desde} onChange={(e) => e.target.value && setF({ ...f, hasta: e.target.value })} className="bg-transparent outline-none" /></Campo>
         <Campo i={Users} t="Cuadrilla"><Sel v={f.caja} set={(v) => setF({ ...f, caja: v })} ops={cajas.map((x) => [x.id, x.crew_name ?? x.name])} todos="Todas" /></Campo>
@@ -545,13 +623,13 @@ export function ConciliacionCaja({ cajas }: { cajas: any[] }) {
         <Button onClick={refrescar}><Search className="size-4" />Buscar</Button>
         <MenuExportar alElegir={(fmt) => exportar(fmt, 'Conciliación de caja', movs, service, profile.full_name, `Del ${fmtDate(f.desde)} al ${fmtDate(f.hasta)}`)} />
       </div>
-      <Card><CardContent className="flex flex-wrap items-center gap-3 p-4">
-        <p className="flex items-center gap-1.5 text-[13px] font-semibold"><Info className="size-4" />Resumen de conciliación</p>
-        <div className="bg-info/8 rounded-lg px-3 py-2"><p className="text-[11.5px]"><Wallet className="mr-1 inline size-3.5" />Saldo declarado</p><p className="font-bold">{soles(declarado)}</p></div>
-        <span className="text-xl font-bold">−</span>
-        <div className="bg-info/8 rounded-lg px-3 py-2"><p className="text-[11.5px]"><Layers className="mr-1 inline size-3.5" />Saldo esperado</p><p className="font-bold">{soles(esperado)}</p></div>
-        <span className="text-xl font-bold">=</span>
-        <div className={cn('rounded-lg px-3 py-2', Math.abs(diferencia) > 0.004 ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success')}><p className="text-[11.5px]"><AlertTriangle className="mr-1 inline size-3.5" />Diferencia</p><p className="font-bold">{soles(diferencia)}</p></div>
+      <Card><CardContent className="flex flex-wrap items-center gap-2 p-4 sm:gap-3">
+        <p className="flex w-full items-center gap-1.5 text-[13px] font-semibold sm:w-auto"><Info className="size-4" />Resumen de conciliación</p>
+        <div className="bg-info/8 min-w-0 flex-1 rounded-lg px-3 py-2 sm:flex-none"><p className="text-[12px]"><Wallet className="mr-1 inline size-3.5" />Declarado</p><p className="truncate font-bold tabular-nums">{soles(declarado)}</p></div>
+        <span className="text-lg font-bold sm:text-xl">−</span>
+        <div className="bg-info/8 min-w-0 flex-1 rounded-lg px-3 py-2 sm:flex-none"><p className="text-[12px]"><Layers className="mr-1 inline size-3.5" />Esperado</p><p className="truncate font-bold tabular-nums">{soles(esperado)}</p></div>
+        <span className="text-lg font-bold sm:text-xl">=</span>
+        <div className={cn('w-full rounded-lg px-3 py-2 sm:w-auto', Math.abs(diferencia) > 0.004 ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success')}><p className="text-[12px]"><AlertTriangle className="mr-1 inline size-3.5" />Diferencia</p><p className="text-lg font-bold tabular-nums sm:text-base">{soles(diferencia)}</p></div>
         {c && <span className="text-muted-foreground text-[12px]">Según {c.codigo} ({fmtDateTime(c.cuando)}){Math.abs(diferencia - pendiente) > 0.004 ? ` · aclarado ${soles(Math.abs(diferencia) - Math.abs(pendiente))}` : ''}</span>}
       </CardContent></Card>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -569,7 +647,7 @@ export function ConciliacionCaja({ cajas }: { cajas: any[] }) {
                       <td className="text-primary px-3 py-1.5 font-semibold">{m.codigo}</td><td className="px-3">{fmtDate(m.fecha)}</td><td className="px-3">{m.concepto}</td><td className="px-3">{m.comprobante}</td>
                       <td className="px-3 tabular-nums">{soles(m.sustentado)}</td><td className="px-3 tabular-nums">{soles(m.pendiente)}</td>
                       <td className="px-3" onClick={(e) => e.stopPropagation()}>{m.tipo !== 'gasto' ? soles(0) : c ? (declaradoDe(m) ? soles(Number(declaradoDe(m))) : '—') : <Input type="number" step="0.01" value={decl[m.id] ?? ''} onChange={(e) => setDecl({ ...decl, [m.id]: e.target.value })} className="h-8 w-28" placeholder={String(esperadoMov(m))} />}</td>
-                      <td className="px-3"><span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-semibold', Math.abs(dif(m)) > 0.004 ? 'bg-destructive/12 text-destructive' : 'bg-success/12 text-success')}>{soles(dif(m))}</span></td>
+                      <td className="px-3"><span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap', Math.abs(dif(m)) > 0.004 ? 'bg-destructive/12 text-destructive' : 'bg-success/12 text-success')}>{soles(dif(m))}</span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -588,7 +666,7 @@ export function ConciliacionCaja({ cajas }: { cajas: any[] }) {
               <div className="flex justify-end"><Button onClick={registrar} disabled={Math.abs(total) > 0.004 && !motivo.trim()}><Save className="size-4" />Registrar conciliación</Button></div>
             </CardContent></Card>
           )}
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <Button variant="outline" onClick={() => setSoloDif(!soloDif)}><ArrowLeftRight className="size-4" />{soloDif ? 'Ver todos los movimientos' : 'Comparar movimientos'}</Button>
             <Button onClick={() => setDlg('aclarar')} disabled={!c || Math.abs(pendiente) <= 0.004}><Plus className="size-4" />Registrar aclaración</Button>
             <Button variant="outline" onClick={() => setDlg('historial')}><History className="size-4" />Ver historial</Button>
@@ -605,9 +683,9 @@ export function ConciliacionCaja({ cajas }: { cajas: any[] }) {
                 <p><strong>Concepto:</strong> Conciliación de caja presupuestal</p><p><strong>Comprobante:</strong> Varios</p>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <div className="bg-secondary rounded-lg p-2"><p className="text-[11px]">Saldo esperado</p><p className="font-bold">{soles(esperado)}</p></div>
-                <div className="bg-secondary rounded-lg p-2"><p className="text-[11px]">Saldo declarado</p><p className="font-bold">{soles(declarado)}</p></div>
-                <div className={cn('rounded-lg p-2', Math.abs(diferencia) > 0.004 ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success')}><p className="text-[11px]">Diferencia</p><p className="font-bold">{soles(diferencia)}</p></div>
+                <div className="bg-secondary min-w-0 rounded-lg p-2"><p className="text-[12px]">Saldo esperado</p><p className="truncate font-bold tabular-nums">{soles(esperado)}</p></div>
+                <div className="bg-secondary min-w-0 rounded-lg p-2"><p className="text-[12px]">Saldo declarado</p><p className="truncate font-bold tabular-nums">{soles(declarado)}</p></div>
+                <div className={cn('min-w-0 rounded-lg p-2', Math.abs(diferencia) > 0.004 ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success')}><p className="text-[12px]">Diferencia</p><p className="truncate font-bold tabular-nums">{soles(diferencia)}</p></div>
               </div>
               {estado.data?.cerrado ? <p className="bg-success/10 text-success rounded-lg p-2.5"><CheckCircle2 className="mr-1 inline size-4" /><strong>Período cerrado</strong> · {fmtDateTime(estado.data.cerrado_at)}</p>
                 : estado.data?.bloqueado ? <div className="bg-destructive/8 rounded-lg p-2.5"><p className="text-destructive flex items-center gap-1 font-semibold"><Lock className="size-4" />Cierre bloqueado</p><p>{estado.data.motivo_bloqueo}</p></div>

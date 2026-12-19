@@ -100,9 +100,9 @@ export function MaestroTab({ serviceId, can }: { serviceId: string; can: { manag
       )}
 
       {!!filas.length && (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="w-0 min-w-full overflow-x-auto rounded-lg border">
           <table className="w-full text-[13px]">
-            <thead className="bg-secondary/50 text-muted-foreground text-left text-[11.5px]">
+            <thead className="bg-secondary/50 text-muted-foreground text-left text-[12px]">
               <tr>
                 <th className="px-3 py-2 font-medium">Código</th>
                 <th className="px-2 py-2 font-medium">Insumo</th>
@@ -121,7 +121,7 @@ export function MaestroTab({ serviceId, can }: { serviceId: string; can: { manag
                   <td className="px-3 py-2 font-mono text-[12px] whitespace-nowrap">{s.code}</td>
                   <td className="px-2 py-2">
                     <p className="font-medium">{s.name}</p>
-                    {s.notes && <p className="text-muted-foreground text-[11.5px]">{s.notes}</p>}
+                    {s.notes && <p className="text-muted-foreground text-[12px]">{s.notes}</p>}
                   </td>
                   <td className="px-2 py-2">{s.category ?? '—'}</td>
                   <td className="px-2 py-2">{s.units?.symbol ?? '—'}</td>

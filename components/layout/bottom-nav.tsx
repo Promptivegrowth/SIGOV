@@ -39,7 +39,8 @@ export function BottomNav() {
 
   return (
     <nav
-      className="glass safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border lg:hidden"
+      // en-app:hidden evita que la barra web asome un instante antes de la hidratación
+      className="glass safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border lg:hidden en-app:hidden"
       aria-label="Navegación de campo"
     >
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0,1fr))` }}>
@@ -66,12 +67,12 @@ export function BottomNav() {
                 <span className="relative">
                   <item.icon className={cn('size-[22px]', active && 'stroke-[2.3]')} />
                   {badge > 0 && (
-                    <span className="bg-destructive absolute -top-1 -right-2 flex min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold text-white">
+                    <span className="bg-destructive absolute -top-1 -right-2 flex min-w-4 items-center justify-center rounded-full px-1 text-[12px] leading-4 font-bold text-white">
                       {badge > 9 ? '9+' : badge}
                     </span>
                   )}
                 </span>
-                <span className="text-[10.5px] font-medium leading-none">{item.label}</span>
+                <span className="text-[12px] font-medium leading-none">{item.label}</span>
               </Link>
             </li>
           )

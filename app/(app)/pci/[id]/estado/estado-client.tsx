@@ -13,7 +13,6 @@ import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { LoadError } from '@/components/shared/misc'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -24,6 +23,7 @@ import {
 import { cn, fmtDate, fmtNumber, truncate } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { toast } from 'sonner'
+import { Kpi as KpiUx, Pestanas, Plegable, Etiqueta, BarraAvance } from '@/components/pci/ux-pci'
 
 const SUAVE = [0.22, 1, 0.36, 1] as const
 
@@ -51,6 +51,8 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
   const [corte, setCorte] = React.useState(hoy)
   const [exportando, setExportando] = React.useState<'png' | 'pdf' | null>(null)
   const lamina = React.useRef<HTMLDivElement>(null)
+  // Solo pantalla: qué se ve (en el celular, un resumen corto primero)
+  const [vista, setVista] = React.useState<'resumen' | 'lamina' | 'items'>('resumen')
 
   // Las mismas consultas que el detalle del PCI: comparten la caché
   const pci = useQuery({
@@ -193,6 +195,14 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
 
   const error = pci.error || items.error || sectores.error
 
+  // Solo pantalla: la lámina se pinta SIEMPRE (con su mismo ancho), porque es
+  // el nodo que se descarga en PNG/PDF; cuando no toca verla queda plegada
+  // en alto cero, sin cambiar su contenido ni su ancho.
+  const laminaClase = vista === 'items'
+    ? 'h-0 overflow-hidden'
+    : vista === 'resumen' ? 'max-lg:h-0 max-lg:overflow-hidden' : undefined
+  const laminaOculta = vista === 'items'
+
   return (
     <>
       <PageHeader
@@ -201,13 +211,13 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
         icon={Gauge}
         actions={
           <>
-            <Button variant="ghost" size="sm" asChild>
+            <Button variant="ghost" size="sm" asChild className="max-sm:min-h-11">
               <Link href={`/pci/${pciId}`}>
                 <ArrowLeft className="size-4" />
                 Volver al PCI
               </Link>
             </Button>
-            <label className="border-border bg-card flex h-9 items-center gap-2 rounded-md border px-2.5 text-[12.5px]">
+            <label className="border-border bg-card flex h-9 items-center gap-2 rounded-md border px-2.5 text-[12.5px] max-sm:h-11 max-sm:flex-1">
               <CalendarClock className="text-muted-foreground size-4" />
               <span className="text-muted-foreground">Corte</span>
               <Input
@@ -215,21 +225,44 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
                 value={corte}
                 max={hoy}
                 onChange={(e) => e.target.value && setCorte(e.target.value)}
-                className="h-7 w-[8.6rem] border-0 px-1 shadow-none focus-visible:ring-0"
+                className="h-7 w-[8.6rem] border-0 px-1 shadow-none focus-visible:ring-0 max-sm:min-w-0 max-sm:flex-1"
                 aria-label="Fecha de corte"
               />
             </label>
-            <Button variant="outline" loading={exportando === 'png'} disabled={!estado} onClick={descargarPng}>
+            <Button variant="outline" loading={exportando === 'png'} disabled={!estado} onClick={descargarPng} className="max-sm:min-h-11">
               <ImageDown className="size-4" />
               PNG
             </Button>
-            <Button variant="outline" loading={exportando === 'pdf'} disabled={!estado} onClick={descargarPdf}>
+            <Button variant="outline" loading={exportando === 'pdf'} disabled={!estado} onClick={descargarPdf} className="max-sm:min-h-11">
               <FileDown className="size-4" />
               PDF
             </Button>
           </>
         }
-      />
+      >
+        {/* Celular: resumen corto, lámina e ítems. Escritorio: la lámina ya es el resumen */}
+        <Pestanas
+          etiqueta="Secciones del estado situacional"
+          valor={vista}
+          cambiar={setVista}
+          className="-mb-4 border-b-0 lg:hidden"
+          opciones={[
+            { v: 'resumen', t: 'Resumen' },
+            { v: 'lamina', t: 'Lámina' },
+            { v: 'items', t: 'Ítems', n: estado ? estado.filas.length : null },
+          ]}
+        />
+        <Pestanas
+          etiqueta="Secciones del estado situacional"
+          valor={vista === 'items' ? 'items' : 'lamina'}
+          cambiar={setVista}
+          className="-mb-6 hidden border-b-0 lg:flex"
+          opciones={[
+            { v: 'lamina', t: 'Lámina' },
+            { v: 'items', t: 'Detalle de ítems', n: estado ? estado.filas.length : null },
+          ]}
+        />
+      </PageHeader>
 
       <PageBody className="space-y-5">
         {error ? (
@@ -238,8 +271,13 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
           <Esqueleto />
         ) : (
           <>
-            <Lamina ref={lamina} estado={estado} titulo={titulo} pci={p} corte={corte} />
-            <Detalle filas={estado.filas} />
+            {vista === 'resumen' && (
+              <ResumenEnPantalla estado={estado} corte={corte} alVerLamina={() => setVista('lamina')} alVerItems={() => setVista('items')} />
+            )}
+            <div className={laminaClase} aria-hidden={laminaOculta || undefined} inert={laminaOculta || undefined}>
+              <Lamina ref={lamina} estado={estado} titulo={titulo} pci={p} corte={corte} />
+            </div>
+            {vista === 'items' && <Detalle filas={estado.filas} />}
           </>
         )}
       </PageBody>
@@ -736,6 +774,7 @@ function BrilloDeFondo() {
 // El detalle, en pantalla (en el PDF va como tabla aparte)
 // ═══════════════════════════════════════════════════════════════════════════
 
+
 function Detalle({ filas }: { filas: FilaEstado[] }) {
   const [filtro, setFiltro] = React.useState<Situacion | 'todos'>('todos')
   const [orden, setOrden] = React.useState<'item' | 'km_asc' | 'km_desc' | 'vence'>('km_asc')
@@ -759,43 +798,73 @@ function Detalle({ filas }: { filas: FilaEstado[] }) {
   }, [filas, filtro, orden])
 
   return (
-    <Card className="overflow-hidden">
-      <div className="border-border flex flex-wrap items-center gap-2 border-b px-4 py-3">
-        <h3 className="mr-2 text-[15px] font-bold tracking-tight">Detalle de ítems</h3>
-        {(['todos', 'atendido', 'en_plazo', 'vence_hoy', 'vencido'] as const).map((k) => {
-          const n = k === 'todos' ? filas.length : cuantos[k] ?? 0
-          if (k !== 'todos' && !n) return null
-          return (
-            <button
-              key={k}
-              onClick={() => setFiltro(k)}
-              className={cn(
-                'flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[12px] font-medium transition-all',
-                filtro === k ? 'border-primary bg-primary/8' : 'border-border hover:border-primary/30'
-              )}
-            >
-              {k !== 'todos' && <span className="size-2 rounded-full" style={{ background: SITUACION[k].color }} />}
-              {k === 'todos' ? 'Todos' : SITUACION[k].label}
-              <b className="tabular-nums">{n}</b>
-            </button>
-          )
-        })}
-        <Select value={orden} onValueChange={(v) => setOrden(v as typeof orden)}>
-          <SelectTrigger size="sm" className="ml-auto w-56" aria-label="Ordenar">
-            <ArrowUpDown className="text-muted-foreground size-3.5" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="km_asc">Por km, de menor a mayor</SelectItem>
-            <SelectItem value="km_desc">Por km, de mayor a menor</SelectItem>
-            <SelectItem value="item">Por n.º de ítem</SelectItem>
-            <SelectItem value="vence">Por vencimiento</SelectItem>
-          </SelectContent>
-        </Select>
+    <section className="bg-card overflow-hidden rounded-xl border border-border" aria-labelledby="detalle-items">
+      <div className="space-y-3 border-b border-border px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="detalle-items" className="text-[15px] font-semibold">Detalle de ítems · {fmtNumber(visibles.length)}</h2>
+          <Select value={orden} onValueChange={(v) => setOrden(v as typeof orden)}>
+            <SelectTrigger size="sm" className="w-full max-sm:h-11 sm:w-56" aria-label="Ordenar">
+              <ArrowUpDown className="text-muted-foreground size-3.5" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="km_asc">Por km, de menor a mayor</SelectItem>
+              <SelectItem value="km_desc">Por km, de mayor a menor</SelectItem>
+              <SelectItem value="item">Por n.º de ítem</SelectItem>
+              <SelectItem value="vence">Por vencimiento</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="group" aria-label="Filtrar por situación">
+          {(['todos', 'atendido', 'en_plazo', 'vence_hoy', 'vencido'] as const).map((k) => {
+            const n = k === 'todos' ? filas.length : cuantos[k] ?? 0
+            if (k !== 'todos' && !n) return null
+            return (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={filtro === k}
+                onClick={() => setFiltro(k)}
+                className={cn(
+                  'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap transition-colors sm:min-h-8',
+                  filtro === k ? 'border-primary bg-primary/8 text-primary' : 'border-border hover:border-primary/30'
+                )}
+              >
+                {k !== 'todos' && <span className="size-2 rounded-full" style={{ background: SITUACION[k].color }} />}
+                {k === 'todos' ? 'Todos' : SITUACION[k].label}
+                <b className="tabular-nums">{n}</b>
+              </button>
+            )
+          })}
+        </div>
       </div>
-      <div className="max-h-[calc(var(--vh)_*_60)] overflow-auto">
-        <table className="w-full min-w-[52rem] text-[12.5px]">
-          <thead className="bg-muted/60 text-muted-foreground sticky top-0 z-10 text-left text-[11px] tracking-wide uppercase backdrop-blur">
+
+      {/* Celular y tableta: una tarjeta por ítem */}
+      <ul className="divide-y divide-border lg:hidden">
+        {visibles.map((f) => (
+          <li key={f.id} className="px-4 py-3">
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-[13.5px] font-semibold">
+                Ítem {f.item_number}
+                <span className="text-muted-foreground font-normal"> · {/^[A-Z]{2,}-/.test(f.sector) ? 'Tramo' : 'Sector'} {f.sector}</span>
+              </span>
+              <SituacionChip s={f.situacion} />
+            </div>
+            <p className="mt-0.5 text-[13.5px] leading-snug font-medium">{f.activity_name ?? 'Sin actividad asignada'}</p>
+            {f.description && <p className="text-muted-foreground line-clamp-2 text-[12.5px] leading-snug">{f.description}</p>}
+            <p className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] tabular-nums">
+              <span>{f.prog_start_txt ?? '—'} → {f.prog_end_txt ?? '—'}</span>
+              <span>Plazo {plazoTexto(f.term_days)}</span>
+              <span>Vence {fmtDate(f.due_date)}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+
+      {/* Escritorio: tabla */}
+      <div className="hidden max-h-[calc(var(--vh)_*_60)] overflow-auto lg:block">
+        <table className="w-full min-w-[52rem] text-[13px]">
+          <thead className="bg-muted/60 text-muted-foreground sticky top-0 z-10 text-left text-[12px] backdrop-blur">
             <tr>
               <th className="px-3 py-2 text-right font-semibold">N.º</th>
               <th className="px-3 py-2 font-semibold">Sector</th>
@@ -816,25 +885,158 @@ function Detalle({ filas }: { filas: FilaEstado[] }) {
                 <td className="px-3 py-2 tabular-nums">{f.prog_end_txt ?? '—'}</td>
                 <td className="max-w-[28rem] px-3 py-2">
                   <span className="block truncate font-medium">{f.activity_name ?? 'Sin actividad asignada'}</span>
-                  <span className="text-muted-foreground block truncate text-[11px]">{truncate(f.description, 120)}</span>
+                  <span className="text-muted-foreground block truncate text-[12px]">{truncate(f.description, 120)}</span>
                 </td>
                 <td className="px-3 py-2">{plazoTexto(f.term_days)}</td>
                 <td className="px-3 py-2 tabular-nums">{fmtDate(f.due_date)}</td>
-                <td className="px-3 py-2">
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11.5px] font-semibold"
-                    style={{ color: SITUACION[f.situacion].color, background: `color-mix(in oklch, ${SITUACION[f.situacion].color} 13%, transparent)` }}
-                  >
-                    <span className="size-1.5 rounded-full" style={{ background: SITUACION[f.situacion].color }} />
-                    {SITUACION[f.situacion].label}
-                  </span>
-                </td>
+                <td className="px-3 py-2"><SituacionChip s={f.situacion} /></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </Card>
+    </section>
+  )
+}
+
+function SituacionChip({ s }: { s: Situacion }) {
+  const c = SITUACION[s].color
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap"
+      style={{ color: c, background: `color-mix(in oklch, ${c} 12%, transparent)` }}
+    >
+      <span className="size-1.5 rounded-full" style={{ background: c }} />
+      {SITUACION[s].label}
+    </span>
+  )
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Resumen corto para el celular (solo pantalla; la lámina no cambia)
+// ═══════════════════════════════════════════════════════════════════════════
+
+function ResumenEnPantalla({
+  estado: e, corte, alVerLamina, alVerItems,
+}: { estado: EstadoSituacional; corte: string; alVerLamina: () => void; alVerItems: () => void }) {
+  const etiquetaSector = (s: string) => `${/^[A-Z]{2,}-/.test(s) ? 'Tramo' : 'Sector'} ${s}`
+  return (
+    <div className="space-y-4 lg:hidden">
+      {/* Avance */}
+      <section className="bg-card rounded-xl border border-border p-4" aria-label="Avance al corte">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-[13px] font-medium">Avance al {fmtDate(corte)}</span>
+          <span className="text-success text-[28px] leading-none font-bold tabular-nums">{fmtNumber(e.avance, 1)} %</span>
+        </div>
+        <div className="bg-secondary mt-3 flex h-2.5 overflow-hidden rounded-full" role="img" aria-label={`${e.atendidos} atendidos, ${e.enPlazo} en plazo, ${e.vencidos} vencidos`}>
+          {e.total > 0 && (
+            <>
+              <span className="bg-success h-full" style={{ width: `${(100 * e.atendidos) / e.total}%` }} />
+              <span className="bg-warning h-full" style={{ width: `${(100 * e.enPlazo) / e.total}%` }} />
+              <span className="h-full" style={{ width: `${(100 * e.venceHoy) / e.total}%`, background: 'var(--chart-2)' }} />
+              <span className="bg-destructive h-full" style={{ width: `${(100 * e.vencidos) / e.total}%` }} />
+            </>
+          )}
+        </div>
+        <p className="text-muted-foreground mt-2 text-[12.5px]">
+          {fmtNumber(e.atendidos)} de {fmtNumber(e.total)} {e.total === 1 ? 'ítem atendido' : 'ítems atendidos'} · {fmtNumber(e.sectores.length)} {e.sectores.length === 1 ? 'sector' : 'sectores'}
+        </p>
+      </section>
+
+      {/* Cifras */}
+      <section aria-label="Cifras" className="grid grid-cols-2 gap-3">
+        <KpiUx etiqueta="Total de ítems" icono={ListChecks} tono="azul" valor={fmtNumber(e.total)} />
+        <KpiUx etiqueta="Atendidos" icono={CircleCheck} tono="verde" valor={fmtNumber(e.atendidos)} />
+        <KpiUx etiqueta="Pendientes" icono={Hourglass} tono="ambar" valor={fmtNumber(e.pendientes)} />
+        <KpiUx etiqueta="Vencidos sin atender" icono={e.vencidos > 0 ? OctagonAlert : ShieldCheck} tono={e.vencidos > 0 ? 'rojo' : 'verde'}
+          valor={fmtNumber(e.vencidos)} pie={e.vencidos > 0 ? undefined : 'Sin vencidos'} />
+      </section>
+
+      {/* Próximos vencimientos */}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5" aria-label="Vencimientos">
+        <Etiqueta tono="ambar"><Hourglass className="size-3.5" />En plazo {fmtNumber(e.enPlazo)}</Etiqueta>
+        {e.venceHoy > 0 && <Etiqueta tono="naranja"><Clock className="size-3.5" />Vencen hoy {fmtNumber(e.venceHoy)}</Etiqueta>}
+        {e.proximos.slice(0, 4).map((x) => (
+          <Etiqueta key={x.fecha} tono="azul"><CalendarClock className="size-3.5" />Vencen el {diaMes(x.fecha)} · {fmtNumber(x.pendientes)}</Etiqueta>
+        ))}
+        {e.vencidos > 0 && <Etiqueta tono="rojo"><OctagonAlert className="size-3.5" />Vencidos {fmtNumber(e.vencidos)}</Etiqueta>}
+      </div>
+
+      {/* Por plazo */}
+      <section className="bg-card rounded-xl border border-border px-4 py-1" aria-labelledby="estado-plazos">
+        <h2 id="estado-plazos" className="pt-3 text-[15px] font-semibold">Avance por plazo</h2>
+        {!e.plazos.length ? (
+          <p className="text-muted-foreground py-6 text-center text-[13px]">Sin ítems.</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {e.plazos.map((g) => {
+              const vencido = g.vencidos > 0
+              return (
+                <li key={g.clave} className="py-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-semibold">Plazo {plazoTexto(g.plazo)}</p>
+                      <p className={cn('text-[12px]', vencido ? 'text-destructive font-semibold' : 'text-muted-foreground')}>
+                        {g.vence ? (g.vence < corte ? 'Venció' : g.vence === corte ? 'Vence hoy' : 'Vence') + ' el ' + diaMes(g.vence) : 'Sin vencimiento'}
+                      </p>
+                    </div>
+                    {g.pendientes === 0
+                      ? <Etiqueta tono="verde">Completo</Etiqueta>
+                      : <Etiqueta tono={vencido ? 'rojo' : 'naranja'}>{fmtNumber(g.pendientes)} {g.pendientes === 1 ? 'pendiente' : 'pendientes'}</Etiqueta>}
+                  </div>
+                  <div className="mt-2 flex items-center gap-3">
+                    <BarraAvance valor={g.avance} className="flex-1" />
+                    <span className="w-20 shrink-0 text-right text-[13px] font-semibold tabular-nums">{fmtNumber(g.atendidos)} / {fmtNumber(g.total)}</span>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+
+      {/* Por sector y observación: plegados */}
+      <Plegable titulo="Resumen por sector" icono={MapPin} resumen={`${fmtNumber(e.porSector.length)} ${e.porSector.length === 1 ? 'sector' : 'sectores'}${e.porSector.some((s) => s.vencidos) ? ' · con vencidos' : ''}`}>
+        <ul className="divide-y divide-border">
+          {e.porSector.map((s) => (
+            <li key={s.sector} className="py-2.5">
+              <div className="flex items-baseline justify-between gap-2 text-[13px]">
+                <span className="font-semibold">{etiquetaSector(s.sector)}</span>
+                <span className="text-muted-foreground tabular-nums">
+                  {fmtNumber(s.atendidos)} / {fmtNumber(s.total)}{s.vencidos > 0 && <b className="text-destructive"> · {fmtNumber(s.vencidos)} venc.</b>}
+                </span>
+              </div>
+              <BarraAvance valor={s.avance} className="mt-1.5" tono={s.vencidos ? 'rojo' : 'verde'} />
+            </li>
+          ))}
+        </ul>
+      </Plegable>
+
+      <Plegable titulo="Observación operativa" icono={Sparkles} resumen="Se escribe sola con los datos del corte">
+        <ul className="space-y-2">
+          {e.observaciones.map((o, i) => (
+            <li key={corte + i} className="flex gap-2.5 text-[13px] leading-snug">
+              <span className="bg-primary mt-[7px] size-1.5 shrink-0 rounded-full" />
+              <span>{o}</span>
+            </li>
+          ))}
+        </ul>
+      </Plegable>
+
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" onClick={alVerLamina} className="min-h-11">
+          <Gauge className="size-4" />
+          Ver la lámina
+        </Button>
+        <Button variant="outline" onClick={alVerItems} className="min-h-11">
+          <ListChecks className="size-4" />
+          Ver los ítems
+        </Button>
+      </div>
+      <p className="text-muted-foreground px-1 text-[12px] leading-snug">
+        La lámina es la que se descarga en PNG y PDF, igual que siempre.
+      </p>
+    </div>
   )
 }
 

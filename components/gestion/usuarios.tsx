@@ -19,6 +19,7 @@ import { usuarioDeCorreo, correoDeUsuario, CLAVE_MINIMA } from '@/lib/usuario'
 import { cn, fmtDateTime, fmtNumber } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { GestionNav, Kpi } from './gestion-nav'
+import { LoadError, EmptyState } from '@/components/shared/misc'
 import { Elegir } from '@/components/ssoma/control-ssoma'
 
 /**
@@ -79,39 +80,60 @@ export function GestionUsuarios() {
           <Kpi icono={Hourglass} valor={todos.filter((u) => u.estado === 'pendiente').length} etiqueta="Pendientes (sin primer ingreso)" tono="rojo" />
         </div>
         <Card>
-          <CardContent className="flex flex-wrap items-end gap-3 p-4">
-            <div className="relative min-w-64 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+          <CardContent className="grid grid-cols-2 items-end gap-3 p-4 lg:flex lg:flex-wrap">
+            <div className="relative col-span-2 min-w-0 flex-1 lg:min-w-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
               <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar por nombre, usuario o correo..." className="pl-8" /></div>
             <Elegir etiqueta="Estado:" valor={f.estado} cambiar={(v) => setF({ ...f, estado: v })} todos="Todos" opciones={Object.entries(ESTADO).map(([k, v]) => [k, v.t])} />
             <Elegir etiqueta="Rol:" valor={f.rol} cambiar={(v) => setF({ ...f, rol: v })} todos="Todos" opciones={Object.keys(ICONO_ROL).map((r) => [r, nombreRol(r)])} />
             <Elegir etiqueta="Cuadrilla/Área:" valor={f.cuadrilla} cambiar={(v) => setF({ ...f, cuadrilla: v })} todos="Todas" opciones={cuadrillas.map((c) => [c, c])} />
-            <Button onClick={() => setCrear(true)}><Plus className="size-4" />Crear usuario</Button>
+            <Button onClick={() => setCrear(true)} className="max-lg:self-end"><Plus className="size-4" />Crear usuario</Button>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-[14px]">Usuarios registrados</CardTitle>
             <span className="text-muted-foreground text-[12px]">{fmtNumber(filas.length)} usuarios</span></CardHeader>
           <CardContent className="p-0">
-            {q.isLoading ? <div className="p-4"><SkeletonList rows={6} /></div> : (
+            {/* Rediseño UX (22/12): carga, error y vacío se distinguen; cada cuenta es una tarjeta en el celular */}
+            {q.isLoading ? <div className="p-4"><SkeletonList rows={6} /></div> : q.isError ? (
+              <LoadError message={mensajeAmigable(q.error)} onRetry={() => q.refetch()} />
+            ) : !filas.length ? (
+              <EmptyState icon={Users} title={todos.length ? 'Nadie coincide con el filtro' : 'Aún no hay usuarios en este contrato'}
+                description={todos.length ? 'Cambia la búsqueda o quita filtros.' : 'Crea la primera cuenta con «Crear usuario».'} className="py-10" />
+            ) : (
               <ul className="divide-y divide-border">
                 {filas.map((u) => {
                   const I = ICONO_ROL[u.rol] ?? Users
                   return (
-                    <li key={u.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-[12.5px]">
-                      <span className="bg-info/12 text-info grid size-9 place-items-center rounded-full text-[12px] font-bold">{u.nombre.split(' ').map((x: string) => x[0]).slice(0, 2).join('')}</span>
-                      <div className="min-w-44 flex-1"><p className="font-semibold">{u.nombre}</p><p className="text-muted-foreground">{usuarioDeCorreo(u.email)}</p></div>
-                      <p className="flex min-w-40 items-center gap-1.5 font-semibold"><I className="text-muted-foreground size-3.5" />{nombreRol(u.rol)}</p>
-                      <p className="text-muted-foreground flex min-w-44 items-center gap-1.5" title="Ámbito de la cuenta"><MapPin className="size-3.5" />{u.ambito || u.cuadrilla || '—'}</p>
-                      <span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-semibold', ESTADO[u.estado]?.c)}>● {ESTADO[u.estado]?.t}</span>
-                      <span className="flex gap-1">
-                        <Button size="icon-sm" variant="outline" aria-label="Ver" onClick={() => setVer(u)}><Eye className="size-3.5" /></Button>
-                        <Button size="icon-sm" variant="outline" aria-label="Editar" onClick={() => setEditar(u)} disabled={u.id === profile.id}><Pencil className="size-3.5" /></Button>
-                        <Button size="icon-sm" variant="outline" aria-label="Restablecer contraseña" onClick={() => restablecer(u)} disabled={u.id === profile.id}><KeyRound className="size-3.5" /></Button>
+                    <li key={u.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 text-[13px] lg:grid-cols-[auto_minmax(0,1.3fr)_10rem_minmax(0,1fr)_6.5rem_auto_7rem] lg:py-2.5">
+                      <span className="bg-info/12 text-info grid size-10 place-items-center rounded-full text-[12.5px] font-bold lg:size-9">{u.nombre.split(' ').map((x: string) => x[0]).slice(0, 2).join('')}</span>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{u.nombre}</p>
+                        <p className="text-muted-foreground truncate text-[12.5px]">{usuarioDeCorreo(u.email)}</p>
+                        {/* En el celular, rol y estado van bajo el nombre */}
+                        <p className="mt-1 flex flex-wrap items-center gap-1.5 lg:hidden">
+                          <span className="bg-secondary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold"><I className="size-3.5" />{nombreRol(u.rol)}</span>
+                          <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', ESTADO[u.estado]?.c)}>● {ESTADO[u.estado]?.t}</span>
+                        </p>
+                      </div>
+                      <p className="hidden items-center gap-1.5 font-semibold lg:flex"><I className="text-muted-foreground size-3.5 shrink-0" />{nombreRol(u.rol)}</p>
+                      <p className="text-muted-foreground col-span-2 flex min-w-0 items-center gap-1.5 text-[12.5px] lg:col-span-1" title="Ámbito de la cuenta"><MapPin className="size-3.5 shrink-0" /><span className="truncate">{u.ambito || u.cuadrilla || '—'}</span></p>
+                      <span className={cn('hidden w-fit rounded-full px-2 py-0.5 text-[12px] font-semibold lg:inline-block', ESTADO[u.estado]?.c)}>● {ESTADO[u.estado]?.t}</span>
+                      <span className="col-span-2 flex flex-wrap items-center gap-1 lg:col-span-1">
+                        <Button size="icon-sm" variant="outline" aria-label="Ver" onClick={() => setVer(u)}><Eye className="size-4 lg:size-3.5" /></Button>
+                        <Button size="icon-sm" variant="outline" aria-label="Editar" onClick={() => setEditar(u)} disabled={u.id === profile.id}><Pencil className="size-4 lg:size-3.5" /></Button>
+                        <Button size="icon-sm" variant="outline" aria-label="Restablecer contraseña" onClick={() => restablecer(u)} disabled={u.id === profile.id}><KeyRound className="size-4 lg:size-3.5" /></Button>
                         {u.estado === 'bloqueado' && <Button size="sm" variant="outline" onClick={() => llamar({ id: u.id, desbloquear: true }, 'Usuario desbloqueado')}><Unlock className="size-3.5" />Desbloquear</Button>}
+                        <span className="ml-auto lg:hidden">
+                          {['supervisor', 'jefe_cuadrilla'].includes(u.rol)
+                            ? <Button size="sm" variant="ghost" className="text-primary" onClick={() => setAmbito(u)}>Editar ámbito ›</Button>
+                            : <Button size="sm" variant="ghost" className="text-primary" onClick={() => setVer(u)}>Ver perfil ›</Button>}
+                        </span>
                       </span>
-                      {['supervisor', 'jefe_cuadrilla'].includes(u.rol)
-                        ? <button className="text-primary min-w-24 text-[12px] font-semibold" onClick={() => setAmbito(u)}>Editar ámbito ›</button>
-                        : <button className="text-primary min-w-24 text-[12px] font-semibold" onClick={() => setVer(u)}>Ver perfil ›</button>}
+                      <span className="hidden lg:block">
+                        {['supervisor', 'jefe_cuadrilla'].includes(u.rol)
+                          ? <button className="text-primary text-[12.5px] font-semibold hover:underline" onClick={() => setAmbito(u)}>Editar ámbito ›</button>
+                          : <button className="text-primary text-[12.5px] font-semibold hover:underline" onClick={() => setVer(u)}>Ver perfil ›</button>}
+                      </span>
                     </li>
                   )
                 })}
@@ -170,7 +192,7 @@ function VerUsuario({ u, cerrar }: { u: any; cerrar: () => void }) {
               {fmtDateTime(a.cuando)} · {usuarioDeCorreo(u.email)} · {({ ingreso: 'Ingreso', salida: 'Salida', fallido: 'Intento fallido', bloqueado: 'Bloqueo', desbloqueo: 'Desbloqueo', restablecimiento: 'Restablecimiento', cambio_dispositivo: 'Cambio de dispositivo', denegado: 'Acceso denegado' } as Record<string, string>)[a.evento] ?? a.evento} · {a.resultado === 'exitoso' ? 'Exitoso' : a.resultado === 'fallido' ? 'Fallido' : a.resultado === 'bloqueado' ? 'Bloqueado' : a.resultado ?? ''}{a.dispositivo ? ` · ${a.dispositivo}` : ''}
             </p>
           ))}
-          {acc.isSuccess && u.ultimo_ingreso && <p className="text-muted-foreground text-[11px]">El «Último ingreso» es el del inicio de sesión; cada ingreso queda una sola vez en Usuarios › Historial de accesos (fechas en hora de Perú).</p>}
+          {acc.isSuccess && u.ultimo_ingreso && <p className="text-muted-foreground text-[12px]">El «Último ingreso» es el del inicio de sesión; cada ingreso queda una sola vez en Usuarios › Historial de accesos (fechas en hora de Perú).</p>}
           <p className="pt-2 font-semibold">Historial de cambios</p>
           {hist.isLoading && <p className="text-muted-foreground">Cargando…</p>}
           {!hist.isLoading && (hist.data ?? []).length === 0 && <p className="text-muted-foreground">Sin cambios registrados.</p>}
@@ -180,7 +202,7 @@ function VerUsuario({ u, cerrar }: { u: any; cerrar: () => void }) {
                 <p className="text-muted-foreground">{fmtDateTime(h.at)} · por {h.actor}{h.motivo ? ` · ${h.motivo}` : ''} · <Link href={`/auditoria?evento=${h.id}`} className="text-primary underline">{h.codigo}</Link></p></li>
             ))}
           </ul>
-          <p className="text-muted-foreground text-[11.5px]">Solo lectura · sale de la bitácora, que no se edita ni se borra.</p>
+          <p className="text-muted-foreground text-[12px]">Solo lectura · sale de la bitácora, que no se edita ni se borra.</p>
         </div>
       </DialogContent>
     </Dialog>

@@ -66,7 +66,7 @@ export function HistorialDelParte({ orderId, estado, revisadoEn }: { orderId: st
               <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', color)} />
               <div className="min-w-0">
                 <p className="text-[12.5px] font-medium">{titulo}</p>
-                <p className="text-muted-foreground text-[11.5px]">
+                <p className="text-muted-foreground text-[12px]">
                   {[fechaHora(v.at), v.por,
                     // Ronda 7 (SUP-06): el metrado por unidad («0,50 m³ · 1 und»), nunca una suma de unidades distintas («metrado 2»)
                     v.accion === 'enviado' && v.actividades

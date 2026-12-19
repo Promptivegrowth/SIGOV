@@ -21,7 +21,9 @@ import pe.servicon.sigov.datos.TiposDeRecurso
 import pe.servicon.sigov.datos.consolidarRecursos
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import pe.servicon.sigov.ui.theme.Borde
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.TintaSuave
 
 /**
  * Los equipos y los otros recursos del día: secciones IV y V del reporte
@@ -34,19 +36,15 @@ fun RecursosDelDia(
     alAgregar: () -> Unit,
     alQuitar: (RecursoDelDia) -> Unit,
 ) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(vertical = 8.dp)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Construction, contentDescription = null, tint = Marca.Azul, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
+    // Rediseño UX (12/2026): tarjeta blanca con su icono y el botón «Anotar» a mano
+    TarjetaUx {
+        Column(Modifier.padding(vertical = 10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconoUx(Icons.Outlined.Construction, Marca.Azul)
+                Spacer(Modifier.width(12.dp))
                 Text("Equipos y otros recursos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (editable) {
-                    TextButton(onClick = alAgregar) {
+                    FilledTonalButton(onClick = alAgregar, shape = RoundedCornerShape(12.dp), modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Anotar")
@@ -56,22 +54,24 @@ fun RecursosDelDia(
             if (recursos.isEmpty()) {
                 Text(
                     "Anota los equipos (compactadora, cortadora…) y las herramientas o EPC que usó la cuadrilla hoy.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TintaSuave,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
             // Consolidado (OBS 3): el equipo es su cantidad física y sus horas
             // sumadas; el material, la suma de lo usado
             consolidarRecursos(recursos).forEach { r ->
+                HorizontalDivider(color = Borde, modifier = Modifier.padding(horizontal = 14.dp))
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             listOfNotNull(r.codigo, r.descripcion).joinToString(" · "),
                             style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
                         )
                         Text(
                             listOfNotNull(
@@ -81,20 +81,22 @@ fun RecursosDelDia(
                                 r.detalle, r.observacion,
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = TintaSuave,
                         )
                     }
                     r.cantidad?.let {
                         Text(
                             Numeros.tres(it) + (r.unidad?.let { u -> " $u" } ?: ""),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Marca.Azul,
+                            modifier = Modifier.padding(end = 10.dp),
                         )
                     }
                     if (!r.enviado) {
                         Icon(Icons.Outlined.CloudUpload, contentDescription = "Por enviar", tint = Marca.Naranja, modifier = Modifier.padding(start = 8.dp).size(18.dp))
                         if (r.actividades == 1) recursos.firstOrNull { it.clientId == r.clientIds.first() }?.let { uno ->
-                            IconButton(onClick = { alQuitar(uno) }) { Icon(Icons.Outlined.Close, contentDescription = "Quitar") }
+                            IconButton(onClick = { alQuitar(uno) }) { Icon(Icons.Outlined.Close, contentDescription = "Quitar", tint = TintaSuave) }
                         }
                     }
                 }

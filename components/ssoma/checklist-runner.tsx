@@ -280,7 +280,7 @@ export function ChecklistRunner({
                   {(catalogos.data?.tpls ?? []).map((t: any) => (
                     <SelectItem key={t.id} value={t.id}>
                       {t.name}
-                      <span className="text-muted-foreground text-[11px]"> · {t.category}</span>
+                      <span className="text-muted-foreground text-[12px]"> · {t.category}</span>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -354,7 +354,7 @@ export function ChecklistRunner({
                     <span className="min-w-0">
                       {q.label}
                       {q.required && <span className="text-destructive"> *</span>}
-                      {q.help && <span className="text-muted-foreground block text-[11.5px] font-normal">{q.help}</span>}
+                      {q.help && <span className="text-muted-foreground block text-[12px] font-normal">{q.help}</span>}
                     </span>
                   </p>
 
@@ -550,7 +550,7 @@ export function ChecklistTemplates({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-semibold">{t.name}</span>
-                  <span className="text-muted-foreground block text-[11.5px]">
+                  <span className="text-muted-foreground block text-[12px]">
                     {t.code} · {t.category} · {(t.questions ?? []).length} puntos · {t.frequency}
                   </span>
                 </span>
@@ -710,7 +710,7 @@ function TemplateEditor({
 
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+            <p className="text-muted-foreground text-[12px] font-medium tracking-wide uppercase">
               Puntos de verificación ({qs.length})
             </p>
             <Button variant="outline" size="sm" onClick={addQ}>
@@ -742,7 +742,7 @@ function TemplateEditor({
                       <SelectItem value="photo">Foto</SelectItem>
                     </SelectContent>
                   </Select>
-                  <label className="bg-muted/40 flex h-9 cursor-pointer items-center justify-between rounded-lg px-2.5 text-[11.5px]">
+                  <label className="bg-muted/40 flex h-9 cursor-pointer items-center justify-between rounded-lg px-2.5 text-[12px]">
                     Obligatorio
                     <Switch
                       checked={!!q.required}

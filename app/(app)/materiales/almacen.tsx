@@ -392,9 +392,9 @@ export function TablaKardex({ filas, conInsumo, onAnular }: {
   onAnular?: (fila: any) => void
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="w-0 min-w-full overflow-x-auto rounded-lg border">
       <table className="w-full text-[12.5px]">
-        <thead className="bg-secondary/50 text-muted-foreground text-left text-[11.5px]">
+        <thead className="bg-secondary/50 text-muted-foreground text-left text-[12px]">
           <tr>
             <th className="px-3 py-2 font-medium">Fecha</th>
             <th className="px-2 py-2 font-medium">Movimiento</th>
@@ -424,7 +424,7 @@ export function TablaKardex({ filas, conInsumo, onAnular }: {
                 {conInsumo && (
                   <td className="px-2 py-2">
                     <p className="font-medium">{m.supply_name}</p>
-                    <p className="text-muted-foreground text-[11.5px]">{m.supply_code}</p>
+                    <p className="text-muted-foreground text-[12px]">{m.supply_code}</p>
                   </td>
                 )}
                 <td className={cn('px-2 py-2 text-right whitespace-nowrap tabular-nums', Number(m.delta) < 0 ? 'text-destructive' : 'text-success')}>
@@ -433,7 +433,7 @@ export function TablaKardex({ filas, conInsumo, onAnular }: {
                 <td className="px-2 py-2 text-right tabular-nums">{cifra(m.saldo)}</td>
                 <td className="px-2 py-2">
                   {destino || <span className="text-muted-foreground">—</span>}
-                  {m.notes && <p className="text-muted-foreground text-[11.5px]">{m.notes}</p>}
+                  {m.notes && <p className="text-muted-foreground text-[12px]">{m.notes}</p>}
                 </td>
                 <td className="px-2 py-2 whitespace-nowrap">{m.created_by_name ?? <span className="text-muted-foreground">Carga inicial</span>}</td>
                 {onAnular && (

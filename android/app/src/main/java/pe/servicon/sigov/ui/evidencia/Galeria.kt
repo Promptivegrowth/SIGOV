@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +16,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.TintaSuave
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -89,25 +99,48 @@ fun BotonDeGaleria(
     }
     AlertDialog(
         onDismissRequest = { elegida = null },
+        // Rediseño UX (12/2026): las dos respuestas como botones claros, una
+        // sobre otra; el texto de cada una no cambia.
+        containerColor = Color.White,
+        icon = { Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = Marca.Azul) },
         title = { Text("Importar foto") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 AsyncImage(
                     model = uri, contentDescription = "Foto elegida", contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp)
-                        .background(Color.Black.copy(alpha = 0.06f), RoundedCornerShape(10.dp)),
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.Black.copy(alpha = 0.06f), RoundedCornerShape(12.dp)),
                 )
                 extra?.invoke()
-                Text("¿Desea aplicar el sello SIGOV de fecha y hora a esta fotografía?", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "¿Desea aplicar el sello SIGOV de fecha y hora a esta fotografía?",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
                 Text(
                     "Si ya trae fecha, hora o progresiva, consérvala sin sello para no poner uno encima del otro.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall, color = TintaSuave,
                 )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Spacer(Modifier.height(4.dp))
+                Button(
+                    onClick = { importar(true) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Marca.VerdeBandera),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) { Text("Sí, aplicar sello SIGOV", fontWeight = FontWeight.Bold) }
+                OutlinedButton(
+                    onClick = { importar(false) },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) { Text("No, conservar original", color = Marca.Azul, fontWeight = FontWeight.SemiBold) }
             }
         },
-        confirmButton = { TextButton(onClick = { importar(true) }) { Text("Sí, aplicar sello SIGOV") } },
-        dismissButton = { TextButton(onClick = { importar(false) }) { Text("No, conservar original") } },
+        confirmButton = {},
     )
 }
 

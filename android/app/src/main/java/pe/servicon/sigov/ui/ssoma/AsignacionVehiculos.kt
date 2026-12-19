@@ -2,6 +2,7 @@ package pe.servicon.sigov.ui.ssoma
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -119,6 +120,7 @@ fun DialogoVehiculoNuevo(
 
     AlertDialog(
         onDismissRequest = alCerrar,
+        containerColor = androidx.compose.ui.graphics.Color.White,
         title = { Text(if (titular != null) "Reemplazo de ${titular.plate}" else "Vehículo de reemplazo") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -187,7 +189,7 @@ fun DialogoVehiculoNuevo(
             }
         },
         confirmButton = {
-            TextButton(enabled = listo && !guardando, onClick = {
+            Button(enabled = listo && !guardando, shape = RoundedCornerShape(12.dp), onClick = {
                 val nota = listOfNotNull(
                     otroMotivo.trim().takeIf { motivo == "otro" && it.isNotBlank() }?.let { "Motivo: $it" },
                     obs.trim().ifBlank { null },
@@ -209,6 +211,7 @@ fun DialogoDevolverTitular(reemplazo: Vehiculo, guardando: Boolean, error: Strin
     val menor = km.toIntOrNull()?.let { minimo != null && it < minimo } == true
     AlertDialog(
         onDismissRequest = alCerrar,
+        containerColor = androidx.compose.ui.graphics.Color.White,
         title = { Text("¿Volvió ${reemplazo.reemplazaA ?: "el titular"}?") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -225,7 +228,7 @@ fun DialogoDevolverTitular(reemplazo: Vehiculo, guardando: Boolean, error: Strin
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
-        confirmButton = { TextButton(enabled = !guardando && !menor, onClick = { alConfirmar(km.toIntOrNull()) }) { Text("Confirmar") } },
+        confirmButton = { Button(enabled = !guardando && !menor, shape = RoundedCornerShape(12.dp), onClick = { alConfirmar(km.toIntOrNull()) }) { Text("Confirmar") } },
         dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } },
     )
 }

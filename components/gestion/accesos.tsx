@@ -14,6 +14,7 @@ import { cn, fmtDate, fmtDateTime, fmtNumber, toISODate, addDays } from '@/lib/u
 import { descargarExcel } from '@/lib/reports'
 import { usuarioDeCorreo } from '@/lib/usuario'
 import { GestionNav, Kpi } from './gestion-nav'
+import { LoadError } from '@/components/shared/misc'
 import { nombreRol } from './usuarios'
 import { Elegir } from '@/components/ssoma/control-ssoma'
 
@@ -64,6 +65,12 @@ export function HistorialAccesos() {
       { header: 'Dispositivo', key: 'dispositivo', width: 16 }, { header: 'IP', key: 'ip', width: 16 }, { header: 'Ciudad', key: 'ciudad', width: 18 }, { header: 'Estado', key: 'resultado', width: 12 }, { header: 'Detalle', key: 'detalle', width: 30 },
     ], rows: filas.map((a) => ({ ...a, fecha: fmtDateTime(a.cuando), u: a.profiles?.full_name ?? a.usuario, rol: nombreRol(rolDe.get(a.profile_id) ?? ''), ev: EVENTO[a.evento]?.t ?? a.evento })) }])
 
+  // En el celular el detalle va arriba de la lista: al elegir un registro se lleva a la vista
+  const refDetalle = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    if (sel && window.matchMedia('(max-width: 1279px)').matches) refDetalle.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [sel?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <>
       <PageHeader title="Usuarios" description="Gestión de usuarios y roles del sistema" />
@@ -76,16 +83,16 @@ export function HistorialAccesos() {
           <Kpi icono={ShieldAlert} valor={fmtNumber(todos.filter((a) => a.resultado === 'bloqueado').length)} etiqueta="Bloqueados" tono="ambar" />
         </div>
         <Card>
-          <CardContent className="flex flex-wrap items-end gap-3 p-4">
-            <div className="relative min-w-64 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+          <CardContent className="grid grid-cols-2 items-end gap-3 p-4 lg:flex lg:flex-wrap">
+            <div className="relative col-span-2 min-w-0 flex-1 lg:min-w-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
               <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar en el historial (usuario, IP, dispositivo...)" className="pl-8" /></div>
-            <label className="text-[12px]"><span className="text-muted-foreground block">Desde</span><Input type="date" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} className="h-9" /></label>
-            <label className="text-[12px]"><span className="text-muted-foreground block">Hasta</span><Input type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} className="h-9" /></label>
+            <label className="min-w-0 text-[12px]"><span className="text-muted-foreground block">Desde</span><Input type="date" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} className="h-9" /></label>
+            <label className="min-w-0 text-[12px]"><span className="text-muted-foreground block">Hasta</span><Input type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} className="h-9" /></label>
             <Elegir etiqueta="Usuario" valor={f.usuario} cambiar={(v) => setF({ ...f, usuario: v })} todos="Todos" opciones={usuarios as any} />
             <Elegir etiqueta="Rol" valor={f.rol} cambiar={(v) => setF({ ...f, rol: v })} todos="Todos" opciones={['admin', 'supervisor', 'residente', 'jefe_cuadrilla', 'ing_seguridad', 'visor'].map((r) => [r, nombreRol(r)])} />
             <Elegir etiqueta="Dispositivo" valor={f.dispositivo} cambiar={(v) => setF({ ...f, dispositivo: v })} todos="Todos" opciones={[...new Set(todos.map((a) => a.dispositivo).filter(Boolean))].map((d) => [d, d])} />
             <Elegir etiqueta="Estado" valor={f.estado} cambiar={(v) => setF({ ...f, estado: v })} todos="Todos" opciones={[['exitoso', 'Exitoso'], ['fallido', 'Fallido'], ['bloqueado', 'Bloqueado']]} />
-            <Button onClick={exportar} disabled={!filas.length}><Download className="size-4" />Exportar historial</Button>
+            <Button onClick={exportar} disabled={!filas.length} className="col-span-2 lg:col-span-1"><Download className="size-4" />Exportar historial</Button>
           </CardContent>
         </Card>
         <div className={cn('grid gap-4', sel && 'xl:grid-cols-[minmax(0,1fr)_340px]')}>
@@ -95,7 +102,7 @@ export function HistorialAccesos() {
           <CardContent className="p-0">
             {q.isLoading || miembros.isLoading ? <div className="p-4"><p className="text-muted-foreground pb-2 text-[12.5px]">Consultando el historial…</p><SkeletonList rows={6} /></div>
             : q.isError ? (
-              <p className="text-destructive px-4 pb-6 text-[13px]">No se pudo consultar el historial. <button className="underline" onClick={() => q.refetch()}>Reintentar</button></p>
+              <LoadError message="No se pudo consultar el historial." onRetry={() => q.refetch()} />
             ) : filas.length === 0 ? (
               <p className="text-muted-foreground px-4 pb-6 text-[13px]">Sin registros del {fmtDate(f.desde)} al {fmtDate(f.hasta)} (hora de Perú){todos.length ? ' con los filtros elegidos' : ''}.</p>
             ) : (
@@ -104,14 +111,14 @@ export function HistorialAccesos() {
                   const e = EVENTO[a.evento] ?? EVENTO.ingreso
                   const D = /android|bluestacks/i.test(a.dispositivo ?? '') ? (/bluestacks/i.test(a.dispositivo) ? Layers : Smartphone) : Laptop
                   return (
-                    <li key={a.id} onClick={() => setSel(a)} className={cn('flex cursor-pointer flex-wrap items-center gap-3 px-4 py-2.5 text-[12.5px]', sel?.id === a.id ? 'bg-primary/[0.06]' : 'hover:bg-secondary/40')}>
-                      <span className={cn('grid size-8 place-items-center rounded-lg', e.c)}><e.i className="size-4" /></span>
-                      <p className="min-w-36 font-semibold">{fmtDateTime(a.cuando)}</p>
-                      <div className="min-w-48 flex-1"><p className="font-semibold">{a.profiles?.full_name ?? a.usuario ?? '—'}</p>
+                    <li key={a.id} onClick={() => setSel(a)} className={cn('grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-3 text-[13px] lg:flex lg:flex-wrap lg:gap-3 lg:py-2.5', sel?.id === a.id ? 'bg-primary/[0.06]' : 'hover:bg-secondary/40')}>
+                      <span className={cn('grid size-9 place-items-center rounded-lg max-lg:row-span-2 max-lg:self-start lg:size-8', e.c)}><e.i className="size-4" /></span>
+                      <p className="font-semibold lg:min-w-36">{fmtDateTime(a.cuando)}</p>
+                      <div className="min-w-0 max-lg:col-start-2 lg:min-w-48 lg:flex-1"><p className="font-semibold">{a.profiles?.full_name ?? a.usuario ?? '—'}</p>
                         <p className="text-muted-foreground">{a.profile_id ? nombreRol(rolDe.get(a.profile_id) ?? '') : 'Usuario no registrado'} · {e.t}</p></div>
-                      <p className="text-muted-foreground flex min-w-32 items-center gap-1.5"><D className="size-3.5" />{a.dispositivo ?? '—'}</p>
-                      <p className="text-muted-foreground flex min-w-32 items-center gap-1.5"><MapPin className="size-3.5" />{a.ciudad ?? a.ip ?? '—'}</p>
-                      <span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-semibold', RES[a.resultado])}>● {a.resultado === 'exitoso' ? 'Exitoso' : a.resultado === 'fallido' ? 'Fallido' : 'Bloqueado'}
+                      <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-[12.5px] max-lg:col-start-2 lg:min-w-32"><D className="size-3.5 shrink-0" /><span className="truncate">{a.dispositivo ?? '—'}</span></p>
+                      <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-[12.5px] max-lg:col-start-2 lg:min-w-32"><MapPin className="size-3.5 shrink-0" /><span className="truncate">{a.ciudad ?? a.ip ?? '—'}</span></p>
+                      <span className={cn('w-fit rounded-full px-2 py-0.5 text-[12px] font-semibold max-lg:col-start-2', RES[a.resultado])}>● {a.resultado === 'exitoso' ? 'Exitoso' : a.resultado === 'fallido' ? 'Fallido' : 'Bloqueado'}
                         {a.detalle && <span className="text-muted-foreground ml-1 font-normal">— {a.detalle}</span>}</span>
                     </li>
                   )
@@ -121,9 +128,9 @@ export function HistorialAccesos() {
           </CardContent>
         </Card>
         {sel && (
-          <Card className="h-fit">
+          <Card ref={refDetalle} className="h-fit scroll-mt-20 max-xl:order-first">
             <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-[14px]">Detalle del acceso</CardTitle>
-              <button onClick={() => setSel(null)} aria-label="Cerrar" className="text-muted-foreground text-[16px]">×</button></CardHeader>
+              <button onClick={() => setSel(null)} aria-label="Cerrar" className="text-muted-foreground hover:bg-secondary flex size-9 items-center justify-center rounded-md text-[20px] max-lg:size-11">×</button></CardHeader>
             <CardContent className="space-y-1 text-[12.5px]">
               {[['Fecha y hora', fmtDateTime(sel.cuando)], ['Usuario', sel.profiles?.full_name ?? sel.usuario ?? '—'], ['Cuenta', sel.profiles?.email ?? sel.usuario ?? '—'],
                 ['Rol', sel.profile_id ? nombreRol(rolDe.get(sel.profile_id) ?? '') : 'No registrado'], ['Evento', EVENTO[sel.evento]?.t ?? sel.evento],
@@ -132,7 +139,7 @@ export function HistorialAccesos() {
                 ['Navegador', sel.user_agent ?? '—']].map(([k, v]) => (
                 <p key={k} className="flex justify-between gap-3"><span className="text-muted-foreground shrink-0">{k}</span><span className="text-right break-all">{v}</span></p>
               ))}
-              <p className="text-muted-foreground pt-1 text-[11.5px]">Solo lectura · el historial de accesos no se edita ni se borra.</p>
+              <p className="text-muted-foreground pt-1 text-[12px]">Solo lectura · el historial de accesos no se edita ni se borra.</p>
             </CardContent>
           </Card>
         )}

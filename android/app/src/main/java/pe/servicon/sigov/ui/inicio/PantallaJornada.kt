@@ -66,6 +66,10 @@ fun PantallaJornada(
     /** El reporte y la higiene de un día anterior, para subsanarlos. */
     alAbrirParteDelDia: (String) -> Unit = { alAbrirParte() },
     alAbrirHigieneDelDia: (String) -> Unit = { alAbrirHigiene() },
+    /** Rediseño UX: el ítem observado se abre directo, para corregir su foto. */
+    alAbrirItemPci: (pciId: String, itemId: String) -> Unit = { _, _ -> alAbrirPci() },
+    /** Rediseño UX: un día de la tira semanal abre su programación. */
+    alAbrirProgramacionDelDia: (String) -> Unit = { alAbrirProgramacion() },
 ) {
     // Android 13+: permiso para mostrar los avisos como notificación del teléfono
     val pedirPermiso = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -123,189 +127,88 @@ fun PantallaJornada(
         onDispose { ciclo.lifecycle.removeObserver(observador) }
     }
 
-    // El color de fondo se declara aquí: sin él se transparenta el fondo de
-    // la ventana, que es el de la pantalla de arranque.
+    // Rediseño UX (12/2026, llamada con Elvis): «Hoy». Lo urgente primero —lo
+    // observado por corregir y lo que toca hoy—, luego el avance de sus PCI y
+    // los formatos del día; el resto del menú pasó a «Más» en la barra inferior.
+    val esJefe = estado.rol == "jefe_cuadrilla"
     Surface(color = Fondo, modifier = Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         CabeceraDeMarca()
-        EncabezadoDeApartado(
-            titulo = "Mi Jornada",
-            seccion = "Apartado 4.3 · ${estado.saludo}",
-            persona = estado.nombre.ifBlank { null },
-            cuadrilla = estado.cuadrilla.ifBlank { null },
-            acciones = {
-                // La campana: avisos de PCI, observaciones del supervisor, COVINCA y SSOMA
-                IconButton(onClick = alAbrirAvisos) {
-                    BadgedBox(badge = {
-                        if (estado.avisos > 0) Badge { Text(if (estado.avisos > 99) "99+" else estado.avisos.toString()) }
-                    }) {
-                        Icon(Icons.Outlined.Notifications, contentDescription = "Avisos", tint = Marca.Azul)
-                    }
-                }
-                IconButton(onClick = { vm.salir(alSalir) }) {
-                    Icon(
-                        Icons.Outlined.Logout,
-                        contentDescription = "Cerrar sesión",
-                        tint = TintaSuave,
-                    )
-                }
-            },
+        EncabezadoHoy(
+            saludo = estado.saludo,
+            nombre = estado.nombre,
+            detalle = listOf(estado.cuadrillaCodigo, estado.sector).filter { it.isNotBlank() }.joinToString(" · ")
+                .ifBlank { if (estado.cargando) "Cargando tu cuadrilla…" else estado.cuadrilla },
+            avisos = estado.avisos,
+            pendientes = estado.pendientes,
+            rechazados = estado.rechazados,
+            alAbrirAvisos = alAbrirAvisos,
+            alAbrirSincronizacion = alAbrirSincronizacion,
         )
 
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // El supervisor, el residente, el administrador y SSOMA no llevan
-            // cuadrilla en el teléfono: registran observaciones e inspeccionan el
-            // inventario; lo demás está en la plataforma web (matriz, 14/11)
-            val esJefe = estado.rol == "jefe_cuadrilla"
-            val esVisor = estado.rol == "visor"
-            if (!esJefe && !estado.cargando) {
-                Text(
-                    if (esVisor) "Consulta COVINCA: los PCI de todas las cuadrillas con su conformidad, las fotos de antes, durante y después " +
-                        "y el inventario vial. Solo visualización; también puedes revisar y descargar desde la plataforma web."
-                    else "Desde el teléfono registras observaciones de campo y revisas el inventario vial. " +
-                        "La programación, los PCI y las revisiones se gestionan en la plataforma web.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TintaSuave,
-                )
-            }
-            if (esJefe) {
-                // ── La fila de contexto del documento ───────────────────────
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Tocar la fecha permite ir a un día anterior y subsanar lo que faltó
-                    FichaDato(
-                        Icons.Outlined.CalendarMonth,
-                        if (estado.diaDocumentos == pe.servicon.sigov.datos.Peru.hoy()) "Fecha" else "Viendo el día",
-                        estado.fechaCorta,
-                        if (estado.diaDocumentos == pe.servicon.sigov.datos.Peru.hoy()) Marca.Azul else Marca.Naranja,
-                        Modifier.weight(1f),
-                        alTocar = { eligiendoDia = true },
-                    )
-                    FichaDato(
-                        Icons.Outlined.Groups, "Cuadrilla",
-                        estado.cuadrillaCodigo.ifBlank { if (estado.cargando) "…" else "—" },
-                        Marca.VerdeBandera, Modifier.weight(1f),
-                    )
-                }
-                if (estado.personas.isNotEmpty()) {
-                    FichaDato(
-                        Icons.Outlined.PhoneAndroid, "Usa este celular",
-                        estado.quienUsa ?: "Elegir",
-                        Marca.Azul, Modifier.fillMaxWidth(),
-                        alTocar = { eligiendoPersona = true },
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FichaDato(
-                        Icons.Outlined.SupervisorAccount, "Supervisor",
-                        // Mientras carga no se afirma nada: «Sin asignar» es una
-                        // frase que dice algo, y a los dos segundos resulta falsa.
-                        estado.supervisor.ifBlank { if (estado.cargando) "…" else "Sin asignar" },
-                        Marca.Azul, Modifier.weight(1f),
-                    )
-                    FichaDato(
-                        Icons.Outlined.Place, "Sector / Tramo",
-                        estado.sector.ifBlank { if (estado.cargando) "…" else "—" },
-                        Marca.Naranja, Modifier.weight(1f),
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FichaDato(
-                        Icons.Outlined.AccountBalanceWallet, "Saldo disponible",
-                        estado.saldo,
-                        Marca.VerdeBandera, Modifier.weight(1f),
-                        alTocar = alAbrirCaja,
-                    )
-                    FichaDato(
-                        // Lo que espera señal, y dicho así (SEG-V2-OBS-01): lo que
-                        // falta hacer está en «Documentos del día» y en PCI
-                        // Ronda 7 (R7-JEF-03): lo rechazado por el servidor no es «por enviar»: va aparte
-                        Icons.Outlined.CloudUpload, "Por sincronizar",
-                        when {
-                            estado.pendientes == 0 && estado.rechazados == 0 -> "Todo enviado"
-                            estado.pendientes == 0 -> "0 · ${estado.rechazados} rechazado${if (estado.rechazados == 1) "" else "s"}"
-                            estado.rechazados > 0 -> "${estado.pendientes} · ${estado.rechazados} rech."
-                            else -> estado.pendientes.toString()
-                        },
-                        when {
-                            estado.rechazados > 0 -> pe.servicon.sigov.ui.theme.Semaforo.Vencido
-                            estado.pendientes == 0 -> Marca.VerdeBandera
-                            else -> Marca.Naranja
-                        },
-                        Modifier.weight(1f),
-                        alTocar = alAbrirSincronizacion,
-                    )
-                }
-
-                // ── La semana publicada que rige hoy (consulta) ─────────────
+            if (!esJefe) {
                 if (!estado.cargando) {
-                    val s = estado.semana
-                    val sinConfirmar = s == null && !estado.semanaConfirmada
+                    Text(
+                        "Desde el teléfono registras observaciones de campo y revisas el inventario vial. " +
+                            "La programación, los PCI y las revisiones se gestionan en la plataforma web.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TintaSuave,
+                    )
+                    TarjetaAtajo(Icons.Outlined.ReportProblem, "Observaciones", "Registrar en campo", Marca.Naranja, alAbrirObservaciones, Modifier.fillMaxWidth())
+                    TarjetaAtajo(Icons.Outlined.Map, "Inventario vial", "Consulta del tramo", Marca.Azul, alAbrirInventario, Modifier.fillMaxWidth())
+                }
+            } else {
+                if (estado.personas.isNotEmpty()) {
                     Surface(
-                        onClick = alAbrirProgramacion,
-                        color = if (s != null) Marca.Azul.copy(alpha = 0.08f) else if (sinConfirmar) Color(0x14000000) else Marca.Naranja.copy(alpha = 0.10f),
-                        shape = RoundedCornerShape(12.dp),
+                        onClick = { eligiendoPersona = true },
+                        color = Color.White, shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                            Text(
-                                if (s != null) "Semana ${s.semana.toString().padStart(2, '0')} publicada · versión ${s.version}" +
-                                    // Ronda 7 (R7-MR-05): la semana es la del día elegido
-                                    (if (estado.diaDocumentos != pe.servicon.sigov.datos.Peru.hoy()) " · día ${estado.fechaCorta}" else "")
-                                else if (sinConfirmar) "Semana sin confirmar"
-                                else "Semana sin publicar",
-                                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                                color = if (s != null) Marca.Azul else Marca.Naranja,
-                            )
-                            Text(
-                                if (s != null) buildString {
-                                    s.publicadaEl?.let { append("Publicada el " + it.take(10).split("-").reversed().joinToString("/") + " · ") }
-                                    append("${s.partidas} ${if (s.partidas == 1) "partida" else "partidas"} de tu cuadrilla")
-                                } else if (sinConfirmar) "Sin señal: no se pudo consultar la programación publicada. Se actualiza sola al volver la conexión."
-                                else "La programación aparece aquí cuando el supervisor la publica. Un borrador no se muestra.",
-                                style = MaterialTheme.typography.bodySmall, color = TintaSuave,
-                            )
-                            if (s != null && s.version > 1 && !s.motivo.isNullOrBlank()) {
-                                Text("Último cambio: ${s.motivo}", style = MaterialTheme.typography.bodySmall, color = Marca.Naranja)
-                            }
-                            // Ronda 7 (MR-02 C4): sin señal, de cuándo es lo que se ve
-                            if (s != null && !estado.semanaConfirmada) {
-                                Text(
-                                    "Último dato guardado el " + (estado.semanaGuardadaEn?.let {
-                                        java.time.Instant.ofEpochMilli(it).atZone(pe.servicon.sigov.datos.Peru.zona)
-                                            .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM HH:mm"))
-                                    } ?: "—") + " · sin conexión, no se pudo confirmar si hay una versión más nueva",
-                                    style = MaterialTheme.typography.bodySmall, color = Marca.Naranja,
-                                )
-                            }
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.PhoneAndroid, null, tint = Marca.Azul, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text("Usa este celular: ", style = MaterialTheme.typography.bodyMedium, color = TintaSuave)
+                            Text(estado.quienUsa ?: "elegir", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text("Cambiar", style = MaterialTheme.typography.labelLarge, color = pe.servicon.sigov.ui.theme.AzulClaro)
                         }
                     }
                 }
 
-                // ── Los documentos del día: lo que falta, en rojo ───────────
-                if (estado.diaDocumentos != pe.servicon.sigov.datos.Peru.hoy()) {
-                    Surface(
-                        color = Marca.Naranja.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                "Documentos del " + pe.servicon.sigov.datos.Peru.fechaLarga(estado.diaDocumentos).lowercase() +
-                                    ". Toca uno en rojo para subsanarlo.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Marca.Naranja,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(onClick = { vm.verDia(pe.servicon.sigov.datos.Peru.hoy()) }) { Text("Volver a hoy") }
+                // ── El día y la semana ───────────────────────────────────────
+                TarjetaDia(
+                    estado = estado,
+                    alElegirDia = { eligiendoDia = true },
+                    alVolverAHoy = { vm.verDia(pe.servicon.sigov.datos.Peru.hoy()) },
+                    alAbrirProgramacion = alAbrirProgramacion,
+                    alAbrirDia = alAbrirProgramacionDelDia,
+                )
+
+                // ── Lo observado por corregir y el avance de sus PCI ─────────
+                if (!estado.cargando) {
+                    val pciVm: pe.servicon.sigov.ui.pci.PciViewModel = hiltViewModel()
+                    val pci by pciVm.estado.collectAsStateWithLifecycle()
+                    val cicloPci = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                    DisposableEffect(cicloPci) {
+                        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+                            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) pciVm.alVolver()
                         }
+                        cicloPci.lifecycle.addObserver(obs)
+                        onDispose { cicloPci.lifecycle.removeObserver(obs) }
                     }
+                    PorCorregir(pci.items, alAbrirItem = { alAbrirItemPci(it.pciId, it.id) }, alVerTodos = alAbrirPci)
+                    HoyTeToca(estado.programadas, estado.semana != null, alAbrirProgramacion)
+                    MisPci(pci.items, pci.pcis.size, pci.cargando, alAbrirPci)
                 }
+
+                // ── Los formatos y el reporte del día ────────────────────────
                 if (estado.documentos.isNotEmpty()) {
                     DocumentosDelDia(
                         documentos = estado.documentos,
@@ -318,133 +221,27 @@ fun PantallaJornada(
                         },
                     )
                 }
-            }
 
-            // ── El menú, en cuadrícula de dos columnas ──────────────────
-            Text(
-                "Menú principal",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-
-            val azul = Marca.Azul
-            val verde = Marca.VerdeBandera
-            val apartados = listOf(
-                Apartado(Icons.Outlined.Assignment, "Programación", "Lo asignado a tu cuadrilla", azul, estado.programadas, alAbrirProgramacion),
-                Apartado(Icons.AutoMirrored.Outlined.ListAlt, "Ítems PCI", "Pendientes de culminar", verde, estado.pci, alAbrirPci),
-                Apartado(Icons.Outlined.EditNote, "Reporte Diario", "Registrar lo ejecutado", azul, 0, alAbrirParte),
-                Apartado(Icons.Outlined.PhotoCamera, "Fotos / Evidencias", "Fotos con GPS y sello", verde, 0, alAbrirEvidencias),
-                Apartado(Icons.Outlined.Map, "Inventario vial", "Qué hay en tu tramo", azul, 0, alAbrirInventario),
-                Apartado(Icons.Outlined.ReportProblem, "Observaciones", "Lo que no está en el inventario", verde, 0, alAbrirObservaciones),
-                Apartado(Icons.Outlined.AccountBalanceWallet, "Mi Caja", "Saldo y movimientos", azul, 0, alAbrirCaja),
-                // El jefe de cuadrilla ejecuta lo programado; los materiales los
-                // pide el supervisor de campo según la programación (regla 1.2).
-                Apartado(Icons.Outlined.Inventory2, "Materiales", "Solicitar insumos", verde, 0, alAbrirMateriales)
-                    .takeIf { estado.rol != "jefe_cuadrilla" },
-                Apartado(Icons.Outlined.HealthAndSafety, "Equipos SSOMA", "Extintores, botiquines", azul, 0, alAbrirEquipos),
-                Apartado(Icons.Outlined.DirectionsCar, "Vehículos", "Papeles y revisión", verde, 0, alAbrirVehiculos),
-                Apartado(Icons.Outlined.ReportProblem, "Hallazgos SSOMA", "Responder con evidencia", azul, 0, alAbrirHallazgos)
-                    .takeIf { estado.rol == "jefe_cuadrilla" },
-                Apartado(Icons.Outlined.Campaign, "Charlas", "Charla de 5 minutos", azul, 0, alAbrirCharlas),
-                Apartado(Icons.Outlined.CleanHands, "Higiene", "Checklist del día", verde, 0, alAbrirHigiene),
-                Apartado(Icons.Outlined.Assignment, "ATS", "Análisis de Trabajo Seguro", verde, 0, alAbrirAst),
-                Apartado(Icons.Outlined.BarChart, "Mi Avance", "Cumplimiento del día", verde, 0, alAbrirAvance),
-                Apartado(Icons.Outlined.Sync, "Sincronización", "Registros pendientes", azul, estado.pendientes, alAbrirSincronizacion),
-                Apartado(Icons.Outlined.Settings, "Configuración", "Sello y envío de fotos", verde, 0, alAbrirConfiguracion),
-            ).filterNotNull()
-                // Sin cuadrilla, lo que se hace en campo con otro rol; el Visor
-                // COVINCA consulta y revisa (Elvis, 17/11)
-                .filter { a ->
-                    when {
-                        esJefe -> true
-                        esVisor -> a.titulo in setOf("Ítems PCI", "Fotos / Evidencias", "Inventario vial")
-                        else -> a.titulo in setOf("Inventario vial", "Observaciones", "Sincronización", "Configuración")
-                    }
+                // ── Atajos para registrar ────────────────────────────────────
+                Titulo("Registrar")
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                    TarjetaAtajo(Icons.Outlined.EditNote, "Reporte diario", "Lo ejecutado e insumos", Marca.VerdeBandera, alAbrirParte, Modifier.weight(1f).fillMaxHeight())
+                    TarjetaAtajo(Icons.Outlined.AccountBalanceWallet, "Caja chica", estado.saldo.takeIf { it != "—" } ?: "Saldo y gastos",pe.servicon.sigov.ui.theme.Semaforo.PorVencer, alAbrirCaja, Modifier.weight(1f).fillMaxHeight())
                 }
-                .map { a ->
-                    if (!esVisor) a else when (a.titulo) {
-                        "Ítems PCI" -> a.copy(detalle = "Consulta y conformidad", insignia = 0)
-                        "Fotos / Evidencias" -> a.copy(detalle = "Antes, durante y después")
-                        "Inventario vial" -> a.copy(detalle = "Consulta del inventario")
-                        else -> a
-                    }
-                }
-
-            apartados.chunked(2).forEach { pareja ->
-                // La fila se mide por el azulejo más alto y los dos se
-                // estiran a esa altura: quedan parejos sin fijar dp.
-                Row(
-                    Modifier.height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    pareja.forEach { a ->
-                        AzulejoDeMenu(
-                            icono = a.icono,
-                            titulo = a.titulo,
-                            detalle = a.detalle,
-                            color = a.color,
-                            insignia = a.insignia,
-                            alTocar = a.alTocar,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                        )
-                    }
-                    // Si la fila quedó impar, el hueco se reserva para que el
-                    // azulejo solitario no ocupe todo el ancho.
-                    if (pareja.size == 1) Spacer(Modifier.weight(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                    TarjetaAtajo(Icons.Outlined.ReportProblem, "Observación", "Algo en la vía, con GPS", Marca.Naranja, alAbrirObservaciones, Modifier.weight(1f).fillMaxHeight())
+                    TarjetaAtajo(Icons.Outlined.BarChart, "Mi avance", "Del día y la semana", Marca.Azul, alAbrirAvance, Modifier.weight(1f).fillMaxHeight())
                 }
             }
 
             estado.error?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
-
-            BandaDeCampana()
             Spacer(Modifier.height(4.dp))
         }
     }
     }
     if (eligiendoDia) ElegirDia(estado.diaDocumentos, alElegir = vm::verDia, alCerrar = { eligiendoDia = false })
-}
-
-private data class Apartado(
-    val icono: ImageVector,
-    val titulo: String,
-    val detalle: String,
-    val color: Color,
-    val insignia: Int,
-    val alTocar: () -> Unit,
-)
-
-/** La banda de campaña del pie, que cierra la pantalla con la marca. */
-@Composable
-private fun BandaDeCampana() {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Brush.horizontalGradient(listOf(Marca.Azul, Marca.VerdeBandera)))
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-    ) {
-        Column {
-            Text(
-                "PREVENCIÓN HOY,",
-                style = MaterialTheme.typography.titleSmall,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                "VÍAS MÁS SEGURAS MAÑANA",
-                style = MaterialTheme.typography.titleSmall,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-    }
 }
 
 /** El día de los documentos: hoy o cualquiera anterior, nunca a futuro. */
@@ -488,9 +285,9 @@ private fun DocumentosDelDia(
     val porGrupo = documentos.groupingBy { it.grupo }.eachCount()
     val alDia = documentos.all { it.grupo == pe.servicon.sigov.datos.GrupoDocumento.REGISTRADO }
     Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(vertical = 8.dp)) {
@@ -499,7 +296,7 @@ private fun DocumentosDelDia(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Documentos del día",
+                    "Formatos y reporte del día",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
@@ -510,39 +307,8 @@ private fun DocumentosDelDia(
                     color = if (alDia) Marca.VerdeBandera else pe.servicon.sigov.ui.theme.Semaforo.Vencido,
                 )
             }
-            if (!alDia) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    pe.servicon.sigov.datos.GrupoDocumento.entries.forEach { g ->
-                        val n = porGrupo[g] ?: 0
-                        val c = when (g) {
-                            pe.servicon.sigov.datos.GrupoDocumento.REGISTRADO -> Marca.VerdeBandera
-                            pe.servicon.sigov.datos.GrupoDocumento.POR_REVISAR -> Marca.Azul
-                            pe.servicon.sigov.datos.GrupoDocumento.CON_OBSERVACIONES -> pe.servicon.sigov.ui.theme.Semaforo.Vencido
-                            pe.servicon.sigov.datos.GrupoDocumento.INCOMPLETO -> Marca.Naranja
-                        }
-                        Column(
-                            Modifier.weight(1f).background(c.copy(alpha = 0.10f), RoundedCornerShape(8.dp)).padding(vertical = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text("$n", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = c)
-                            Text(
-                                when (g) {
-                                    pe.servicon.sigov.datos.GrupoDocumento.REGISTRADO -> "Registrados"
-                                    pe.servicon.sigov.datos.GrupoDocumento.POR_REVISAR -> "Pendientes\nde revisión"
-                                    pe.servicon.sigov.datos.GrupoDocumento.CON_OBSERVACIONES -> "Con\nobservaciones"
-                                    pe.servicon.sigov.datos.GrupoDocumento.INCOMPLETO -> "Incompletos"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                maxLines = 2,
-                            )
-                        }
-                    }
-                }
-            }
+            // Rediseño UX (12/2026): sin la fila de cuatro contadores; cada
+            // formato ya dice su estado en su color, y arriba, si hay pendientes.
             documentos.forEach { d ->
                 val color = pe.servicon.sigov.ui.documentos.colorDelEstado(d)
                 Row(

@@ -32,7 +32,9 @@ import pe.servicon.sigov.datos.Charla
 import pe.servicon.sigov.datos.MiembroDeCuadrilla
 import pe.servicon.sigov.datos.TipoCharla
 import pe.servicon.sigov.ui.componentes.ArmazonDeApartado
+import pe.servicon.sigov.ui.theme.Borde
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.TintaSuave
 import pe.servicon.sigov.ui.theme.Semaforo
 
 /**
@@ -66,15 +68,6 @@ fun PantallaCharlas(
         cuadrilla = estado.cuadrilla.ifBlank { null },
         ayuda = "La charla del día con sus firmas. La higiene tiene su propio checklist.",
         avisos = avisos,
-        botonFlotante = {
-            ExtendedFloatingActionButton(
-                onClick = { dictando = true },
-                containerColor = Marca.Verde,
-                contentColor = Color.White,
-                icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                text = { Text("Dictar charla", fontWeight = FontWeight.SemiBold) },
-            )
-        },
     ) { relleno ->
         when {
             estado.cargando -> Box(
@@ -89,25 +82,43 @@ fun PantallaCharlas(
 
             else -> LazyColumn(
                 Modifier.fillMaxSize().padding(relleno),
-                contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // Rediseño UX (12/2026): lo primero, si hoy ya hay charla; luego
+                // la foto del formato en papel, que es la acción protagonista. El
+                // formulario con firmas en el celular queda como segunda opción
+                // (antes era un botón flotante que tapaba el historial).
+                item { DiariaDeHoy(estado.diariaDeHoy) }
                 item {
                     // Lo principal: la foto del formato de la charla (OBS-57)
                     pe.servicon.sigov.ui.documentos.AccesoAFoto(
                         titulo = "Fotografiar la charla de hoy",
                         detalle = "La foto del formato de la charla de 5 minutos, con la asistencia en papel.",
+                        icono = Icons.Outlined.Campaign,
                         alTocar = alFotografiar,
                     )
                 }
-                item { DiariaDeHoy(estado.diariaDeHoy) }
+                item {
+                    OutlinedButton(
+                        onClick = { dictando = true },
+                        shape = RoundedCornerShape(14.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Borde),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Marca.Azul),
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                    ) {
+                        Icon(Icons.Outlined.Draw, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Dictar charla", fontWeight = FontWeight.SemiBold)
+                        Text("  · firmas en el celular", style = MaterialTheme.typography.bodySmall, color = TintaSuave)
+                    }
+                }
 
                 if (estado.charlas.isNotEmpty()) {
                     item {
-                        Text(
+                        pe.servicon.sigov.ui.documentos.TituloSeccion(
                             "Historial",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(top = 6.dp),
+                            Modifier.padding(top = 6.dp),
                         )
                     }
                     items(estado.charlas, key = { it.id }) { FilaCharla(it) }
@@ -136,7 +147,7 @@ private fun DiariaDeHoy(charla: Charla?) {
 
     Surface(
         color = color.copy(alpha = 0.10f),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -144,16 +155,16 @@ private fun DiariaDeHoy(charla: Charla?) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
+            pe.servicon.sigov.ui.documentos.IconoEnCuadro(
                 if (hecha) Icons.Outlined.CheckCircle else Icons.Outlined.Campaign,
-                contentDescription = null,
-                tint = color,
+                color,
             )
             Column {
                 Text(
                     if (hecha) "Charla diaria dictada" else "Falta la charla diaria",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = color,
                 )
                 Text(
                     if (hecha) {
@@ -161,8 +172,8 @@ private fun DiariaDeHoy(charla: Charla?) {
                     } else {
                         "Los cinco minutos antes de empezar la jornada"
                     },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TintaSuave,
                 )
             }
         }
@@ -171,13 +182,7 @@ private fun DiariaDeHoy(charla: Charla?) {
 
 @Composable
 private fun FilaCharla(charla: Charla) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    pe.servicon.sigov.ui.documentos.TarjetaBlanca {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
@@ -194,17 +199,11 @@ private fun FilaCharla(charla: Charla) {
                             charla.expositor,
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = TintaSuave,
                     )
                 }
-                Text(
-                    charla.tipo.etiqueta,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Marca.Azul,
-                    modifier = Modifier
-                        .background(Marca.Azul.copy(alpha = 0.10f), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                )
+                Spacer(Modifier.width(8.dp))
+                pe.servicon.sigov.ui.documentos.EtiquetaColor(charla.tipo.etiqueta, Marca.Azul)
             }
 
             Spacer(Modifier.height(10.dp))
@@ -217,11 +216,12 @@ private fun FilaCharla(charla: Charla) {
                     Icons.Outlined.Draw,
                     contentDescription = null,
                     tint = if (completa) Marca.VerdeBandera else Marca.Naranja,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(18.dp),
                 )
                 Text(
                     "${charla.firmados} de ${charla.asistentes} firmaron",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
                     color = if (completa) Marca.VerdeBandera else Marca.Naranja,
                 )
             }

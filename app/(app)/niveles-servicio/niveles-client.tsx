@@ -110,14 +110,14 @@ export function NivelesClient() {
       <PageBody className="space-y-4">
         <Card>
           <CardContent className="flex flex-wrap items-end gap-3 p-4">
-            <div className="relative min-w-60 flex-[2]">
+            <div className="relative min-w-0 basis-full sm:min-w-60 sm:basis-auto sm:flex-[2]">
               <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
               <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar código, actividad o cuadrilla" className="pl-8" />
             </div>
-            <label className="text-[11px]"><span className="text-muted-foreground">Desde</span><Input type="date" value={f.desde} onChange={(e) => fijar({ desde: e.target.value })} className="h-9" /></label>
-            <label className="text-[11px]"><span className="text-muted-foreground">Hasta</span><Input type="date" value={f.hasta} onChange={(e) => fijar({ hasta: e.target.value })} className="h-9" /></label>
+            <label className="min-w-0 flex-1 text-[12px] sm:flex-none"><span className="text-muted-foreground">Desde</span><Input type="date" value={f.desde} onChange={(e) => fijar({ desde: e.target.value })} className="h-9" /></label>
+            <label className="min-w-0 flex-1 text-[12px] sm:flex-none"><span className="text-muted-foreground">Hasta</span><Input type="date" value={f.hasta} onChange={(e) => fijar({ hasta: e.target.value })} className="h-9" /></label>
             <Select value={f.crew || '__t'} onValueChange={(v) => fijar({ crew: v === '__t' ? '' : v })}>
-              <SelectTrigger className="h-9 min-w-40"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-9 min-w-40 max-sm:basis-full"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="__t">Cuadrilla: Todas</SelectItem>
                 {(cuadrillas.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
             </Select>
@@ -125,11 +125,12 @@ export function NivelesClient() {
         </Card>
         {datos.error && <p className="text-destructive text-[13px]">No se pudo cargar: {mensajeAmigable(datos.error)}</p>}
         {datos.isLoading ? <SkeletonList rows={6} /> : d && (
-          <div className="grid gap-4 xl:grid-cols-[260px_1fr]">
-            <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[260px_minmax(0,1fr)] [&>*]:min-w-0">
+            {/* En el celular, Sector y Actividad lado a lado y con alto acotado: antes ocupaban dos pantallas antes de la lista */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-1 xl:content-start">
               <Card>
                 <CardHeader><CardTitle className="text-[14px]">Sector</CardTitle></CardHeader>
-                <CardContent className="space-y-1 p-3 pt-0">
+                <CardContent className="max-h-64 space-y-1 overflow-y-auto p-3 pt-0 xl:max-h-none">
                   <Opcion activa={!f.sector} onClick={() => fijar({ sector: '' })} texto="Todos" n={null} />
                   {(d.sectores as any[]).map((s) => (
                     <Opcion key={s.sector} activa={f.sector === s.sector} onClick={() => fijar({ sector: s.sector })}
@@ -147,7 +148,7 @@ export function NivelesClient() {
               </Card>
               <Card>
                 <CardHeader><CardTitle className="text-[14px]">Actividad</CardTitle></CardHeader>
-                <CardContent className="space-y-1 p-3 pt-0">
+                <CardContent className="max-h-64 space-y-1 overflow-y-auto p-3 pt-0 xl:max-h-none">
                   <Opcion activa={!f.act} onClick={() => fijar({ act: '' })} texto="Todas" n={null} />
                   {(d.actividades as any[]).map((a) => (
                     <Opcion key={a.activity_id} activa={f.act === a.activity_id} onClick={() => fijar({ act: a.activity_id })}
@@ -164,7 +165,34 @@ export function NivelesClient() {
               </CardHeader>
               <CardContent className="overflow-x-auto p-0">
                 {(d.intervenciones as any[]).length === 0 ? <p className="text-muted-foreground px-4 pb-6 text-[13px]">Sin registros.</p> : (
-                  <table className="w-full text-[12.5px]">
+                  <>
+                  {/* Celular: una tarjeta por intervención, con las mismas acciones (seleccionar, fotos, reporte) */}
+                  <ul className="divide-y divide-border border-t border-border md:hidden">
+                    {(d.intervenciones as any[]).map((x) => (
+                      <li key={x.id} className="flex gap-3 px-3 py-3 text-[13px]">
+                        {/* La casilla se ve de 20 px; la etiqueta alrededor da el área de 44 px al dedo */}
+                        <label className="-m-3 flex shrink-0 cursor-pointer items-start p-3">
+                          <input type="checkbox" aria-label="Seleccionar intervención" className="mt-1 size-5" checked={sel.has(x.id)} onChange={(e) => setSel((s0) => { const n = new Set(s0); if (e.target.checked) n.add(x.id); else n.delete(x.id); return n })} />
+                        </label>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="min-w-0"><strong>{x.codigo}</strong> · {x.actividad}{x.pci_item_id && <Badge variant="info" className="ml-1">PCI</Badge>}</p>
+                            <Badge variant={estadoTono(x) as any} className="shrink-0">{estadoTxt(x)}</Badge>
+                          </div>
+                          <p className="text-muted-foreground mt-1 text-[12.5px]">
+                            {fmtDate(x.fecha)} · {x.sector ? `Sector ${x.sector}` : <span className="text-warning" title={x.sector_motivo ?? 'Sin sector'}>Sin sector</span>} · <MapPin className="inline size-3" />{fmtProgresiva(x.prog_inicio)}{x.prog_fin && x.prog_fin !== x.prog_inicio ? ` – ${fmtProgresiva(x.prog_fin)}` : ''}
+                          </p>
+                          {/* Metrado y cuadrilla comparten fila con las dos acciones: una fila menos por intervención */}
+                          <div className="flex items-center gap-1">
+                            <p className="text-muted-foreground min-w-0 flex-1 text-[12.5px]">{fmtNumber(Number(x.metrado), 2)} {x.unidad} · {x.cuadrilla}</p>
+                            <Button size="sm" variant="ghost" className="px-2" disabled={!x.fotos} onClick={() => setFotosDe(x)} aria-label={`${x.fotos} fotos`}><Camera className="size-4" />{x.fotos}</Button>
+                            <Button size="sm" variant="ghost" className="px-2 text-primary" asChild><Link href={`/campo/${x.work_order_id}`}>Reporte<ArrowRight className="size-4" /></Link></Button>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <table className="hidden w-full text-[12.5px] md:table">
                     <thead className="bg-secondary/50 text-muted-foreground text-[11.5px]"><tr>
                       <th className="w-8 pl-3"><input type="checkbox" aria-label="Seleccionar todas" checked={sel.size > 0 && sel.size === (d.intervenciones as any[]).length}
                         onChange={(e) => setSel(e.target.checked ? new Set((d.intervenciones as any[]).map((x) => x.id)) : new Set())} /></th>
@@ -190,6 +218,7 @@ export function NivelesClient() {
                       ))}
                     </tbody>
                   </table>
+                  </>
                 )}
               </CardContent>
             </Card>
@@ -219,7 +248,7 @@ export function NivelesClient() {
 
 function Opcion({ activa, onClick, texto, n, detalle }: { activa: boolean; onClick: () => void; texto: string; n: number | null; detalle?: string }) {
   return (
-    <button onClick={onClick} className={cn('flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[12.5px]', activa ? 'bg-primary/[0.09] text-primary font-semibold' : 'hover:bg-secondary')}>
+    <button onClick={onClick} className={cn('flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[12.5px] max-lg:min-h-11', activa ? 'bg-primary/[0.09] text-primary font-semibold' : 'hover:bg-secondary')}>
       <span className="min-w-0 flex-1 truncate"><Layers className="mr-1 inline size-3" />{texto}{detalle && <span className="text-muted-foreground block pl-4 text-[11px] font-normal">{detalle}</span>}</span>
       {n != null && <span className="text-muted-foreground tabular-nums">{n}</span>}
     </button>

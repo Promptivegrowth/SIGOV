@@ -6,16 +6,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'motion/react'
 import {
   TriangleAlert, Plus, FileText, Calendar, ChevronRight,
-  Zap, CircleCheck, Timer, Filter, LayoutDashboard,
+  Zap, Timer, Filter, LayoutDashboard, Search, Users, CalendarClock,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
-import { StatCard } from '@/components/shared/stat-card'
-import { EmptyState, ProgressBar } from '@/components/shared/misc'
+import { EmptyState } from '@/components/shared/misc'
+import { Kpi, Plegable, Etiqueta } from '@/components/pci/ux-pci'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { SkeletonKpi, SkeletonList } from '@/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -164,10 +163,10 @@ export function PciListClient() {
       <PageHeader
         icon={TriangleAlert}
         title="PCIs · OSITRAN"
-        description="Pedidos de Corrección de Incumplimiento con plazos diferenciados por ítem, semáforo de vencimientos y evidencia obligatoria de levantamiento."
+        description="Pedidos de Corrección de Incumplimiento: plazos por ítem, semáforo de vencimientos y evidencia de levantamiento."
         actions={
           <>
-            <Button variant="outline" asChild>
+            <Button variant="outline" asChild className="max-sm:min-h-11 max-sm:flex-1">
               <Link href="/pci/tablero">
                 <LayoutDashboard className="size-4" />
                 Tablero
@@ -175,13 +174,13 @@ export function PciListClient() {
             </Button>
             {can.manage && (
               <>
-                <Button variant="outline" asChild>
+                <Button variant="outline" asChild className="max-sm:min-h-11 max-sm:flex-1">
                   <Link href="/importar?kind=pci">
                     <FileText className="size-4" />
                     Importar Excel
                   </Link>
                 </Button>
-                <Button onClick={() => setNewOpen(true)}>
+                <Button onClick={() => setNewOpen(true)} className="max-sm:min-h-11 max-sm:w-full">
                   <Plus className="size-4" />
                   Nuevo PCI
                 </Button>
@@ -191,21 +190,22 @@ export function PciListClient() {
         }
       />
 
-      <PageBody className="space-y-5">
-        {/* KPIs */}
+      <PageBody className="space-y-4 lg:space-y-5">
+        {/* Cifras: dos por fila en el celular */}
         {isLoading ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard index={0} label="N.º de PCI abiertos (publicados)" value={totals.abiertos} icon={FileText} tone="primary"
-              hint={`${totals.borradores ? `${fmtNumber(totals.borradores)} en borrador (aparte) · ` : ''}de ${fmtNumber(data?.length ?? 0)} PCI registrados`} />
-            <StatCard index={1} label="N.º de ítems PCI abiertos" value={totals.itemsAbiertos} icon={Filter}
-              hint={`de ${fmtNumber(totals.items)} ítems publicados · ${fmtNumber(totals.levantados)} culminados${totals.itemsBorrador ? ` · ${fmtNumber(totals.itemsBorrador)} en borradores` : ''}`} />
-            <StatCard index={2} label="Ítems críticos" value={totals.criticos} icon={Timer} tone="warning" hint="20% o menos del plazo" />
-            <StatCard index={3} label="Ítems vencidos" value={totals.vencidos} icon={TriangleAlert} tone={totals.vencidos ? 'danger' : 'success'} hint="pasaron la fecha límite" />
-          </div>
+          <section aria-label="Cifras de los PCI" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <Kpi etiqueta="N.º de PCI abiertos (publicados)" icono={FileText} tono="azul" valor={fmtNumber(totals.abiertos)}
+              pie={`${totals.borradores ? `${fmtNumber(totals.borradores)} en borrador (aparte) · ` : ''}de ${fmtNumber(data?.length ?? 0)} PCI registrados`} />
+            <Kpi etiqueta="N.º de ítems PCI abiertos" icono={Filter} tono="gris" valor={fmtNumber(totals.itemsAbiertos)}
+              barra={totals.items > 0 ? (100 * totals.levantados) / totals.items : undefined}
+              pie={`de ${fmtNumber(totals.items)} ítems publicados · ${fmtNumber(totals.levantados)} culminados${totals.itemsBorrador ? ` · ${fmtNumber(totals.itemsBorrador)} en borradores` : ''}`} />
+            <Kpi etiqueta="Ítems críticos" icono={Timer} tono={totals.criticos ? 'ambar' : 'verde'} valor={fmtNumber(totals.criticos)} pie="20 % o menos del plazo" />
+            <Kpi etiqueta="Ítems vencidos" icono={TriangleAlert} tono={totals.vencidos ? 'rojo' : 'verde'} valor={fmtNumber(totals.vencidos)} pie="pasaron la fecha límite" />
+          </section>
         )}
 
         {pciAlcance && role !== 'visor' && <AlcancePendientes a={pciAlcance} />}
@@ -215,20 +215,22 @@ export function PciListClient() {
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-destructive/8 border-destructive/30 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3.5"
+            className="bg-destructive/8 border-destructive/30 flex flex-col gap-3 rounded-xl border px-4 py-3.5 sm:flex-row sm:items-center"
           >
-            <span className="bg-destructive/15 text-destructive pulse-ring flex size-9 shrink-0 items-center justify-center rounded-lg">
-              <Zap className="size-4.5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[13.5px] font-semibold">
-                {pendienteSuspension.code} es un PCI {PCI_PRIORITY[pendienteSuspension.priority as keyof typeof PCI_PRIORITY].label.toLowerCase()} sin reprogramar
-              </p>
-              <p className="text-muted-foreground text-[12px]">
-                El sistema puede suspender y reordenar automáticamente la programación semanal en conflicto.
-              </p>
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              <span className="bg-destructive/15 text-destructive pulse-ring flex size-9 shrink-0 items-center justify-center rounded-lg">
+                <Zap className="size-4.5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13.5px] font-semibold">
+                  {pendienteSuspension.code} es un PCI {PCI_PRIORITY[pendienteSuspension.priority as keyof typeof PCI_PRIORITY].label.toLowerCase()} sin reprogramar
+                </p>
+                <p className="text-muted-foreground text-[12.5px] leading-snug">
+                  El sistema puede suspender y reordenar automáticamente la programación semanal en conflicto.
+                </p>
+              </div>
             </div>
-            <Button variant="destructive" size="sm" asChild>
+            <Button variant="destructive" size="sm" asChild className="max-sm:min-h-11 max-sm:w-full">
               <Link href={`/pci/${pendienteSuspension.id}?suspension=1`}>
                 Revisar reprogramación
                 <ChevronRight className="size-3.5" />
@@ -239,14 +241,18 @@ export function PciListClient() {
 
         {/* Filtros */}
         <div className="flex flex-wrap items-center gap-2">
-          <Input
-            placeholder="Buscar por código o título…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            className="max-w-xs"
-          />
+          <div className="relative w-full sm:w-auto sm:min-w-72">
+            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
+            <Input
+              placeholder="Buscar por código o título…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              className="pl-9 max-sm:h-11"
+              aria-label="Buscar PCI por código o título"
+            />
+          </div>
           <Select value={priority} onValueChange={setPriority}>
-            <SelectTrigger className="w-44">
+            <SelectTrigger className="w-full max-sm:h-11 sm:w-48" aria-label="Prioridad">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -256,7 +262,7 @@ export function PciListClient() {
               ))}
             </SelectContent>
           </Select>
-          <span className="text-muted-foreground ml-auto text-[12px]">
+          <span className="text-muted-foreground w-full text-[12.5px] sm:ml-auto sm:w-auto">
             {filtered.length} de {data?.length ?? 0} PCIs
           </span>
         </div>
@@ -276,7 +282,7 @@ export function PciListClient() {
             </CardContent>
           </Card>
         ) : (
-          <ul className="stagger space-y-3">
+          <ul className="stagger grid gap-3 lg:grid-cols-2">
             {filtered.map((p: any) => (
               <PciCard key={p.id} pci={p} semaforo={semaforos?.[p.id] ?? {}} visor={role === 'visor'} />
             ))}
@@ -301,6 +307,7 @@ export function PciListClient() {
 /**
  * R7-SUP-01: «Mis pendientes» (la insignia del menú), «Total del contrato» y lo que
  * aún no tiene cuadrilla, por separado. Un Supervisor sin cuadrillas lo lee explícito.
+ * En el celular va plegado con la cifra principal a la vista.
  */
 function AlcancePendientes({ a }: { a: AlcancePci }) {
   const n = (x: number) => fmtNumber(Number(x ?? 0))
@@ -313,31 +320,36 @@ function AlcancePendientes({ a }: { a: AlcancePci }) {
     ...(a.en_borrador ? [['En borradores', n(a.en_borrador), 'aparte: no son pendientes de ninguna cuadrilla'] as [string, string, string]] : []),
   ]
   return (
-    <div className={cn('rounded-xl border px-4 py-3', sinCuadrillas ? 'border-warning/40 bg-warning/8' : 'bg-card border-border')} data-alcance-pci>
-      {sinCuadrillas ? (
-        <p className="text-[13.5px] font-semibold">Sin cuadrillas asignadas</p>
-      ) : (
-        <p className="text-[13.5px] font-semibold">Ítems de PCI vencidos o por vencer en 7 días</p>
-      )}
-      <p className="text-muted-foreground text-[12px]">
-        {sinCuadrillas
-          ? 'No tienes cuadrillas a tu cargo en este contrato, así que no tienes pendientes de PCI. La lista de abajo es el catálogo del contrato, solo de consulta.'
-          : a.acotado
-            ? 'Tus pendientes son los de tus cuadrillas; el total del contrato es solo de referencia.'
-            : 'Solo PCI publicados; los borradores se cuentan aparte.'}
-      </p>
-      <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1.5">
-        {chips.map(([t, v, h]) => (
-          <div key={t} className="text-[12.5px]">
-            <span className="text-muted-foreground">{t}: </span>
-            <strong className="tabular-nums">{v}</strong>
-            <span className="text-muted-foreground text-[11px]"> · {h}</span>
-          </div>
-        ))}
-      </div>
+    <div data-alcance-pci>
+      <Plegable
+        icono={sinCuadrillas ? Users : CalendarClock}
+        tono={sinCuadrillas ? 'ambar' : 'naranja'}
+        abiertoInicial={sinCuadrillas}
+        className={cn(sinCuadrillas && 'border-warning/40 bg-warning/8')}
+        titulo={sinCuadrillas ? 'Sin cuadrillas asignadas' : 'Ítems de PCI vencidos o por vencer en 7 días'}
+        resumen={sinCuadrillas ? undefined : <>{chips[0][0]}: <strong className="text-foreground tabular-nums">{chips[0][1]}</strong></>}
+      >
+        <p className="text-muted-foreground text-[12.5px] leading-snug">
+          {sinCuadrillas
+            ? 'No tienes cuadrillas a tu cargo en este contrato, así que no tienes pendientes de PCI. La lista de abajo es el catálogo del contrato, solo de consulta.'
+            : a.acotado
+              ? 'Tus pendientes son los de tus cuadrillas; el total del contrato es solo de referencia.'
+              : 'Solo PCI publicados; los borradores se cuentan aparte.'}
+        </p>
+        <dl className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2 xl:grid-cols-4">
+          {chips.map(([t, v, h]) => (
+            <div key={t} className="text-[12.5px] leading-snug">
+              <dt className="text-muted-foreground">{t}</dt>
+              <dd><strong className="text-[15px] tabular-nums">{v}</strong> <span className="text-muted-foreground text-[12px]">· {h}</span></dd>
+            </div>
+          ))}
+        </dl>
+      </Plegable>
     </div>
   )
 }
+
+const ORDEN_SEMAFORO = ['ok', 'verde', 'ambar', 'rojo', 'vencido'] as const
 
 function PciCard({ pci, semaforo, visor }: { pci: any; semaforo: Record<string, number>; visor?: boolean }) {
   // El Visor solo ve lo publicado: la cifra es de esos ítems, no del total del PCI (ronda 5, PCI 41 «0/48»)
@@ -348,99 +360,90 @@ function PciCard({ pci, semaforo, visor }: { pci: any; semaforo: Record<string, 
   const pct = total > 0 ? (done / total) * 100 : 0
   const prio = PCI_PRIORITY[pci.priority as keyof typeof PCI_PRIORITY]
   const overdue = semaforo.vencido ?? 0
+  const titulo = pci.title && pci.title !== pci.code ? pci.title : null
 
   return (
-    <li>
+    <li className="min-w-0">
       <Link
         href={`/pci/${pci.id}`}
-        className="bg-card group block rounded-xl border border-border p-4 transition-all hover:border-primary/40 hover:shadow-md"
+        className="bg-card group flex h-full flex-col gap-2.5 rounded-xl border border-border p-4 transition-all hover:border-primary/40 hover:shadow-md"
       >
-        <div className="flex flex-wrap items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[13px] font-bold tracking-tight">{pci.code}</span>
-              <Badge className={prio.className}>{prio.label}</Badge>
-              {!pci.published_at && (
-                <Badge variant="warning" title="Las cuadrillas no lo ven hasta que se publique">Borrador</Badge>
-              )}
-              {pci.suspends_plan && (
-                <Badge variant="outline" className="border-destructive/40 text-destructive gap-1">
-                  <Zap className="size-2.5" />
-                  Programación reordenada
-                </Badge>
-              )}
-              {overdue > 0 && (
-                <Badge variant="destructive" className="gap-1">
-                  {overdue} ítem{overdue === 1 ? '' : 's'} vencido{overdue === 1 ? '' : 's'}
-                </Badge>
-              )}
-            </div>
-            <h3 className="mt-1.5 text-[14.5px] font-semibold leading-snug">{pci.title}</h3>
-            <p className="text-muted-foreground mt-1 line-clamp-2 text-[12.5px] leading-snug">
-              {truncate(pci.description, 190)}
-            </p>
-            <div className="text-muted-foreground mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px]">
-              <span className="flex items-center gap-1">
-                <Calendar className="size-3" />
-                Notificado {fmtDate(pci.notified_on)}
-              </span>
-              <span>Fuente: {pci.source}</span>
-              <span>Plazo base: {etiquetaPlazo(pci.default_days)}</span>
-            </div>
-          </div>
-
-          <div className="w-full shrink-0 sm:w-56">
-            {total === 0 ? (
-              <div className="mb-1.5" data-sin-publicados>
-                <span className="text-[12.5px] font-semibold">{visor ? 'Sin ítems publicados' : 'Sin ítems'}</span>
-                {visor && <p className="text-muted-foreground text-[11px]">0 publicados · {fmtNumber(pci.items_total ?? 0)} ítems en el PCI (universo)</p>}
-              </div>
-            ) : (
-              <>
-                <div className="mb-1.5 flex items-baseline justify-between">
-                  <span className="text-[11.5px] text-muted-foreground">{visor ? 'Atendidos / publicados' : 'Levantamiento'}</span>
-                  <span className="text-[13px] font-bold tabular-nums">
-                    {fmtNumber(done)}<span className="text-muted-foreground">/{fmtNumber(total)}</span>
-                  </span>
-                </div>
-                {visor && (pci.items_total ?? 0) > visibles && (
-                  <p className="text-muted-foreground mb-1 text-[11px]">{fmtNumber(visibles)} publicados a COVINCA de {fmtNumber(pci.items_total)} ítems del PCI (universo)</p>
-                )}
-                <ProgressBar value={pct} showValue={false} />
-              </>
+        {/* Código, etiquetas y flecha */}
+        <div className="flex items-start gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+            <span className="mr-0.5 font-mono text-[14px] font-bold tracking-tight">{pci.code}</span>
+            <span className={cn('rounded-full px-2.5 py-0.5 text-[12px] font-semibold', prio.className)}>{prio.label}</span>
+            {!pci.published_at && (
+              <Etiqueta tono="ambar" title="Las cuadrillas no lo ven hasta que se publique">Borrador</Etiqueta>
             )}
-
-            {/* Barra de semáforo: el color ES el dato */}
-            <div className="mt-2.5 flex h-1.5 overflow-hidden rounded-full">
-              {(['ok', 'verde', 'ambar', 'rojo', 'vencido'] as const).map((k) => {
-                const v = semaforo[k] ?? 0
-                if (!v) return null
-                return (
-                  <span
-                    key={k}
-                    title={`${SEMAFORO[k].label}: ${v}`}
-                    className="h-full first:rounded-l-full last:rounded-r-full"
-                    style={{ width: `${(v / total) * 100}%`, background: `var(--sem-${k})` }}
-                  />
-                )
-              })}
-            </div>
-            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-              {(['verde', 'ambar', 'rojo', 'vencido'] as const).map((k) => {
-                const v = semaforo[k] ?? 0
-                if (!v) return null
-                return (
-                  <span key={k} className="flex items-center gap-1 text-[10.5px]">
-                    <span className="size-1.5 rounded-full" style={{ background: `var(--sem-${k})` }} />
-                    <span className="text-muted-foreground">{SEMAFORO[k].label}</span>
-                    <span className="font-semibold tabular-nums">{v}</span>
-                  </span>
-                )
-              })}
-            </div>
+            {pci.suspends_plan && (
+              <Etiqueta tono="rojo"><Zap className="size-3" />Programación reordenada</Etiqueta>
+            )}
+            {overdue > 0 && (
+              <Etiqueta tono="rojo">{fmtNumber(overdue)} vencido{overdue === 1 ? '' : 's'}</Etiqueta>
+            )}
           </div>
+          <ChevronRight className="text-muted-foreground mt-0.5 size-5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
+        </div>
 
-          <ChevronRight className="text-muted-foreground mt-1 size-4 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+        {titulo && <h3 className="line-clamp-2 text-[14.5px] leading-snug font-semibold">{titulo}</h3>}
+        {pci.description && (
+          <p className="text-muted-foreground line-clamp-2 hidden text-[12.5px] leading-snug sm:block">{truncate(pci.description, 190)}</p>
+        )}
+        <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px]">
+          <span className="flex items-center gap-1"><Calendar className="size-3.5" />Notificado {fmtDate(pci.notified_on)}</span>
+          <span>Plazo base {etiquetaPlazo(pci.default_days)}</span>
+          <span>{pci.source}</span>
+        </p>
+
+        {/* Avance y semáforo: el color ES el dato */}
+        <div className="mt-auto border-t border-border pt-2.5">
+          {total === 0 ? (
+            <div data-sin-publicados>
+              <span className="text-[13px] font-semibold">{visor ? 'Sin ítems publicados' : 'Sin ítems'}</span>
+              {visor && <p className="text-muted-foreground text-[12px]">0 publicados · {fmtNumber(pci.items_total ?? 0)} ítems en el PCI (universo)</p>}
+            </div>
+          ) : (
+            <>
+              <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                <span className="text-muted-foreground text-[12.5px]">{visor ? 'Atendidos / publicados' : 'Levantamiento'}</span>
+                <span className="text-[14px] font-bold tabular-nums">
+                  {fmtNumber(done)}<span className="text-muted-foreground font-medium">/{fmtNumber(total)}</span>
+                  <span className="text-muted-foreground ml-1.5 text-[12px] font-medium">{fmtNumber(pct, 0)} %</span>
+                </span>
+              </div>
+              {visor && (pci.items_total ?? 0) > visibles && (
+                <p className="text-muted-foreground mb-1 text-[12px]">{fmtNumber(visibles)} publicados a COVINCA de {fmtNumber(pci.items_total)} ítems del PCI (universo)</p>
+              )}
+              <div className="bg-secondary flex h-2 overflow-hidden rounded-full" role="img" aria-label={`${done} de ${total} culminados`}>
+                {ORDEN_SEMAFORO.map((k) => {
+                  const v = semaforo[k] ?? 0
+                  if (!v) return null
+                  return (
+                    <span
+                      key={k}
+                      title={`${SEMAFORO[k].label}: ${v}`}
+                      className="h-full"
+                      style={{ width: `${(v / total) * 100}%`, background: `var(--sem-${k})` }}
+                    />
+                  )
+                })}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                {ORDEN_SEMAFORO.map((k) => {
+                  const v = semaforo[k] ?? 0
+                  if (!v) return null
+                  return (
+                    <span key={k} className="flex items-center gap-1.5 text-[12px]">
+                      <span className="size-2 rounded-full" style={{ background: `var(--sem-${k})` }} />
+                      <span className="text-muted-foreground">{SEMAFORO[k].label}</span>
+                      <span className="font-semibold tabular-nums">{fmtNumber(v)}</span>
+                    </span>
+                  )
+                })}
+              </div>
+            </>
+          )}
         </div>
       </Link>
     </li>

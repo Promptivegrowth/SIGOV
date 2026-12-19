@@ -44,7 +44,15 @@ import pe.servicon.sigov.datos.local.EstadoEnvio
 import pe.servicon.sigov.datos.sync.ColaRepositorio
 import pe.servicon.sigov.datos.sync.MAX_INTENTOS
 import pe.servicon.sigov.ui.componentes.ArmazonDeApartado
+import androidx.compose.material.icons.outlined.Archive
+import pe.servicon.sigov.ui.documentos.BarraInferiorDeAccion
+import pe.servicon.sigov.ui.documentos.BotonGrande
+import pe.servicon.sigov.ui.documentos.EtiquetaColor
+import pe.servicon.sigov.ui.documentos.IconoEnCuadro
+import pe.servicon.sigov.ui.documentos.TarjetaBlanca
+import pe.servicon.sigov.ui.documentos.TituloSeccion
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.TintaSuave
 import java.time.Instant
 import java.time.ZoneId
 import javax.inject.Inject
@@ -180,20 +188,14 @@ fun PantallaSincronizacion(
         alVolver = alVolver,
         ayuda = "Lo que falta enviar, lo que se está enviando y lo que ya llegó, por tipo.",
         avisos = avisos,
-        botonFlotante = {
-            ExtendedFloatingActionButton(
-                onClick = vm::sincronizarAhora,
-                containerColor = Marca.VerdeBandera,
-                contentColor = Color.White,
-                icon = { Icon(Icons.Outlined.Sync, contentDescription = null) },
-                text = { Text("Sincronizar ahora") },
-            )
-        },
     ) { relleno ->
+      // Rediseño UX (12/2026): «Sincronizar ahora» pasa de botón flotante
+      // (que tapaba la lista) a la barra fija de abajo, al alcance del pulgar.
+      Column(Modifier.fillMaxSize().padding(relleno)) {
         LazyColumn(
-            Modifier.fillMaxSize().padding(relleno),
-            contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.weight(1f),
+            contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item { Resumen(pendientes, estado, modoOriginales, vm::subirOriginalesAhora) }
 
@@ -213,18 +215,18 @@ fun PantallaSincronizacion(
 
             if (rechazados.isNotEmpty()) {
                 item {
-                    Column {
+                    Column(Modifier.padding(start = 4.dp, top = 4.dp)) {
                         Text(
-                            "Rechazados por el servidor · ${rechazados.size}",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            "Rechazados por el servidor · ${rechazados.size}".uppercase(),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.error,
                         )
                         Text(
                             "No se van a reintentar: la nube los rechazó por permiso o por una regla que no se cumple. " +
                                 "Archivar el aviso no borra la foto ni el registro, ni del teléfono ni de la nube.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = TintaSuave,
                         )
                     }
                 }
@@ -233,51 +235,44 @@ fun PantallaSincronizacion(
 
             if (porEnviar.isEmpty()) {
                 item {
-                    Column(
-                        Modifier.fillMaxWidth().padding(top = 48.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(
-                            Icons.Outlined.CloudDone,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = Marca.VerdeBandera,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            if (grupo == null) "Todo está en la nube" else "Nada de ${grupo!!.titulo.lowercase()} por enviar",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            "No queda nada por enviar desde este teléfono.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    TarjetaBlanca {
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            IconoEnCuadro(Icons.Outlined.CloudDone, Marca.VerdeBandera, 64.dp)
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                if (grupo == null) "Todo está en la nube" else "Nada de ${grupo!!.titulo.lowercase()} por enviar",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                "No queda nada por enviar desde este teléfono.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TintaSuave,
+                            )
+                        }
                     }
                 }
             } else {
-                item {
-                    Text(
-                        "Por enviar · ${porEnviar.size}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
+                item { TituloSeccion("Por enviar · ${porEnviar.size}") }
                 items(porEnviar, key = { it.clientId }) { Envio(it, it.clientId in estado.conArchivo) }
             }
 
             if (enviados.isNotEmpty()) {
-                item {
-                    Text(
-                        "Sincronizado en las últimas 48 horas · ${enviados.size}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
+                item { TituloSeccion("Sincronizado en las últimas 48 horas · ${enviados.size}", Modifier.padding(top = 8.dp)) }
                 items(enviados, key = { "ok-" + it.clientId }) { Envio(it, false) }
             }
         }
+        BarraInferiorDeAccion {
+            BotonGrande(
+                texto = "Sincronizar ahora",
+                icono = Icons.Outlined.Sync,
+                alTocar = vm::sincronizarAhora,
+            )
+        }
+      }
     }
 }
 
@@ -295,18 +290,13 @@ private fun Resumen(
         else -> Marca.Azul
     }
 
-    Surface(
-        color = color.copy(alpha = 0.08f),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(18.dp)) {
+    TarjetaBlanca {
+        Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
+                IconoEnCuadro(
                     if (todoArriba) Icons.Outlined.CloudDone else Icons.Outlined.CloudUpload,
-                    contentDescription = null,
-                    tint = color,
-                    modifier = Modifier.size(28.dp),
+                    color,
+                    52.dp,
                 )
                 Spacer(Modifier.width(12.dp))
                 Column {
@@ -316,15 +306,15 @@ private fun Resumen(
                             pendientes == 1 -> "1 registro por enviar"
                             else -> "$pendientes registros por enviar"
                         },
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = color,
                     )
                     Text(
-                        estado.ultimoEnvio?.let { "Último envío: ${cuando(it)}" }
+                        estado.ultimoEnvio?.takeIf { it > 0 }?.let { "Último envío: ${cuando(it)}" }
                             ?: "Todavía no se ha enviado nada",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = TintaSuave,
                     )
                 }
             }
@@ -340,9 +330,18 @@ private fun Resumen(
                             pe.servicon.sigov.datos.ModoOriginales.MANUAL -> "no suben solos"
                         },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = TintaSuave,
                 )
-                TextButton(onClick = alSubirOriginales) { Text("Subir originales ahora") }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = alSubirOriginales,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                ) {
+                    Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(20.dp), tint = Marca.Azul)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Subir originales ahora", color = Marca.Azul, fontWeight = FontWeight.SemiBold)
+                }
             }
 
             if (estado.fotosPendientes > 0) {
@@ -400,7 +399,7 @@ private fun Linea(texto: String, color: Color) {
             Icons.Outlined.ErrorOutline,
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(18.dp),
         )
         Spacer(Modifier.width(6.dp))
         Text(texto, style = MaterialTheme.typography.bodySmall, color = color)
@@ -413,13 +412,20 @@ private fun FiltroDeGrupos(elegido: GrupoEnvio?, cuantos: (GrupoEnvio) -> Int, a
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FilterChip(selected = elegido == null, onClick = { alElegir(null) }, label = { Text("Todos") })
+        val colores = FilterChipDefaults.filterChipColors(
+            containerColor = Color.White,
+            selectedContainerColor = Marca.Azul,
+            selectedLabelColor = Color.White,
+        )
+        FilterChip(selected = elegido == null, onClick = { alElegir(null) }, label = { Text("Todos") }, colors = colores, modifier = Modifier.height(40.dp))
         GrupoEnvio.entries.forEach { g ->
             val n = cuantos(g)
             FilterChip(
                 selected = elegido == g,
                 onClick = { alElegir(if (elegido == g) null else g) },
                 label = { Text(if (n > 0) "${g.titulo} · $n" else g.titulo) },
+                colors = colores,
+                modifier = Modifier.height(40.dp),
             )
         }
     }
@@ -453,17 +459,21 @@ private fun esConflicto(error: String?): Boolean {
 private fun Envio(envio: EnvioPendiente, faltaArchivo: Boolean) {
     val etiqueta = etiquetaDe(envio)
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(4.dp).fillMaxHeight().background(etiqueta.color))
+    TarjetaBlanca {
+        Row(Modifier.padding(start = 14.dp)) {
+            IconoEnCuadro(
+                when (envio.estado) {
+                    EstadoEnvio.ENVIADO -> Icons.Outlined.CloudDone
+                    EstadoEnvio.ENVIANDO -> Icons.Outlined.Sync
+                    EstadoEnvio.PENDIENTE -> Icons.Outlined.CloudUpload
+                    else -> Icons.Outlined.ErrorOutline
+                },
+                etiqueta.color,
+                40.dp,
+                Modifier.padding(top = 14.dp),
+            )
 
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(14.dp)) {
                 Text(
                     envio.etiqueta,
                     style = MaterialTheme.typography.titleSmall,
@@ -473,10 +483,10 @@ private fun Envio(envio: EnvioPendiente, faltaArchivo: Boolean) {
                     "${grupoDe(envio.tabla).titulo} · ${enCastellano(envio.tabla)} · registrado ${cuando(envio.creadoEn)}" +
                         (envio.enviadoEn?.takeIf { envio.estado == EstadoEnvio.ENVIADO }?.let { " · llegó ${cuando(it)}" } ?: ""),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = TintaSuave,
                 )
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Chip(etiqueta.texto, etiqueta.color)
                     if (faltaArchivo && envio.tabla != "rpc:fijar_original_evidencia") Chip("Foto por subir", Marca.Naranja)
                     if (envio.tabla == "rpc:fijar_original_evidencia" && envio.estado == EstadoEnvio.PENDIENTE) {
@@ -511,16 +521,10 @@ private fun Envio(envio: EnvioPendiente, faltaArchivo: Boolean) {
 private fun Rechazado(envio: EnvioPendiente, alArchivar: () -> Unit) {
     var confirmar by remember { mutableStateOf(false) }
     val rojo = MaterialTheme.colorScheme.error
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(4.dp).fillMaxHeight().background(rojo))
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    TarjetaBlanca(borde = rojo.copy(alpha = 0.5f)) {
+        Row(Modifier.padding(start = 14.dp)) {
+            IconoEnCuadro(Icons.Outlined.ErrorOutline, rojo, 40.dp, Modifier.padding(top = 14.dp))
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(envio.etiqueta, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(
                     "${grupoDe(envio.tabla).titulo} · ${enCastellano(envio.tabla)}",
@@ -539,7 +543,11 @@ private fun Rechazado(envio: EnvioPendiente, alArchivar: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = rojo,
                 )
-                TextButton(onClick = { confirmar = true }, contentPadding = PaddingValues(0.dp)) { Text("Archivar aviso") }
+                TextButton(onClick = { confirmar = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(Icons.Outlined.Archive, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Archivar aviso")
+                }
             }
         }
     }
@@ -566,15 +574,7 @@ private fun fechaHora(instante: Long): String =
 
 @Composable
 private fun Chip(texto: String, color: Color) {
-    Text(
-        texto,
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = color,
-        modifier = Modifier
-            .background(color.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-    )
+    EtiquetaColor(texto, color)
 }
 
 /** El nombre de la tabla dicho como lo diría alguien de obra. */

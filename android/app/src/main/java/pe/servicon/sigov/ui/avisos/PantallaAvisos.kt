@@ -36,7 +36,14 @@ import pe.servicon.sigov.datos.AvisosRepositorio
 import pe.servicon.sigov.datos.Peru
 import pe.servicon.sigov.datos.enCristiano
 import pe.servicon.sigov.ui.componentes.ArmazonDeApartado
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import pe.servicon.sigov.ui.documentos.IconoEnCuadro
+import pe.servicon.sigov.ui.documentos.TarjetaBlanca
+import pe.servicon.sigov.ui.documentos.VacioConIcono
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.Tinta
+import pe.servicon.sigov.ui.theme.TintaSuave
 import pe.servicon.sigov.ui.theme.Semaforo
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -157,24 +164,43 @@ fun PantallaAvisos(
                         "urgentes" -> vivos.count { it.esUrgente }
                         else -> vivos.count { it.categoria == k }
                     }
-                    FilterChip(selected = filtro == k, onClick = { filtro = k }, label = { Text(if (n > 0) "$t · $n" else t) })
+                    FilterChip(
+                        selected = filtro == k,
+                        onClick = { filtro = k },
+                        label = { Text(if (n > 0) "$t · $n" else t) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = Color.White,
+                            selectedContainerColor = Marca.Azul,
+                            selectedLabelColor = Color.White,
+                        ),
+                        modifier = Modifier.height(40.dp),
+                    )
                 }
             }
             when {
                 estado.cargando -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                visibles.isEmpty() -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                    Text(estado.error ?: "No hay avisos en este filtro.", style = MaterialTheme.typography.bodyLarge)
+                visibles.isEmpty() -> Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.TopCenter) {
+                    VacioConIcono(
+                        icono = if (estado.error != null) Icons.Outlined.CloudOff else Icons.Outlined.NotificationsNone,
+                        titulo = estado.error ?: "No hay avisos en este filtro.",
+                    )
                 }
-                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+                // Rediseño UX (12/2026): cada aviso es una tarjeta con el icono de
+                // su tema en un cuadro de color; lo nuevo, en negrita y con punto.
+                else -> LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     fun grupo(titulo: String, lista: List<Aviso>, apagado: Boolean = false) {
                         if (lista.isEmpty()) return
                         item(key = "t-$titulo") {
                             Text(
-                                "$titulo · ${lista.size}",
-                                style = MaterialTheme.typography.labelLarge,
+                                "$titulo · ${lista.size}".uppercase(),
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = if (titulo == "Urgentes") Semaforo.Vencido else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+                                color = if (titulo == "Urgentes") Semaforo.Vencido else TintaSuave,
+                                modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp),
                             )
                         }
                         items(lista, key = { it.id }) { a -> FilaDeAviso(a, apagado) { vm.abrir(a); a.destino?.let(alIr) } }
@@ -191,39 +217,56 @@ fun PantallaAvisos(
 @Composable
 private fun FilaDeAviso(a: Aviso, apagado: Boolean, alTocar: () -> Unit) {
     val color = when {
-        apagado -> MaterialTheme.colorScheme.outline
+        apagado -> TintaSuave
         a.severity == "danger" -> Semaforo.Vencido
         a.severity == "warning" || a.esUrgente -> Marca.Naranja
         else -> Marca.Azul
     }
     val nuevo = a.leido == null && !apagado
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = alTocar)
-            .background(if (nuevo) color.copy(alpha = 0.05f) else Color.Transparent)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.padding(top = 6.dp).size(10.dp).background(if (nuevo) color else Color.Transparent, CircleShape))
-        Column(Modifier.weight(1f)) {
-            Text(a.title, style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (nuevo) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (apagado) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
-            a.body?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text(
-                listOfNotNull(
-                    runCatching {
-                        java.time.OffsetDateTime.parse(a.momento.replace(" ", "T"))
-                            .atZoneSameInstant(Peru.zona).format(DateTimeFormatter.ofPattern("dd/MM HH:mm"))
-                    }.getOrNull(),
-                    if (a.actualizada != null && !apagado) "actualizado" else null,
-                    if (apagado) "resuelto" else null,
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    val icono = when {
+        a.type == "error_sincronizacion" -> Icons.Outlined.CloudOff
+        a.type == "vehiculo_no_habilitado" -> Icons.Outlined.DirectionsCar
+        a.categoria == "pci" -> Icons.Outlined.Assignment
+        a.categoria == "programacion" -> Icons.Outlined.CalendarMonth
+        a.categoria == "ssoma" -> Icons.Outlined.HealthAndSafety
+        a.categoria == "reportes" -> Icons.Outlined.Description
+        else -> Icons.Outlined.Notifications
+    }
+    TarjetaBlanca(alTocar = alTocar) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            IconoEnCuadro(icono, color)
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        a.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = if (nuevo) FontWeight.Bold else FontWeight.Normal,
+                        color = if (apagado) TintaSuave else Tinta,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (nuevo) {
+                        Spacer(Modifier.width(8.dp))
+                        Box(Modifier.size(10.dp).background(color, CircleShape))
+                    }
+                }
+                a.body?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TintaSuave) }
+                Text(
+                    listOfNotNull(
+                        runCatching {
+                            java.time.OffsetDateTime.parse(a.momento.replace(" ", "T"))
+                                .atZoneSameInstant(Peru.zona).format(DateTimeFormatter.ofPattern("dd/MM HH:mm"))
+                        }.getOrNull(),
+                        if (a.actualizada != null && !apagado) "actualizado" else null,
+                        if (apagado) "resuelto" else null,
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TintaSuave,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
         }
     }
-    HorizontalDivider()
 }

@@ -58,9 +58,10 @@ export function RecursosOperativos() {
     <>
       <PageHeader title="Recursos operativos" description="Gestión de vehículos, equipos y asignaciones operativas · Uso interno SERVICON" />
       <PageBody className="space-y-4">
-        <div className="bg-secondary inline-flex rounded-lg p-1">
+        {/* Rediseño UX (22/12): pestañas a todo lo ancho y de 44 px en el celular */}
+        <div role="tablist" aria-label="Recursos" className="bg-secondary grid grid-cols-3 gap-1 rounded-lg p-1 sm:inline-flex">
           {([['vehiculos', 'Vehículos', Truck], ['equipos', 'Equipos', Wrench], ['asignaciones', 'Asignaciones', Link2]] as const).map(([k, t, I]) => (
-            <button key={k} onClick={() => setTab(k)} className={cn('flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-semibold', tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}><I className="size-3.5" />{t}</button>
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('flex min-w-0 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] font-semibold max-lg:min-h-11 sm:px-3.5', tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}><I className="size-3.5 shrink-0" /><span className="truncate">{t}</span></button>
           ))}
         </div>
         {tab === 'vehiculos' && x && <VehiculosTab v={x.v} a={x.a} c={x.c} onEditar={setEditar} onAsignar={setAsignar} />}

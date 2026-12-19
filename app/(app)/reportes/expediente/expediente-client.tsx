@@ -5,11 +5,12 @@ import * as React from 'react'
 import Link from 'next/link'
 import { MenuFila } from '@/components/shared/menu-fila'
 import { useQuery } from '@tanstack/react-query'
-import { Search, Layers, Image as ImageIcon, AlertCircle, Eye, Download, FolderOpen, Info, FileSpreadsheet } from 'lucide-react'
+import { Search, Layers, Image as ImageIcon, AlertCircle, Eye, Download, Info, FileSpreadsheet } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
+import { Chip, Rotulo, AtajosFecha, ArbolZip } from '@/components/paquetes/descarga-ui'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -267,102 +268,133 @@ export function ExpedienteClient() {
   }
 
   const casilla = (k: keyof typeof formatos, t: string, deshabilitado?: string) => (
-    <label className={cn('flex items-center gap-2 text-[13px]', deshabilitado && 'text-muted-foreground')}>
-      <input type="checkbox" checked={formatos[k] && !deshabilitado} disabled={!!deshabilitado} onChange={(e) => setFormatos((x) => ({ ...x, [k]: e.target.checked }))} />
-      {t}{deshabilitado && <span className="text-[11.5px]">({deshabilitado})</span>}
+    <label className={cn('flex min-h-9 items-center gap-2 rounded-lg border px-2.5 text-[13px] max-lg:min-h-11',
+      formatos[k] && !deshabilitado ? 'border-primary/50 bg-primary/[0.04]' : 'border-border', deshabilitado && 'text-muted-foreground')}>
+      <input type="checkbox" className="size-4" checked={formatos[k] && !deshabilitado} disabled={!!deshabilitado} onChange={(e) => setFormatos((x) => ({ ...x, [k]: e.target.checked }))} />
+      {t}{deshabilitado && <span className="text-[12px]">({deshabilitado})</span>}
     </label>
   )
 
+  // Solo presentación: el nombre y las rutas son los mismos que escribe `generar`
+  const nombreZip = elegidos[0] ? `EXPEDIENTE_PCI_${corto(elegidos[0].pci_code)}${plazo ? `_PLAZO_${plazo}_DIAS` : ''}.zip` : 'EXPEDIENTE.zip'
+  const rutasZip = archivos()
+
   return (
     <>
-      <PageHeader title="Exportar expediente" description={`${pcis.data?.find((p) => p.id === pci)?.code ?? 'PCI'}${plazo ? ` / Plazo ${plazo} días` : ''}`} />
+      <PageHeader title="Expediente de un PCI"
+        description={`${pcis.data?.find((p) => p.id === pci)?.code ?? 'PCI'}${plazo ? ` / Plazo ${plazo} días` : ''} · carpetas PCI › plazo › ítem con fotos (1) Antes, (2) Durante y (3) Después`} />
       <PageBody className="space-y-4">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[[elegidos.length, `Ítems seleccionados de ${fmtNumber(visibles.length)} en el filtro`, Layers, 'text-primary'], [totalFotos, 'Fotos', ImageIcon, 'text-success'],
-            [conFaltantes, 'Con fases faltantes (no son observaciones)', AlertCircle, 'text-violet-600'], [soloObservados, 'Observados (SERVICON o COVINCA)', AlertCircle, 'text-destructive']].map(([v, t, I, c]: any) => (
-            <div key={t} className="bg-card flex items-center gap-3 rounded-xl border border-border p-4"><I className={cn('size-6', c)} />
-              <span><strong className="block text-[22px] tabular-nums">{fmtNumber(v)}</strong><span className="text-muted-foreground text-[12.5px]">{t}</span></span></div>
-          ))}
-        </div>
-        <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <Card>
-            <CardContent className="space-y-3 p-4">
-              <div className="grid gap-2 sm:grid-cols-2">
-                <Select value={pci} onValueChange={(v) => v && setPci(v)}><SelectTrigger className="h-9"><SelectValue placeholder="PCI" /></SelectTrigger>
+            <CardContent className="space-y-5 p-4 sm:p-5">
+              <div>
+                <Rotulo>PCI</Rotulo>
+                <Select value={pci} onValueChange={(v) => v && setPci(v)}><SelectTrigger aria-label="PCI"><SelectValue placeholder="PCI" /></SelectTrigger>
                   <SelectContent>{(pcis.data ?? []).map((p) => <SelectItem key={p.id} value={p.id}>{p.code}</SelectItem>)}</SelectContent></Select>
-                <Select value={plazo || '__t'} onValueChange={(v) => v && setPlazo(v === '__t' ? '' : v)}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                  <SelectContent><SelectItem value="__t">Plazo: Todos</SelectItem>{plazos.map((p) => <SelectItem key={p} value={String(p)}>{p} {p === 1 ? 'día' : 'días'}</SelectItem>)}</SelectContent></Select>
-                <Select value={crew || '__t'} onValueChange={(v) => v && setCrew(v === '__t' ? '' : v)}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              </div>
+              {plazos.length > 0 && (
+                <div>
+                  <Rotulo>Plazo</Rotulo>
+                  <div className="flex flex-wrap gap-2" role="group" aria-label="Plazo">
+                    <Chip activo={!plazo} onClick={() => setPlazo('')}>Todos</Chip>
+                    {plazos.map((p) => <Chip key={p} activo={plazo === String(p)} onClick={() => setPlazo(String(p))}>{p} {p === 1 ? 'día' : 'días'}</Chip>)}
+                  </div>
+                </div>
+              )}
+              <div>
+                <Rotulo>Vencimiento del ítem</Rotulo>
+                <AtajosFecha desde={desde} hasta={hasta} alElegir={(d, h) => { setDesde(d); setHasta(h) }} className="mb-2" />
+                <div className="grid grid-cols-2 gap-2 text-[12px]">
+                  <label><span className="text-muted-foreground mb-1 block">Desde</span><Input type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} /></label>
+                  <label><span className="text-muted-foreground mb-1 block">Hasta</span><Input type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} /></label>
+                </div>
+                {(desde || hasta) && (
+                  <button type="button" onClick={() => { setDesde(''); setHasta('') }} className="text-primary mt-1 min-h-8 text-[12.5px] font-medium hover:underline max-lg:min-h-11">Quitar fechas</button>
+                )}
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Select value={crew || '__t'} onValueChange={(v) => v && setCrew(v === '__t' ? '' : v)}><SelectTrigger aria-label="Cuadrilla"><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value="__t">Cuadrilla: Todas</SelectItem>{cuadrillas.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>
-                <Select value={estado || '__t'} onValueChange={(v) => v && setEstado(v === '__t' ? '' : v)}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                <Select value={estado || '__t'} onValueChange={(v) => v && setEstado(v === '__t' ? '' : v)}><SelectTrigger aria-label="Estado"><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value="__t">Estado: Todos</SelectItem><SelectItem value="completo">Completo</SelectItem>
                     <SelectItem value="incompleto">Con faltantes</SelectItem><SelectItem value="observado">Observado</SelectItem></SelectContent></Select>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-[12px]">
-                <label><span className="text-muted-foreground block">Desde</span><Input type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} className="h-9" /></label>
-                <label><span className="text-muted-foreground block">Hasta</span><Input type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} className="h-9" /></label>
-              </div>
               <div className="relative"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
                 <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar ítem..." className="pl-8" /></div>
-              <div className="flex items-center justify-between text-[13px]">
-                <strong>Selección de ítems</strong>
-                <span className="flex items-center gap-3"><span className="text-muted-foreground">Total: {fmtNumber(totalFotos)} archivos</span>
-                  <label className="flex items-center gap-1.5"><input type="checkbox" checked={visibles.length > 0 && elegidos.length === visibles.length}
-                    onChange={(e) => setExcl((x) => { const n = new Set(x); visibles.forEach((i) => (e.target.checked ? n.delete(i.id) : n.add(i.id))); return n })} />Seleccionar todos los del filtro</label></span>
-              </div>
-              {items.isLoading ? <SkeletonList rows={5} /> : visibles.length === 0 ? <p className="text-muted-foreground text-[13px]">{items.isError ? 'No se pudo cargar la lista de ítems; vuelve a intentarlo.' : 'Ningún ítem cumple este filtro (no es un error de carga).'}</p> : (
-                <div className="max-h-[calc(var(--vh)_*_50)] divide-y divide-border overflow-y-auto rounded-lg border border-border">
-                  {visibles.map((i) => {
-                    const { faltan } = fotosOficiales(i.item_number, i.fotos)
-                    return (
-                      <label key={i.id} className="flex items-center gap-3 px-3 py-2 text-[13px]">
-                        <input type="checkbox" checked={sel.has(i.id)} onChange={(e) => alternar(i.id, e.target.checked)} />
-                        <strong className="w-12">{i.item_number}</strong>
-                        <span className={cn('rounded-md px-2 py-0.5 text-[11.5px] font-semibold', faltan.length ? 'bg-violet-500/12 text-violet-700 dark:text-violet-300' : 'bg-success/12 text-success')}>
-                          {faltan.length ? `Falta ${faltan.join(', ')}` : 'Completo'}</span>
-                        {i.observado && <span className="bg-destructive/10 text-destructive rounded-md px-2 py-0.5 text-[11.5px] font-semibold">Observado</span>}
-                        <span className="text-muted-foreground ml-auto flex items-center gap-1"><ImageIcon className="size-3.5" />{i.fotos.length} fotos</span>
-                        <Link href={`/pci/${i.pci_id}/item/${i.id}`} onClick={(e) => e.stopPropagation()}><Eye className="text-muted-foreground size-4" /></Link>
-                        <span onClick={(e) => e.preventDefault()}><MenuFila opciones={[
-                          { t: 'Ver ítem', href: `/pci/${i.pci_id}/item/${i.id}` },
-                          { t: 'Ver evidencia', href: `/pci/${i.pci_id}/item/${i.id}?tab=evidencia` },
-                          { t: 'Ver documentos', href: `/pci/${i.pci_id}/item/${i.id}?tab=documentos` },
-                          { t: 'Historial del ítem', href: `/pci/${i.pci_id}/item/${i.id}?tab=historial` },
-                          { t: sel.has(i.id) ? 'Quitar de la selección' : 'Agregar a la selección', onClick: () => alternar(i.id, !sel.has(i.id)) },
-                        ]} /></span>
-                      </label>
-                    )
-                  })}
+              <div>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                  <strong>Ítems ({fmtNumber(elegidos.length)} de {fmtNumber(visibles.length)})</strong>
+                  <label className="flex min-h-9 items-center gap-1.5 max-lg:min-h-11"><input type="checkbox" className="size-4" checked={visibles.length > 0 && elegidos.length === visibles.length}
+                    onChange={(e) => setExcl((x) => { const n = new Set(x); visibles.forEach((i) => (e.target.checked ? n.delete(i.id) : n.add(i.id))); return n })} />Seleccionar todos los del filtro</label>
                 </div>
-              )}
+                {items.isLoading ? <SkeletonList rows={5} /> : visibles.length === 0 ? <p className="text-muted-foreground text-[13px]">{items.isError ? 'No se pudo cargar la lista de ítems; vuelve a intentarlo.' : 'Ningún ítem cumple este filtro (no es un error de carga).'}</p> : (
+                  <div className="max-h-[calc(var(--vh)_*_50)] divide-y divide-border overflow-y-auto rounded-lg border border-border">
+                    {visibles.map((i) => {
+                      const { faltan } = fotosOficiales(i.item_number, i.fotos)
+                      return (
+                        <label key={i.id} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-[13px]">
+                          <input type="checkbox" className="size-4" checked={sel.has(i.id)} onChange={(e) => alternar(i.id, e.target.checked)} />
+                          <strong className="w-14">Ítem {i.item_number}</strong>
+                          <span className="text-muted-foreground text-[12px]">{i.term_days} {i.term_days === 1 ? 'día' : 'días'}</span>
+                          <span className={cn('rounded-md px-2 py-0.5 text-[12px] font-semibold', faltan.length ? 'bg-violet-500/12 text-violet-700 dark:text-violet-300' : 'bg-success/12 text-success')}>
+                            {faltan.length ? `Falta ${faltan.join(', ')}` : 'Completo'}</span>
+                          {i.observado && <span className="bg-observado/12 text-observado rounded-md px-2 py-0.5 text-[12px] font-semibold">Observado</span>}
+                          <span className="text-muted-foreground ml-auto flex items-center gap-1 text-[12px]"><ImageIcon className="size-3.5" />{i.fotos.length} fotos</span>
+                          <Link href={`/pci/${i.pci_id}/item/${i.id}`} onClick={(e) => e.stopPropagation()} aria-label={`Ver ítem ${i.item_number}`}
+                            className="hover:bg-secondary inline-flex size-9 items-center justify-center rounded-md max-lg:size-11"><Eye className="text-muted-foreground size-4" /></Link>
+                          <span onClick={(e) => e.preventDefault()}><MenuFila opciones={[
+                            { t: 'Ver ítem', href: `/pci/${i.pci_id}/item/${i.id}` },
+                            { t: 'Ver evidencia', href: `/pci/${i.pci_id}/item/${i.id}?tab=evidencia` },
+                            { t: 'Ver documentos', href: `/pci/${i.pci_id}/item/${i.id}?tab=documentos` },
+                            { t: 'Historial del ítem', href: `/pci/${i.pci_id}/item/${i.id}?tab=historial` },
+                            { t: sel.has(i.id) ? 'Quitar de la selección' : 'Agregar a la selección', onClick: () => alternar(i.id, !sel.has(i.id)) },
+                          ]} /></span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader><CardTitle className="text-[14px]">Formatos</CardTitle></CardHeader>
-            <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                {casilla('excel', 'Excel')}{casilla('pdf', 'PDF')}{casilla('panel', 'Panel fotográfico')}{casilla('jpg', 'Fotos JPG')}
-                {casilla('mapa', 'Mapa', conCoordenadas ? undefined : 'Sin coordenadas')}
+
+          <Card className="xl:sticky xl:top-4 xl:self-start">
+            <CardContent className="space-y-4 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[15px] font-semibold">Vista previa del ZIP</p>
+                <span className="bg-card text-muted-foreground rounded-full border border-border px-2.5 py-1 text-[12px]">PCI › plazo › ítem</span>
               </div>
-              <p className="pt-1 text-[13px] font-semibold">Estructura de descarga</p>
-              {elegidos[0] ? (
-                <div className="bg-secondary/50 rounded-md px-3 py-2 font-mono text-[11.5px]">
-                  <p className="flex items-center gap-1.5"><FolderOpen className="size-3.5" />{carpeta(elegidos[0])}</p>
-                  {fotosOficiales(elegidos[0].item_number, elegidos[0].fotos).oficiales.map((o) => <p key={o.nombre} className="pl-5">{o.nombre}</p>)}
+              {elegidos.length ? (
+                <ArbolZip nombreZip={nombreZip} rutas={rutasZip} conteos porCarpeta={5} />
+              ) : <p className="text-muted-foreground text-[13px]">Selecciona ítems para ver cómo queda.</p>}
+
+              <div>
+                <Rotulo>Qué incluir</Rotulo>
+                <div className="grid grid-cols-2 gap-2">
+                  {casilla('jpg', 'Fotos JPG')}{casilla('panel', 'Panel fotográfico')}{casilla('pdf', 'PDF')}{casilla('excel', 'Excel')}
+                  {casilla('mapa', 'Mapa', conCoordenadas ? undefined : 'Sin coordenadas')}
                 </div>
-              ) : <p className="text-muted-foreground text-[12.5px]">Selecciona ítems.</p>}
+                <label className="mt-2 flex min-h-9 items-center gap-2 text-[13px] max-lg:min-h-11"><input type="checkbox" className="size-4" checked={historial} onChange={(e) => setHistorial(e.target.checked)} />Incluir historial de revisiones</label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">
+                {[[elegidos.length, 'Ítems', Layers, 'text-primary'], [totalFotos, 'Fotos', ImageIcon, 'text-success'],
+                  [conFaltantes, 'Con fases faltantes', AlertCircle, 'text-violet-600'], [soloObservados, 'Observados', AlertCircle, 'text-observado']].map(([v, t, I, c]: any) => (
+                  <div key={t} className="bg-secondary/40 flex items-center gap-2 rounded-lg px-3 py-2"><I className={cn('size-4 shrink-0', c)} />
+                    <span className="text-[12.5px]"><strong className="text-[15px] tabular-nums">{fmtNumber(v)}</strong> <span className="text-muted-foreground">{t}</span></span></div>
+                ))}
+              </div>
               {observados > 0 && (
                 <p className="flex items-start gap-1.5 rounded-md bg-violet-500/[0.08] px-2.5 py-2 text-[12.5px] font-semibold text-violet-700 dark:text-violet-300">
-                  <Info className="mt-0.5 size-3.5 shrink-0" />Se incluyen {observados} ítems observados o incompletos; los faltantes constan en el manifiesto.</p>
+                  <Info className="mt-0.5 size-3.5 shrink-0" />Se incluyen {observados} ítems observados o incompletos; los faltantes constan en el manifiesto (no son observaciones).</p>
               )}
-              <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={historial} onChange={(e) => setHistorial(e.target.checked)} />Incluir historial de revisiones</label>
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" onClick={() => setPrevia(true)} disabled={!elegidos.length}><Eye className="size-4" />Vista previa</Button>
-                <SiPuede modulo="reportes" accion="exportar"><Button onClick={generar} loading={estadoPaquete === 'En preparación'} disabled={!elegidos.length}><Download className="size-4" />Generar paquete</Button></SiPuede>
+              <div className="grid gap-2 sm:grid-cols-[auto_1fr]">
+                <Button variant="outline" onClick={() => setPrevia(true)} disabled={!elegidos.length}><Eye className="size-4" />Detalle</Button>
+                <SiPuede modulo="reportes" accion="exportar"><Button variant="success" size="lg" className="w-full" onClick={generar} loading={estadoPaquete === 'En preparación'} disabled={!elegidos.length}><Download className="size-5" />Descargar ZIP</Button></SiPuede>
               </div>
               {estadoPaquete && <p className={cn('text-[12.5px] font-medium', estadoPaquete === 'Error' ? 'text-destructive' : estadoPaquete === 'Listo' ? 'text-success' : 'text-info')}>
                 Estado: {estadoPaquete}{estadoPaquete === 'Error' ? ' · puedes reintentar sin duplicar' : ''}</p>}
-              <p className="text-muted-foreground text-[11.5px]">Los filtros se aplican al paquete y al reporte. {role === 'visor' ? 'Solo información publicada.' : ''}</p>
+              <p className="text-muted-foreground text-[12px]">Los filtros se aplican al paquete y al reporte. {role === 'visor' ? 'Solo información publicada.' : ''} Para varios PCI y meses a la vez, usa <Link href="/paquetes" className="text-primary font-medium hover:underline">Descargar evidencias</Link>.</p>
             </CardContent>
           </Card>
         </div>
@@ -390,7 +422,7 @@ export function ExpedienteClient() {
             </div>
           </div>
           <p className="text-[12.5px] font-semibold">Archivos que se generarán</p>
-          <div className="font-mono text-[11.5px]">{archivos().map((a) => <p key={a} className="flex items-center gap-1.5">{a.endsWith('.xlsx') ? <FileSpreadsheet className="size-3" /> : null}{a}</p>)}</div>
+          <div className="font-mono text-[12px]">{archivos().map((a) => <p key={a} className="flex items-center gap-1.5">{a.endsWith('.xlsx') ? <FileSpreadsheet className="size-3" /> : null}{a}</p>)}</div>
         </DialogContent>
       </Dialog>
     </>

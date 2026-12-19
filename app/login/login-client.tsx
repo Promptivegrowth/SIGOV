@@ -29,6 +29,11 @@ const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === 'true'
  * El acceso rápido por rol se mantiene mientras `NEXT_PUBLIC_DEMO_MODE` esté
  * encendido —es lo que permite probar el sistema con los cinco perfiles sin
  * tipear— y viene plegado, para que no compita con el formulario real.
+ *
+ * Rediseño UX (22/12), solo estética: la paleta de la marca (azul #013266,
+ * azul de acción #014B97, verde #0B8637 y lima del logotipo), una franja
+ * con esos colores sobre la tarjeta y textos y toques a la medida del
+ * celular. Mismos campos (#email, #password), mismo botón y mismo flujo.
  */
 export function LoginClient() {
   const router = useRouter()
@@ -74,7 +79,9 @@ export function LoginClient() {
   return (
     <div className="relative flex min-h-[calc(var(--vh)_*_100)] flex-col items-center justify-center overflow-hidden px-4 py-8">
       {/* ═══ El fondo ═════════════════════════════════════════════════ */}
-      <div className="absolute inset-0 -z-10 bg-[oklch(0.245_0.080_256)]" />
+      <div className="absolute inset-0 -z-10 bg-[#013266]" />
+      {/* Un velo más oscuro arriba: el logotipo y la tarjeta resaltan */}
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(0,20,48,.55)_0%,rgba(1,50,102,0)_55%)]" />
       <div
         className="pointer-events-none absolute inset-0 -z-10 opacity-[0.13]"
         style={{
@@ -84,10 +91,10 @@ export function LoginClient() {
           maskImage: 'radial-gradient(ellipse 80% 60% at 50% 45%,#000 25%,transparent 75%)',
         }}
       />
-      {/* Un resplandor verde abajo, del lado de la marca */}
+      {/* Un resplandor verde abajo, del lado de la marca (verde y lima del logotipo) */}
       <div
-        className="pointer-events-none absolute -bottom-40 left-1/2 -z-10 h-[420px] w-[720px] -translate-x-1/2 rounded-full opacity-[0.16] blur-3xl"
-        style={{ background: 'oklch(0.62 0.19 142)' }}
+        className="pointer-events-none absolute -bottom-40 left-1/2 -z-10 h-[420px] w-[720px] -translate-x-1/2 rounded-full opacity-[0.18] blur-3xl"
+        style={{ background: 'radial-gradient(closest-side, #6BB43B, #0B8637 60%, transparent)' }}
       />
 
       {/* ═══ La marca ═════════════════════════════════════════════════ */}
@@ -99,10 +106,10 @@ export function LoginClient() {
       >
         <LogoEnMovimiento size={62} />
         <div className="flex flex-col items-center gap-1">
-          <span className="font-marca text-[27px] leading-none font-bold tracking-tight text-white">
-            SIGO<span className="text-[oklch(0.72_0.19_140)]">V</span>
+          <span className="font-marca text-[30px] leading-none font-bold tracking-tight text-white">
+            SIGO<span className="text-brand-lima">V</span>
           </span>
-          <span className="text-[10.5px] font-medium tracking-[0.2em] text-white/45 uppercase">
+          <span className="text-[12px] font-medium tracking-[0.16em] text-white/60 uppercase">
             {APP.tagline}
           </span>
         </div>
@@ -113,9 +120,11 @@ export function LoginClient() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-        className="bg-card w-full max-w-[400px] rounded-2xl border border-white/10 p-7 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.55)] sm:p-8"
+        className="bg-card relative w-full max-w-[400px] overflow-hidden rounded-2xl border border-white/10 p-6 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.55)] sm:p-8"
       >
-        <h1 className="text-[19px] font-bold tracking-tight">Ingresar al sistema</h1>
+        {/* La franja de la marca: azul, verde y lima del logotipo */}
+        <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,#014B97_0%,#0B8637_60%,#6BB43B_100%)]" />
+        <h1 className="text-[20px] font-bold tracking-tight">Ingresar al sistema</h1>
         <p className="text-muted-foreground mt-1 text-[13px]">
           Con tu cuenta de {APP.org}.
         </p>
@@ -154,7 +163,7 @@ export function LoginClient() {
                     description: 'Por seguridad, las contraseñas solo las reasigna un Administrador.',
                   })
                 }
-                className="text-muted-foreground hover:text-foreground text-[11.5px] transition-colors"
+                className="hover:text-foreground -my-2 inline-flex min-h-11 items-center text-[12.5px] text-[#014B97] transition-colors dark:text-primary lg:min-h-0"
               >
                 ¿Olvidaste tu contraseña?
               </button>
@@ -168,12 +177,12 @@ export function LoginClient() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="h-11 pr-10"
+                className="h-11 pr-12"
               />
               <button
                 type="button"
                 onClick={() => setShowPass((v) => !v)}
-                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 transition-colors"
+                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-0.5 grid size-10 -translate-y-1/2 place-items-center rounded-md transition-colors"
                 aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
               >
                 {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -192,7 +201,7 @@ export function LoginClient() {
             </motion.div>
           )}
 
-          <Button type="submit" className="h-11 w-full text-[15px]" loading={loading === 'form'}>
+          <Button type="submit" className="h-12 w-full bg-[#014B97] text-[15px] font-semibold text-white hover:bg-[#013266]" loading={loading === 'form'}>
             <LogIn className="size-4" />
             Ingresar
           </Button>
@@ -204,7 +213,8 @@ export function LoginClient() {
             <button
               type="button"
               onClick={() => setRolesAbiertos((v) => !v)}
-              className="text-muted-foreground hover:text-foreground flex w-full items-center justify-between text-[12px] font-medium transition-colors"
+              aria-expanded={rolesAbiertos}
+              className="text-muted-foreground hover:text-foreground flex min-h-11 w-full items-center justify-between text-[12.5px] font-medium transition-colors"
             >
               Entrar con un rol de prueba
               <ChevronDown
@@ -228,25 +238,25 @@ export function LoginClient() {
                       onClick={() => void signIn(u.email, DEMO_PASSWORD, u.email)}
                       disabled={!!loading}
                       className={cn(
-                        'hover:bg-secondary/60 flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors',
+                        'hover:bg-secondary/60 flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors',
                         'disabled:pointer-events-none disabled:opacity-60',
                         cargando && 'bg-secondary'
                       )}
                     >
                       <span
-                        className="flex size-7 shrink-0 items-center justify-center rounded-md text-[10px] font-bold text-white"
+                        className="flex size-8 shrink-0 items-center justify-center rounded-md text-[12px] font-bold text-white"
                         style={{ background: role.color }}
                       >
                         {initials(u.name)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[12.5px] font-medium leading-tight">
+                        <span className="block truncate text-[13px] font-medium leading-tight">
                           {u.name}
                           <span className="text-muted-foreground ml-1.5 font-normal">
                             · {role.label}
                           </span>
                         </span>
-                        <span className="text-muted-foreground block truncate text-[11px] leading-tight">
+                        <span className="text-muted-foreground block truncate text-[12px] leading-tight">
                           {u.email}
                           {u.hint ? ` · ${u.hint}` : ''}
                         </span>
@@ -254,9 +264,9 @@ export function LoginClient() {
                     </button>
                   )
                 })}
-                <p className="text-muted-foreground pt-1 text-[11px]">
+                <p className="text-muted-foreground pt-1 text-[12px]">
                   Contraseña de todos:{' '}
-                  <code className="bg-muted rounded px-1.5 py-0.5 font-mono text-[10.5px]">
+                  <code className="bg-muted rounded px-1.5 py-0.5 font-mono text-[12px]">
                     {DEMO_PASSWORD}
                   </code>
                 </p>
@@ -269,7 +279,7 @@ export function LoginClient() {
       {/* ═══ El pie ═══════════════════════════════════════════════════ */}
       <div className="mt-7 flex flex-col items-center gap-3">
         <ServiconLogo width={132} claro />
-        <p className="text-[10.5px] text-white/35">
+        <p className="text-center text-[12px] text-white/55">
           {APP.org} · Desarrollado por {APP.builtBy}
         </p>
       </div>

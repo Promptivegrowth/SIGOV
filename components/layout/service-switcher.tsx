@@ -15,16 +15,19 @@ export function ServiceSwitcher({ collapsed }: { collapsed?: boolean }) {
 
   const trigger = (
     <button
+      aria-label={`Contrato activo: ${service.name}. Cambiar de contrato`}
       className={cn(
-        'group flex w-full items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.05] p-2.5 text-left transition-colors hover:bg-white/[0.09]',
+        'group flex w-full items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.05] p-2 text-left transition-colors hover:bg-white/[0.09]',
         collapsed && 'lg:justify-center lg:p-2'
       )}
     >
       <span
-        className="flex size-7 shrink-0 items-center justify-center rounded-md text-[10px] font-bold text-white"
+        className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md text-[12px] font-bold text-white"
         style={{ background: service.color }}
+        title={service.code}
       >
-        {service.code}
+        {/* El código completo («PRUEBA», «TAC-01»…) no cabe en el cuadro: van sus dos primeras letras */}
+        {service.code.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase()}
       </span>
       {!collapsed && (
         <>
@@ -32,7 +35,7 @@ export function ServiceSwitcher({ collapsed }: { collapsed?: boolean }) {
             <span className="block truncate text-[12.5px] font-semibold leading-tight text-white">
               {service.name}
             </span>
-            <span className="block truncate text-[10.5px] leading-tight text-white/45">
+            <span className="block truncate text-[12px] leading-tight text-white/55">
               {ROLES[role].label}
               {service.contract_code ? ` · ${service.contract_code}` : ''}
             </span>

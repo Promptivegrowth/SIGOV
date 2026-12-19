@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Wallet, ReceiptText, Landmark, Check, X, AlertTriangle, Eye, Banknote,
+  Wallet, ReceiptText, Landmark, Check, X, AlertTriangle, Eye, Banknote, ChevronRight,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
@@ -62,6 +62,11 @@ const soles = (n: number) =>
  * El capataz anota el gasto con su boleta desde el celular; aquí es donde se
  * revisa, se aprueba u observa, y donde se responden las solicitudes de
  * depósito. Sin esta pantalla el dinero entra al sistema pero nunca se cierra.
+ *
+ * Rediseño UX (22/12), solo presentación: el saldo de cada caja manda en su
+ * tarjeta, lo pendiente de decidir (gastos por revisar, solicitudes
+ * abiertas) se anuncia arriba con su atajo, y en cada gasto o solicitud la
+ * acción (Revisar / Responder) es el botón principal. Mismas condiciones.
  */
 export function CajaClient() {
   const { service, profile, can, role } = useSession()
@@ -183,9 +188,9 @@ export function CajaClient() {
             {solicitudes.data?.map((s: any) => {
               const estado = SOLICITUD_ESTADO[s.status as keyof typeof SOLICITUD_ESTADO]
               return (
-                <Card key={s.id}>
-                  <CardContent className="flex flex-wrap items-start gap-3 p-4">
-                    <div className="min-w-0 flex-1">
+                <Card key={s.id} className={cn(SOLICITUD_ABIERTA.includes(s.status) && (s.priority === 'urgente' ? 'border-l-destructive border-l-4' : 'border-l-info border-l-4'))}>
+                  <CardContent className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4">
+                    <div className="min-w-0 flex-1 basis-48">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-medium">{s.reason}</p>
                         <Badge variant={estado?.variant ?? 'outline'}>{estado?.label ?? s.status}</Badge>
@@ -206,20 +211,22 @@ export function CajaClient() {
                       )}
                     </div>
 
-                    <p className="text-lg font-bold tabular-nums">{soles(Number(s.amount))}</p>
+                    <p className="text-lg font-bold whitespace-nowrap tabular-nums">{soles(Number(s.amount))}</p>
 
-                    {s.voucher_path && (
-                      <Button size="sm" variant="outline" onClick={() => verComprobante(s.voucher_path)}>
-                        <ReceiptText /> Comprobante
-                      </Button>
-                    )}
+                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+                      {s.voucher_path && (
+                        <Button size="sm" variant="outline" onClick={() => verComprobante(s.voucher_path)}>
+                          <ReceiptText /> Comprobante
+                        </Button>
+                      )}
 
-                    {/* Solo el administrador las atiende (Elvis, P47) */}
-                    {can.admin && !['depositado', 'rechazado'].includes(s.status) && (
-                      <Button size="sm" onClick={() => setResolviendo(s)}>
-                        <Banknote /> Responder
-                      </Button>
-                    )}
+                      {/* Solo el administrador las atiende (Elvis, P47) */}
+                      {can.admin && !['depositado', 'rechazado'].includes(s.status) && (
+                        <Button size="sm" className={cn(!s.voucher_path && 'col-span-2')} onClick={() => setResolviendo(s)}>
+                          <Banknote /> Responder
+                        </Button>
+                      )}
+                    </div>
                   </CardContent>
                 </Card>
               )
@@ -237,7 +244,30 @@ export function CajaClient() {
       />
 
       <PageBody>
+        {/* Lo que espera una decisión, con su atajo (solo cuenta lo ya cargado) */}
+        {!presupuestal && (pendientes.length > 0 || solicitudesAbiertas.length > 0) && (
+          <div className="mb-4 grid gap-2 sm:grid-cols-2">
+            {pendientes.length > 0 && (
+              <button type="button" onClick={() => setTab('gastos')}
+                className="border-warning/40 bg-warning/8 hover:bg-warning/12 flex min-h-12 items-center gap-3 rounded-xl border px-4 py-2.5 text-left transition-colors">
+                <ReceiptText className="text-warning size-5 shrink-0" />
+                <span className="min-w-0 flex-1 text-[13.5px]"><strong className="tabular-nums">{pendientes.length}</strong> {pendientes.length === 1 ? 'gasto por revisar' : 'gastos por revisar'} <span className="text-muted-foreground text-[12.5px]">en el período</span></span>
+                <ChevronRight className="text-muted-foreground size-4 shrink-0" />
+              </button>
+            )}
+            {solicitudesAbiertas.length > 0 && (
+              <button type="button" onClick={() => setTab('depositos')}
+                className="border-info/30 bg-info/8 hover:bg-info/12 flex min-h-12 items-center gap-3 rounded-xl border px-4 py-2.5 text-left transition-colors">
+                <Landmark className="text-info size-5 shrink-0" />
+                <span className="min-w-0 flex-1 text-[13.5px]"><strong className="tabular-nums">{solicitudesAbiertas.length}</strong> {solicitudesAbiertas.length === 1 ? 'solicitud de depósito abierta' : 'solicitudes de depósito abiertas'}</span>
+                <ChevronRight className="text-muted-foreground size-4 shrink-0" />
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Los saldos: lo primero que administración necesita ver (la caja presupuestal los resume en sus KPIs) */}
+        {!presupuestal && <h2 className="text-muted-foreground mb-2 text-[12px] font-semibold tracking-wide uppercase">Saldo por caja{caja !== 'todas' && <span className="font-normal normal-case"> · toca de nuevo la caja elegida para ver todas</span>}</h2>}
         <div className={cn('grid gap-3 sm:grid-cols-2 xl:grid-cols-3', presupuestal && 'hidden')}>
           {cajas.isLoading && <SkeletonList rows={3} />}
           {cajas.data?.map((c: any) => {
@@ -246,17 +276,23 @@ export function CajaClient() {
             return (
               <Card
                 key={c.id}
+                role="button"
+                tabIndex={0}
+                aria-pressed={elegida}
                 onClick={() => setCaja(elegida ? 'todas' : c.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setCaja(elegida ? 'todas' : c.id) } }}
                 className={cn(
-                  'cursor-pointer transition-all hover:shadow-sm',
+                  'cursor-pointer border-l-4 transition-all hover:shadow-sm',
+                  bajo ? 'border-l-destructive' : 'border-l-success',
                   elegida && 'ring-primary/40 ring-2'
                 )}
               >
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-muted-foreground truncate text-[12px]">{c.crew_name ?? c.name}</p>
-                      <p className={cn('text-2xl font-bold', bajo && 'text-destructive')}>
+                      <p className="truncate text-[13px] font-semibold">{c.crew_name ?? c.name}</p>
+                      <p className="text-muted-foreground text-[12px]">Saldo disponible</p>
+                      <p className={cn('text-2xl font-bold tabular-nums', bajo ? 'text-destructive' : 'text-foreground')}>
                         {soles(Number(c.balance))}
                       </p>
                       <p className="text-muted-foreground mt-0.5 truncate text-[12px]">
@@ -286,8 +322,9 @@ export function CajaClient() {
           })}
         </div>
 
-        <Tabs value={tab} onValueChange={setTab} className={presupuestal ? '' : 'mt-6'}>
-          <TabsList>
+        <Tabs value={tab} onValueChange={setTab} className={cn('min-w-0', presupuestal ? '' : 'mt-6')}>
+          {/* w-0 + min-w-full: la fila de pestañas no ensancha la página en el celular; se desliza */}
+          <TabsList className="max-lg:w-0 max-lg:min-w-full">
             {presupuestal && <>
               <TabsTrigger value="resumen"><BarChart3 className="size-3.5" />Resumen</TabsTrigger>
               <TabsTrigger value="movimientos"><ArrowLeftRight className="size-3.5" />Movimientos{solicitudesAbiertas.length > 0 && <Badge variant="warning" className="ml-1.5">{solicitudesAbiertas.length}</Badge>}</TabsTrigger>
@@ -325,10 +362,11 @@ export function CajaClient() {
             {movimientos.data?.map((m: any) => {
               const estado = MOVIMIENTO_ESTADO[m.status as keyof typeof MOVIMIENTO_ESTADO]
               const entra = Number(m.signed_amount) >= 0
+              const porRevisar = can.admin && m.status !== 'aprobado' && m.kind !== 'apertura'
               return (
-                <Card key={m.id}>
-                  <CardContent className="flex flex-wrap items-start gap-3 p-4">
-                    <div className="min-w-0 flex-1">
+                <Card key={m.id} className={cn(m.status === 'registrado' && 'border-l-warning border-l-4', m.status === 'observado' && 'border-l-destructive border-l-4')}>
+                  <CardContent className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4">
+                    <div className="min-w-0 flex-1 basis-48">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-medium">{m.description}</p>
                         <Badge variant={estado?.variant ?? 'outline'}>{estado?.label ?? m.status}</Badge>
@@ -358,19 +396,19 @@ export function CajaClient() {
                       )}
                     </div>
 
-                    <p className={cn('text-lg font-bold tabular-nums', entra ? 'text-success' : '')}>
+                    <p className={cn('text-lg font-bold whitespace-nowrap tabular-nums', entra ? 'text-success' : '')}>
                       {entra ? '+' : '−'}{soles(Math.abs(Number(m.signed_amount)))}
                     </p>
 
-                    <div className="flex w-full gap-2 sm:w-auto">
+                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
                       {m.storage_path && (
-                        <Button size="sm" variant="outline" onClick={() => verComprobante(m.storage_path)}>
+                        <Button size="sm" variant="outline" className={cn(!porRevisar && 'col-span-2')} onClick={() => verComprobante(m.storage_path)}>
                           <Eye /> Comprobante
                         </Button>
                       )}
-                      {can.admin && m.status !== 'aprobado' && m.kind !== 'apertura' && (
-                        <Button size="sm" onClick={() => setRevisando(m)}>
-                          Revisar
+                      {porRevisar && (
+                        <Button size="sm" className={cn(!m.storage_path && 'col-span-2')} onClick={() => setRevisando(m)}>
+                          <Check /> Revisar
                         </Button>
                       )}
                     </div>
@@ -465,8 +503,11 @@ function RevisionDialog({
           <DialogDescription>{movimiento.description}</DialogDescription>
         </DialogHeader>
 
+        <p className="bg-secondary/60 flex items-baseline justify-between rounded-lg px-3 py-2">
+          <span className="text-muted-foreground text-[12.5px]">Importe</span>
+          <span className="text-xl font-bold tabular-nums">{soles(Number(movimiento.amount))}</span>
+        </p>
         <dl className="grid grid-cols-2 gap-3 text-[13px]">
-          <Dato titulo="Importe" valor={soles(Number(movimiento.amount))} />
           <Dato titulo="Fecha" valor={fmtDate(movimiento.occurred_on)} />
           <Dato titulo="Rubro" valor={movimiento.category ?? '—'} />
           <Dato titulo="Caja" valor={movimiento.box_code} />
@@ -504,14 +545,15 @@ function RevisionDialog({
           />
         </Field>
 
-        <DialogFooter className="flex-col gap-2 sm:flex-row">
-          <Button variant="outline" disabled={enviando} onClick={() => ejecutar('anulado')}>
+        {/* En el celular «Aprobar» queda arriba, a mano; Anular, la más grave, al final */}
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+          <Button variant="outline" disabled={enviando} onClick={() => ejecutar('anulado')} className="text-destructive">
             <X /> Anular
           </Button>
-          <Button variant="outline" disabled={enviando} onClick={() => ejecutar('observado')}>
+          <Button variant="outline" disabled={enviando} onClick={() => ejecutar('observado')} className="text-observado">
             <AlertTriangle /> Observar
           </Button>
-          <Button disabled={enviando} onClick={() => ejecutar('aprobado')}>
+          <Button variant="success" disabled={enviando} onClick={() => ejecutar('aprobado')}>
             <Check /> Aprobar
           </Button>
         </DialogFooter>
@@ -656,7 +698,8 @@ function DepositoDialog({
           <Textarea value={nota} onChange={(e) => setNota(e.target.value)} rows={2} />
         </Field>
 
-        <div className="flex flex-wrap gap-2">
+        <p className="text-muted-foreground text-[12px] font-semibold tracking-wide uppercase">Cambiar estado</p>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           {solicitud.status === 'solicitado' && (
             <Button size="sm" variant="outline" disabled={enviando} onClick={() => mover('en_evaluacion')}>
               <Eye /> En evaluación
@@ -678,7 +721,7 @@ function DepositoDialog({
         </div>
 
         <DialogFooter>
-          <Button disabled={enviando} onClick={depositar}>
+          <Button variant="success" className="w-full sm:w-auto" disabled={enviando} onClick={depositar}>
             <Banknote /> Registrar depósito
           </Button>
         </DialogFooter>
@@ -690,7 +733,7 @@ function DepositoDialog({
 function Dato({ titulo, valor }: { titulo: string; valor: string }) {
   return (
     <div>
-      <dt className="text-muted-foreground text-[11px] uppercase tracking-wide">{titulo}</dt>
+      <dt className="text-muted-foreground text-[12px] uppercase tracking-wide">{titulo}</dt>
       <dd className="font-medium">{valor}</dd>
     </div>
   )

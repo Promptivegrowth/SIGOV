@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CalendarClock, FireExtinguisher, BriefcaseMedical, Droplets, ShieldAlert,
-  TriangleAlert, CheckCircle2, Wrench, Truck, CircleCheck, Plus,
+  TriangleAlert, CheckCircle2, Wrench, Truck, CircleCheck, Plus, ChevronRight,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
@@ -213,7 +213,7 @@ export function VencimientosClient() {
 
       <PageBody>
         {/* Los escalones de aviso, que son también el filtro */}
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
           {ESCALONES.map((e) => {
             const cuantos = conteos[e.key] ?? 0
             const elegido = escalon === e.key
@@ -226,7 +226,7 @@ export function VencimientosClient() {
                   elegido && 'ring-primary/40 ring-2'
                 )}
               >
-                <CardContent className="flex items-center gap-3 p-4">
+                <CardContent className="flex items-center gap-3 p-3 sm:p-4">
                   <span className={cn('h-10 w-1.5 shrink-0 rounded-full', e.fondo)} />
                   <div>
                     <p className={cn('text-2xl font-bold', cuantos > 0 && e.tono)}>{cuantos}</p>
@@ -289,37 +289,50 @@ export function VencimientosClient() {
               />
             )}
 
-            {visibles.map((v: any) => {
-              const origen = ORIGEN[v.origen as keyof typeof ORIGEN]
-              const Icono = origen?.icon ?? ShieldAlert
-              return (
-                // Un vehículo aparece tres veces —SOAT, revisión y póliza—
-                // con el mismo id: la fecha y el detalle son lo que distingue
-                // cada fila.
-                <Card key={`${v.origen}-${v.id}-${v.detalle}-${v.due_date}`}>
-                  <CardContent className="flex flex-wrap items-center gap-3 p-4">
-                    <Icono className={cn('size-5 shrink-0', tonoDe(v.semaforo))} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium">{v.titulo}</p>
-                        <Badge variant="outline">{v.referencia}</Badge>
-                      </div>
-                      <p className="text-muted-foreground mt-0.5 text-[13px]">
-                        {[v.detalle, v.crew_name, fmtDate(v.due_date)].filter(Boolean).join(' · ')}
-                      </p>
-                    </div>
-                    <p className={cn('text-sm font-semibold', tonoDe(v.semaforo))}>
-                      {plazo(v.days_left)}
-                    </p>
-                    {v.origen === 'pci' && (
-                      <Button size="sm" variant="outline" asChild>
-                        <Link href="/pci">Ver PCI</Link>
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
-              )
-            })}
+            {/* Rediseño UX (22/12): una lista compacta en una sola tarjeta, una
+                fila por vencimiento. Antes cada uno era una tarjeta y en el
+                celular la página medía 16 pantallas. */}
+            {visibles.length > 0 && (
+              <Card className="overflow-hidden py-0">
+                <ul className="divide-y divide-border">
+                  {visibles.map((v: any) => {
+                    const origen = ORIGEN[v.origen as keyof typeof ORIGEN]
+                    const Icono = origen?.icon ?? ShieldAlert
+                    const contenido = (
+                      <>
+                        <Icono className={cn('size-5 shrink-0', tonoDe(v.semaforo))} />
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 text-[14px] leading-snug font-medium">
+                            {v.titulo} <span className="text-muted-foreground font-normal">· {v.referencia}</span>
+                          </p>
+                          <p className="text-muted-foreground truncate text-[12.5px]">
+                            {[v.detalle, v.crew_name, fmtDate(v.due_date)].filter(Boolean).join(' · ')}
+                          </p>
+                        </div>
+                        <p className={cn('w-20 shrink-0 text-right text-[13px] leading-tight font-semibold sm:w-auto', tonoDe(v.semaforo))}>
+                          {plazo(v.days_left)}
+                        </p>
+                      </>
+                    )
+                    return (
+                      // Un vehículo aparece tres veces —SOAT, revisión y póliza—
+                      // con el mismo id: la fecha y el detalle son lo que distingue
+                      // cada fila.
+                      <li key={`${v.origen}-${v.id}-${v.detalle}-${v.due_date}`}>
+                        {v.origen === 'pci' ? (
+                          <Link href="/pci" className="hover:bg-secondary/50 flex min-h-14 items-center gap-3 px-4 py-2.5" title="Ver PCI">
+                            {contenido}
+                            <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-label="Ver PCI" />
+                          </Link>
+                        ) : (
+                          <div className="flex min-h-14 items-center gap-3 px-4 py-2.5">{contenido}</div>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </Card>
+            )}
 
             {filtrados.length > visibles.length && (
               <div className="pt-2 text-center">

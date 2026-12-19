@@ -9,6 +9,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.*
@@ -30,7 +42,14 @@ import pe.servicon.sigov.ui.theme.Semaforo
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import pe.servicon.sigov.ui.componentes.ArmazonDeApartado
+import pe.servicon.sigov.ui.parte.EtiquetaUx
+import pe.servicon.sigov.ui.parte.IconoUx
+import pe.servicon.sigov.ui.parte.PestanasUx
+import pe.servicon.sigov.ui.parte.TarjetaUx
+import pe.servicon.sigov.ui.parte.TituloUx
+import pe.servicon.sigov.ui.theme.Borde
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.TintaSuave
 import java.util.Locale
 
 /**
@@ -66,79 +85,97 @@ fun PantallaAvance(
     }
     val abrirEvidencias = { alAbrirEvidencias(desdeSemana.toString(), hastaSemana.toString()) }
 
+    // Rediseño UX (12/2026): hoy, la semana y los PCI en pestañas, para no
+    // tener que recorrer una sola página larga
+    var pestana by rememberSaveable { mutableIntStateOf(0) }
+
     ArmazonDeApartado(
-        titulo = "Mi Avance",
+        titulo = "Mi avance",
         seccion = "Apartado 4.11",
         alVolver = alVolver,
         cuadrilla = estado.cuadrilla.ifBlank { null },
         ayuda = "Tu día, tu semana, tus PCI, tus fotos y lo que tienes pendiente.",
-        acciones = { TextButton(onClick = vm::refrescar) { Text("Actualizar") } },
+        acciones = {
+            IconButton(onClick = vm::refrescar) {
+                Icon(Icons.Outlined.Refresh, contentDescription = "Actualizar", tint = Marca.Azul)
+            }
+        },
     ) { relleno ->
         when {
             estado.cargando -> Box(
                 Modifier.fillMaxSize().padding(relleno),
                 contentAlignment = Alignment.Center,
-            ) { CircularProgressIndicator() }
+            ) { CircularProgressIndicator(color = Marca.Azul) }
 
             estado.error != null -> Box(
                 Modifier.fillMaxSize().padding(relleno).padding(32.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(estado.error!!, style = MaterialTheme.typography.bodyLarge) }
-
-            else -> Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(relleno)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                // REV3-OBS-22: lo de hoy, aparte de la semana que se consulte
-                TituloDeBloque("Resumen de hoy", pe.servicon.sigov.datos.Peru.hoy().let { "%02d/%02d/%d".format(it.dayOfMonth, it.monthValue, it.year) })
-                Cumplimiento(estado)
-                Contadores(estado, alAbrirParte, abrirEvidencias) {
-                    // El acceso rápido: lo vencido primero, si no lo que vence ya
-                    alAbrirPci(null, if (estado.pciPanel.any { it.vencidos > 0 }) "VENCIDO" else "UN_DIA", null)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconoUx(Icons.Outlined.ErrorOutline, Semaforo.Vencido, 56.dp)
+                    Spacer(Modifier.height(12.dp))
+                    Text(estado.error!!, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                 }
-                if (estado.partidas.isNotEmpty()) {
-                    Text(
-                        "Partidas de hoy",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                    estado.partidas.forEach { Partida(it) }
-                }
+            }
 
-                // REV3-OBS-23: el PCI es el estado de hoy, no cambia con la semana
-                BloquePci(estado.pciPanel, alAbrirPci)
-
-                // ─── OBS-49: el resumen de la semana ───────────────────
-                TituloDeBloque("Resumen de la semana seleccionada", "Elige la semana: estas cifras son de esos siete días")
-                SelectorDeSemana(estado, vm::moverSemana)
-                when {
-                    estado.cargandoSemana && estado.resumen == null -> Box(
-                        Modifier.fillMaxWidth().padding(24.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { CircularProgressIndicator() }
-                    estado.resumen == null -> Aviso(estado.errorSemana ?: "No se pudo calcular el resumen.", Marca.Naranja)
-                    else -> {
-                        val r = estado.resumen!!
-                        BloqueProgramacion(r) { alAbrirProgramacion(desdeSemana.toString()) }
-                        BloqueEvidencias(r, abrirEvidencias)
-                        BloqueOtros(r, estado.porSincronizar, estado.conError, alAbrirCaja, alAbrirMateriales, alAbrirSincronizacion)
+            else -> Column(Modifier.fillMaxSize().padding(relleno)) {
+                PestanasUx(
+                    opciones = listOf("Hoy" to null, "Semana" to null, "PCI" to estado.pciPanel.sumOf { it.vencidos }.takeIf { it > 0 }),
+                    elegida = pestana,
+                    alElegir = { pestana = it },
+                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp),
+                )
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    when (pestana) {
+                        0 -> {
+                            // REV3-OBS-22: lo de hoy, aparte de la semana que se consulte
+                            TituloDeBloque("Resumen de hoy", pe.servicon.sigov.datos.Peru.hoy().let { "%02d/%02d/%d".format(it.dayOfMonth, it.monthValue, it.year) })
+                            Cumplimiento(estado)
+                            Contadores(estado, alAbrirParte, abrirEvidencias) {
+                                // El acceso rápido: lo vencido primero, si no lo que vence ya
+                                alAbrirPci(null, if (estado.pciPanel.any { it.vencidos > 0 }) "VENCIDO" else "UN_DIA", null)
+                            }
+                            if (estado.partidas.isNotEmpty()) {
+                                TituloUx("Partidas de hoy")
+                                estado.partidas.forEach { Partida(it) }
+                            }
+                            if (estado.sinFoto > 0) {
+                                Aviso(
+                                    if (estado.sinFoto == 1) "1 registro tuyo todavía no tiene fotografía."
+                                    else "${estado.sinFoto} registros tuyos todavía no tienen fotografía.",
+                                    Marca.Naranja,
+                                )
+                            }
+                        }
+                        // REV3-OBS-23: el PCI es el estado de hoy, no cambia con la semana
+                        2 -> BloquePci(estado.pciPanel, alAbrirPci)
+                        else -> {
+                            // ─── OBS-49: el resumen de la semana ───────────────────
+                            TituloDeBloque("Resumen de la semana seleccionada", "Elige la semana: estas cifras son de esos siete días")
+                            SelectorDeSemana(estado, vm::moverSemana)
+                            when {
+                                estado.cargandoSemana && estado.resumen == null -> Box(
+                                    Modifier.fillMaxWidth().padding(24.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) { CircularProgressIndicator(color = Marca.Azul) }
+                                estado.resumen == null -> Aviso(estado.errorSemana ?: "No se pudo calcular el resumen.", Marca.Naranja)
+                                else -> {
+                                    val r = estado.resumen!!
+                                    BloqueProgramacion(r) { alAbrirProgramacion(desdeSemana.toString()) }
+                                    BloqueEvidencias(r, abrirEvidencias)
+                                    BloqueOtros(r, estado.porSincronizar, estado.conError, alAbrirCaja, alAbrirMateriales, alAbrirSincronizacion)
+                                }
+                            }
+                        }
                     }
+                    Spacer(Modifier.height(8.dp))
                 }
-
-                if (estado.sinFoto > 0) {
-                    Aviso(
-                        if (estado.sinFoto == 1) "1 registro tuyo todavía no tiene fotografía."
-                        else "${estado.sinFoto} registros tuyos todavía no tienen fotografía.",
-                        Marca.Naranja,
-                    )
-                }
-
-                Spacer(Modifier.height(8.dp))
             }
         }
     }
@@ -153,51 +190,43 @@ private fun Cumplimiento(estado: EstadoAvance) {
         else -> Marca.Naranja
     }
 
-    Surface(
-        color = color.copy(alpha = 0.08f),
-        shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(20.dp)) {
-            Text(
-                Peru.fechaLarga(),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    "${pct.toInt()}",
-                    style = MaterialTheme.typography.displayMedium,
-                    fontWeight = FontWeight.Bold,
+    TarjetaUx {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(92.dp)) {
+                CircularProgressIndicator(
+                    progress = { (pct / 100.0).coerceIn(0.0, 1.0).toFloat() },
+                    modifier = Modifier.fillMaxSize(),
                     color = color,
+                    trackColor = Borde,
+                    strokeWidth = 9.dp,
                 )
                 Text(
-                    "%",
+                    "${pct.toInt()}%",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = color,
-                    modifier = Modifier.padding(bottom = 6.dp),
                 )
             }
-            Text(
-                when {
-                    estado.programadas == 0 -> "Hoy no te programaron partidas."
-                    estado.culminadas == estado.programadas ->
-                        "Cerraste las ${estado.programadas} partidas del día."
-                    else ->
-                        "${estado.culminadas} de ${estado.programadas} partidas cerradas."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-
-            Spacer(Modifier.height(14.dp))
-            LinearProgressIndicator(
-                progress = { (pct / 100.0).coerceIn(0.0, 1.0).toFloat() },
-                modifier = Modifier.fillMaxWidth().height(8.dp),
-                color = color,
-                trackColor = color.copy(alpha = 0.18f),
-            )
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    Peru.fechaLarga(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TintaSuave,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    when {
+                        estado.programadas == 0 -> "Hoy no te programaron partidas."
+                        estado.culminadas == estado.programadas ->
+                            "Cerraste las ${estado.programadas} partidas del día."
+                        else ->
+                            "${estado.culminadas} de ${estado.programadas} partidas cerradas."
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
     }
 }
@@ -215,10 +244,10 @@ private fun Contadores(
     alAbrirEvidencias: () -> Unit,
     alAbrirPci: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Contador("Registros", estado.registros.toString(), Marca.Azul, Modifier.weight(1f), alAbrirParte)
-        Contador("Registros con foto", estado.fotos.toString(), Marca.VerdeBandera, Modifier.weight(1f), alAbrirEvidencias)
-        Contador("Ítems PCI pendientes de culminar · vencen ya", estado.pciUrgentes.toString(), if (estado.pciUrgentes > 0) Semaforo.Vencido else Marca.Naranja, Modifier.weight(1f), alAbrirPci)
+    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Contador("Registros", estado.registros.toString(), Marca.Azul, Modifier.weight(1f).fillMaxHeight(), alAbrirParte, Icons.Outlined.EditNote)
+        Contador("Registros con foto", estado.fotos.toString(), Marca.VerdeBandera, Modifier.weight(1f).fillMaxHeight(), alAbrirEvidencias, Icons.Outlined.PhotoCamera)
+        Contador("Ítems PCI pendientes de culminar · vencen ya", estado.pciUrgentes.toString(), if (estado.pciUrgentes > 0) Semaforo.Vencido else Marca.Naranja, Modifier.weight(1f).fillMaxHeight(), alAbrirPci, Icons.Outlined.Schedule)
     }
 }
 
@@ -229,20 +258,22 @@ private fun Contador(
     color: Color,
     modifier: Modifier = Modifier,
     alTocar: () -> Unit = {},
+    icono: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     Surface(
         onClick = alTocar,
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(14.dp),
-        border = CardDefaults.outlinedCardBorder(),
+        color = Color.White,
+        shape = RoundedCornerShape(16.dp),
+        shadowElevation = 1.dp,
         modifier = modifier,
     ) {
-        Column(Modifier.padding(14.dp)) {
-            Text(valor, style = MaterialTheme.typography.headlineSmall, color = color)
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            icono?.let { IconoUx(it, color, 36.dp) }
+            Text(valor, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = color)
             Text(
                 etiqueta,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+                color = TintaSuave,
             )
         }
     }
@@ -253,43 +284,37 @@ private fun Partida(p: AvanceDePartida) {
     val fraccion = if (p.meta > 0) (p.ejecutado / p.meta).coerceIn(0.0, 1.0).toFloat() else 0f
     val cerrada = p.meta > 0 && p.ejecutado >= p.meta
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(16.dp)) {
+    TarjetaUx {
+        Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         p.actividad,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                     )
                     Text(
                         listOfNotNull(p.tramo, Progresiva.rango(p.progresivaInicio, p.progresivaFin))
                             .joinToString(" · ")
                             .ifBlank { "Sin ubicación indicada" },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = TintaSuave,
                     )
                 }
-                Text(
+                EtiquetaUx(
                     if (cerrada) "Cerrada" else "${(fraccion * 100).toInt()}%",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (cerrada) Marca.VerdeBandera else Marca.Azul,
+                    if (cerrada) Marca.VerdeBandera else Marca.Azul,
+                    if (cerrada) Icons.Outlined.CheckCircle else null,
                 )
             }
 
             Spacer(Modifier.height(10.dp))
             LinearProgressIndicator(
                 progress = { fraccion },
-                modifier = Modifier.fillMaxWidth().height(6.dp),
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
                 color = if (cerrada) Marca.VerdeBandera else Marca.Verde,
-                trackColor = Marca.Azul.copy(alpha = 0.10f),
+                trackColor = Borde,
+                drawStopIndicator = {},
             )
             Spacer(Modifier.height(6.dp))
             val u = p.unidad?.let { " $it" } ?: ""
@@ -297,7 +322,7 @@ private fun Partida(p: AvanceDePartida) {
                 "${cifra(p.ejecutado + p.enTelefono)} de ${cifra(p.meta)}$u reportados" +
                     if (!cerrada && p.meta > p.ejecutado + p.enTelefono) " · faltan ${cifra(p.meta - p.ejecutado - p.enTelefono)}" else "",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TintaSuave,
             )
             // Ronda 7 (R7-MR-03): lo reportado no es lo validado: cada estado aparte,
             // como en la web («0 m³ validados»), sin contar dos veces un parte reenviado
@@ -313,7 +338,7 @@ private fun Partida(p: AvanceDePartida) {
                     p.observado.takeIf { it > 0 }?.let { "${cifra(it)}$u en un parte observado, por corregir y reenviar" },
                     "Registrado = parte en borrador u observado; por validar = parte enviado al supervisor.",
                 ).forEach {
-                    Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(it, style = MaterialTheme.typography.labelMedium, color = TintaSuave)
                 }
             }
         }
@@ -328,7 +353,7 @@ private fun MetradoDe(etiqueta: String, valor: Double, unidad: String, color: Co
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(cifra(valor) + unidad, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
-        Text(etiqueta, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -336,12 +361,14 @@ private fun MetradoDe(etiqueta: String, valor: Double, unidad: String, color: Co
 private fun Aviso(texto: String, color: Color) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
             .fillMaxWidth()
             .background(color.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        Text(texto, style = MaterialTheme.typography.bodySmall, color = color)
+        Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+        Text(texto, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = color)
     }
 }
 
@@ -358,7 +385,8 @@ private fun SelectorDeSemana(estado: EstadoAvance, alMover: (Int) -> Unit) {
     val rango = r?.let {
         runCatching { "${LocalDate.parse(it.desde).format(DIA_CORTO)} – ${LocalDate.parse(it.hasta).format(DIA_CORTO)}" }.getOrNull()
     }
-    Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+    Surface(color = Color.White, shape = RoundedCornerShape(16.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { alMover(-1) }) {
                 Icon(Icons.Outlined.ChevronLeft, contentDescription = "Semana anterior")
@@ -372,9 +400,9 @@ private fun SelectorDeSemana(estado: EstadoAvance, alMover: (Int) -> Unit) {
                     },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = TintaSuave,
                 )
-                rango?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+                rango?.let { Text(it, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Marca.Azul) }
             }
             IconButton(onClick = { alMover(1) }, enabled = estado.semana < 0) {
                 Icon(Icons.Outlined.ChevronRight, contentDescription = "Semana siguiente")
@@ -385,11 +413,12 @@ private fun SelectorDeSemana(estado: EstadoAvance, alMover: (Int) -> Unit) {
                 .format(DateTimeFormatter.ofPattern("dd/MM HH:mm"))
             Text(
                 "Sin señal: resumen guardado el $hora",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = Marca.Naranja,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp),
             )
         }
+    }
     }
 }
 
@@ -402,19 +431,13 @@ private fun Bloque(
     alTocar: () -> Unit,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        onClick = alTocar,
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(16.dp),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    TarjetaUx(alTocar = alTocar) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     titulo,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
                 destacado?.let {
@@ -423,7 +446,7 @@ private fun Bloque(
                 Icon(
                     Icons.Outlined.ChevronRight,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = TintaSuave,
                 )
             }
             contenido()
@@ -437,11 +460,11 @@ private fun Cifras(vararg cifras: Triple<String, Int, Color>) {
     Row(Modifier.fillMaxWidth()) {
         cifras.forEach { (etiqueta, valor, color) ->
             Column(Modifier.weight(1f)) {
-                Text(valor.toString(), style = MaterialTheme.typography.headlineSmall, color = color)
+                Text(valor.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = color)
                 Text(
                     etiqueta,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TintaSuave,
                 )
             }
         }
@@ -454,17 +477,7 @@ private fun Notas(vararg notas: Pair<String?, Color>) {
     val vigentes = notas.filter { it.first != null }
     if (vigentes.isEmpty()) return
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        vigentes.forEach { (texto, tono) ->
-            Text(
-                texto!!,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = tono,
-                modifier = Modifier
-                    .background(tono.copy(alpha = 0.10f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-        }
+        vigentes.forEach { (texto, tono) -> EtiquetaUx(texto!!, tono) }
     }
 }
 
@@ -474,7 +487,7 @@ private fun plural(n: Int, uno: String, varios: String) = if (n == 1) "1 $uno" e
 private fun BloqueProgramacion(r: ResumenAvance, alTocar: () -> Unit) {
     val s = r.semana
     val color = when {
-        s.asignadas == 0 -> MaterialTheme.colorScheme.onSurfaceVariant
+        s.asignadas == 0 -> TintaSuave
         s.porcentaje >= 100 -> Marca.VerdeBandera
         s.porcentaje >= 60 -> Marca.Azul
         else -> Marca.Naranja
@@ -489,15 +502,16 @@ private fun BloqueProgramacion(r: ResumenAvance, alTocar: () -> Unit) {
             Text(
                 "No tienes partidas programadas en la semana seleccionada.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TintaSuave,
             )
             return@Bloque
         }
         LinearProgressIndicator(
             progress = { (s.porcentaje / 100.0).coerceIn(0.0, 1.0).toFloat() },
-            modifier = Modifier.fillMaxWidth().height(8.dp),
+            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
             color = color,
-            trackColor = color.copy(alpha = 0.18f),
+            trackColor = Borde,
+            drawStopIndicator = {},
         )
         // Lo reportado por la cuadrilla (por validar) no se mezcla con lo validado por el supervisor
         Cifras(
@@ -546,9 +560,9 @@ private fun DiasDeLaSemana(dias: List<AvanceDia>) {
                 }
                 Text(
                     letras.getOrElse(i) { "" },
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (esHoy) FontWeight.Bold else FontWeight.Normal,
-                    color = if (esHoy) Marca.Azul else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (esHoy) Marca.Azul else TintaSuave,
                 )
             }
         }
@@ -573,13 +587,13 @@ private fun BloquePci(panel: List<PanelDePci>, alAbrir: (estado: String?, plazo:
             Text(
                 "No tienes PCI activos.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TintaSuave,
             )
             return@Bloque
         }
         panel.forEach { p ->
             Text(p.codigo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Marca.Azul,
-                modifier = Modifier.clickable { alAbrir(null, null, p.pciId) })
+                modifier = Modifier.clickable { alAbrir(null, null, p.pciId) }.padding(vertical = 6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 CifraPci("Por atender", p.porAtender, Color(0xFF616161), Modifier.weight(1f)) { alAbrir("POR_ATENDER", null, p.pciId) }
                 CifraPci("En ejecución", p.enEjecucion, Semaforo.PorVencer, Modifier.weight(1f)) { alAbrir("EN_EJECUCION", null, p.pciId) }
@@ -608,13 +622,15 @@ private fun BloquePci(panel: List<PanelDePci>, alAbrir: (estado: String?, plazo:
 private fun CifraPci(etiqueta: String, n: Int, color: Color, modifier: Modifier, alTocar: () -> Unit) {
     Column(
         modifier
-            .background(color.copy(alpha = 0.10f), RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(color.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
             .clickable(onClick = alTocar)
+            .heightIn(min = 56.dp)
             .padding(vertical = 8.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("$n", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
-        Text(etiqueta, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -631,7 +647,7 @@ private fun BloqueEvidencias(r: ResumenAvance, alTocar: () -> Unit) {
             Text(
                 "Esta semana todavía no hay registros.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TintaSuave,
             )
             return@Bloque
         }
@@ -659,18 +675,13 @@ private fun BloqueOtros(
 ) {
     val g = r.gastos
     val s = r.solicitudes
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(16.dp),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    TarjetaUx {
         Column(Modifier.padding(vertical = 8.dp)) {
             Text(
                 "Otros",
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             )
             FilaOtro(
                 "Gastos de la semana",
@@ -728,15 +739,15 @@ private fun BloqueOtros(
 private fun FilaOtro(titulo: String, valor: String, detalle: String, color: Color, alTocar: () -> Unit) {
     Surface(onClick = alTocar, color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
         Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
                 Text(titulo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(detalle, style = MaterialTheme.typography.bodySmall, color = TintaSuave)
             }
-            Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = color)
-            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
+            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = TintaSuave)
         }
     }
 }
@@ -744,9 +755,8 @@ private fun FilaOtro(titulo: String, valor: String, detalle: String, color: Colo
 /** El título de cada bloque de Mi Avance: hoy, PCI y la semana elegida (REV3-OBS-22). */
 @Composable
 private fun TituloDeBloque(titulo: String, detalle: String) {
-    Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Marca.Azul)
-        Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        HorizontalDivider(Modifier.padding(top = 6.dp), color = Marca.Azul.copy(alpha = 0.25f))
+    Column(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp)) {
+        Text(titulo.uppercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = TintaSuave)
+        Text(detalle, style = MaterialTheme.typography.bodySmall, color = TintaSuave)
     }
 }

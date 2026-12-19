@@ -13,10 +13,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SkeletonList } from '@/components/ui/skeleton'
-import { cn, fmtDate, fmtDateTime, fmtNumber, toISODate, addDays } from '@/lib/utils'
+import { cn, fmtDate, fmtDateTime, toISODate, addDays } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { descargarExcel } from '@/lib/reports'
-import { ChipSsoma, NotaSsoma, abrirArchivoSsoma, usePagina, Paginador } from './comun-ssoma'
+import { ChipSsoma, NotaSsoma, abrirArchivoSsoma, usePagina, Paginador, KpiSsoma, PanelFiltros } from './comun-ssoma'
+import { LoadError, EmptyState } from '@/components/shared/misc'
+import { ChevronRight } from 'lucide-react'
 import { Elegir } from './control-ssoma'
 
 /**
@@ -92,31 +94,59 @@ export function HallazgosSsoma() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[[TriangleAlert, k.abiertos, 'Abiertos', 'text-destructive'], [ClipboardList, k.por_verificar, 'Por verificar', 'text-warning'],
-          [CheckCircle2, k.cerrados, 'Cerrados', 'text-success'], [CalendarX, k.vencidos, 'Vencidos', 'text-destructive']].map(([I, v, t, c]: any) => (
-          <div key={t} className="bg-card rounded-xl border border-border px-4 py-3"><p className="flex items-center gap-1.5 text-[12px]"><I className={cn('size-4', c)} />{t}</p>
-            <p className={cn('text-2xl font-bold tabular-nums', c)}>{v == null ? '—' : fmtNumber(v)}</p></div>
-        ))}
+        <KpiSsoma icono={TriangleAlert} valor={k.abiertos} texto="Abiertos" tono="rojo" cargando={datos.isLoading} />
+        <KpiSsoma icono={ClipboardList} valor={k.por_verificar} texto="Por verificar" tono="ambar" cargando={datos.isLoading} />
+        <KpiSsoma icono={CheckCircle2} valor={k.cerrados} texto="Cerrados" tono="verde" cargando={datos.isLoading} />
+        <KpiSsoma icono={CalendarX} valor={k.vencidos} texto="Vencidos" tono="rojo" cargando={datos.isLoading} />
       </div>
+      <PanelFiltros activos={[aplicado.q, aplicado.crew, aplicado.responsable, aplicado.estado].filter(Boolean).length}>
       <Card>
-        <CardContent className="flex flex-wrap items-end gap-3 p-4">
-          <div className="relative min-w-64 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-            <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar código o descripción del hallazgo..." className="pl-8" /></div>
+        <CardContent className="grid grid-cols-2 items-end gap-3 p-4 lg:flex lg:flex-wrap">
+          <div className="relative col-span-2 min-w-0 flex-1 lg:min-w-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+            <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && setAplicado(f)} placeholder="Buscar código o descripción del hallazgo..." className="pl-8" /></div>
           <Elegir etiqueta="Cuadrilla:" valor={f.crew} cambiar={(v) => setF({ ...f, crew: v })} todos="Todas" opciones={(cuadrillas.data ?? []).map((c) => [c.id, c.name])} />
           <Elegir etiqueta="Responsable:" valor={f.responsable} cambiar={(v) => setF({ ...f, responsable: v })} todos="Todos" opciones={((datos.data?.responsables ?? []) as any[]).map((r) => [r.id, r.nombre])} />
           <Elegir etiqueta="Estado:" valor={f.estado} cambiar={(v) => setF({ ...f, estado: v })} todos="Todos" opciones={[['abierto', 'Abierto'], ['por_verificar', 'Por verificar'], ['cerrado', 'Cerrado'], ['vencido', 'Vencido (fecha límite pasada)']]} />
-          <label className="text-[12px]"><span className="text-muted-foreground block">Desde:</span><Input type="date" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} className="h-9" /></label>
-          <label className="text-[12px]"><span className="text-muted-foreground block">Hasta:</span><Input type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} className="h-9" /></label>
+          <label className="min-w-0 text-[12px]"><span className="text-muted-foreground block">Desde:</span><Input type="date" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} className="h-9" /></label>
+          <label className="min-w-0 text-[12px]"><span className="text-muted-foreground block">Hasta:</span><Input type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} className="h-9" /></label>
           <Elegir etiqueta="Ordenar:" valor={ordenLista === 'vence' ? '' : ordenLista} cambiar={(v) => ordenar((v || 'vence') as any)} todos="Vence primero" opciones={[['reciente', 'Más recientes'], ['codigo', 'Código']]} />
           <Button onClick={() => setAplicado(f)}><Filter className="size-4" />Aplicar</Button>
           <SiPuede modulo="ssoma" accion="exportar"><Button variant="outline" onClick={exportar} disabled={!filas.length}><Download className="size-4" />Exportar</Button></SiPuede>
         </CardContent>
       </Card>
+      </PanelFiltros>
       <Card>
         <CardContent className="overflow-x-auto p-0">
-          {datos.isLoading ? <div className="p-4"><SkeletonList rows={4} /></div> : (
-            <table className="w-full text-[12.5px]">
-              <thead className="bg-secondary/60 text-muted-foreground text-[11.5px]"><tr>
+          {/* Rediseño UX (22/12): carga, error y vacío se distinguen. Antes un error
+              del servidor se pintaba igual que «Sin hallazgos en el filtro». */}
+          {datos.isLoading ? <div className="p-4"><SkeletonList rows={4} /></div> : datos.isError ? (
+            <LoadError message={mensajeAmigable(datos.error)} onRetry={() => datos.refetch()} />
+          ) : !filas.length ? (
+            <EmptyState icon={TriangleAlert} title="Sin hallazgos en el filtro"
+              description={`No hay hallazgos registrados entre el ${fmtDate(aplicado.desde)} y el ${fmtDate(aplicado.hasta)} con estos filtros. Amplía las fechas o quita filtros.`} className="py-10" />
+          ) : (
+            <>
+            {/* Celular y tableta: una tarjeta por hallazgo, que abre su detalle */}
+            <ul className="divide-y divide-border lg:hidden">
+              {pag.visibles.map((x) => (
+                <li key={x.id}>
+                  <Link href={`/ssoma/hallazgos/${x.id}`} className={cn('hover:bg-secondary/40 flex items-start gap-3 border-l-4 px-4 py-3.5',
+                    x.estado === 'cerrado' ? 'border-l-success' : x.vencido || x.estado === 'abierto' ? 'border-l-destructive' : 'border-l-warning')}>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <p className="text-[14px] leading-snug"><strong>{x.codigo}</strong> <span className="text-muted-foreground">{x.descripcion}</span></p>
+                      <p className="text-muted-foreground text-[12.5px]">{x.crew_name ?? 'Sin cuadrilla'} · {x.responsable ?? 'Sin responsable'}</p>
+                      <p className="flex flex-wrap items-center gap-1.5">
+                        <ChipSsoma estado={x.estado} />{x.vencido && <ChipSsoma estado="vencido" />}
+                        <span className={cn('text-[12.5px]', x.vencido ? 'text-destructive font-semibold' : 'text-muted-foreground')}>Límite {fmtDate(x.fecha_limite)}</span>
+                      </p>
+                    </div>
+                    <ChevronRight className="text-muted-foreground mt-1 size-5 shrink-0" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <table className="hidden w-full text-[13px] lg:table">
+              <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>
                 {['Hallazgo', 'Inspección origen', 'Cuadrilla', 'Responsable', 'Fecha límite', 'Estado', 'Acciones'].map((t) => (
                   <th key={t} className="px-3 py-2 text-left font-medium">
                     {t === 'Fecha límite'
@@ -126,7 +156,6 @@ export function HallazgosSsoma() {
                 ))}
               </tr></thead>
               <tbody>
-                {filas.length === 0 && <tr><td colSpan={7} className="text-muted-foreground px-3 py-6 text-center">Sin hallazgos en el filtro.</td></tr>}
                 {pag.visibles.map((x) => (
                   <tr key={x.id} onClick={() => setSel(x.id)} className={cn('cursor-pointer border-t border-border', h?.id === x.id && 'bg-info/[0.07]')}>
                     <td className="px-3 py-2"><strong>{x.codigo}</strong> <span className="text-muted-foreground">{x.descripcion}</span></td>
@@ -140,12 +169,13 @@ export function HallazgosSsoma() {
                 ))}
               </tbody>
             </table>
+            </>
           )}
           <Paginador p={pag} />
         </CardContent>
       </Card>
-      {h && (
-        <div className="grid gap-4 lg:grid-cols-2">
+      {h && !datos.isError && (
+        <div className="hidden gap-4 lg:grid lg:grid-cols-2">
           <Card>
             <CardHeader className="bg-info/[0.07] pb-2"><CardTitle className="text-[14px]">Hallazgo seleccionado: {h.codigo} – {h.descripcion}</CardTitle></CardHeader>
             <CardContent className="space-y-2 pt-3 text-[12.5px]">

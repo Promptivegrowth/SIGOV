@@ -102,9 +102,9 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
       <PageHeader title={titulo} description={`${quien} · Monitoreo, confirmación y resolución de registros de campo`}
         actions={<span className="text-muted-foreground text-[12px]">Actualizado: {hora(d?.actualizado)}</span>} />
       <PageBody className="space-y-4">
-        <div className="bg-secondary flex flex-wrap gap-1 rounded-lg p-1">
+        <div className="bg-secondary no-scrollbar flex gap-1 overflow-x-auto rounded-lg p-1 lg:flex-wrap">
           {([['dispositivos', 'Dispositivos', Laptop], ['sincronizaciones', 'Sincronizaciones', Layers], ['registros', 'Registros', FileText], ['configuracion', 'Configuración', Settings]] as const).map(([k, t, I]) => (
-            <button key={k} onClick={() => setPestana(k)} className={cn('flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-semibold',
+            <button key={k} onClick={() => setPestana(k)} className={cn('flex shrink-0 items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap max-lg:min-h-11',
               pestana === k ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
               <I className="size-3.5" />{t}{k === 'registros' && conflictos.filter((c) => c.estado === 'abierto').length > 0 && <span className="bg-warning ml-1 rounded-full px-1.5 text-[10.5px] text-white">{conflictos.filter((c) => c.estado === 'abierto').length}</span>}
             </button>
@@ -123,7 +123,7 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
         {pestana === 'dispositivos' && (
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
             <div className="min-w-0 space-y-3">
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                 <Filtro i={HardHat} t="Cuadrilla" v={f.crew} set={(v) => setF({ ...f, crew: v })} ops={opciones(todos.filter((x) => x.crew_code).map((x) => [x.crew_code, `${x.crew_code} · ${x.crew_name}`]))} todos="Todas" />
                 <Filtro i={User} t="Usuario" v={f.usuario} set={(v) => setF({ ...f, usuario: v })} ops={opciones(todos.map((x) => [x.profile_id, x.nombre]))} />
                 <Filtro i={Monitor} t="Dispositivo" v={f.plataforma} set={(v) => setF({ ...f, plataforma: v })} ops={[['android', 'Android'], ['web', 'Web']]} />
@@ -131,7 +131,7 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
                 <Filtro i={Activity} t="Estado" v={f.estado} set={(v) => setF({ ...f, estado: v })} ops={Object.entries(ESTADO).map(([k, e]) => [k, e.t])} />
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-64 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                <div className="relative min-w-0 flex-1 basis-full sm:min-w-64 sm:basis-auto"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                   <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar registro por usuario, PCI, cuadrilla o módulo..." className="pl-9" /></div>
                 {sel.size > 0 && <span className="bg-secondary rounded-full px-2.5 py-1 text-[12px]">Seleccionados: {sel.size}</span>}
                 <Button onClick={() => reintentar(todos.filter((x) => sel.has(clave(x))))} disabled={!sel.size}><RefreshCw className="size-4" />Reintentar seleccionados</Button>
@@ -142,7 +142,46 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
                   {q.isLoading ? <div className="p-4"><SkeletonList rows={6} /></div> : q.isError ? <p className="text-destructive p-5 text-[13px]">{mensajeAmigable(q.error, 'No se pudo cargar')}</p> : filas.length === 0 ? (
                     <p className="text-muted-foreground p-6 text-[13px]">Sin equipos con estos filtros. Cada celular aparece aquí al sincronizar por primera vez con la versión 1.16.0 o superior.</p>
                   ) : (
-                    <div className="overflow-x-auto">
+                    <>
+                    {/* Celular: una tarjeta por equipo (la tabla de 9 columnas no cabe y
+                        aplastaba los nombres letra a letra). Mismos datos y acciones. */}
+                    <ul className="divide-y divide-border md:hidden">
+                      {visibles.map((x) => {
+                        const e = ESTADO[x.estado] ?? ESTADO.confirmado
+                        const k = clave(x)
+                        return (
+                          <li key={k} className={cn('flex gap-3 px-3 py-3', (sel.has(k) || abierto === k) && 'bg-primary/5')}>
+                            {/* La casilla se ve de 20 px; la etiqueta alrededor da el área de 44 px al dedo */}
+                            <label className="-m-3 flex shrink-0 cursor-pointer items-start p-3">
+                              <input type="checkbox" aria-label={`Seleccionar ${x.nombre}`} className="mt-1 size-5" checked={sel.has(k)} onChange={() => { const n = new Set(sel); if (n.has(k)) n.delete(k); else n.add(k); setSel(n) }} />
+                            </label>
+                            <div className="min-w-0 flex-1 text-[13px]">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="truncate font-semibold">{x.nombre}</p>
+                                  <p className="text-muted-foreground truncate text-[12.5px]">{x.crew_code ? `Cuadrilla ${x.crew_code}` : x.usuario}</p>
+                                </div>
+                                <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap', e.c)}>● {e.t}</span>
+                              </div>
+                              <p className="text-muted-foreground mt-1 flex items-center gap-1.5 truncate text-[12.5px]">
+                                {x.plataforma === 'web' ? <Monitor className="size-3.5 shrink-0" /> : <Smartphone className="size-3.5 shrink-0" />}
+                                {x.plataforma === 'web' ? 'Web' : 'Android'}{x.app_version ? ` v${x.app_version}` : ''} · {x.device_label ?? x.device_id}
+                              </p>
+                              <p className="text-muted-foreground mt-0.5 text-[12.5px]">
+                                Contacto {hora(x.ultimo_contacto)} · {x.registros} reg. · {x.fotos} fotos
+                              </p>
+                              {x.reintento_pendiente && <p className="text-info mt-0.5 text-[12px]">Reintento pedido</p>}
+                            </div>
+                            {/* Las dos acciones, a la derecha y de 44 px: no suman una fila más a cada equipo */}
+                            <div className="flex shrink-0 flex-col gap-1">
+                              <Button size="icon" variant="outline" aria-label={`Ver detalle de ${x.nombre}`} title="Ver detalle" onClick={() => setAbierto(abierto === k ? null : k)}><Eye className="size-4" /></Button>
+                              <Button size="icon" variant="outline" aria-label={`Reintentar ${x.nombre}`} title="Reintentar" onClick={() => reintentar([x])}><RefreshCw className="size-4" /></Button>
+                            </div>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                    <div className="hidden overflow-x-auto md:block">
                       <table className="w-full text-[12.5px]">
                         <thead className="bg-secondary/50 text-left"><tr>
                           <th className="w-9 px-3 py-2"><input type="checkbox" aria-label="Seleccionar todo" checked={filas.length > 0 && filas.every((x) => sel.has(clave(x)))}
@@ -179,16 +218,17 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
                         </tbody>
                       </table>
                     </div>
+                    </>
                   )}
                 </CardContent>
               </Card>
               <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
                 <span>Mostrando {fmtNumber(visibles.length)} de {fmtNumber(filas.length)} registros</span>
                 <span className="flex items-center gap-2">Filas por página:
-                  <select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} className="bg-card rounded-md border border-border px-2 py-1">{[10, 25, 50].map((n) => <option key={n}>{n}</option>)}</select>
-                  <button disabled={pagina === 0} onClick={() => setPagina(pagina - 1)} className="px-2 disabled:opacity-40">‹</button>
+                  <select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} className="bg-card rounded-md border border-border px-2 py-1 max-lg:min-h-11">{[10, 25, 50].map((n) => <option key={n}>{n}</option>)}</select>
+                  <button disabled={pagina === 0} onClick={() => setPagina(pagina - 1)} aria-label="Página anterior" className="px-2 disabled:opacity-40 max-lg:min-h-11 max-lg:min-w-11">‹</button>
                   <span className="bg-primary text-primary-foreground rounded-md px-2.5 py-0.5">{pagina + 1}</span>
-                  <button disabled={pagina >= paginas - 1} onClick={() => setPagina(pagina + 1)} className="px-2 disabled:opacity-40">›</button>
+                  <button disabled={pagina >= paginas - 1} onClick={() => setPagina(pagina + 1)} aria-label="Página siguiente" className="px-2 disabled:opacity-40 max-lg:min-h-11 max-lg:min-w-11">›</button>
                 </span>
               </div>
             </div>
@@ -269,9 +309,9 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
 
 function Filtro({ i: I, t, v, set, ops, todos = 'Todos' }: { i: any; t: string; v: string; set: (v: string) => void; ops: [string, string][]; todos?: string }) {
   return (
-    <label className="bg-card flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-[12.5px]">
-      <I className="text-muted-foreground size-4" /><span className="font-semibold">{t}:</span>
-      <select value={v} onChange={(e) => set(e.target.value)} className="max-w-40 bg-transparent outline-none"><option value="">{todos}</option>{ops.map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select>
+    <label className="bg-card flex min-w-0 items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-[12.5px] max-lg:min-h-11">
+      <I className="text-muted-foreground size-4 shrink-0 max-sm:hidden" /><span className="shrink-0 font-semibold">{t}:</span>
+      <select value={v} onChange={(e) => set(e.target.value)} className="min-w-0 max-w-40 flex-1 bg-transparent outline-none"><option value="">{todos}</option>{ops.map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select>
     </label>
   )
 }

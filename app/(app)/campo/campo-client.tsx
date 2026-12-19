@@ -22,8 +22,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { SkeletonList, SkeletonKpi } from '@/components/ui/skeleton'
 import { BandejaPartes } from '@/components/campo/bandeja-partes'
-import { EmptyState, DateRangeTabs, rangeFromPreset, DATE_PRESETS, type DatePresetKey } from '@/components/shared/misc'
-import { StatCard } from '@/components/shared/stat-card'
+import { EmptyState, rangeFromPreset, DATE_PRESETS, type DatePresetKey } from '@/components/shared/misc'
 import { useEstadoDeSesion, usePosicionDeSesion } from '@/lib/hooks/use-estado-sesion'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { WORK_ORDER_STATUS } from '@/lib/constants'
@@ -189,7 +188,7 @@ export function CampoClient() {
                   <HardHat className="size-6" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-medium tracking-wider text-white/60 uppercase">
+                  <p className="text-[12px] font-medium tracking-wider text-white/60 uppercase">
                     Parte de hoy · {fmtDate(today, 'long')}
                   </p>
                   <p className="mt-0.5 text-[17px] font-bold">{todayOrder.crews?.name}</p>
@@ -204,42 +203,50 @@ export function CampoClient() {
           </motion.div>
         )}
 
-        {/* KPIs */}
+        {/* KPIs: lo que espera revisión primero (rediseño 22/12) */}
         {stats.isLoading ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard index={0} label="Registros (30 días)" value={stats.data?.registros ?? 0} icon={HardHat} tone="primary" />
-            {/* Ronda 6 (REP-05): un solo número solo si todo es de la misma unidad; si no, subtotales por unidad */}
-            {(() => {
-              const pu = stats.data?.porUnidad ?? []
-              const u = totalUnico(pu)
-              return u
-                ? <StatCard index={1} label="Metrado ejecutado (30 días)" value={u.valor} unit={u.unidad} decimals={Number.isInteger(u.valor) ? 0 : 2} icon={CircleCheck} tone="success" />
-                : <StatCard index={1} label="Unidades de metrado (30 días)" value={pu.length} icon={CircleCheck} tone="success" hint={pu.length ? textoPorUnidad(pu) : 'Sin metrados'} />
-            })()}
-            <StatCard index={2} label="Evidencias (30 días)" value={stats.data?.evidencias ?? 0} icon={Camera} tone="info" />
-            <StatCard index={3} label="Partes por validar (en el filtro)" value={stats.data?.porValidar ?? 0} icon={CloudUpload} tone={stats.data?.porValidar ? 'warning' : 'default'}
-              hint={`${DATE_PRESETS.find((p) => p.key === preset)?.label ?? ''} · ${crewFilter === 'todas' ? 'todas las cuadrillas' : (crews.data ?? []).find((c: any) => c.id === crewFilter)?.name ?? 'cuadrilla'}`} />
-          </div>
-        )}
+        ) : (() => {
+          const pu = stats.data?.porUnidad ?? []
+          const u = totalUnico(pu)
+          const porValidar = stats.data?.porValidar ?? 0
+          const kpiValidar = (
+            <Cifra key="validar" etiqueta={esBandeja ? 'Por revisar (en el filtro)' : 'Partes por validar (en el filtro)'} icono={CloudUpload}
+              tono={porValidar ? 'ambar' : 'gris'} valor={fmtNumber(porValidar)}
+              pie={`${DATE_PRESETS.find((p) => p.key === preset)?.label ?? ''} · ${crewFilter === 'todas' ? 'todas las cuadrillas' : (crews.data ?? []).find((c: any) => c.id === crewFilter)?.name ?? 'cuadrilla'}`} />
+          )
+          const resto = [
+            <Cifra key="reg" etiqueta="Registros (30 días)" icono={HardHat} tono="azul" valor={fmtNumber(stats.data?.registros ?? 0)} />,
+            // Ronda 6 (REP-05): un solo número solo si todo es de la misma unidad; si no, subtotales por unidad
+            u
+              ? <Cifra key="met" etiqueta="Metrado ejecutado (30 días)" icono={CircleCheck} tono="verde" valor={fmtNumber(u.valor, Number.isInteger(u.valor) ? 0 : 2)} unidad={u.unidad} />
+              : <Cifra key="met" etiqueta="Unidades de metrado (30 días)" icono={CircleCheck} tono="verde" valor={fmtNumber(pu.length)} pie={pu.length ? textoPorUnidad(pu) : 'Sin metrados'} />,
+            <Cifra key="ev" etiqueta="Evidencias (30 días)" icono={Camera} tono="azul" valor={fmtNumber(stats.data?.evidencias ?? 0)} />,
+          ]
+          return (
+            <section aria-label="Cifras del periodo" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              {esBandeja ? [kpiValidar, ...resto] : [...resto, kpiValidar]}
+            </section>
+          )
+        })()}
         {!!stats.data && stats.data.porValidarTotal > stats.data.porValidar && (
-          <p className="bg-warning/10 text-warning flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-[12.5px]">
-            Hay {stats.data.porValidarTotal - stats.data.porValidar} {stats.data.porValidarTotal - stats.data.porValidar === 1 ? 'parte' : 'partes'} por validar fuera de este rango o cuadrilla ({stats.data.porValidarTotal} en total).
-            <button className="font-semibold underline" onClick={() => { setPreset('ytd'); setCrewFilter('todas') }}>Ver «Este año» y todas las cuadrillas</button>
+          <p className="bg-warning/10 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-3 py-2 text-[12.5px]">
+            <Clock className="text-warning size-4 shrink-0" />
+            <span className="min-w-0 flex-1">Hay {stats.data.porValidarTotal - stats.data.porValidar} {stats.data.porValidarTotal - stats.data.porValidar === 1 ? 'parte' : 'partes'} por validar fuera de este rango o cuadrilla ({stats.data.porValidarTotal} en total).</span>
+            <button className="text-primary min-h-11 font-semibold underline sm:min-h-0" onClick={() => { setPreset('ytd'); setCrewFilter('todas') }}>Ver «Este año» y todas las cuadrillas</button>
           </p>
         )}
 
         {/* Filtros */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative max-w-xs flex-1">
-            <Search className="text-muted-foreground absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
-            <Input placeholder="Buscar cuadrilla o fecha…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
+          <div className="relative w-full min-w-0 sm:max-w-xs sm:flex-1">
+            <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+            <Input placeholder="Buscar cuadrilla o fecha…" aria-label="Buscar cuadrilla o fecha" value={q} onChange={(e) => setQ(e.target.value)} className="h-11 pl-9 sm:h-9" />
           </div>
           {!esBandeja && <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger className="w-44">
+            <SelectTrigger className="h-11 min-w-0 flex-1 sm:h-9 sm:w-44 sm:flex-none">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -251,7 +258,7 @@ export function CampoClient() {
           </Select>}
           {!isField && (
             <Select value={crewFilter} onValueChange={setCrewFilter}>
-              <SelectTrigger className="w-48"><SelectValue placeholder="Cuadrilla" /></SelectTrigger>
+              <SelectTrigger className="h-11 min-w-0 flex-1 sm:h-9 sm:w-52 sm:flex-none"><SelectValue placeholder="Cuadrilla" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todas">Todas las cuadrillas</SelectItem>
                 {(crews.data ?? []).map((c: any) => (
@@ -265,8 +272,17 @@ export function CampoClient() {
               </SelectContent>
             </Select>
           )}
-          <DateRangeTabs value={preset} onChange={setPreset} />
-          {!esBandeja && <span className="text-muted-foreground ml-auto text-[12px] tabular-nums">
+          {/* Mismos rangos que DateRangeTabs, con toques de 44 px en el celular */}
+          <div role="tablist" aria-label="Rango de fechas" className="bg-secondary grid w-full grid-cols-4 rounded-lg p-1 sm:inline-flex sm:w-auto">
+            {DATE_PRESETS.map((p) => (
+              <button key={p.key} role="tab" aria-selected={preset === p.key} onClick={() => setPreset(p.key)}
+                className={cn('min-h-11 rounded-md px-3 text-[12.5px] font-semibold whitespace-nowrap transition-colors sm:min-h-8',
+                  preset === p.key ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                {p.label}
+              </button>
+            ))}
+          </div>
+          {!esBandeja && <span className="text-muted-foreground text-[12px] tabular-nums sm:ml-auto">
             {filtered.length} de {orders.data?.length ?? 0} partes
           </span>}
         </div>
@@ -295,23 +311,23 @@ export function CampoClient() {
                 <li key={o.id}>
                   <Link
                     href={`/campo/${o.id}`}
-                    className="bg-card group flex items-center gap-3.5 rounded-xl border border-border p-3.5 transition-all hover:border-primary/40 hover:shadow-sm"
+                    className="bg-card group flex min-h-16 items-center gap-3.5 rounded-xl border border-border p-3.5 transition-all hover:border-primary/40 hover:shadow-sm"
                   >
                     <span
-                      className="flex size-11 shrink-0 flex-col items-center justify-center rounded-lg text-white"
+                      className="flex size-12 shrink-0 flex-col items-center justify-center rounded-lg text-white"
                       style={{ background: o.crews?.color ?? 'var(--primary)' }}
                     >
-                      <span className="text-[15px] font-bold leading-none tabular-nums">
+                      <span className="text-[17px] font-bold leading-none tabular-nums">
                         {new Date(`${o.work_date}T12:00:00`).getDate()}
                       </span>
-                      <span className="text-[8.5px] uppercase opacity-80">
+                      <span className="mt-0.5 text-[12px] leading-none uppercase opacity-90">
                         {new Date(`${o.work_date}T12:00:00`).toLocaleDateString('es-PE', { month: 'short' })}
                       </span>
                     </span>
 
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13.5px] font-semibold">{o.crews?.name ?? 'Cuadrilla'}</p>
-                      <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px]">
+                      <p className="truncate text-[14px] font-semibold">{o.crews?.name ?? 'Cuadrilla'}</p>
+                      <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px]">
                         <span className="flex items-center gap-1">
                           <CalendarDays className="size-3" />
                           {fmtDate(o.work_date, 'long')}
@@ -335,7 +351,7 @@ export function CampoClient() {
                     <div className="flex shrink-0 flex-col items-end gap-1">
                       <Badge className={st.className}>{st.label}</Badge>
                       {o.reviewed_at && (
-                        <span className="text-muted-foreground text-[10px]">
+                        <span className="text-muted-foreground hidden text-[12px] sm:inline">
                           revisado {fmtRelative(o.reviewed_at)}
                         </span>
                       )}
@@ -358,4 +374,32 @@ function WeatherIcon({ w }: { w: string }) {
   if (s.includes('despej')) return <Sun className="size-3" />
   if (s.includes('vent')) return <Wind className="size-3" />
   return <Cloudy className="size-3" />
+}
+
+type TonoCifra = 'azul' | 'verde' | 'ambar' | 'gris'
+const TONO_CIFRA: Record<TonoCifra, { chip: string; texto: string }> = {
+  azul: { chip: 'bg-primary/10 text-primary', texto: 'text-primary' },
+  verde: { chip: 'bg-success/12 text-success', texto: 'text-success' },
+  ambar: { chip: 'bg-warning/15 text-warning', texto: 'text-warning' },
+  gris: { chip: 'bg-secondary text-muted-foreground', texto: 'text-foreground' },
+}
+
+/** Cifra compacta (mismo estilo que el Resumen del Inicio) */
+function Cifra({ etiqueta, icono: Icono, tono, valor, unidad, pie }: {
+  etiqueta: string; icono: React.ComponentType<{ className?: string }>; tono: TonoCifra; valor: string; unidad?: string; pie?: string
+}) {
+  const t = TONO_CIFRA[tono]
+  return (
+    <div className="bg-card flex h-full flex-col gap-2 rounded-xl border border-border p-3.5 sm:p-4">
+      <span className="flex items-start justify-between gap-2">
+        <span className="text-[12px] leading-snug font-medium sm:text-[13px]">{etiqueta}</span>
+        <span className={cn('hidden size-8 shrink-0 items-center justify-center rounded-lg sm:flex', t.chip)}><Icono className="size-4" /></span>
+      </span>
+      <span className="flex items-baseline gap-1.5">
+        <span className={cn('text-[24px] leading-none font-bold tabular-nums sm:text-[28px]', t.texto)}>{valor}</span>
+        {unidad && <span className="text-muted-foreground text-[13px] font-medium">{unidad}</span>}
+      </span>
+      {pie && <span className="text-muted-foreground mt-auto line-clamp-2 text-[12px] leading-snug">{pie}</span>}
+    </div>
+  )
 }

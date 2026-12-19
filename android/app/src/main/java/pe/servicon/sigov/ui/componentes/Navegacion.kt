@@ -17,6 +17,10 @@ import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Work
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -40,8 +44,17 @@ enum class SeccionInferior(
     val ruta: String,
     val etiqueta: String,
     val icono: ImageVector,
+    /** El botón grande del centro (la cámara del jefe). */
+    val destacada: Boolean = false,
 ) {
     INICIO("jornada", "Inicio", Icons.Outlined.Home),
+    // Rediseño UX (12/2026, llamada con Elvis): el jefe tiene cinco destinos
+    // y la cámara siempre a un toque, en el centro.
+    HOY("jornada", "Hoy", Icons.Outlined.Home),
+    PCI_JEFE("pci", "PCI", Icons.Outlined.Checklist),
+    FOTO("foto", "Foto", Icons.Outlined.PhotoCamera, destacada = true),
+    REPORTE("parte", "Reporte", Icons.Outlined.Description),
+    MAS("mas", "Más", Icons.Outlined.GridView),
     TRABAJOS("trabajos", "Trabajos", Icons.Outlined.Work),
     FOTOS("evidencias", "Fotos", Icons.Outlined.CameraAlt),
     PERFIL("perfil", "Perfil", Icons.Outlined.Person),
@@ -57,7 +70,7 @@ enum class SeccionInferior(
 
 /** La barra de cada rol, como en sus maquetas móviles. */
 fun seccionesDelRol(rol: String?): List<SeccionInferior> = when (rol) {
-    null, "jefe_cuadrilla" -> listOf(SeccionInferior.INICIO, SeccionInferior.TRABAJOS, SeccionInferior.FOTOS, SeccionInferior.PERFIL)
+    null, "jefe_cuadrilla" -> listOf(SeccionInferior.HOY, SeccionInferior.PCI_JEFE, SeccionInferior.FOTO, SeccionInferior.REPORTE, SeccionInferior.MAS)
     "visor" -> listOf(SeccionInferior.INICIO, SeccionInferior.PCI, SeccionInferior.OBSERVACIONES, SeccionInferior.REPORTES, SeccionInferior.PERFIL)
     "ing_seguridad" -> listOf(SeccionInferior.INICIO, SeccionInferior.INSPECCIONES, SeccionInferior.HALLAZGOS, SeccionInferior.REPORTES, SeccionInferior.PERFIL)
     else -> listOf(SeccionInferior.INICIO, SeccionInferior.GESTION, SeccionInferior.ALERTAS, SeccionInferior.REPORTES, SeccionInferior.PERFIL)
@@ -99,6 +112,10 @@ fun BarraInferior(
             ) {
                 secciones.forEach { seccion ->
                     val activa = seccion == actual
+                    if (seccion.destacada) {
+                        BotonCentral(seccion, Modifier.weight(1f).fillMaxHeight()) { alIr(seccion) }
+                        return@forEach
+                    }
                     Column(
                         Modifier
                             .weight(1f)
@@ -121,7 +138,7 @@ fun BarraInferior(
                             )
                             // Lo pendiente de enviar se avisa donde el capataz
                             // mira, no escondido en un menú.
-                            if (seccion == SeccionInferior.INICIO && pendientes > 0) {
+                            if ((seccion == SeccionInferior.INICIO || seccion == SeccionInferior.HOY) && pendientes > 0) {
                                 Box(
                                     Modifier
                                         .align(Alignment.TopEnd)
@@ -149,6 +166,27 @@ fun BarraInferior(
                 }
             }
         }
+    }
+}
+
+/** La cámara, al centro y en verde: lo que más hace el jefe en campo. */
+@Composable
+private fun BotonCentral(seccion: SeccionInferior, modifier: Modifier, alTocar: () -> Unit) {
+    Column(
+        modifier.clickableSinRipple(alTocar),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(46.dp)
+                .background(Marca.VerdeBandera, RoundedCornerShape(23.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(seccion.icono, contentDescription = seccion.etiqueta, tint = Color.White, modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(seccion.etiqueta, style = MaterialTheme.typography.labelSmall, color = Marca.VerdeBandera, fontWeight = FontWeight.Bold)
     }
 }
 

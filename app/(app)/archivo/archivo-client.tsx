@@ -144,13 +144,17 @@ export function ArchivoClient() {
         }
       >
         <div className="mb-2 flex flex-wrap items-center gap-2">
-        <div className="bg-muted inline-flex rounded-lg p-0.5">
+        {/* Rediseño UX (22/12): selector de vista de 44 px en el celular */}
+        <div role="tablist" aria-label="Vista del archivo" className="bg-muted inline-flex rounded-lg p-0.5">
           {([['lista', 'Documentos'], ['carpetas', 'Carpetas']] as const).map(([k, t]) => (
             <button
               key={k}
+              type="button"
+              role="tab"
+              aria-selected={vista === k}
               onClick={() => setVista(k)}
               className={cn(
-                'rounded-md px-3 py-1.5 text-[12px] font-medium transition-all',
+                'rounded-md px-3 py-1.5 text-[13px] font-medium transition-all max-lg:min-h-11 max-lg:px-4 lg:text-[12px]',
                 vista === k ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'
               )}
             >
@@ -162,7 +166,7 @@ export function ArchivoClient() {
         </div>
 
         <div className={cn('flex flex-wrap items-center gap-2', vista === 'carpetas' && 'hidden')}>
-          <div className="relative min-w-56 flex-1 sm:max-w-sm">
+          <div className="relative min-w-0 flex-1 basis-full sm:max-w-sm sm:basis-56">
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
             <Input
               placeholder="Buscar por nombre, archivo o descripción…"
@@ -172,8 +176,9 @@ export function ArchivoClient() {
             />
             {q && (
               <button
+                type="button"
                 onClick={() => setQ('')}
-                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2"
+                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-0.5 grid size-9 -translate-y-1/2 place-items-center max-lg:size-11"
                 aria-label="Limpiar búsqueda"
               >
                 <X className="size-3.5" />
@@ -181,7 +186,7 @@ export function ArchivoClient() {
             )}
           </div>
           <Select value={kind} onValueChange={setKind}>
-            <SelectTrigger className="w-52"><SelectValue placeholder="Tipo" /></SelectTrigger>
+            <SelectTrigger className="w-full sm:w-52"><SelectValue placeholder="Tipo" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todos los tipos</SelectItem>
               {Object.entries(KINDS).map(([k, v]) => (
@@ -206,16 +211,18 @@ export function ArchivoClient() {
           <ArbolDeArchivo desde={range.from} hasta={range.to} />
         ) : (
         <>
-        {/* Atajos por tipo */}
-        <div className="flex flex-wrap gap-2">
+        {/* Atajos por tipo: en el celular, una sola fila que se desliza (antes, cinco filas de botones) */}
+        <div className="no-scrollbar -mx-4 flex w-0 min-w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 lg:mx-0 lg:w-auto lg:min-w-0 lg:flex-wrap lg:overflow-visible lg:px-0">
           {(Object.keys(KINDS) as Kind[]).map((k) => {
             const n = stats.byKind[k] ?? 0
             return (
               <button
                 key={k}
+                type="button"
+                aria-pressed={kind === k}
                 onClick={() => setKind(kind === k ? 'todos' : k)}
                 className={cn(
-                  'flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-all',
+                  'flex shrink-0 items-center gap-2 rounded-lg border px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-all max-lg:min-h-11 lg:text-[12px]',
                   kind === k ? 'border-primary bg-primary/8' : 'border-border bg-card hover:border-primary/30',
                   !n && 'opacity-50'
                 )}
@@ -256,9 +263,9 @@ export function ArchivoClient() {
               return (
                 <motion.li key={d.id} layout>
                   <Card className="transition-shadow hover:shadow-sm">
-                    <CardContent className="flex flex-wrap items-center gap-3.5 p-4">
+                    <CardContent className="flex flex-wrap items-center gap-3 p-3 sm:gap-3.5 sm:p-4">
                       <span
-                        className="flex size-11 shrink-0 items-center justify-center rounded-xl"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-11"
                         style={{ background: `color-mix(in oklch, ${k.color} 14%, transparent)`, color: k.color }}
                       >
                         <Icon className="size-5" />
@@ -275,8 +282,8 @@ export function ArchivoClient() {
                         {d.description && (
                           <p className="text-muted-foreground mt-0.5 line-clamp-1 text-[12px]">{d.description}</p>
                         )}
-                        <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px]">
-                          <span className="truncate font-mono">{d.file_name}</span>
+                        <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px]">
+                          <span className="max-w-full truncate font-mono">{d.file_name}</span>
                           <span>{bytes(d.size_bytes)}</span>
                           {d.doc_date && (
                             <span className="flex items-center gap-1">
@@ -290,7 +297,7 @@ export function ArchivoClient() {
                         {d.tags?.length > 0 && (
                           <div className="mt-1.5 flex flex-wrap gap-1">
                             {d.tags.map((t: string) => (
-                              <span key={t} className="bg-secondary text-secondary-foreground rounded px-1.5 py-0.5 text-[10px]">
+                              <span key={t} className="bg-secondary text-secondary-foreground rounded px-1.5 py-0.5 text-[12px]">
                                 {t}
                               </span>
                             ))}
@@ -298,20 +305,21 @@ export function ArchivoClient() {
                         )}
                       </div>
 
-                      <div className="flex shrink-0 gap-1">
+                      {/* En el celular las acciones bajan a su propia fila, alineadas a la derecha */}
+                      <div className="flex shrink-0 gap-1 max-sm:w-full max-sm:justify-end max-sm:border-t max-sm:border-border max-sm:pt-1">
                         <Tip label="Previsualizar">
-                          <Button variant="ghost" size="icon-sm" onClick={() => openPreview(d)}>
+                          <Button variant="ghost" size="icon-sm" aria-label="Previsualizar" onClick={() => openPreview(d)}>
                             <Eye className="size-4" />
                           </Button>
                         </Tip>
                         <Tip label="Descargar">
-                          <Button variant="ghost" size="icon-sm" onClick={() => download(d)}>
+                          <Button variant="ghost" size="icon-sm" aria-label="Descargar" onClick={() => download(d)}>
                             <Download className="size-4" />
                           </Button>
                         </Tip>
                         {can.write && (
                           <Tip label="Editar datos">
-                            <Button variant="ghost" size="icon-sm" onClick={() => setEdit(d)}>
+                            <Button variant="ghost" size="icon-sm" aria-label="Editar datos" onClick={() => setEdit(d)}>
                               <Pencil className="size-4" />
                             </Button>
                           </Tip>
@@ -319,7 +327,7 @@ export function ArchivoClient() {
                         {can.manage && (
                           <Tip label="Eliminar">
                             <Button
-                              variant="ghost" size="icon-sm"
+                              variant="ghost" size="icon-sm" aria-label="Eliminar"
                               onClick={() => setConfirm({
                                 title: `¿Eliminar "${d.title}"?`,
                                 description: 'El archivo se borra del almacenamiento y no se puede recuperar.',
@@ -535,12 +543,12 @@ function UploadDialog({
           {file ? (
             <>
               <span className="text-[13px] font-semibold">{file.name}</span>
-              <span className="text-muted-foreground text-[11.5px]">{bytes(file.size)} · toca para cambiar</span>
+              <span className="text-muted-foreground text-[12px]">{bytes(file.size)} · toca para cambiar</span>
             </>
           ) : (
             <>
               <span className="text-[13px] font-medium">Arrastra el archivo o haz clic para elegirlo</span>
-              <span className="text-muted-foreground text-[11.5px]">PDF, Excel, Word, CSV o imagen · hasta 25 MB</span>
+              <span className="text-muted-foreground text-[12px]">PDF, Excel, Word, CSV o imagen · hasta 25 MB</span>
             </>
           )}
         </label>

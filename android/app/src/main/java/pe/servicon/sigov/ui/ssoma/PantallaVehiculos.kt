@@ -12,6 +12,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -87,41 +94,30 @@ fun PantallaVehiculos(
                     contentAlignment = Alignment.Center,
                 ) { Text(estado.error!!, style = MaterialTheme.typography.bodyLarge) }
 
-                estado.visibles.isEmpty() -> Column(
-                    Modifier.fillMaxSize().padding(32.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        Icons.Outlined.DirectionsCar,
-                        contentDescription = null,
-                        modifier = Modifier.size(44.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                estado.visibles.isEmpty() -> Box(Modifier.fillMaxSize().padding(16.dp)) {
+                    pe.servicon.sigov.ui.documentos.VacioConIcono(
+                        icono = Icons.Outlined.DirectionsCar,
+                        titulo = "Sin vehículos",
                     )
-                    Spacer(Modifier.height(12.dp))
-                    Text("Sin vehículos", style = MaterialTheme.typography.titleMedium)
                 }
 
                 else -> LazyColumn(
-                    contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     // Un solo camino para la unidad que entra: el reemplazo de
                     // un titular, con su motivo y su fecha (SEG-V2-OBS-09)
+                    // Rediseño UX (12/2026): una sola tarjeta por vehículo, con la foto
+                    // del checklist como botón principal; los papeles, plegados.
                     items(estado.visibles, key = { it.id }) { vehiculo ->
-                        // El checklist físico del vehículo, fotografiado (OBS-67)
-                        pe.servicon.sigov.ui.documentos.AccesoAFoto(
-                            titulo = "Fotografiar el checklist de ${vehiculo.plate}",
-                            detalle = "La foto del checklist vehicular llenado en papel.",
-                            alTocar = { alFotografiar(vehiculo) },
-                        )
-                        Spacer(Modifier.height(8.dp))
                         FilaVehiculo(
                             vehiculo = vehiculo,
                             hoy = estado.hoy,
                             alRevisar = { revisando = vehiculo },
                             alReemplazar = { reemplazando = vehiculo },
                             alDevolver = { devolviendo = vehiculo },
+                            // El checklist físico del vehículo, fotografiado (OBS-67)
+                            alFotografiar = { alFotografiar(vehiculo) },
                         )
                     }
                     if (estado.historial.isNotEmpty()) {
@@ -176,22 +172,18 @@ private fun FilaVehiculo(
     alRevisar: () -> Unit,
     alReemplazar: () -> Unit = {},
     alDevolver: () -> Unit = {},
+    alFotografiar: () -> Unit = {},
 ) {
     val color = colorDeSemaforo(vehiculo.semaforo)
     val revisado = vehiculo.revisadoHoy(hoy)
+    var verPapeles by rememberSaveable(vehiculo.id) { mutableStateOf(false) }
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(5.dp).fillMaxHeight().background(color))
-
+    pe.servicon.sigov.ui.documentos.TarjetaBlanca {
+        Column {
             Column(Modifier.padding(16.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    pe.servicon.sigov.ui.documentos.IconoEnCuadro(Icons.Outlined.DirectionsCar, color)
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
                             vehiculo.plate,
@@ -250,8 +242,9 @@ private fun FilaVehiculo(
                     }
                 }
 
-                Spacer(Modifier.height(10.dp))
                 // Lo útil para el jefe (OBS-66)
+                if (verPapeles) {
+                Spacer(Modifier.height(10.dp))
                 Text(
                     listOfNotNull(
                         vehiculo.kilometraje?.let { "Km actual: ${"%,d".format(it)}" },
@@ -260,6 +253,7 @@ private fun FilaVehiculo(
                     ).joinToString(" · ").ifBlank { "Kilometraje sin registrar" },
                     style = MaterialTheme.typography.bodySmall,
                 )
+                }
                 if (vehiculo.documentosVencidos.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -291,12 +285,34 @@ private fun FilaVehiculo(
                             .padding(10.dp),
                     )
                 }
+                // Los papeles y el mantenimiento, plegados (Rediseño UX 12/2026)
                 Spacer(Modifier.height(6.dp))
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { verPapeles = !verPapeles }
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.Description, contentDescription = null, tint = Marca.Azul, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Papeles y mantenimiento",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        if (verPapeles) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        contentDescription = if (verPapeles) "Ocultar" else "Ver",
+                        tint = pe.servicon.sigov.ui.theme.TintaSuave,
+                    )
+                }
+                if (verPapeles) {
                 Papel("SOAT", vehiculo.soat)
                 Papel("Revisión técnica", vehiculo.revisionTecnica)
                 Papel("Póliza", vehiculo.poliza)
+                }
 
-                vehiculo.kmParaServicio?.let { km ->
+                vehiculo.kmParaServicio?.takeIf { verPapeles }?.let { km ->
                     Spacer(Modifier.height(8.dp))
                     Text(
                         if (km <= 0) "Servicio vencido por kilometraje"
@@ -310,6 +326,18 @@ private fun FilaVehiculo(
                 Spacer(Modifier.height(10.dp))
                 // El registro es la foto del checklist en papel; la revisión
                 // en la app queda como apoyo opcional (SEG-V2-OBS-07)
+                pe.servicon.sigov.ui.documentos.BotonGrande(
+                    texto = "Fotografiar el checklist",
+                    icono = Icons.Outlined.PhotoCamera,
+                    alTocar = alFotografiar,
+                )
+                Text(
+                    "La foto del checklist vehicular llenado en papel.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = pe.servicon.sigov.ui.theme.TintaSuave,
+                    modifier = Modifier.padding(top = 4.dp, start = 4.dp),
+                )
+                Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TextButton(onClick = alRevisar, modifier = Modifier.weight(1f)) {
                         Text(if (revisado) "Revisión en la app · ver" else "Revisión en la app (opcional)")

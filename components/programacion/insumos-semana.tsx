@@ -196,9 +196,9 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
           ['CATÁLOGO BASE', `${d?.catalogo?.rendimientos ?? 0} rendimientos`, `Administración · vigente al cálculo${d?.catalogo?.actualizado ? ` (${fmtDate(d.catalogo.actualizado)})` : ''}`],
           ['ESTADO', d?.guardado ? `Guardado v${version}` : 'Borrador', 'Aún no modifica existencias'],
         ].map(([e, v, s]) => (
-          <div key={e} className="bg-card rounded-xl border border-border px-4 py-3">
-            <p className="text-muted-foreground text-[11px] font-semibold tracking-wide">{e}</p>
-            <p className="mt-1 text-xl font-bold">{v}</p><p className="text-muted-foreground truncate text-[11px]">{s}</p>
+          <div key={e} className="bg-card min-w-0 rounded-xl border border-border px-3.5 py-2.5 sm:px-4 sm:py-3">
+            <p className="text-muted-foreground text-[12px] font-semibold tracking-wide">{e}</p>
+            <p className="text-primary mt-1 text-[18px] leading-tight font-bold sm:text-xl">{v}</p><p className="text-muted-foreground truncate text-[12px]">{s}</p>
           </div>
         ))}
       </div>
@@ -214,9 +214,9 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
         </CardHeader>
         <CardContent className="p-0">
           <p className="bg-[#17365D] py-1.5 text-center text-[12.5px] font-bold text-white">REQUERIMIENTO DE RECURSOS</p>
-          <p className="px-3 py-1.5 text-[11px] font-bold text-[#17365D]">{meta}</p>
+          <p className="px-3 py-1.5 text-[12px] font-bold text-[#17365D]">{meta}</p>
           <div className="overflow-x-auto">
-            <table className="w-max min-w-full border-collapse text-[11px]">
+            <table className="w-max min-w-full border-collapse text-[12px]">
               <thead className="bg-[#17365D] text-white"><tr>
                 {['N°', 'Partida', 'Unid. part.', 'Metrado', 'Unid. rend.', 'Rendi.', 'Recursos (mano de obra, materiales y/o equipos)', 'Unid. recurso', 'MR / PCI / E', 'Pre-cantidad a requerir', 'Stock en cuadrilla', 'Cantidad a requerir', 'Cantidad a pedir por practicidad', 'Remanente', 'Almacén de retiro', 'Fecha de retiro', 'Encargado de retiro', 'Nota de salida', 'Nota'].map((t) => (
                   <th key={t} className={cn('border border-[#9FB4CD] px-1.5 py-1 font-bold', t.includes('practicidad') && 'bg-[#DCE6F1] text-[#17365D]')}>{t}</th>
@@ -263,15 +263,15 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-[14px]">Ajuste del supervisor · {l.recurso}</CardTitle></CardHeader>
             <CardContent className="space-y-3 text-[12.5px]">
-              <div className="grid gap-2 sm:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {[['BASE DEL CATÁLOGO', `${rend(l.rendimiento)} ${l.unidad_rend}`], ['PRE-CANTIDAD', `${num(l.pre)} ${l.unidad_recurso}`],
                   ['STOCK', `${num(l.stock)} ${l.unidad_recurso}`], ['NECESIDAD NETA', `${num(l.requerir)} ${l.unidad_recurso}`]].map(([e, v]) => (
-                  <div key={e}><p className="text-muted-foreground text-[10.5px] font-semibold">{e}</p><p className="bg-secondary/60 mt-0.5 rounded-md px-2 py-1.5">{v}</p></div>
+                  <div key={e}><p className="text-muted-foreground text-[12px] font-semibold">{e}</p><p className="bg-secondary/60 mt-0.5 rounded-md px-2 py-1.5">{v}</p></div>
                 ))}
-                <label><span className="text-muted-foreground text-[10.5px] font-semibold">PEDIDO PRÁCTICO</span>
+                <label><span className="text-muted-foreground text-[12px] font-semibold">PEDIDO PRÁCTICO</span>
                   <Input type="number" min={0} step="0.01" disabled={!canEdit} value={l.practica} onChange={(e) => fijar(sel, { practica: e.target.value === '' ? 0 : Number(e.target.value) })} className="border-primary mt-0.5 h-8" /></label>
               </div>
-              <label className="block"><span className="text-muted-foreground text-[10.5px] font-semibold">MOTIVO DE AJUSTE{ajustada(l) ? ' *' : ''}</span>
+              <label className="block"><span className="text-muted-foreground text-[12px] font-semibold">MOTIVO DE AJUSTE{ajustada(l) ? ' *' : ''}</span>
                 <Input disabled={!canEdit} value={l.motivo ?? ''} onChange={(e) => fijar(sel, { motivo: e.target.value })} placeholder="Presentación de despacho y margen operativo" className="mt-0.5 h-8" /></label>
               {l.presentacion && <p className="text-info text-[12px]">Pedido sugerido en múltiplos de {num(l.presentacion, 0)} {l.unidad_recurso}{l.presentacion_nombre ? ` (${l.presentacion_nombre})` : ''}.</p>}
               <p className="text-muted-foreground">El ajuste se registra en esta versión y no modifica la constante administrada.</p>
@@ -283,7 +283,7 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
             <CardContent className="space-y-3 text-[12.5px]">
               <p>{num(l.stock)} de stock + {num(l.practica)} de pedido − {num(l.pre)} de consumo previsto = <strong>{num(remanente(l))} {l.unidad_recurso}</strong> de remanente.</p>
               <p className="bg-warning/12 text-warning flex items-center gap-2 rounded-md px-3 py-2"><Info className="size-4" />El pedido no modifica existencias.</p>
-              {d?.guardado && <p className="text-muted-foreground text-[11.5px]">Última versión: v{version} · {d.guardado.quien ?? '—'} · {fmtDateTime(d.guardado.cuando)}</p>}
+              {d?.guardado && <p className="text-muted-foreground text-[12px]">Última versión: v{version} · {d.guardado.quien ?? '—'} · {fmtDateTime(d.guardado.cuando)}</p>}
             </CardContent>
           </Card>
         </div>
@@ -304,7 +304,7 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
 
 export function TablaSimple({ t }: { t: Tabla }) {
   return (
-    <table className="w-full border-collapse text-[11.5px]">
+    <table className="w-full border-collapse text-[12px]">
       <thead className="bg-[#17365D] text-white">
         {t.cabecera.map((f, i) => <tr key={i}>{f.map((c, j) => <th key={j} colSpan={c.cs} rowSpan={c.rs} className="border border-[#9FB4CD] px-1.5 py-1">{c.t}</th>)}</tr>)}
       </thead>

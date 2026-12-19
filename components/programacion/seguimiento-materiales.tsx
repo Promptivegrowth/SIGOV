@@ -166,9 +166,9 @@ export function SeguimientoMateriales({ serviceId, crewId, crewNombre, desde, ha
           [`MOVIMIENTOS${s ? ` DE ${String(s.nombre).split(' ').slice(0, 2).join(' ').toUpperCase()}` : ''}`, `${confirmados} confirmados`, 'Ingresos y consumos de partes validados'],
           ['DIFERENCIA DE CONTEO', s?.conteo ? `${num(s.conteo.diferencia)} ${s.unidad}` : '—', s?.conteo ? (s.conteo.estado === 'registrado' ? 'Requiere conciliación' : s.conteo.estado === 'ajustado' ? 'Ajuste autorizado' : 'Diferencia descartada') : 'Sin conteo en el periodo'],
         ].map(([e, v, t]) => (
-          <div key={e} className="bg-card rounded-xl border border-border px-4 py-3">
-            <p className="text-muted-foreground truncate text-[11px] font-semibold tracking-wide">{e}</p>
-            <p className="mt-1 text-xl font-bold">{v}</p><p className="text-muted-foreground text-[11px]">{t}</p>
+          <div key={e} className="bg-card min-w-0 rounded-xl border border-border px-3.5 py-2.5 sm:px-4 sm:py-3">
+            <p className="text-muted-foreground truncate text-[12px] font-semibold tracking-wide">{e}</p>
+            <p className="text-primary mt-1 text-[18px] leading-tight font-bold sm:text-xl">{v}</p><p className="text-muted-foreground text-[12px]">{t}</p>
           </div>
         ))}
       </div>
@@ -193,7 +193,7 @@ export function SeguimientoMateriales({ serviceId, crewId, crewNombre, desde, ha
               {insumos.map((x, i) => (
                 <React.Fragment key={x.supply_id}>
                   {(i === 0 || insumos[i - 1].familia !== x.familia) && (
-                    <tr><td colSpan={9} className="bg-[#17365D] px-2 py-0.5 text-[11px] font-bold text-white">{String(x.familia ?? 'OTROS').toUpperCase()}</td></tr>
+                    <tr><td colSpan={9} className="bg-[#17365D] px-2 py-0.5 text-[12px] font-bold text-white">{String(x.familia ?? 'OTROS').toUpperCase()}</td></tr>
                   )}
                   <tr onClick={() => setSel(x.supply_id)} className={cn('cursor-pointer text-center', s?.supply_id === x.supply_id ? 'bg-[#DCE6F1]/70' : 'hover:bg-secondary/60')}>
                     <td className="border border-[#C9D6E5] px-2">{String(i + 1).padStart(2, '0')}</td>
@@ -207,8 +207,8 @@ export function SeguimientoMateriales({ serviceId, crewId, crewNombre, desde, ha
                     <td className="border border-[#C9D6E5] px-1">
                       {canEdit && puedeDecidir && x.conteo?.estado === 'registrado' && (
                         <span className="flex justify-center gap-1" onClick={(e) => e.stopPropagation()}>
-                          <Button size="sm" className="h-6 px-2 text-[11px]" onClick={() => decidir(x.conteo.id, true)}><CheckCircle2 className="size-3" />Ajustar</Button>
-                          <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" onClick={() => decidir(x.conteo.id, false)}><XCircle className="size-3" />Descartar</Button>
+                          <Button size="sm" className="h-6 px-2 text-[12px]" onClick={() => decidir(x.conteo.id, true)}><CheckCircle2 className="size-3" />Ajustar</Button>
+                          <Button size="sm" variant="outline" className="h-6 px-2 text-[12px]" onClick={() => decidir(x.conteo.id, false)}><XCircle className="size-3" />Descartar</Button>
                         </span>
                       )}
                     </td>
@@ -217,7 +217,7 @@ export function SeguimientoMateriales({ serviceId, crewId, crewNombre, desde, ha
               ))}
             </tbody>
           </table>
-          <p className="text-muted-foreground px-3 py-2 text-[11.5px]">El PDF mantiene las familias y posiciones de columnas del formato. Excel conserva filtros. «Por validar»: consumos de partes que el Supervisor aún no valida (no entran al saldo).</p>
+          <p className="text-muted-foreground px-3 py-2 text-[12px]">El PDF mantiene las familias y posiciones de columnas del formato. Excel conserva filtros. «Por validar»: consumos de partes que el Supervisor aún no valida (no entran al saldo).</p>
         </CardContent>
       </Card>
 
@@ -226,9 +226,9 @@ export function SeguimientoMateriales({ serviceId, crewId, crewNombre, desde, ha
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-[14px]">Saldo de {s.nombre}</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-[12.5px]">
-              <div className="grid gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[['SALDO DE APERTURA', num(s.apertura)], ['ENTRADA', `+${num(s.entradas)}`], ['CONSUMO REAL', `−${num(s.salidas)}`], ['STOCK AL CIERRE', num(s.teorico)]].map(([e, v], k) => (
-                  <div key={e}><p className="text-muted-foreground text-[10.5px] font-semibold">{e}</p>
+                  <div key={e}><p className="text-muted-foreground text-[12px] font-semibold">{e}</p>
                     <p className={cn('bg-secondary/60 mt-0.5 rounded-md px-2 py-1.5 font-semibold tabular-nums', k === 3 && 'border-primary border-2')}>{v} {s.unidad}</p></div>
                 ))}
               </div>

@@ -250,28 +250,30 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
               <FileText className="size-4" />
               Ver informe
             </Button>
-            <Button variant="outline" loading={bajandoFor001} onClick={descargarFor001}>
-              <FileDown className="size-4" />
-              FOR:001 PDF
-            </Button>
-            <Button variant="outline" disabled={bajandoFor001} onClick={descargarFor001Excel}>
-              <FileDown className="size-4" />
-              FOR:001 Excel
-            </Button>
+            <span className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+              <Button variant="outline" loading={bajandoFor001} onClick={descargarFor001}>
+                <FileDown className="size-4" />
+                FOR:001 PDF
+              </Button>
+              <Button variant="outline" disabled={bajandoFor001} onClick={descargarFor001Excel}>
+                <FileDown className="size-4" />
+                FOR:001 Excel
+              </Button>
+            </span>
             {editable && isOwner && puede('reporte_diario', 'crear') && (
-              <Button variant="accent" onClick={submit} disabled={!entries.data?.length}>
+              <Button variant="accent" className="w-full sm:w-auto" onClick={submit} disabled={!entries.data?.length}>
                 <Send className="size-4" />
                 Enviar a validación
               </Button>
             )}
             {o?.status === 'validado' && role === 'residente' && versionPublicada === 0 && puede('reporte_diario', 'validar') && (
-              <Button onClick={publicar} loading={publicando}>
+              <Button className="w-full sm:w-auto" onClick={publicar} loading={publicando}>
                 <Send className="size-4" />
                 Publicar a COVINCA
               </Button>
             )}
             {o?.status === 'enviado' && can.manage && puede('reporte_diario', 'validar') && (
-              <Button onClick={() => setReviewOpen(true)}>
+              <Button className="w-full sm:w-auto" onClick={() => setReviewOpen(true)}>
                 <CircleCheck className="size-4" />
                 Revisar parte
               </Button>
@@ -281,46 +283,48 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
       >
         {o && (
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <Badge className={st!.className}>{st!.label}</Badge>
-            {role !== 'visor' && role !== 'jefe_cuadrilla' && o.status === 'validado' && (
-              <Badge variant={versionPublicada > 0 ? 'info' : 'outline'}>
-                {versionPublicada > 0 ? `Publicado a COVINCA v${versionPublicada}` : 'No publicado a COVINCA'}
-              </Badge>
-            )}
-            {o.weather && <span className="text-muted-foreground text-[12.5px]">Clima: {o.weather}</span>}
-            {o.start_time && (
-              <span className="text-muted-foreground flex items-center gap-1 text-[12.5px]">
-                <Clock className="size-3" />
-                {o.start_time.slice(0, 5)} – {o.end_time?.slice(0, 5) ?? '—'}
-              </span>
-            )}
-            {o.headcount && <span className="text-muted-foreground text-[12.5px]">{o.headcount} personas</span>}
-            <div className="ml-auto flex gap-5">
-              <div className="text-right">
-                <div className="text-[17px] font-bold tabular-nums leading-none">{fmtNumber(entries.data?.length ?? 0)}</div>
-                <div className="text-muted-foreground text-[10.5px]">registros</div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Badge className={st!.className}>{st!.label}</Badge>
+              {role !== 'visor' && role !== 'jefe_cuadrilla' && o.status === 'validado' && (
+                <Badge variant={versionPublicada > 0 ? 'info' : 'outline'}>
+                  {versionPublicada > 0 ? `Publicado a COVINCA v${versionPublicada}` : 'No publicado a COVINCA'}
+                </Badge>
+              )}
+              {o.weather && <span className="text-muted-foreground text-[12.5px]">Clima: {o.weather}</span>}
+              {o.start_time && (
+                <span className="text-muted-foreground flex items-center gap-1 text-[12.5px]">
+                  <Clock className="size-3.5" />
+                  {o.start_time.slice(0, 5)} – {o.end_time?.slice(0, 5) ?? '—'}
+                </span>
+              )}
+              {o.headcount && <span className="text-muted-foreground text-[12.5px]">{o.headcount} personas</span>}
+            </div>
+            <div className="grid w-full grid-cols-3 gap-2 sm:ml-auto sm:flex sm:w-auto sm:gap-6">
+              <div className="bg-card rounded-lg border border-border px-3 py-2 sm:border-0 sm:bg-transparent sm:p-0 sm:text-right">
+                <div className="text-[18px] font-bold tabular-nums leading-none">{fmtNumber(entries.data?.length ?? 0)}</div>
+                <div className="text-muted-foreground mt-1 text-[12px]">actividades</div>
               </div>
-              <div className="text-right" title={porUnidad.length > 1 ? `Metrado por unidad: ${textoPorUnidad(porUnidad)}` : undefined} data-metrado-parte>
+              <div className="bg-card rounded-lg border border-border px-3 py-2 sm:border-0 sm:bg-transparent sm:p-0 sm:text-right" title={porUnidad.length > 1 ? `Metrado por unidad: ${textoPorUnidad(porUnidad)}` : undefined} data-metrado-parte>
                 {unico ? (
                   <>
-                    <div className="text-[17px] font-bold tabular-nums leading-none">{fmtNumber(unico.valor, Number.isInteger(unico.valor) ? 0 : 2)} <span className="text-[11px] font-semibold">{unico.unidad}</span></div>
-                    <div className="text-muted-foreground text-[10.5px]">metrado</div>
+                    <div className="text-[18px] font-bold tabular-nums leading-none">{fmtNumber(unico.valor, Number.isInteger(unico.valor) ? 0 : 2)} <span className="text-[12px] font-semibold">{unico.unidad}</span></div>
+                    <div className="text-muted-foreground mt-1 text-[12px]">metrado</div>
                   </>
                 ) : porUnidad.length > 1 ? (
                   <>
                     <div className="text-[13px] font-bold tabular-nums leading-tight">{textoPorUnidad(porUnidad)}</div>
-                    <div className="text-muted-foreground text-[10.5px]">metrado por unidad</div>
+                    <div className="text-muted-foreground mt-1 text-[12px]">metrado por unidad</div>
                   </>
                 ) : (
                   <>
-                    <div className="text-[17px] font-bold tabular-nums leading-none">—</div>
-                    <div className="text-muted-foreground text-[10.5px]">metrado</div>
+                    <div className="text-[18px] font-bold tabular-nums leading-none">—</div>
+                    <div className="text-muted-foreground mt-1 text-[12px]">metrado</div>
                   </>
                 )}
               </div>
-              <div className="text-right">
-                <div className="text-[17px] font-bold tabular-nums leading-none">{fmtNumber(totalFotos)}</div>
-                <div className="text-muted-foreground text-[10.5px]">evidencias</div>
+              <div className="bg-card rounded-lg border border-border px-3 py-2 sm:border-0 sm:bg-transparent sm:p-0 sm:text-right">
+                <div className="text-[18px] font-bold tabular-nums leading-none">{fmtNumber(totalFotos)}</div>
+                <div className="text-muted-foreground mt-1 text-[12px]">fotos</div>
               </div>
             </div>
           </div>
@@ -328,6 +332,16 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
       </PageHeader>
 
       <PageBody className="space-y-4">
+        {o?.status === 'enviado' && can.manage && puede('reporte_diario', 'validar') && (
+          <div className="border-primary/25 bg-primary/[0.05] flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
+            <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg"><CircleCheck className="size-5" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[14px] leading-snug font-semibold">Este parte espera tu revisión</p>
+              <p className="text-muted-foreground text-[12.5px] leading-snug">Revisa cada actividad con su metrado y sus fotos Antes, Durante y Después; luego valídalo u obsérvalo con un motivo.</p>
+            </div>
+            <Button className="w-full sm:w-auto" onClick={() => setReviewOpen(true)}>Revisar parte</Button>
+          </div>
+        )}
         {editable && (sinAdjuntos.data?.length ?? 0) > 0 && (
           <div className="bg-warning/10 border-warning/30 flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px]">
             <TriangleAlert className="text-warning mt-0.5 size-4 shrink-0" />
@@ -336,11 +350,11 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
           </div>
         )}
         {o?.status === 'observado' && o.review_notes && (
-          <div className="bg-destructive/8 border-destructive/25 flex items-start gap-3 rounded-xl border px-4 py-3">
-            <TriangleAlert className="text-destructive mt-0.5 size-4 shrink-0" />
+          <div className="bg-observado/[0.07] border-observado/30 flex items-start gap-3 rounded-xl border px-4 py-3">
+            <TriangleAlert className="text-observado mt-0.5 size-4 shrink-0" />
             <div>
               <p className="text-[13px] font-semibold">Observación del supervisor</p>
-              <p className="text-muted-foreground mt-0.5 text-[12.5px]">{o.review_notes}</p>
+              <p className="mt-0.5 text-[13px]">{o.review_notes}</p>
             </div>
           </div>
         )}
@@ -372,6 +386,11 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
           </Button>
         )}
 
+        {!!entries.data?.length && (
+          <h2 className="text-muted-foreground px-1 pt-1 text-[12.5px] font-semibold tracking-wide uppercase">
+            Actividades del parte · {entries.data.length}
+          </h2>
+        )}
         {entries.isLoading ? (
           <SkeletonList rows={4} />
         ) : !entries.data?.length ? (
@@ -380,7 +399,9 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
               <EmptyState
                 icon={Ruler}
                 title="Sin registros aún"
-                description="Registra la primera actividad ejecutada. Puedes hacerlo sin conexión: se guardará en el dispositivo."
+                description={isOwner
+                  ? 'Registra la primera actividad ejecutada. Puedes hacerlo sin conexión: se guardará en el dispositivo.'
+                  : 'La cuadrilla aún no registra actividades en este parte.'}
                 action={editable && isOwner && (
                   <Button variant="accent" onClick={() => setEntryOpen(true)}>
                     <Plus className="size-4" />
@@ -399,18 +420,18 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04 }}
               >
-                <Card>
+                <Card className="overflow-hidden">
                   <CardContent className="p-4">
-                    <div className="flex flex-wrap items-start gap-3">
+                    <div className="flex items-start gap-3">
                       <span
                         className="mt-1 size-2.5 shrink-0 rounded-full"
                         style={{ background: e.activity_color ?? 'var(--primary)' }}
                       />
                       <div className="min-w-0 flex-1">
                         <p className="text-[14px] font-semibold leading-snug">{e.activity_name}</p>
-                        <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px]">
+                        <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
                           <span className="flex items-center gap-1">
-                            <MapPin className="size-3" />
+                            <MapPin className="size-3.5" />
                             {e.section_name}
                           </span>
                           <Progresiva from={e.prog_start_m} to={e.prog_end_m} />
@@ -430,16 +451,16 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
                           {e.ejecutado_por && <span>Ejecutó: {e.ejecutado_por}</span>}
                         </p>
                         {e.observation && (
-                          <p className="text-muted-foreground mt-1.5 text-[12px] italic">&laquo;{e.observation}&raquo;</p>
+                          <p className="bg-secondary/60 mt-2 rounded-md px-2.5 py-1.5 text-[12.5px] italic">&laquo;{e.observation}&raquo;</p>
                         )}
                       </div>
-                      <div className="text-right">
-                        <div className="text-[17px] font-bold tabular-nums leading-none">
+                      <div className={cn('shrink-0 rounded-lg px-2.5 py-1.5 text-right', Number(e.quantity) > 0 ? 'bg-success/10' : 'bg-warning/15')}>
+                        <div className="text-[18px] font-bold tabular-nums leading-none">
                           {fmtMetrado(e.quantity)}
                         </div>
-                        <div className="text-muted-foreground text-[10.5px]">{e.unit_symbol}</div>
+                        <div className="text-muted-foreground mt-0.5 text-[12px]">{e.unit_symbol}</div>
                       </div>
-                      <div className="flex shrink-0 gap-1">
+                      <div className="hidden shrink-0 gap-1 sm:flex">
                         <Tip label="Ver este registro en el informe">
                           <Button variant="ghost" size="icon-sm" onClick={() => setInformeOpen(true)}>
                             <Eye className="size-3.5" />
@@ -447,7 +468,7 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
                         </Tip>
                       </div>
                       {editable && isOwner && (
-                        <div className="flex shrink-0 gap-1">
+                        <div className="hidden shrink-0 gap-1 sm:flex">
                           <Tip label="Editar registro">
                             <Button variant="ghost" size="icon-sm" onClick={() => setEditEntry(e)}>
                               <Pencil className="size-3.5" />
@@ -466,6 +487,29 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
                             </Button>
                           </Tip>
                         </div>
+                      )}
+                    </div>
+                    {/* Celular: acciones del registro en su propia fila, con toques de 44 px */}
+                    <div className="mt-1 flex justify-end gap-1 sm:hidden">
+                      <Button variant="ghost" size="sm" onClick={() => setInformeOpen(true)}>
+                        <Eye className="size-4" />Ver en el informe
+                      </Button>
+                      {editable && isOwner && (
+                        <>
+                          <Button variant="ghost" size="icon-sm" aria-label="Editar registro" onClick={() => setEditEntry(e)}>
+                            <Pencil className="size-4" />
+                          </Button>
+                          <Button
+                            variant="ghost" size="icon-sm" aria-label="Eliminar registro"
+                            onClick={() => setConfirm({
+                              title: 'Eliminar el registro de ' + e.activity_name + '?',
+                              description: 'Se retira del parte. Las evidencias asociadas se conservan en el archivo.',
+                              action: () => deleteEntry(e),
+                            })}
+                          >
+                            <Trash2 className="text-destructive size-4" />
+                          </Button>
+                        </>
                       )}
                     </div>
 
@@ -792,7 +836,7 @@ function EntryDialog({
                   <SelectItem key={a.id} value={a.id}>
                     <span className="flex items-center gap-2">
                       <span className="size-2 rounded-full" style={{ background: a.color }} />
-                      <span className="font-mono text-[11px]">{a.code}</span>
+                      <span className="font-mono text-[12px]">{a.code}</span>
                       {a.name}
                     </span>
                   </SelectItem>
@@ -879,7 +923,7 @@ function EntryDialog({
           </Field>
 
           {activity?.requires_photo && (
-            <div className="bg-accent/10 text-accent-foreground flex items-start gap-2 rounded-lg px-3 py-2.5 text-[11.5px]">
+            <div className="bg-accent/10 text-accent-foreground flex items-start gap-2 rounded-lg px-3 py-2.5 text-[12px]">
               <Camera className="mt-0.5 size-3.5 shrink-0" />
               Esta actividad exige al menos {activity.min_photos} fotos con GPS. Podrás capturarlas
               después de guardar el registro.
@@ -956,7 +1000,7 @@ function MovimientosDelParte({ orderId, validado }: { orderId: string; validado:
           <Badge variant={validado ? 'success' : 'warning'}>{validado ? 'Confirmados: cuentan en el saldo' : 'Por validar: entran al saldo cuando el Supervisor valide el parte'}</Badge>
         </div>
         <table className="w-full text-[12.5px]">
-          <thead className="text-muted-foreground text-[11.5px]"><tr>
+          <thead className="text-muted-foreground text-[12px]"><tr>
             <th className="py-1 text-left font-medium">Material</th><th className="text-left font-medium">Tipo</th>
             <th className="text-right font-medium">Cantidad</th><th className="pl-3 text-left font-medium">Nota</th>
           </tr></thead>

@@ -5,10 +5,19 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import pe.servicon.sigov.ui.theme.Fondo
+import pe.servicon.sigov.ui.theme.TintaSuave
 
 /**
  * El armazón de un apartado.
@@ -31,6 +40,9 @@ fun ArmazonDeApartado(
     acciones: @Composable RowScope.() -> Unit = {},
     contenido: @Composable (PaddingValues) -> Unit,
 ) {
+    // Rediseño UX (12/2026): la línea de ayuda ya no ocupa alto en cada
+    // visita; está a un toque en la «i» del encabezado.
+    var verAyuda by rememberSaveable { mutableStateOf(false) }
     Surface(color = Fondo, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             CabeceraDeMarca()
@@ -40,7 +52,14 @@ fun ArmazonDeApartado(
                 persona = persona,
                 cuadrilla = cuadrilla,
                 alVolver = alVolver,
-                acciones = acciones,
+                acciones = {
+                    acciones()
+                    if (ayuda != null) {
+                        IconButton(onClick = { verAyuda = !verAyuda }) {
+                            Icon(Icons.Outlined.Info, contentDescription = "Ayuda", tint = TintaSuave)
+                        }
+                    }
+                },
             )
 
             Scaffold(
@@ -52,7 +71,7 @@ fun ArmazonDeApartado(
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
             ) { relleno ->
                 Column(Modifier.fillMaxSize().padding(relleno)) {
-                    ayuda?.let {
+                    ayuda?.takeIf { verAyuda }?.let {
                         AvisoInformativo(
                             it,
                             Modifier.padding(horizontal = 14.dp, vertical = 10.dp),

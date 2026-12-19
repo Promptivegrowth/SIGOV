@@ -13,6 +13,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.foundation.background
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,7 +27,10 @@ import pe.servicon.sigov.datos.Insumo
 import pe.servicon.sigov.datos.Numeros
 import pe.servicon.sigov.datos.StockDeCuadrilla
 import pe.servicon.sigov.datos.local.RegistroLocal
+import pe.servicon.sigov.ui.theme.Borde
+import pe.servicon.sigov.ui.theme.Fondo
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.TintaSuave
 
 /**
  * El material usado en el día (Formato 8, «salidas»; OBS-32 «recursos del
@@ -39,19 +44,15 @@ fun MaterialesUsados(
     /** Ronda 6 (KARDEX-02): por qué no se puede anotar (parte enviado o validado). */
     cerrado: String? = null,
 ) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(vertical = 8.dp)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = Marca.Azul, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
+    // Rediseño UX (12/2026): tarjeta blanca con su icono y el botón «Anotar» a mano
+    TarjetaUx {
+        Column(Modifier.padding(vertical = 10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconoUx(Icons.Outlined.Inventory2, Marca.Azul)
+                Spacer(Modifier.width(12.dp))
                 Text("Materiales usados", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (cerrado == null) {
-                    TextButton(onClick = alAgregar) {
+                    FilledTonalButton(onClick = alAgregar, shape = RoundedCornerShape(12.dp), modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Anotar")
@@ -59,15 +60,21 @@ fun MaterialesUsados(
                 }
             }
             cerrado?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)
+                        .background(Fondo, RoundedCornerShape(12.dp)).padding(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = TintaSuave, modifier = Modifier.size(18.dp))
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = TintaSuave)
+                }
             }
             if (consumos.isEmpty() && cerrado == null) {
                 Text(
                     "Anota el material que la cuadrilla usó hoy: pintura, emulsión, tachas…",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TintaSuave,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
             // El acumulado del día por material (Elvis, 21/10: un panel por
@@ -77,37 +84,39 @@ fun MaterialesUsados(
             consumos.groupBy { Triple(it.insumoId, it.unidad, it.enviado) }.values
                 .sortedWith(compareBy({ it.first().nombre }, { !it.first().enviado })).forEach { grupo ->
                 val c = grupo.first()
+                HorizontalDivider(color = Borde, modifier = Modifier.padding(horizontal = 14.dp))
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(c.nombre, style = MaterialTheme.typography.bodyLarge)
+                        Text(c.nombre, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                         val detalle = if (grupo.size == 1) c.actividad
                             else "Acumulado de ${grupo.size} anotaciones · " +
                                 grupo.mapNotNull { it.registroClientId ?: it.actividad }.distinct().size.let { n -> "$n actividad${if (n == 1) "" else "es"}" }
-                        detalle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        detalle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TintaSuave) }
                         // La referencia es la misma que ve el residente en el kárdex (APP-…):
                         // un reintento con señal no crea otra, la nube no repite el client_id
                         val refs = grupo.joinToString(", ") { "APP-" + it.clientId.take(8).uppercase() }
                         Text(
                             (if (c.enviado) "Confirmado en la nube" else "Anotado en el teléfono · por enviar (aún no cuenta en el saldo)") + " · Ref. $refs",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = if (c.enviado) Marca.VerdeBandera else pe.servicon.sigov.ui.theme.NaranjaOscuro,
                         )
                     }
                     Text(
                         Numeros.tres(grupo.sumOf { it.cantidad }) + (c.unidad?.let { " $it" } ?: ""),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Marca.Azul,
                     )
                     if (grupo.any { !it.enviado }) {
                         Icon(Icons.Outlined.CloudUpload, contentDescription = "Por enviar", tint = Marca.Naranja, modifier = Modifier.padding(start = 8.dp).size(18.dp))
                     }
                     // Uno solo se quita aquí; los acumulados, desde su actividad
                     if (grupo.size == 1 && !c.enviado && cerrado == null) {
-                        IconButton(onClick = { alQuitar(c) }) { Icon(Icons.Outlined.Close, contentDescription = "Quitar") }
-                    }
+                        IconButton(onClick = { alQuitar(c) }) { Icon(Icons.Outlined.Close, contentDescription = "Quitar", tint = TintaSuave) }
+                    } else Spacer(Modifier.width(10.dp))
                 }
             }
         }
@@ -191,7 +200,7 @@ fun DialogoMaterialUsado(
                                     Text(sg.opcion.nombre, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                                     Text(
                                         "${sg.registro.actividadNombre} · aprox. ${Numeros.tres(sg.estimado)} ${sg.opcion.unidad.orEmpty()}",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelMedium,
                                         color = Marca.Azul,
                                     )
                                 }
@@ -207,7 +216,7 @@ fun DialogoMaterialUsado(
                                 Text(o.nombre, style = MaterialTheme.typography.bodyMedium)
                                 Text(
                                     o.tiene?.let { "La cuadrilla tiene ${Numeros.tres(it)} ${o.unidad.orEmpty()}" } ?: (o.unidad ?: ""),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelMedium,
                                     color = if (o.tiene != null) Marca.VerdeBandera else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
@@ -218,7 +227,7 @@ fun DialogoMaterialUsado(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(elegido!!.nombre, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                            elegido!!.tiene?.let { Text("Tiene ${Numeros.tres(it)} ${elegido!!.unidad.orEmpty()}", style = MaterialTheme.typography.labelSmall) }
+                            elegido!!.tiene?.let { Text("Tiene ${Numeros.tres(it)} ${elegido!!.unidad.orEmpty()}", style = MaterialTheme.typography.labelMedium) }
                         }
                         TextButton(onClick = { elegido = null; estimado = null }) { Text("Cambiar") }
                     }

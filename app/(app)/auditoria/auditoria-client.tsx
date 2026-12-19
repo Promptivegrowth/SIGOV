@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
 import {
   FileText, CheckCircle2, AlertTriangle, XCircle, KeyRound, List, Search, Download, CalendarDays, User, Layers, MousePointerClick,
-  Eye, X, Filter, Info, ShieldCheck, MapPin, MessageSquare, ArrowRight,
+  Eye, X, Filter, Info, ShieldCheck, MapPin, MessageSquare, ArrowRight, SlidersHorizontal, ChevronDown, ChevronRight,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
@@ -19,6 +19,7 @@ import { descargarExcel } from '@/lib/reports'
 import { moduloDeTabla } from '@/lib/bitacora'
 import { fmtDateTime, fmtNumber, toISODate, addDays, cn } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
+import { agruparPorDia, hora } from '../notificaciones/por-dia'
 
 /**
  * Bitácora del sistema (ADMIN_Auditoria_WEB_V2 / MOVIL_V2; apartado 7.6).
@@ -28,6 +29,11 @@ import { mensajeAmigable } from '@/lib/errores'
  * el detalle del evento con lo que cambió (antes → después), el motivo y el
  * historial del registro. Inalterable y de solo lectura: no se edita ni se
  * borra desde aquí.
+ *
+ * Rediseño UX (22/12), solo presentación: en el celular las cifras viven en
+ * las píldoras (con desplazamiento lateral), los filtros se pliegan tras un
+ * botón «Filtros» y la tabla se vuelve una lista de filas compactas
+ * agrupadas por día. Misma consulta, mismos filtros, misma paginación.
  */
 const RES: Record<string, { t: string; c: string; i: any; tono: string }> = {
   correcto: { t: 'Correcto', c: 'bg-success/12 text-success', i: CheckCircle2, tono: 'text-success' },
@@ -50,6 +56,7 @@ export function AuditoriaClient() {
   React.useEffect(() => {
     if (abierto && window.innerWidth < 1280) setTimeout(() => detalleRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
   }, [abierto])
+  const [verFiltros, setVerFiltros] = React.useState(false)
   const [porPagina, setPorPagina] = React.useState(25)
   const [pagina, setPagina] = React.useState(0)
 
@@ -73,6 +80,9 @@ export function AuditoriaClient() {
   const elegido = todos.find((e) => e.id === abierto) ?? null
   const unicos = (k: (e: any) => string) => [...new Set(todos.map(k).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))
   const hayFiltros = !!(f.q || f.usuario || f.modulo || f.accion || f.resultado)
+  const nFiltros = [f.usuario, f.modulo, f.accion, f.resultado].filter(Boolean).length
+  const gruposMovil = agruparPorDia(visibles, (e: any) => e.at)
+  const alternar = (id: string) => setAbierto(abierto === id ? null : id)
 
   const exportar = () => descargarExcel(`Bitacora_filtrada_${f.desde}_${f.hasta}`,
     { titulo: 'Bitácora del sistema', servicio: service.name, periodo: `Del ${f.desde} al ${f.hasta}`, generadoPor: '',
@@ -87,47 +97,85 @@ export function AuditoriaClient() {
     <>
       <PageHeader title="Bitácora del sistema" description="Registro inalterable de eventos, acciones y accesos del SIGOV" />
       <PageBody className="space-y-4">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {/* En el celular las cifras ya van en las píldoras de abajo */}
+        <div className="hidden gap-3 lg:grid lg:grid-cols-4">
           <Kpi icono={FileText} valor={fmtNumber(base.length)} etiqueta="Eventos" tono="azul" />
           <Kpi icono={CheckCircle2} valor={fmtNumber(cuenta('correcto'))} etiqueta="Correctos" tono="verde" />
           <Kpi icono={AlertTriangle} valor={fmtNumber(cuenta('advertencia'))} etiqueta="Advertencias" tono="ambar" />
           <Kpi icono={XCircle} valor={fmtNumber(cuenta('fallido'))} etiqueta="Fallidos" tono="rojo" />
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="no-scrollbar -mx-4 flex w-0 min-w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 lg:mx-0 lg:w-auto lg:min-w-0 lg:flex-wrap lg:overflow-visible lg:px-0">
           {([['todos', `Todos (${base.length})`, List, ''], ['correcto', `Correctos (${cuenta('correcto')})`, CheckCircle2, 'text-success'],
             ['advertencia', `Advertencias (${cuenta('advertencia')})`, AlertTriangle, 'text-warning'], ['fallido', `Fallidos (${cuenta('fallido')})`, XCircle, 'text-destructive'],
             ['accesos', 'Accesos', KeyRound, '']] as const).map(([k, t, I, c]) => (
-            <button key={k} onClick={() => setPildora(k)} className={cn('flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold',
+            <button key={k} type="button" aria-pressed={pildora === k} onClick={() => setPildora(k)} className={cn('flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap lg:min-h-0',
               pildora === k ? 'bg-primary border-primary text-primary-foreground' : 'bg-card border-border hover:bg-secondary')}>
               <I className={cn('size-4', pildora !== k && c)} />{t}
             </button>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-64 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+          <div className="relative min-w-0 flex-1 basis-full sm:basis-64"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar por evento o registro..." className="pl-9" /></div>
-          <Button onClick={exportar} disabled={!filas.length}><Download className="size-4" />Exportar filtrado</Button>
+          <Button variant="outline" className="flex-1 sm:flex-none lg:hidden" aria-expanded={verFiltros} onClick={() => setVerFiltros((v) => !v)}>
+            <SlidersHorizontal className="size-4" />Filtros{nFiltros > 0 && <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-[12px] font-bold">{nFiltros}</span>}
+            <ChevronDown className={cn('size-4 transition-transform', verFiltros && 'rotate-180')} />
+          </Button>
+          <Button onClick={exportar} disabled={!filas.length} className="flex-1 sm:flex-none"><Download className="size-4" />Exportar filtrado</Button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Rango de fechas siempre a la vista: decide qué se consulta */}
+        {!verFiltros && <p className="text-muted-foreground flex items-center gap-1.5 text-[12.5px] lg:hidden"><CalendarDays className="size-3.5" />Del {f.desde.split('-').reverse().join('/')} al {f.hasta.split('-').reverse().join('/')}</p>}
+        <div className={cn('grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center', !verFiltros && 'max-lg:hidden')}>
           <Campo i={CalendarDays} t="Fecha inicial"><input type="date" value={f.desde} max={f.hasta} onChange={(e) => e.target.value && setF({ ...f, desde: e.target.value })} className="bg-transparent outline-none" /></Campo>
           <Campo i={CalendarDays} t="Fecha final"><input type="date" value={f.hasta} min={f.desde} onChange={(e) => e.target.value && setF({ ...f, hasta: e.target.value })} className="bg-transparent outline-none" /></Campo>
           <Campo i={User} t="Usuario"><Sel v={f.usuario} set={(v) => setF({ ...f, usuario: v })} ops={unicos((e) => e.usuario)} /></Campo>
           <Campo i={Layers} t="Módulo"><Sel v={f.modulo} set={(v) => setF({ ...f, modulo: v })} ops={unicos(moduloDe)} /></Campo>
           <Campo i={MousePointerClick} t="Acción"><Sel v={f.accion} set={(v) => setF({ ...f, accion: v })} ops={unicos((e) => e.accion)} todos="Todas" /></Campo>
           <Campo i={CheckCircle2} t="Resultado"><Sel v={f.resultado} set={(v) => setF({ ...f, resultado: v })} ops={['correcto', 'advertencia', 'fallido']} nombre={(v) => RES[v].t} /></Campo>
-          {hayFiltros && <button onClick={() => setF({ ...f, q: '', usuario: '', modulo: '', accion: '', resultado: '' })} className="text-info flex items-center gap-1 text-[12.5px] font-semibold"><Filter className="size-3.5" />Limpiar filtros</button>}
+          {hayFiltros && <button type="button" onClick={() => setF({ ...f, q: '', usuario: '', modulo: '', accion: '', resultado: '' })} className="text-info flex min-h-11 items-center gap-1 text-[12.5px] font-semibold lg:min-h-0"><Filter className="size-3.5" />Limpiar filtros</button>}
         </div>
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
           <Card className="min-w-0">
-            <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 space-y-0 pb-2">
               <CardTitle className="text-[14px]">Registros de bitácora ({fmtNumber(filas.length)} eventos)</CardTitle>
-              <span className="text-muted-foreground text-[12px]">Mostrando {fmtNumber(visibles.length)} de {fmtNumber(filas.length)} eventos</span>
+              <span className="text-muted-foreground text-[12px]">Mostrando {fmtNumber(visibles.length)} de {fmtNumber(filas.length)}</span>
             </CardHeader>
             <CardContent className="p-0">
               {q.isLoading ? <div className="p-4"><SkeletonList rows={8} /></div> : q.isError ? <p className="text-destructive p-5 text-[13px]">{mensajeAmigable(q.error, 'No se pudo cargar la bitácora')}</p>
                 : filas.length === 0 ? <p className="text-muted-foreground p-8 text-center text-[13px]">Sin eventos con estos filtros. Amplía el rango de fechas o quita filtros.</p> : (
-                <div className="overflow-x-auto">
+                <>
+                {/* Celular y tableta: filas compactas agrupadas por día */}
+                <div className="lg:hidden">
+                  {gruposMovil.map((g) => (
+                    <div key={g.clave}>
+                      <p className="bg-secondary/60 text-muted-foreground border-y border-border px-4 py-1.5 text-[12px] font-semibold tracking-wide uppercase">{g.titulo} · {g.filas.length}</p>
+                      <ul className="divide-y divide-border">
+                        {g.filas.map((e: any) => {
+                          const R = RES[e.resultado] ?? RES.correcto
+                          return (
+                            <li key={e.id} id={'evento-m-' + e.id} className="scroll-mt-24">
+                              <button type="button" onClick={() => alternar(e.id)} aria-expanded={abierto === e.id}
+                                className={cn('flex min-h-14 w-full items-start gap-3 px-4 py-2.5 text-left', abierto === e.id ? 'bg-primary/5' : 'active:bg-secondary/50')}>
+                                <R.i className={cn('mt-0.5 size-5 shrink-0', R.tono)} aria-label={R.t} />
+                                <span className="min-w-0 flex-1">
+                                  <span className="flex items-baseline justify-between gap-2">
+                                    <span className="truncate text-[13px] font-semibold">{e.accion}</span>
+                                    <span className="text-muted-foreground shrink-0 text-[12px] tabular-nums">{hora(e.at)}</span>
+                                  </span>
+                                  <span className="text-muted-foreground block truncate text-[12px]">{moduloDe(e)} · {e.usuario || 'Sistema'}</span>
+                                  <span className="block truncate text-[12px]"><strong>{e.codigo}</strong>{e.referencia && <span className="text-muted-foreground"> · {e.referencia}</span>}</span>
+                                </span>
+                                <ChevronRight className={cn('text-muted-foreground mt-1 size-4 shrink-0 transition-transform', abierto === e.id && 'rotate-90')} />
+                              </button>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden overflow-x-auto lg:block">
                   <table className="w-full text-[12.5px]">
                     <thead className="bg-secondary/50 text-left"><tr>
                       <th className="w-8 px-3 py-2"></th><th className="px-3 py-2 font-semibold">Fecha y hora</th><th className="px-3 py-2 font-semibold">Usuario</th>
@@ -141,25 +189,26 @@ export function AuditoriaClient() {
                           <tr key={e.id} id={'evento-' + e.id} className={cn('scroll-mt-24 hover:bg-secondary/30', abierto === e.id && 'bg-primary/5 outline outline-1 outline-primary/40')}>
                             <td className="px-3 py-2"><span className="flex items-center gap-1.5"><R.i className={cn('size-4', R.tono)} />
                               {/* La acción visible sin desplazar la tabla en el celular */}
-                              <Button size="sm" variant={abierto === e.id ? 'default' : 'outline'} className="h-7 px-2 xl:hidden" aria-label="Ver detalle" onClick={() => setAbierto(abierto === e.id ? null : e.id)}><Eye className="size-3.5" /></Button></span></td>
+                              <Button size="sm" variant={abierto === e.id ? 'default' : 'outline'} className="h-7 px-2 xl:hidden" aria-label="Ver detalle" onClick={() => alternar(e.id)}><Eye className="size-3.5" /></Button></span></td>
                             <td className="px-3 py-2 whitespace-nowrap">{fmtDateTime(e.at)}</td>
-                            <td className="px-3 py-2"><span className="flex items-center gap-1.5"><span className="bg-primary/10 text-primary grid size-6 place-items-center rounded-full text-[10px] font-bold">{iniciales(e.usuario)}</span>{e.usuario}</span></td>
+                            <td className="px-3 py-2"><span className="flex items-center gap-1.5"><span className="bg-primary/10 text-primary grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-bold" aria-hidden>{iniciales(e.usuario)}</span>{e.usuario}</span></td>
                             <td className="px-3 py-2">{moduloDe(e)}</td>
                             <td className="px-3 py-2">{e.accion}</td>
                             <td className="px-3 py-2"><p className="font-semibold">{e.codigo}</p>{e.referencia && <p className="text-muted-foreground max-w-48 truncate">{e.referencia}</p>}</td>
-                            <td className="px-3 py-2"><span className={cn('rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap', R.c)}>● {R.t}</span></td>
-                            <td className="px-3 py-2 text-center"><Button size="sm" variant={abierto === e.id ? 'default' : 'outline'} onClick={() => setAbierto(abierto === e.id ? null : e.id)}><Eye className="size-3.5" />Ver detalle</Button></td>
+                            <td className="px-3 py-2"><span className={cn('rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap', R.c)}>● {R.t}</span></td>
+                            <td className="px-3 py-2 text-center"><Button size="sm" variant={abierto === e.id ? 'default' : 'outline'} onClick={() => alternar(e.id)}><Eye className="size-3.5" />Ver detalle</Button></td>
                           </tr>
                         )
                       })}
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </CardContent>
             {filas.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-[12.5px]">
-                <span className="flex items-center gap-2">Mostrar<select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} className="bg-card rounded-md border border-border px-2 py-1">{[25, 50, 100].map((n) => <option key={n}>{n}</option>)}</select>por página</span>
+                <span className="flex items-center gap-2">Mostrar<select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} className="bg-card min-h-11 rounded-md border border-border px-2 py-1 lg:min-h-0">{[25, 50, 100].map((n) => <option key={n}>{n}</option>)}</select>por página</span>
                 <span className="flex items-center gap-1">
                   <Button size="sm" variant="outline" disabled={pagina === 0} onClick={() => setPagina(pagina - 1)}>Anterior</Button>
                   <span className="px-2 tabular-nums">Página {pagina + 1} de {paginas}</span>
@@ -172,7 +221,7 @@ export function AuditoriaClient() {
             <DetalleEvento e={elegido} cerrar={() => {
               const id = abierto
               setAbierto(null)
-              if (window.innerWidth < 1280) setTimeout(() => document.getElementById('evento-' + id)?.scrollIntoView({ block: 'center' }), 60)
+              if (window.innerWidth < 1280) setTimeout(() => document.getElementById((window.innerWidth < 1024 ? 'evento-m-' : 'evento-') + id)?.scrollIntoView({ block: 'center' }), 60)
             }} />
           </div>
         </div>
@@ -184,10 +233,10 @@ export function AuditoriaClient() {
 const moduloDe = (e: any) => (e.origen === 'acceso' ? 'Accesos' : moduloDeTabla(e.tabla))
 
 function Campo({ i: I, t, children }: { i: any; t: string; children: React.ReactNode }) {
-  return <label className="bg-card flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-[12.5px]"><I className="text-muted-foreground size-4" /><span className="font-semibold">{t}:</span>{children}</label>
+  return <label className="bg-card flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-[13px] lg:min-h-0 lg:text-[12.5px]"><I className="text-muted-foreground size-4" /><span className="font-semibold">{t}:</span>{children}</label>
 }
 function Sel({ v, set, ops, todos = 'Todos', nombre }: { v: string; set: (v: string) => void; ops: string[]; todos?: string; nombre?: (v: string) => string }) {
-  return <select value={v} onChange={(e) => set(e.target.value)} className="max-w-44 bg-transparent outline-none"><option value="">{todos}</option>{ops.map((o) => <option key={o} value={o}>{nombre ? nombre(o) : o}</option>)}</select>
+  return <select value={v} onChange={(e) => set(e.target.value)} className="min-w-0 flex-1 bg-transparent outline-none lg:max-w-44 lg:flex-none"><option value="">{todos}</option>{ops.map((o) => <option key={o} value={o}>{nombre ? nombre(o) : o}</option>)}</select>
 }
 
 function DetalleEvento({ e, cerrar }: { e: any | null; cerrar: () => void }) {
@@ -239,10 +288,10 @@ function DetalleEvento({ e, cerrar }: { e: any | null; cerrar: () => void }) {
     <Card className="h-fit">
       <CardHeader className="flex-row items-start justify-between space-y-0 pb-2">
         <div>
-          <CardTitle className="flex flex-wrap items-center gap-2 text-[15px]">Detalle del evento: {e.codigo}<span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-semibold', R.c)}>● {R.t}</span></CardTitle>
+          <CardTitle className="flex flex-wrap items-center gap-2 text-[15px]">Detalle del evento: {e.codigo}<span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', R.c)}>● {R.t}</span></CardTitle>
           <p className="text-muted-foreground text-[12px]">{e.accion} · {moduloDe(e)}</p>
         </div>
-        <button onClick={cerrar} aria-label="Cerrar" className="hover:bg-secondary rounded-md p-1"><X className="size-4" /></button>
+        <button type="button" onClick={cerrar} aria-label="Cerrar" className="hover:bg-secondary grid size-11 shrink-0 place-items-center rounded-md lg:size-8"><X className="size-4" /></button>
       </CardHeader>
       <CardContent className="space-y-3 text-[12.5px]">
         <div>
@@ -262,7 +311,7 @@ function DetalleEvento({ e, cerrar }: { e: any | null; cerrar: () => void }) {
                 <p className="mb-1.5 font-semibold">Antes → Después</p>
                 <ul className="space-y-1.5">
                   {cambios.slice(0, 12).map((k) => (
-                    <li key={k} className="grid grid-cols-[110px_1fr_auto_1fr] items-center gap-1.5">
+                    <li key={k} className="grid grid-cols-[90px_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[110px_minmax(0,1fr)_auto_minmax(0,1fr)]">
                       <span className="text-muted-foreground truncate" title={k}>{k}</span>
                       <span className="bg-info/8 flex items-center gap-1 truncate rounded px-1.5 py-1"><MapPin className="size-3 shrink-0" />{valor(fila.before_data?.[k])}</span>
                       <ArrowRight className="text-muted-foreground size-3.5" />
@@ -282,7 +331,7 @@ function DetalleEvento({ e, cerrar }: { e: any | null; cerrar: () => void }) {
             )}
             {e.origen === 'bitacora' && (
               <div>
-                <p className="mb-1.5 flex items-center gap-2 font-semibold">Historial del evento (inalterable)<span className="bg-info/10 text-info flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"><Info className="size-3" />Solo lectura</span></p>
+                <p className="mb-1.5 flex items-center gap-2 font-semibold">Historial del evento (inalterable)<span className="bg-info/10 text-info flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px]"><Info className="size-3" />Solo lectura</span></p>
                 <ul className="space-y-2 border-l-2 border-border pl-3">
                   {(detalle.data?.historial ?? []).map((h: any) => (
                     <li key={h.id} className="relative">
@@ -303,5 +352,5 @@ function DetalleEvento({ e, cerrar }: { e: any | null; cerrar: () => void }) {
 }
 
 function Dato({ t, v }: { t: string; v: React.ReactNode }) {
-  return <p><span className="text-muted-foreground block text-[11px]">{t}</span><span className="font-semibold">{v}</span></p>
+  return <p className="min-w-0 break-words"><span className="text-muted-foreground block text-[12px]">{t}</span><span className="font-semibold">{v}</span></p>
 }

@@ -29,6 +29,7 @@ import { pushSupported, pushPermission, enablePush, isStandalone, isIOS } from '
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
 import { RendimientosForm } from '@/components/config/rendimientos-form'
+import { CatalogoActividades } from '@/components/config/catalogo-actividades'
 import { CLAVE_MINIMA, correoDeUsuario, usuarioDeCorreo, usuarioValido } from '@/lib/usuario'
 
 import { ConfigContrato } from '@/components/gestion/contrato'
@@ -366,6 +367,46 @@ export function ConfiguracionClient() {
     refresh()
   }
 
+  // Acciones de una fila de usuario: las mismas en la tarjeta (celular) y en la tabla (escritorio)
+  const accionesUsuario = (m: any) => {
+    const p = m.profiles
+    return can.admin ? (
+      <div className="flex justify-end gap-1">
+        <Tip label="Editar">
+          <Button variant="ghost" size="icon-sm" aria-label={`Editar a ${p?.full_name ?? 'usuario'}`} onClick={() => setUserForm({ open: true, row: m })}>
+            <Pencil className="size-4 lg:size-3.5" />
+          </Button>
+        </Tip>
+        <Tip label="Restablecer contraseña">
+          <Button variant="ghost" size="icon-sm" aria-label={`Restablecer la contraseña de ${p?.full_name ?? 'usuario'}`} onClick={() => setPassForm({ open: true, row: m })}>
+            <KeyRound className="size-4 lg:size-3.5" />
+          </Button>
+        </Tip>
+        <Tip label="Quitar del servicio">
+          <Button
+            variant="ghost" size="icon-sm"
+            aria-label={`Quitar a ${p?.full_name ?? 'usuario'} del servicio`}
+            disabled={p?.id === profile.id}
+            onClick={() => setConfirm({
+              open: true,
+              title: `¿Quitar a ${p.full_name} del servicio?`,
+              description: 'Pierde el acceso a este contrato. Su cuenta y su historial se conservan.',
+              action: async () => {
+                const res = await fetch(`/api/usuarios?id=${p.id}&service_id=${service.id}`, { method: 'DELETE' })
+                const j = await res.json()
+                if (!res.ok) { toast.error(mensajeAmigable(j.error)); return }
+                toast.success('Usuario retirado del servicio')
+                refresh()
+              },
+            })}
+          >
+            <Trash2 className="text-destructive size-4 lg:size-3.5" />
+          </Button>
+        </Tip>
+      </div>
+    ) : null
+  }
+
   return (
     <>
       <PageHeader
@@ -418,10 +459,54 @@ export function ConfiguracionClient() {
             {members.isLoading ? (
               <SkeletonTable rows={6} cols={5} />
             ) : (
-              <Card className="overflow-hidden">
+              <>
+              {/* Celular y tableta: una tarjeta por persona (la tabla recortaba la columna Rol) */}
+              <ul className="space-y-2.5 lg:hidden">
+                {members.data?.map((m: any) => {
+                  const p = m.profiles
+                  const role = ROLES[m.role as Role]
+                  return (
+                    <li key={m.id}>
+                      <Card className="p-4">
+                        <div className="flex items-start gap-3">
+                          <Avatar className="size-10">
+                            <AvatarFallback style={{ background: role.color, color: 'white' }}>
+                              {initials(p?.full_name)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[14.5px] leading-snug font-semibold">{p?.full_name}</p>
+                            <p className="text-muted-foreground truncate text-[12.5px]">{usuarioDeCorreo(p?.email)}</p>
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              <Badge variant="outline" className="text-[12px]" style={{ color: role.color, borderColor: role.color }}>
+                                {role.label}{role.alias ? ` · ${role.alias}` : ''}
+                              </Badge>
+                              {p?.is_active ? (
+                                <Badge variant="success" className="text-[12px]"><CircleCheck />Activo</Badge>
+                              ) : (
+                                <Badge variant="secondary" className="text-[12px]"><CircleX />Inactivo</Badge>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <dl className="text-muted-foreground mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12.5px]">
+                          <div className="min-w-0"><dt className="text-[12px]">Cargo</dt><dd className="text-foreground truncate">{p?.position ?? '—'}</dd></div>
+                          <div className="min-w-0"><dt className="text-[12px]">Última actividad</dt><dd className="text-foreground truncate">{p?.last_seen_at ? fmtRelative(p.last_seen_at) : 'sin registro'}</dd></div>
+                          <div className="min-w-0"><dt className="text-[12px]">Teléfono</dt><dd className="text-foreground tabular-nums">{p?.phone ?? '—'}</dd></div>
+                          <div className="min-w-0"><dt className="text-[12px]">DNI</dt><dd className="text-foreground tabular-nums">{p?.dni ?? '—'}</dd></div>
+                        </dl>
+                        {can.admin && <div className="border-border mt-3 border-t pt-2">{accionesUsuario(m)}</div>}
+                      </Card>
+                    </li>
+                  )
+                })}
+              </ul>
+
+              {/* Escritorio: la tabla de siempre */}
+              <Card className="hidden overflow-hidden lg:block">
                 <div className="overflow-x-auto">
                   <table className="w-full text-[12.5px]">
-                    <thead className="bg-muted/40 text-muted-foreground text-[11px] tracking-wide uppercase">
+                    <thead className="bg-muted/40 text-muted-foreground text-[12px] tracking-wide uppercase">
                       <tr>
                         {['Usuario', 'Rol', 'Cargo', 'Contacto', 'Estado', 'Última actividad', ''].map((h) => (
                           <th key={h} className="px-4 py-2.5 text-left font-semibold whitespace-nowrap">{h}</th>
@@ -443,7 +528,7 @@ export function ConfiguracionClient() {
                                 </Avatar>
                                 <div className="min-w-0">
                                   <p className="truncate font-medium">{p?.full_name}</p>
-                                  <p className="text-muted-foreground truncate text-[11px]">{usuarioDeCorreo(p?.email)}</p>
+                                  <p className="text-muted-foreground truncate text-[12px]">{usuarioDeCorreo(p?.email)}</p>
                                 </div>
                               </div>
                             </td>
@@ -451,62 +536,29 @@ export function ConfiguracionClient() {
                               <Badge variant="outline" style={{ color: role.color, borderColor: role.color }}>
                                 {role.label}
                               </Badge>
-                              <span className="text-muted-foreground mt-0.5 block text-[10.5px]">{role.alias}</span>
+                              <span className="text-muted-foreground mt-0.5 block text-[12px]">{role.alias}</span>
                             </td>
                             <td className="text-muted-foreground px-4 py-3">{p?.position ?? '—'}</td>
                             <td className="text-muted-foreground px-4 py-3 tabular-nums">
                               {p?.phone ?? '—'}
-                              {p?.dni && <span className="block text-[10.5px]">DNI {p.dni}</span>}
+                              {p?.dni && <span className="block text-[12px]">DNI {p.dni}</span>}
                             </td>
                             <td className="px-4 py-3">
                               {p?.is_active ? (
-                                <span className="text-success flex items-center gap-1 text-[11.5px] font-medium">
+                                <span className="text-success flex items-center gap-1 text-[12px] font-medium">
                                   <CircleCheck className="size-3" />Activo
                                 </span>
                               ) : (
-                                <span className="text-muted-foreground flex items-center gap-1 text-[11.5px]">
+                                <span className="text-muted-foreground flex items-center gap-1 text-[12px]">
                                   <CircleX className="size-3" />Inactivo
                                 </span>
                               )}
                             </td>
-                            <td className="text-muted-foreground px-4 py-3 text-[11.5px]">
+                            <td className="text-muted-foreground px-4 py-3 text-[12px]">
                               {p?.last_seen_at ? fmtRelative(p.last_seen_at) : 'sin registro'}
                             </td>
                             <td className="px-4 py-3">
-                              {can.admin && (
-                                <div className="flex justify-end gap-1">
-                                  <Tip label="Editar">
-                                    <Button variant="ghost" size="icon-sm" onClick={() => setUserForm({ open: true, row: m })}>
-                                      <Pencil className="size-3.5" />
-                                    </Button>
-                                  </Tip>
-                                  <Tip label="Restablecer contraseña">
-                                    <Button variant="ghost" size="icon-sm" onClick={() => setPassForm({ open: true, row: m })}>
-                                      <KeyRound className="size-3.5" />
-                                    </Button>
-                                  </Tip>
-                                  <Tip label="Quitar del servicio">
-                                    <Button
-                                      variant="ghost" size="icon-sm"
-                                      disabled={p?.id === profile.id}
-                                      onClick={() => setConfirm({
-                                        open: true,
-                                        title: `¿Quitar a ${p.full_name} del servicio?`,
-                                        description: 'Pierde el acceso a este contrato. Su cuenta y su historial se conservan.',
-                                        action: async () => {
-                                          const res = await fetch(`/api/usuarios?id=${p.id}&service_id=${service.id}`, { method: 'DELETE' })
-                                          const j = await res.json()
-                                          if (!res.ok) { toast.error(mensajeAmigable(j.error)); return }
-                                          toast.success('Usuario retirado del servicio')
-                                          refresh()
-                                        },
-                                      })}
-                                    >
-                                      <Trash2 className="text-destructive size-3.5" />
-                                    </Button>
-                                  </Tip>
-                                </div>
-                              )}
+                              {accionesUsuario(m)}
                             </td>
                           </tr>
                         )
@@ -515,6 +567,7 @@ export function ConfiguracionClient() {
                   </table>
                 </div>
               </Card>
+              </>
             )}
 
             <Card>
@@ -534,9 +587,9 @@ export function ConfiguracionClient() {
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2">
                             <span className="text-[13px] font-semibold">{r.label}</span>
-                            <Badge variant="secondary" className="text-[10px]">{r.alias}</Badge>
+                            <Badge variant="secondary" className="text-[12px]">{r.alias}</Badge>
                           </span>
-                          <span className="text-muted-foreground block text-[11.5px] leading-snug">{r.description}</span>
+                          <span className="text-muted-foreground block text-[12px] leading-snug">{r.description}</span>
                         </span>
                         <span className="text-[13px] font-bold tabular-nums">{n}</span>
                       </li>
@@ -737,80 +790,17 @@ export function ConfiguracionClient() {
           </TabsContent>
 
           {/* ═══ ACTIVIDADES ═══════════════════════════════════════════════ */}
-          <TabsContent value="actividades" className="mt-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-[15px] font-semibold">Catálogo de actividades</h2>
-                <p className="text-muted-foreground text-[12.5px]">
-                  {activities.data?.length ?? 0} partidas de mantenimiento rutinario
-                </p>
-              </div>
-              {can.admin && (
-                <Button onClick={() => setActivityForm({ open: true })}>
-                  <Plus className="size-4" />
-                  Nueva actividad
-                </Button>
-              )}
-            </div>
-
-            {activities.isLoading ? (
-              <SkeletonTable rows={8} cols={6} />
-            ) : (
-              <Card className="overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-[12.5px]">
-                    <thead className="bg-muted/40 text-muted-foreground text-[11px] tracking-wide uppercase">
-                      <tr>
-                        {['Código', 'Actividad', 'Categoría', 'Unidad', 'Rendimiento/día', 'Evidencia', ''].map((h) => (
-                          <th key={h} className="px-4 py-2.5 text-left font-semibold whitespace-nowrap">{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {activities.data?.map((a: any) => (
-                        <tr key={a.id} className="hover:bg-secondary/40">
-                          <td className="px-4 py-3 font-mono text-[11.5px]">{a.code}</td>
-                          <td className="px-4 py-3">
-                            <span className="flex items-center gap-2">
-                              <span className="size-2 rounded-full" style={{ background: a.color }} />
-                              <span className="font-medium">{a.name}</span>
-                            </span>
-                          </td>
-                          <td className="text-muted-foreground px-4 py-3">{a.category}</td>
-                          <td className="px-4 py-3">{a.units?.symbol}</td>
-                          <td className="px-4 py-3 tabular-nums">{fmtNumber(a.yield_per_day)}</td>
-                          <td className="px-4 py-3">
-                            {a.requires_photo
-                              ? <Badge variant="warning">mín. {a.min_photos} fotos</Badge>
-                              : <span className="text-muted-foreground text-[11.5px]">opcional</span>}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            {can.admin && (
-                              <span className="flex justify-end gap-1">
-                                <Tip label="Editar actividad">
-                                  <Button variant="ghost" size="icon-sm" onClick={() => setActivityForm({ open: true, row: a })}>
-                                    <Pencil className="size-3.5" />
-                                  </Button>
-                                </Tip>
-                                <Tip label="Eliminar actividad">
-                                  <Button
-                                    variant="ghost" size="icon-sm"
-                                    onClick={() => softDelete('activities_catalog', a, 'la actividad',
-                                      'Dejará de ofrecerse al programar y al registrar metrados.')}
-                                  >
-                                    <Trash2 className="text-destructive size-3.5" />
-                                  </Button>
-                                </Tip>
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Card>
-            )}
+          <TabsContent value="actividades" className="mt-4">
+            {/* Rediseño UX (22/12): agrupado por categoría, plegable y con búsqueda; mismas acciones y el mismo diálogo */}
+            <CatalogoActividades
+              actividades={activities.data as any[] | undefined}
+              cargando={activities.isLoading}
+              editable={can.admin}
+              onNueva={() => setActivityForm({ open: true })}
+              onEditar={(a) => setActivityForm({ open: true, row: a })}
+              onEliminar={(a) => softDelete('activities_catalog', a, 'la actividad',
+                'Dejará de ofrecerse al programar y al registrar metrados.')}
+            />
           </TabsContent>
 
           {/* ═══ SERVICIOS ═════════════════════════════════════════════════ */}

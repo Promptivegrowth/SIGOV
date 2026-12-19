@@ -264,10 +264,10 @@ export function EvidenciasClient() {
         {/* ═══ Fechas ═══════════════════════════════════════════════════ */}
         <Card>
           <CardContent className="space-y-3 p-4">
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap sm:gap-3">
               <CampoFecha etiqueta="Fecha inicio" valor={desde} max={hasta} alCambiar={setDesde} />
               <CampoFecha etiqueta="Fecha fin" valor={hasta} min={desde} max={hoy} alCambiar={setHasta} />
-              <div className="flex flex-wrap gap-1.5">
+              <div className="col-span-2 flex flex-wrap gap-1.5">
                 {ATAJOS.map((a) => (
                   <Chip key={a.label} activo={atajoActivo(a.dias)} onClick={() => atajo(a.dias)}>{a.label}</Chip>
                 ))}
@@ -297,13 +297,14 @@ export function EvidenciasClient() {
 
             {/* ═══ Búsqueda ═══════════════════════════════════════════════ */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-60 flex-1 sm:max-w-md">
-                <Search className="text-muted-foreground absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
+              <div className="relative w-full min-w-0 sm:w-auto sm:min-w-60 sm:max-w-md sm:flex-1">
+                <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                 <Input
                   placeholder={esJefe ? 'Buscar por actividad o PCI…' : 'Buscar por actividad, tramo, PCI o ítem…'}
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  className="pl-9"
+                  className="h-11 pl-9 lg:h-9"
+                  aria-label="Buscar evidencias"
                   list="evidencias-sugerencias"
                 />
                 <datalist id="evidencias-sugerencias">
@@ -312,14 +313,14 @@ export function EvidenciasClient() {
                 </datalist>
                 {q && (
                   <button onClick={() => setQ('')} aria-label="Limpiar búsqueda"
-                    className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2">
-                    <X className="size-3.5" />
+                    className="text-muted-foreground hover:text-foreground absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center lg:size-9">
+                    <X className="size-4" />
                   </button>
                 )}
               </div>
               {!esJefe && cuadrillas.length > 1 && (
                 <Select value={cuadrilla} onValueChange={setCuadrilla}>
-                  <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-11 w-full lg:h-9 lg:w-52" aria-label="Cuadrilla"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="todas">Todas las cuadrillas</SelectItem>
                     {cuadrillas.map(([id, n]) => <SelectItem key={id} value={id}>{n}</SelectItem>)}
@@ -343,7 +344,7 @@ export function EvidenciasClient() {
             Ordenar: {reciente ? 'más reciente' : 'más antiguo'}
           </Button>
           {puedeExportar ? (
-            <Button className="bg-success hover:bg-success/90 ml-auto text-white" disabled={!visibles.length}
+            <Button className="bg-success hover:bg-success/90 w-full text-white sm:ml-auto sm:w-auto" disabled={!visibles.length}
               onClick={() => setExportar(true)}>
               <Download className="size-4" />
               Exportar ZIP
@@ -389,7 +390,7 @@ export function EvidenciasClient() {
                         titulo={`Ítem ${numero}${f0.activity_name ? ' · ' + f0.activity_name : ''}`}
                         detalle={<>
                           {f0.section_name && <span>{f0.section_name}</span>}
-                          <Progresiva from={f0.progresiva_m} className="text-[11px]" />
+                          <Progresiva from={f0.progresiva_m} className="text-[12px]" />
                           <span>{f0.side ? 'lado ' + codigoDeLado(f0.side) : 'lado sin indicar'}</span>
                           <span>{fmtDate(fechaDeFoto(f0))}</span>
                         </>}
@@ -429,7 +430,7 @@ export function EvidenciasClient() {
                           <span>{fmtDate(fechaDeFoto(f0))}</span>
                           {!esJefe && f0.crew_name && <span>{f0.crew_name}</span>}
                           {f0.section_name && <span className="flex items-center gap-1"><MapPin className="size-3" />{f0.section_name}</span>}
-                          <Progresiva from={f0.progresiva_m} className="text-[11px]" />
+                          <Progresiva from={f0.progresiva_m} className="text-[12px]" />
                           {f0.sector_code && <span>Sector {f0.sector_code}</span>}
                         </>}
                         fotos={fa}
@@ -472,7 +473,7 @@ export function EvidenciasClient() {
                           {registro && registro !== captura && <span className="text-warning">Registro {dia(registro)}</span>}
                           {!esJefe && f0.crew_name && <span>{f0.crew_name}</span>}
                           {f0.section_name && <span className="flex items-center gap-1"><MapPin className="size-3" />{f0.section_name}</span>}
-                          <Progresiva from={f0.progresiva_m} className="text-[11px]" />
+                          <Progresiva from={f0.progresiva_m} className="text-[12px]" />
                         </>}
                         fotos={fa}
                         url={urlMiniatura}
@@ -513,7 +514,7 @@ function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => v
     <button
       onClick={onClick}
       className={cn(
-        'inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-[12.5px] font-medium transition-all',
+        'inline-flex min-h-11 items-center gap-1 rounded-lg border px-3 text-[13px] font-medium transition-all lg:min-h-8 lg:text-[12.5px]',
         activo ? 'border-success bg-success text-white' : 'border-border bg-card hover:border-success/40'
       )}
     >
@@ -526,17 +527,17 @@ function CampoFecha({ etiqueta, valor, min, max, alCambiar }: {
   etiqueta: string; valor: string; min?: string; max?: string; alCambiar: (v: string) => void
 }) {
   return (
-    <label className="bg-card flex items-center gap-2 rounded-lg border border-border px-3 py-1.5">
+    <label className="bg-card flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-border px-3 py-1.5">
       <CalendarDays className="text-muted-foreground size-4" />
-      <span className="flex flex-col">
-        <span className="text-muted-foreground text-[10.5px] leading-tight">{etiqueta}</span>
+      <span className="flex min-w-0 flex-col">
+        <span className="text-muted-foreground text-[12px] leading-tight">{etiqueta}</span>
         <input
           type="date"
           value={valor}
           min={min}
           max={max}
           onChange={(e) => e.target.value && alCambiar(e.target.value)}
-          className="bg-transparent text-[13px] font-semibold outline-none"
+          className="w-full min-w-0 bg-transparent text-[13px] font-semibold outline-none"
         />
       </span>
     </label>
@@ -547,13 +548,13 @@ function Etapas({ a, d, dp, g }: { a: number; d: number; dp: number; g: number }
   // Solo generales: «General: N foto(s)», sin contadores en cero (OBS 6)
   if (a + d + dp === 0 && g > 0) {
     return (
-      <span className="flex items-center gap-1 text-[11px] font-semibold tabular-nums">
+      <span className="flex items-center gap-1 text-[12px] font-semibold tabular-nums">
         <span className="bg-secondary text-foreground rounded px-1.5 py-0.5">General: {g} {g === 1 ? 'foto' : 'fotos'}</span>
       </span>
     )
   }
   return (
-    <span className="flex items-center gap-1 text-[11px] font-semibold tabular-nums">
+    <span className="flex items-center gap-1 text-[12px] font-semibold tabular-nums">
       <span className="bg-warning/15 text-warning rounded px-1.5 py-0.5">A {a}</span>
       <span className="bg-success/15 text-success rounded px-1.5 py-0.5">D {d}</span>
       <span className="bg-destructive/12 text-destructive rounded px-1.5 py-0.5">DP {dp}</span>
@@ -569,10 +570,10 @@ function Bloque({ icono: Icono, titulo, etiqueta, resumen, etapas: e, abierto, a
 }) {
   return (
     <Card className="overflow-hidden">
-      <button onClick={alAlternar} className="bg-primary flex w-full items-center gap-2 px-4 py-2.5 text-left text-white">
+      <button onClick={alAlternar} aria-expanded={abierto} className="bg-primary flex min-h-11 w-full items-center gap-2 px-4 py-2.5 text-left text-white">
         <Icono className="size-4" />
         <span className="flex-1 text-[13.5px] font-semibold">{titulo}</span>
-        <span className="text-[11.5px] opacity-80">{etiqueta}</span>
+        <span className="hidden text-[12px] opacity-80 sm:inline">{etiqueta}</span>
         <ChevronDown className={cn('size-4 transition-transform', !abierto && '-rotate-90')} />
       </button>
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2 text-[12px]">
@@ -592,8 +593,8 @@ function Fila({ titulo, detalle, fotos, url, alAbrir }: {
   return (
     <div className="flex flex-wrap items-center gap-3 px-4 py-3">
       <div className="min-w-0 flex-1 basis-64">
-        <p className="truncate text-[13px] font-semibold">{titulo}</p>
-        <p className="text-muted-foreground flex flex-wrap items-center gap-x-2.5 text-[11.5px]">{detalle}</p>
+        <p className="line-clamp-2 text-[13.5px] leading-snug font-semibold sm:truncate">{titulo}</p>
+        <p className="text-muted-foreground flex flex-wrap items-center gap-x-2.5 text-[12px]">{detalle}</p>
         <div className="mt-1.5"><Etapas {...e} /></div>
       </div>
       <div className="flex items-center gap-1.5">
@@ -601,13 +602,14 @@ function Fila({ titulo, detalle, fotos, url, alAbrir }: {
           const u = url(f)
           return (
             <button key={f.id} onClick={() => alAbrir(i)}
-              className="bg-secondary relative size-14 overflow-hidden rounded-md border border-border">
-              {u ? <Image src={u} alt="" fill sizes="56px" className="object-cover" unoptimized /> : null}
+              aria-label={`Ver foto ${i + 1}`}
+              className="bg-secondary relative size-16 overflow-hidden rounded-md border border-border sm:size-14">
+              {u ? <Image src={u} alt="" fill sizes="64px" className="object-cover" unoptimized /> : null}
             </button>
           )
         })}
         {fotos.length > 4 && (
-          <button onClick={() => alAbrir(4)} className="bg-muted size-14 rounded-md text-[12px] font-semibold">
+          <button onClick={() => alAbrir(4)} className="bg-muted size-16 rounded-md text-[13px] font-semibold sm:size-14">
             +{fotos.length - 4}
           </button>
         )}
@@ -640,9 +642,9 @@ function Galeria({ titulo, fotos, i, alCerrar, alMover }: {
       <div className="flex items-start gap-3 px-4 py-3 text-white">
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold">{titulo} · {etapa}</p>
-          <p className="flex flex-wrap items-center gap-x-3 text-[11.5px] text-white/70">
+          <p className="flex flex-wrap items-center gap-x-3 text-[12px] text-white/70">
             {f.section_name && <span>{f.section_name}</span>}
-            <Progresiva from={f.progresiva_m} className="text-[11px] text-white/70" />
+            <Progresiva from={f.progresiva_m} className="text-[12px] text-white/70" />
             <span className="flex items-center gap-1" title="Fecha de captura"><Clock className="size-3" />Captura {fmtDateTime(f.taken_at)}</span>
             {f.cargada_at && Math.abs(new Date(f.cargada_at).getTime() - new Date(f.taken_at ?? f.cargada_at).getTime()) > 60_000 && (
               <span title="Cuándo se cargó al sistema">Carga {fmtDateTime(f.cargada_at)}</span>
@@ -700,24 +702,24 @@ function VistaDeArbol({ nodo, nivel = 0 }: { nodo: Nodo; nivel?: number }) {
   const MAX = 4
   return (
     <div className={cn(nivel > 0 && 'ml-3.5 border-l border-border pl-2')}>
-      <p className="flex items-center gap-1.5 py-0.5 text-[11.5px]">
+      <p className="flex items-center gap-1.5 py-0.5 text-[12px]">
         {nivel === 0 ? <FolderOpen className="text-warning size-3.5" /> : <Folder className="text-warning size-3.5" />}
         <span className="font-mono">{nodo.nombre}</span>
         {nivel > 0 && <span className="text-muted-foreground">· {nodo.total}</span>}
       </p>
       {hijos.slice(0, MAX).map((h) => <VistaDeArbol key={h.nombre} nodo={h} nivel={nivel + 1} />)}
       {hijos.length > MAX && (
-        <p className="text-muted-foreground ml-3.5 py-0.5 pl-2 text-[11px]">… y {hijos.length - MAX} carpetas más</p>
+        <p className="text-muted-foreground ml-3.5 py-0.5 pl-2 text-[12px]">… y {hijos.length - MAX} carpetas más</p>
       )}
       {nodo.archivos.length > 0 && (
         <div className="ml-3.5 border-l border-border pl-2">
           {nodo.archivos.slice(0, 3).map((a) => (
-            <p key={a} className="text-muted-foreground flex items-center gap-1.5 py-0.5 font-mono text-[11px]">
+            <p key={a} className="text-muted-foreground flex items-center gap-1.5 py-0.5 font-mono text-[12px]">
               <ImageIcon className="size-3" />{a}
             </p>
           ))}
           {nodo.archivos.length > 3 && (
-            <p className="text-muted-foreground py-0.5 text-[11px]">… y {nodo.archivos.length - 3} fotos más</p>
+            <p className="text-muted-foreground py-0.5 text-[12px]">… y {nodo.archivos.length - 3} fotos más</p>
           )}
         </div>
       )}

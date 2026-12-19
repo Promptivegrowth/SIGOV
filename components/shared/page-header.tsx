@@ -17,7 +17,7 @@ export function PageHeader({
 }) {
   return (
     <div className={cn('border-b border-border', className)}>
-      <div className="px-4 py-5 lg:px-6 lg:py-6">
+      <div className="px-4 py-4 lg:px-6 lg:py-6">
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3.5">
             {Icon && (
@@ -34,7 +34,9 @@ export function PageHeader({
               )}
             </div>
           </div>
-          {actions && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">{actions}</div>}
+          {/* max-w-full: con muchas acciones el grupo baja de línea y se
+              reparte en filas, en vez de salirse de la pantalla por la derecha */}
+          {actions && <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:max-w-full sm:justify-end">{actions}</div>}
         </div>
         {children && <div className="mt-5">{children}</div>}
       </div>

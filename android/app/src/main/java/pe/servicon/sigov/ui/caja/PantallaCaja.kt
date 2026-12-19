@@ -1,5 +1,6 @@
 package pe.servicon.sigov.ui.caja
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -9,6 +10,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.SouthWest
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.*
@@ -27,7 +33,15 @@ import pe.servicon.sigov.datos.PedidoDeDeposito
 import pe.servicon.sigov.datos.Peru
 import java.time.format.DateTimeFormatter
 import pe.servicon.sigov.ui.componentes.ArmazonDeApartado
+import pe.servicon.sigov.ui.parte.BarraDeAccionUx
+import pe.servicon.sigov.ui.parte.EtiquetaUx
+import pe.servicon.sigov.ui.parte.IconoUx
+import pe.servicon.sigov.ui.parte.PestanasUx
+import pe.servicon.sigov.ui.parte.TarjetaUx
+import pe.servicon.sigov.ui.parte.TituloUx
+import pe.servicon.sigov.ui.theme.AzulClaro
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.TintaSuave
 import pe.servicon.sigov.ui.theme.Semaforo
 import java.util.Locale
 
@@ -57,97 +71,106 @@ fun PantallaCaja(
         }
     }
 
+    // Rediseño UX (12/2026): movimientos y depósitos en pestañas; «Anotar
+    // gasto» fijo abajo, al alcance del pulgar
+    var pestana by rememberSaveable { mutableIntStateOf(0) }
+
     ArmazonDeApartado(
-        titulo = "Mi Caja",
+        titulo = "Mi caja",
         seccion = "Apartado 4.7",
         alVolver = alVolver,
         cuadrilla = estado.caja?.cuadrilla,
         ayuda = "Gestiona la caja operativa de tu cuadrilla.",
         avisos = avisos,
-        botonFlotante = {
-            if (estado.caja != null) {
-                ExtendedFloatingActionButton(
-                    onClick = { formularioAbierto = true },
-                    containerColor = Marca.Verde,
-                    contentColor = Color.White,
-                    icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                    text = { Text("Anotar gasto", fontWeight = FontWeight.SemiBold) },
-                )
-            }
-        },
     ) { relleno ->
+      Column(Modifier.fillMaxSize().padding(relleno)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
         when {
             estado.cargando -> Box(
-                Modifier.fillMaxSize().padding(relleno),
+                Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
-            ) { CircularProgressIndicator() }
+            ) { CircularProgressIndicator(color = Marca.Azul) }
 
             estado.caja == null -> Box(
-                Modifier.fillMaxSize().padding(relleno).padding(32.dp),
+                Modifier.fillMaxSize().padding(32.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    estado.error ?: "No se pudo abrir tu caja.",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconoUx(Icons.Outlined.AccountBalanceWallet, Semaforo.Vencido, 56.dp)
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        estado.error ?: "No se pudo abrir tu caja.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
 
             else -> LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(relleno),
-                contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(14.dp, 12.dp, 14.dp, 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item { Saldo(estado, alPedirDeposito = { solicitudAbierta = true }) }
 
                 // OBS-41: lo pedido no desaparece con el aviso; queda aquí con su estado
-                if (estado.solicitudes.isNotEmpty()) {
+                val conSolicitudes = estado.solicitudes.isNotEmpty()
+                if (conSolicitudes) {
                     item {
-                        Text(
-                            "MIS SOLICITUDES DE DEPÓSITO",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        PestanasUx(
+                            opciones = listOf("Movimientos" to estado.todos.size, "Mis depósitos" to estado.solicitudes.size),
+                            elegida = pestana,
+                            alElegir = { pestana = it },
                             modifier = Modifier.padding(top = 4.dp),
                         )
-                    }
-                    items(estado.solicitudes, key = { "dep-" + it.id }) { pedido ->
-                        SolicitudFila(pedido, alCorregir = { corrigiendo = pedido })
                     }
                 }
 
-                if (estado.todos.isEmpty()) {
+                if (conSolicitudes && pestana == 1) {
+                    item { TituloUx("Mis solicitudes de depósito") }
+                    items(estado.solicitudes, key = { "dep-" + it.id }) { pedido ->
+                        SolicitudFila(pedido, alCorregir = { corrigiendo = pedido })
+                    }
+                } else if (estado.todos.isEmpty()) {
                     item {
-                        Column(
-                            Modifier.fillMaxWidth().padding(vertical = 48.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Icon(
-                                Icons.Outlined.ReceiptLong,
-                                contentDescription = null,
-                                modifier = Modifier.size(44.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            Text("Sin movimientos", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "Anota el primer gasto con su boleta.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        TarjetaUx {
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 32.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                IconoUx(Icons.Outlined.ReceiptLong, Marca.Azul, 56.dp)
+                                Spacer(Modifier.height(12.dp))
+                                Text("Sin movimientos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Anota el primer gasto con su boleta.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TintaSuave,
+                                )
+                            }
                         }
                     }
                 } else {
-                    item {
-                        Text(
-                            "Movimientos",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
+                    item { TituloUx("Movimientos") }
                     items(estado.todos, key = { it.id }) { MovimientoFila(it) }
                 }
             }
         }
+        }
+        if (estado.caja != null && !estado.cargando) {
+            BarraDeAccionUx {
+                Button(
+                    onClick = { formularioAbierto = true },
+                    colors = ButtonDefaults.buttonColors(containerColor = Marca.VerdeBandera),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) {
+                    Icon(Icons.Outlined.Add, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Anotar gasto", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+      }
     }
 
     if (formularioAbierto) {
@@ -197,7 +220,7 @@ private fun colorDeSolicitud(estado: String): Color = when (estado) {
     "observado" -> Semaforo.PorVencer
     "rechazado" -> Semaforo.Vencido
     "en_cola", "corrigiendo", "solicitado" -> Marca.Naranja
-    else -> MaterialTheme.colorScheme.onSurfaceVariant
+    else -> TintaSuave
 }
 
 @Composable
@@ -213,40 +236,36 @@ private fun SolicitudFila(pedido: PedidoDeDeposito, alCorregir: () -> Unit) {
         }.getOrDefault(pedido.creado.take(10))
     }
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(16.dp)) {
+    TarjetaUx {
+        Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                IconoUx(Icons.Outlined.AccountBalance, tono)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(pedido.reason, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(pedido.reason, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text(
                         listOfNotNull(fecha, pedido.paraCuando?.let { "para el $it" }).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = TintaSuave,
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(soles(pedido.amount), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(soles(pedido.amount), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Marca.Azul)
                     pedido.montoAprobado?.takeIf { it != pedido.amount }?.let {
                         Text(
                             (if (pedido.status == "depositado") "depositado " else "aprobado ") + soles(it),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = tono,
                         )
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.padding(start = 56.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Etiqueta(ESTADOS_DE_DEPOSITO[pedido.status] ?: pedido.status, tono)
                 Etiqueta(
                     if (pedido.urgente) "Urgente" else "Normal",
-                    if (pedido.urgente) Semaforo.Urgente else MaterialTheme.colorScheme.onSurfaceVariant,
+                    if (pedido.urgente) Semaforo.Urgente else TintaSuave,
                 )
             }
             val detalle = listOfNotNull(
@@ -259,51 +278,55 @@ private fun SolicitudFila(pedido: PedidoDeDeposito, alCorregir: () -> Unit) {
                     detalle.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (pedido.status == "observado" || pedido.status == "rechazado") tono
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    else TintaSuave,
                 )
             }
             if (pedido.corregible) {
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = alCorregir, shape = RoundedCornerShape(10.dp)) { Text("Corregir y reenviar") }
+                Button(
+                    onClick = alCorregir,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Marca.Naranja),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                ) {
+                    Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Corregir y reenviar", fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Etiqueta(texto: String, tono: Color) {
-    Text(
-        texto,
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = tono,
-        modifier = Modifier
-            .background(tono.copy(alpha = 0.10f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-    )
-}
+private fun Etiqueta(texto: String, tono: Color) = EtiquetaUx(texto, tono)
 
 @Composable
 private fun Saldo(estado: EstadoCaja, alPedirDeposito: () -> Unit) {
     val caja = estado.caja ?: return
     val color = if (estado.saldoBajo) Semaforo.Urgente else Marca.Azul
 
-    Surface(
-        color = color.copy(alpha = 0.07f),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(20.dp)) {
-            Text(
-                "SALDO DISPONIBLE",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                soles(estado.saldo),
-                style = MaterialTheme.typography.displaySmall,
-                color = color,
-            )
+    TarjetaUx {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoUx(Icons.Outlined.AccountBalanceWallet, color, 52.dp)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Saldo disponible",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TintaSuave,
+                    )
+                    Text(
+                        soles(estado.saldo),
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = color,
+                        maxLines = 1,
+                    )
+                }
+            }
 
             val notas = listOfNotNull(
                 estado.enCola.size.takeIf { it > 0 }?.let { "$it esperando señal" },
@@ -311,12 +334,10 @@ private fun Saldo(estado: EstadoCaja, alPedirDeposito: () -> Unit) {
                 caja.observed.takeIf { it > 0 }?.let { "$it observado" },
             )
             if (notas.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    notas.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    notas.forEach { EtiquetaUx(it, Marca.Naranja) }
+                }
             }
 
             if (estado.saldoBajo) {
@@ -325,8 +346,9 @@ private fun Saldo(estado: EstadoCaja, alPedirDeposito: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
-                        .background(Semaforo.Urgente.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .fillMaxWidth()
+                        .background(Semaforo.Urgente.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                 ) {
                     Icon(
                         Icons.Outlined.WarningAmber,
@@ -336,7 +358,8 @@ private fun Saldo(estado: EstadoCaja, alPedirDeposito: () -> Unit) {
                     )
                     Text(
                         "Te estás quedando sin fondo",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
                         color = Semaforo.Urgente,
                     )
                 }
@@ -347,6 +370,7 @@ private fun Saldo(estado: EstadoCaja, alPedirDeposito: () -> Unit) {
                 onClick = alPedirDeposito,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, AzulClaro.copy(alpha = 0.5f)),
             ) {
                 Icon(
                     Icons.Outlined.AccountBalance,
@@ -354,7 +378,7 @@ private fun Saldo(estado: EstadoCaja, alPedirDeposito: () -> Unit) {
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.width(8.dp))
-                Text("Pedir depósito")
+                Text("Pedir depósito", color = AzulClaro)
             }
         }
     }
@@ -365,24 +389,20 @@ private fun MovimientoFila(movimiento: Movimiento) {
     val entra = movimiento.importeConSigno >= 0
     val color = when (movimiento.status) {
         "observado" -> Semaforo.PorVencer
-        "anulado" -> MaterialTheme.colorScheme.onSurfaceVariant
+        "anulado" -> TintaSuave
         else -> if (entra) Marca.VerdeBandera else Marca.Azul
     }
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(16.dp)) {
+    TarjetaUx {
+        Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                IconoUx(if (entra) Icons.Outlined.SouthWest else Icons.Outlined.ReceiptLong, color)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         movimiento.description,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                     )
                     Text(
                         listOfNotNull(
@@ -391,13 +411,13 @@ private fun MovimientoFila(movimiento: Movimiento) {
                             movimiento.supplier,
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = TintaSuave,
                     )
                 }
                 Text(
                     (if (entra) "+" else "−") + soles(kotlin.math.abs(movimiento.importeConSigno)),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     color = color,
                 )
             }
@@ -423,9 +443,11 @@ private fun MovimientoFila(movimiento: Movimiento) {
                 Text(
                     texto,
                     style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
                     color = tono,
                     modifier = Modifier
-                        .background(tono.copy(alpha = 0.10f), RoundedCornerShape(8.dp))
+                        .padding(start = 56.dp)
+                        .background(tono.copy(alpha = 0.10f), RoundedCornerShape(10.dp))
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 )
             }

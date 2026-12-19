@@ -182,17 +182,17 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {[
           // Programación: «N actividades» cuenta cada día programado; aquí cada fila agrupa la misma partida de lunes a sábado
           ['FILAS DE ACTIVIDAD', String(lineas.length), `Una fila por partida (agrupa ${rows.filter((r) => r.status !== 'cancelado').length - domingo} actividades de lun. a sáb.)${domingo ? ` · ${domingo} del domingo fuera del formato` : ''}`],
           ['VINCULADAS', String(vinculadas), 'Desde el banco de observaciones'],
           ['ESTADO', estado, detalleEstado],
         ].map(([e, v, d]) => (
-          <div key={e} className="bg-card rounded-xl border border-border px-4 py-3">
-            <p className="text-muted-foreground text-[11px] font-semibold tracking-wide">{e}</p>
-            <p className="mt-1 text-xl font-bold">{v}</p>
-            <p className="text-muted-foreground text-[11px]">{d}</p>
+          <div key={e} className="bg-card min-w-0 rounded-xl border border-border px-3 py-2.5 sm:px-4 sm:py-3">
+            <p className="text-muted-foreground truncate text-[12px] font-semibold tracking-wide">{e}</p>
+            <p className="text-primary mt-1 text-[17px] leading-tight font-bold sm:text-xl">{v}</p>
+            <p className="text-muted-foreground mt-0.5 hidden text-[12px] leading-snug sm:block">{d}</p>
           </div>
         ))}
       </div>
@@ -215,9 +215,11 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
             </p>
           )}
           <p className="bg-[#17365D] py-1.5 text-center text-[12.5px] font-bold text-white">PROGRAMACIÓN SEMANAL · SEMANA {semana}</p>
-          <p className="px-3 py-1.5 text-[11px] font-bold text-[#17365D]">{meta}</p>
-          <div className="overflow-x-auto">
-            <table className="w-max min-w-full border-collapse text-[11px]">
+          <p className="px-3 py-1.5 text-[12px] font-bold text-[#17365D]">{meta}</p>
+          {/* Formato COVINCA: columnas fijas; en el celular se desliza a lo ancho */}
+          <p className="text-muted-foreground px-3 pb-1 text-[12px] lg:hidden">Desliza la tabla a los lados para ver de lunes a sábado.</p>
+          <div className="overflow-x-auto overscroll-x-contain">
+            <table className="w-max min-w-full border-collapse text-[12px] [&_td]:py-1.5">
               <thead className="bg-[#17365D] text-white">
                 <tr>
                   {['N°', 'CODIGO', 'ST', 'PCI', 'Origen de Partida', 'Código de Partida', 'Descripción de Partida', 'UND (Unidad de trabajo)', 'ITEM'].map((t) => (
@@ -278,7 +280,7 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
               </tbody>
             </table>
           </div>
-          <p className="text-muted-foreground px-3 py-2 text-[11.5px]">
+          <p className="text-muted-foreground px-3 py-2 text-[12px]">
             Totales por metrado y unidad. Las progresivas de cada día conservan sus tramos; el rango total no representa continuidad.
             {domingo > 0 && ` ${domingo} ${domingo === 1 ? 'actividad programada en domingo no entra' : 'actividades programadas en domingo no entran'} en la grilla de lunes a sábado.`}
             {canEdit && ' Pulsa un metrado para editar esa actividad del día.'}
@@ -292,14 +294,14 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
           <CardContent className="space-y-2 text-[12.5px]">
             {!linea ? <p className="text-muted-foreground">Elige una fila de la grilla.</p> : (
               <>
-                <div className="grid gap-2 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {[
                     ['OBSERVACIONES', obsDe(linea).map((o) => o.codigo).join(' y ') || '—'],
                     ['METRADO PREVISTO', `${num(linea.total)} ${linea.und}`],
                     ['DÍAS', DIAS.filter((_, i) => linea.dias[i]).join(' y ').toLowerCase().replace(/^./, (c) => c.toUpperCase()) || '—'],
                     ['CUADRILLA', linea.crew || '—'],
                   ].map(([e, v]) => (
-                    <div key={e}><p className="text-muted-foreground text-[10.5px] font-semibold tracking-wide">{e}</p>
+                    <div key={e}><p className="text-muted-foreground text-[12px] font-semibold tracking-wide">{e}</p>
                       <p className="bg-secondary/60 mt-0.5 rounded-md px-2 py-1.5 font-medium">{v}</p></div>
                   ))}
                 </div>

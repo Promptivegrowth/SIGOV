@@ -9,7 +9,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Sidebar } from './sidebar'
 import { Topbar } from './topbar'
 import { BottomNav } from './bottom-nav'
-import { BandaDeMarca, PieDeCampana } from './banda-de-marca'
+import { PieDeCampana } from './banda-de-marca'
 import { InstallPrompt } from './install-prompt'
 import { OfflineBanner } from './offline-banner'
 import { useSession } from '@/lib/hooks/use-session'
@@ -74,15 +74,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           collapsed ? 'lg:pl-[72px]' : 'lg:pl-[264px]'
         )}
       >
-        {/* La firma visual de los mockups: la marca encabeza cada pantalla
-            y la campaña la cierra. Sin ellas la aplicación se ve como una
-            plantilla con el logotipo pegado encima. */}
-        <BandaDeMarca />
+        {/* Rediseño UX (22/12): sin la banda de marca de 62 px. La marca va
+            en la barra lateral (escritorio) y en el encabezado compacto
+            (celular); la campaña sigue cerrando la pantalla en escritorio. */}
         <Topbar onMenuClick={() => setMobileOpen(true)} />
         <OfflineBanner />
         <MarcaVigenteSync />
 
-        <main className="flex-1 pb-24 lg:pb-0">
+        {/* El hueco inferior es para la barra web de campo; dentro de la app
+            Android esa barra no se pinta (la pone la app) y el hueco sobra */}
+        <main className="flex-1 pb-24 lg:pb-0 en-app:pb-4">
           <AnimatePresence mode="wait">
             <motion.div
               key={pathname}

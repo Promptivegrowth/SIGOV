@@ -4,6 +4,7 @@ import * as React from 'react'
 import { Truck, FileText, Cross, FireExtinguisher, HardHat, Users, ClipboardCheck, Wrench, ShieldQuestion } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 
 /**
  * Piezas comunes del módulo SSOMA (maquetas SSOMA_01–14): chips de estado con
@@ -28,7 +29,7 @@ export function ChipSsoma({ estado, texto, mayus, className }: { estado?: string
   const k = String(estado ?? 'no_aplica').toLowerCase().replace(/\s+/g, '_')
   const d = TONO[k] ?? { t: estado ?? '—', c: k.includes('observ') || k.includes('fuera') ? 'ambar' : 'gris' }
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap', COLOR[d.c], className)}>
+    <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap', COLOR[d.c], className)}>
       <span className="size-1.5 rounded-full bg-current" />{texto ?? (mayus ? d.t.toUpperCase() : d.t)}
     </span>
   )
@@ -101,12 +102,37 @@ export function usePagina<T>(lista: T[], tam = 20) {
 
 export function Paginador({ p }: { p: { pagina: number; setPagina: (n: number) => void; paginas: number; total: number; tam: number } }) {
   if (p.paginas <= 1) return null
+  // Rediseño UX (22/12): botones de tamaño táctil en el celular (≥44 px)
   return (
-    <div className="flex items-center justify-end gap-2 px-3 py-2 text-[12px]">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 text-[12.5px] sm:justify-end">
       <span className="text-muted-foreground">{p.pagina * p.tam + 1}–{Math.min(p.total, (p.pagina + 1) * p.tam)} de {p.total}</span>
-      <button className="rounded border border-border px-2 py-0.5 disabled:opacity-40" disabled={p.pagina === 0} onClick={() => p.setPagina(p.pagina - 1)}>‹ Anterior</button>
-      <span>Página {p.pagina + 1} de {p.paginas}</span>
-      <button className="rounded border border-border px-2 py-0.5 disabled:opacity-40" disabled={p.pagina >= p.paginas - 1} onClick={() => p.setPagina(p.pagina + 1)}>Siguiente ›</button>
+      <span className="flex items-center gap-2">
+        <Button size="sm" variant="outline" disabled={p.pagina === 0} onClick={() => p.setPagina(p.pagina - 1)}>‹ Anterior</Button>
+        <span className="hidden sm:inline">Página {p.pagina + 1} de {p.paginas}</span>
+        <Button size="sm" variant="outline" disabled={p.pagina >= p.paginas - 1} onClick={() => p.setPagina(p.pagina + 1)}>Siguiente ›</Button>
+      </span>
+    </div>
+  )
+}
+
+/**
+ * Rediseño UX (22/12): indicador de la cabecera de las bandejas SSOMA, con
+ * el color del estado en el borde izquierdo. Si el número aún no llega se
+ * muestra «—», nunca un cero que no es.
+ */
+export function KpiSsoma({ icono: I, valor, texto, tono, cargando }: {
+  icono?: React.ComponentType<{ className?: string }>; valor: unknown; texto: string; tono: 'info' | 'ambar' | 'rojo' | 'verde'; cargando?: boolean
+}) {
+  const c = { info: 'border-l-info text-info', ambar: 'border-l-warning text-warning', rojo: 'border-l-destructive text-destructive', verde: 'border-l-success text-success' }[tono]
+  return (
+    <div className={cn('bg-card flex min-w-0 items-center gap-3 rounded-xl border border-l-4 border-border px-3.5 py-3', c)}>
+      {I && <I className="size-5 shrink-0" />}
+      <div className="min-w-0">
+        <p className="text-2xl leading-tight font-bold tabular-nums">
+          {cargando ? <span className="bg-muted inline-block h-7 w-8 animate-pulse rounded" /> : valor == null ? '—' : Number(valor).toLocaleString('es-PE')}
+        </p>
+        <p className="text-foreground truncate text-[12.5px] leading-snug">{texto}</p>
+      </div>
     </div>
   )
 }
@@ -122,9 +148,32 @@ export const pesoArchivo = (b?: number | null) => (b == null ? '' : b > 1048576 
 
 export function NotaSsoma({ children, tono = 'info' }: { children: React.ReactNode; tono?: 'info' | 'ambar' | 'rojo' }) {
   return (
-    <p className={cn('flex items-start gap-2 rounded-md px-3 py-2 text-[12.5px]',
+    <p className={cn('flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px] leading-snug',
       tono === 'info' ? 'bg-info/[0.08] text-info' : tono === 'ambar' ? 'bg-warning/12 text-warning' : 'bg-destructive/10 text-destructive font-semibold')}>
       <span className="mt-px">{tono === 'rojo' ? '⚠' : 'ⓘ'}</span><span>{children}</span>
     </p>
+  )
+}
+
+/**
+ * Rediseño UX (22/12): en el celular los filtros ocupaban una pantalla entera
+ * antes de la lista. Quedan detrás de un botón «Filtros» (con cuántos hay
+ * activos); en escritorio se ven siempre, como antes.
+ */
+export function PanelFiltros({ activos = 0, children, className }: { activos?: number; children: React.ReactNode; className?: string }) {
+  const [ver, setVer] = React.useState(false)
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        onClick={() => setVer((v) => !v)}
+        aria-expanded={ver}
+        className="bg-card flex min-h-11 w-full items-center justify-between rounded-lg border border-border px-4 text-[14px] font-medium lg:hidden"
+      >
+        <span>Filtros{activos > 0 && <span className="bg-primary text-primary-foreground ml-2 rounded-full px-2 py-0.5 text-[12px]">{activos}</span>}</span>
+        <span className="text-muted-foreground text-[13px]">{ver ? 'Ocultar' : 'Mostrar'}</span>
+      </button>
+      <div className={cn(!ver && 'max-lg:hidden', className)}>{children}</div>
+    </div>
   )
 }

@@ -18,8 +18,18 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pe.servicon.sigov.ui.componentes.ArmazonDeApartado
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
 import pe.servicon.sigov.ui.documentos.AccesoAFoto
+import pe.servicon.sigov.ui.documentos.CajaDeAviso
+import pe.servicon.sigov.ui.documentos.IconoEnCuadro
+import pe.servicon.sigov.ui.documentos.TarjetaBlanca
+import pe.servicon.sigov.ui.documentos.TituloSeccion
+import pe.servicon.sigov.ui.documentos.colorDelEstado
+import pe.servicon.sigov.ui.theme.Borde
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.Tinta
+import pe.servicon.sigov.ui.theme.TintaSuave
 
 /**
  * El ATS del día, todo por foto del formato llenado en papel (Elvis, P43):
@@ -64,58 +74,89 @@ fun PantallaAst(
             return@ArmazonDeApartado
         }
 
+        // Rediseño UX (12/2026): cada formato es una tarjeta con su estado y
+        // un botón verde grande «Tomar foto», que es lo que el jefe viene a hacer.
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(relleno)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            estado.error?.let { Aviso(it, MaterialTheme.colorScheme.error) }
+            estado.error?.let { CajaDeAviso(it, MaterialTheme.colorScheme.error, icono = Icons.Outlined.ErrorOutline) }
 
+            TituloSeccion("Formatos de hoy")
             AccesoAFoto(
                 titulo = "ATS de la cuadrilla",
-                detalle = estado.deCuadrilla?.let { "Hoy: " + it.estadoLegible } ?: "La foto del ATS de hoy, con la firma de cada uno.",
+                detalle = "La foto del ATS de hoy, con la firma de cada uno.",
+                estado = estado.deCuadrilla?.let { "Hoy: " + it.estadoLegible },
+                colorEstado = estado.deCuadrilla?.let { colorDelEstado(it) } ?: TintaSuave,
+                icono = Icons.Outlined.Groups,
                 alTocar = alFotografiar,
             )
 
             if (estado.deConductores.isEmpty()) {
-                Aviso("Tu cuadrilla no tiene vehículo asignado hoy: no hay ATS del conductor que tomar.", Marca.Azul)
+                CajaDeAviso(
+                    "Tu cuadrilla no tiene vehículo asignado hoy: no hay ATS del conductor que tomar.",
+                    Marca.Azul,
+                    icono = Icons.Outlined.DirectionsCar,
+                )
             }
             estado.deConductores.forEach { d ->
                 AccesoAFoto(
                     titulo = "ATS del conductor · " + (d.placa ?: "vehículo"),
-                    detalle = "Hoy: " + d.estadoLegible + ". Antes de mover el vehículo.",
+                    detalle = "Antes de mover el vehículo.",
+                    estado = "Hoy: " + d.estadoLegible,
+                    colorEstado = colorDelEstado(d),
+                    icono = Icons.Outlined.DirectionsCar,
                     alTocar = { d.vehiculoId?.let(alFotografiarConductor) },
                 )
             }
 
+            TituloSeccion("Solo si hubo trabajo de alto riesgo", Modifier.padding(top = 6.dp))
             AccesoAFoto(
                 titulo = "PETAR (si hubo trabajo de alto riesgo)",
-                detalle = estado.petar?.let { "Hoy: " + it.estadoLegible } ?: "Opcional: la foto del permiso firmado.",
+                detalle = "Opcional: la foto del permiso firmado.",
+                estado = estado.petar?.let { "Hoy: " + it.estadoLegible },
+                colorEstado = estado.petar?.let { colorDelEstado(it) } ?: TintaSuave,
+                icono = Icons.Outlined.ReportProblem,
                 alTocar = alFotografiarPetar,
             )
 
             if (estado.hechosHoy.isNotEmpty()) {
-                Text(
-                    "Llenados en el celular",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                estado.hechosHoy.forEach { a ->
-                    val noApto = a.kind == "conductor" && a.apto == false
-                    Aviso(
-                        buildString {
-                            append(if (a.kind == "conductor") "Conductor" else "Cuadrilla")
-                            a.placa?.let { append(" · $it") }
-                            append(" · ${a.firmas} ")
-                            append(if (a.firmas == 1) "firma" else "firmas")
-                            if (noApto) append(" · NO APTO")
-                        },
-                        if (noApto) MaterialTheme.colorScheme.error else Marca.VerdeBandera,
-                    )
+                TituloSeccion("Llenados en el celular", Modifier.padding(top = 6.dp))
+                TarjetaBlanca {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        estado.hechosHoy.forEachIndexed { i, a ->
+                            val noApto = a.kind == "conductor" && a.apto == false
+                            val color = if (noApto) MaterialTheme.colorScheme.error else Marca.VerdeBandera
+                            if (i > 0) HorizontalDivider(color = Borde, modifier = Modifier.padding(horizontal = 16.dp))
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                IconoEnCuadro(
+                                    if (noApto) Icons.Outlined.Block else Icons.Outlined.TaskAlt,
+                                    color,
+                                    36.dp,
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Text(
+                                    buildString {
+                                        append(if (a.kind == "conductor") "Conductor" else "Cuadrilla")
+                                        a.placa?.let { append(" · $it") }
+                                        append(" · ${a.firmas} ")
+                                        append(if (a.firmas == 1) "firma" else "firmas")
+                                        if (noApto) append(" · NO APTO")
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (noApto) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (noApto) color else Tinta,
+                                )
+                            }
+                        }
+                    }
                 }
             }
 

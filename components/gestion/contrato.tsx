@@ -144,7 +144,7 @@ export function ConfigContrato() {
             <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-[14px]"><History className="size-4" />Historial de versiones</CardTitle></CardHeader>
             <CardContent className="p-0">
               <table className="w-full text-[12px]">
-                <thead className="text-muted-foreground text-[11px]"><tr className="border-b border-border"><th className="px-3 py-1.5 text-left font-medium">Fecha</th><th className="text-left font-medium">Versión</th><th className="text-left font-medium">Motivo</th><th className="text-left font-medium">Actor</th><th /></tr></thead>
+                <thead className="text-muted-foreground text-[12px]"><tr className="border-b border-border"><th className="px-3 py-1.5 text-left font-medium">Fecha</th><th className="text-left font-medium">Versión</th><th className="text-left font-medium">Motivo</th><th className="text-left font-medium">Actor</th><th /></tr></thead>
                 <tbody>
                   {(q.data?.versiones ?? []).map((v) => (
                     <tr key={v.id} className="border-b border-border/60">
@@ -173,7 +173,7 @@ export function ConfigContrato() {
           <DialogHeader><DialogTitle>{vista === 'previa' ? 'Vista previa de la versión' : 'Revisar cambios'}</DialogTitle>
             <DialogDescription>{vista === 'previa' ? 'Así quedará el contrato al guardar.' : 'Antes (versión vigente) → Después (nueva versión).'}</DialogDescription></DialogHeader>
           <table className="w-full text-[12.5px]">
-            <thead className="text-muted-foreground text-[11.5px]"><tr className="border-b border-border"><th className="py-1 text-left font-medium">Campo</th>{vista === 'cambios' && <th className="text-left font-medium">Antes</th>}<th className="text-left font-medium">{vista === 'cambios' ? 'Después' : 'Valor'}</th></tr></thead>
+            <thead className="text-muted-foreground text-[12px]"><tr className="border-b border-border"><th className="py-1 text-left font-medium">Campo</th>{vista === 'cambios' && <th className="text-left font-medium">Antes</th>}<th className="text-left font-medium">{vista === 'cambios' ? 'Después' : 'Valor'}</th></tr></thead>
             <tbody>
               {(vista === 'cambios' ? cambios : CAMPOS).map(([k, t]) => (
                 <tr key={k} className="border-b border-border/60">

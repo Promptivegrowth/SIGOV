@@ -86,7 +86,7 @@ export function ReglasEvidenciaPorModulo() {
       </div>
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full min-w-[900px] text-[12.5px]">
-          <thead className="bg-secondary/60 text-muted-foreground text-[11.5px]"><tr>
+          <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>
             {['Módulo', 'Mínimo de fotos', 'GPS', 'Sello', 'Galería', 'Formatos', 'Revisión', 'Alcance', ''].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}
           </tr></thead>
           <tbody>
@@ -96,14 +96,14 @@ export function ReglasEvidenciaPorModulo() {
               return (
                 <React.Fragment key={m.k}>
                   <tr className="border-t border-border align-top">
-                    <td className="px-3 py-2"><strong>{m.t}</strong>{m.nota && <span className="text-muted-foreground block text-[11px]">{m.nota}</span>}</td>
+                    <td className="px-3 py-2"><strong>{m.t}</strong>{m.nota && <span className="text-muted-foreground block text-[12px]">{m.nota}</span>}</td>
                     <td className={cn('px-3 py-2', marca('minimo'))}>{m.k === 'pci' && <Lock className="text-muted-foreground mr-1 inline size-3" />}{r.minimo}</td>
                     <td className={cn('px-3 py-2', marca('gps'))}>{NOM[r.gps!] ?? r.gps}</td>
                     <td className={cn('px-3 py-2', marca('sello'))}>{NOM[r.sello!] ?? r.sello}</td>
                     <td className={cn('px-3 py-2', marca('galeria'))}>{NOM[r.galeria!] ?? r.galeria}</td>
                     <td className={cn('px-3 py-2', marca('formatos'))}>{r.formatos}</td>
                     <td className={cn('px-3 py-2', marca('revision'))}>{r.revision}</td>
-                    <td className="px-3 py-2">{tieneEsp ? <span className="bg-info/12 text-info rounded-full px-2 py-0.5 text-[11px] font-semibold">Específica {crewSel?.code}</span> : <span className="bg-secondary rounded-full px-2 py-0.5 text-[11px]">General</span>}</td>
+                    <td className="px-3 py-2">{tieneEsp ? <span className="bg-info/12 text-info rounded-full px-2 py-0.5 text-[12px] font-semibold">Específica {crewSel?.code}</span> : <span className="bg-secondary rounded-full px-2 py-0.5 text-[12px]">General</span>}</td>
                     <td className="px-3 py-2"><Button size="icon-sm" variant="outline" aria-label={`Editar ${m.t}`} onClick={() => setEditando(editando === m.k ? null : m.k)}>{editando === m.k ? <X className="size-3.5" /> : <Pencil className="size-3.5" />}</Button></td>
                   </tr>
                   {editando === m.k && (
@@ -138,7 +138,7 @@ function Editor({ modulo, inicial, vigente, crewId, alGuardar }: { modulo: (type
     toast.success(`Reglas de ${modulo.t} guardadas`); alGuardar()
   }
   const sel = (k: keyof Regla, ops: string[]) => (
-    <label className="space-y-1"><span className="text-muted-foreground block text-[11.5px]">{k === 'gps' ? 'GPS' : k === 'sello' ? 'Sello' : 'Galería'}</span>
+    <label className="space-y-1"><span className="text-muted-foreground block text-[12px]">{k === 'gps' ? 'GPS' : k === 'sello' ? 'Sello' : 'Galería'}</span>
       <select value={v[k] ?? ''} onChange={(e) => setV({ ...v, [k]: e.target.value || undefined })} className="bg-card h-9 rounded-md border border-border px-2">
         <option value="">{crewId ? 'Heredar' : 'Por defecto'} ({NOM[vigente[k]!] ?? vigente[k]})</option>
         {ops.map((o) => <option key={o} value={o}>{NOM[o]}</option>)}
@@ -149,12 +149,12 @@ function Editor({ modulo, inicial, vigente, crewId, alGuardar }: { modulo: (type
       <div className="flex flex-wrap items-end gap-3">
         {modulo.k === 'pci'
           ? <p className="text-muted-foreground flex items-center gap-1"><Lock className="size-3.5" />Mínimo fijo: 1 Antes, 1 Durante, 1 a 3 Después</p>
-          : <label className="space-y-1"><span className="text-muted-foreground block text-[11.5px]">Mínimo de fotos</span><Input type="number" min={0} max={99} value={v.minimo ?? ''} placeholder={vigente.minimo} onChange={(e) => setV({ ...v, minimo: e.target.value || undefined })} className="h-9 w-24" /></label>}
+          : <label className="space-y-1"><span className="text-muted-foreground block text-[12px]">Mínimo de fotos</span><Input type="number" min={0} max={99} value={v.minimo ?? ''} placeholder={vigente.minimo} onChange={(e) => setV({ ...v, minimo: e.target.value || undefined })} className="h-9 w-24" /></label>}
         {sel('gps', ['obligatoria', 'opcional'])}
         {sel('sello', ['obligatoria', 'opcional'])}
         {sel('galeria', ['permitida', 'no_permitida'])}
-        <label className="space-y-1"><span className="text-muted-foreground block text-[11.5px]">Formatos</span><Input value={v.formatos ?? ''} placeholder={vigente.formatos} maxLength={60} onChange={(e) => setV({ ...v, formatos: e.target.value || undefined })} className="h-9 w-36" /></label>
-        <label className="min-w-[220px] flex-1 space-y-1"><span className="text-muted-foreground block text-[11.5px]">Revisión</span><Input value={v.revision ?? ''} placeholder={vigente.revision} maxLength={120} onChange={(e) => setV({ ...v, revision: e.target.value || undefined })} className="h-9" /></label>
+        <label className="space-y-1"><span className="text-muted-foreground block text-[12px]">Formatos</span><Input value={v.formatos ?? ''} placeholder={vigente.formatos} maxLength={60} onChange={(e) => setV({ ...v, formatos: e.target.value || undefined })} className="h-9 w-36" /></label>
+        <label className="min-w-[220px] flex-1 space-y-1"><span className="text-muted-foreground block text-[12px]">Revisión</span><Input value={v.revision ?? ''} placeholder={vigente.revision} maxLength={120} onChange={(e) => setV({ ...v, revision: e.target.value || undefined })} className="h-9" /></label>
       </div>
       <Textarea rows={2} maxLength={250} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo del cambio (obligatorio)" />
       <div className="flex flex-wrap justify-end gap-2">

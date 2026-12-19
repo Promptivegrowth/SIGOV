@@ -41,7 +41,21 @@ import pe.servicon.sigov.datos.Peru
 import pe.servicon.sigov.datos.Progresiva
 import pe.servicon.sigov.datos.codigoCortoDePci
 import pe.servicon.sigov.ui.componentes.ArmazonDeApartado
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.runtime.saveable.rememberSaveable
+import pe.servicon.sigov.ui.documentos.CajaDeAviso
+import pe.servicon.sigov.ui.documentos.EtiquetaColor
+import pe.servicon.sigov.ui.documentos.IconoEnCuadro
+import pe.servicon.sigov.ui.documentos.TarjetaBlanca
+import pe.servicon.sigov.ui.documentos.VacioConIcono
+import pe.servicon.sigov.ui.theme.AzulClaro
+import pe.servicon.sigov.ui.theme.AzulSuave
+import pe.servicon.sigov.ui.theme.Borde
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.TintaSuave
 import pe.servicon.sigov.ui.theme.Semaforo
 import java.io.File
 import java.time.Instant
@@ -67,6 +81,7 @@ fun PantallaGaleria(
     val estado by vm.estado.collectAsStateWithLifecycle()
     var grupo by remember { mutableStateOf<GrupoDeFotos?>(null) }
     var abierta by remember { mutableStateOf<EvidenciaEnGaleria?>(null) }
+    var verFiltros by rememberSaveable { mutableStateOf(false) }
 
     ArmazonDeApartado(
         titulo = "Evidencias",
@@ -81,30 +96,13 @@ fun PantallaGaleria(
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // ─── Fechas ─────────────────────────────────────────────────
-            item {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    CampoDeFecha("Fecha inicio", estado.desde, Modifier.weight(1f), vm::cambiarDesde)
-                    CampoDeFecha("Fecha final", estado.hasta, Modifier.weight(1f), vm::cambiarHasta)
-                }
-                Fichas {
-                    Periodo.entries.forEach { p ->
-                        FilterChip(
-                            selected = estado.periodo == p,
-                            onClick = { vm.cambiarPeriodo(p) },
-                            label = { Text(p.etiqueta) },
-                            colors = verde(),
-                        )
-                    }
-                }
-            }
+            // Rediseño UX (12/2026): arriba solo el buscador y los atajos de
+            // periodo; las fechas exactas, el origen y los PCI van plegados en
+            // «Más filtros» para que las fotos se vean sin bajar.
 
             // ─── Buscador con sugerencias ───────────────────────────────
             item {
-                Column(Modifier.padding(horizontal = 16.dp)) {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
                     OutlinedTextField(
                         value = estado.busqueda,
                         onValueChange = vm::buscar,
@@ -118,41 +116,138 @@ fun PantallaGaleria(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor = Color.White,
+                            focusedContainerColor = Color.White,
+                            unfocusedBorderColor = Borde,
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    estado.sugerencias.forEach { s ->
-                        Text(
-                            s,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { vm.buscar(s) }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                    if (estado.sugerencias.isNotEmpty()) {
+                        Surface(
+                            color = Color.White,
+                            shape = RoundedCornerShape(12.dp),
+                            shadowElevation = 2.dp,
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        ) {
+                            Column {
+                                estado.sugerencias.forEach { s ->
+                                    Row(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clickable { vm.buscar(s) }
+                                            .heightIn(min = 48.dp)
+                                            .padding(horizontal = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(Icons.Outlined.Search, contentDescription = null, tint = TintaSuave, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(10.dp))
+                                        Text(s, style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ─── Periodo ────────────────────────────────────────────────
+            item {
+                Fichas {
+                    Periodo.entries.forEach { p ->
+                        FilterChip(
+                            selected = estado.periodo == p,
+                            onClick = { vm.cambiarPeriodo(p) },
+                            label = { Text(p.etiqueta) },
+                            colors = verde(),
+                            modifier = Modifier.height(40.dp),
                         )
                     }
                 }
             }
 
-            // ─── Origen y PCI ───────────────────────────────────────────
+            // ─── Más filtros (plegable): fechas, origen y PCI ───────────
             item {
-                Fichas {
-                    OrigenDeFoto.entries.forEach { o ->
-                        FilterChip(
-                            selected = estado.origen == o,
-                            onClick = { vm.cambiarOrigen(o) },
-                            label = { Text(o.etiqueta) },
-                            colors = verde(),
-                        )
-                    }
-                    if (estado.origen != OrigenDeFoto.MR) {
-                        estado.pcisDelRango.forEach { codigo ->
-                            FilterChip(
-                                selected = codigo in estado.pcis,
-                                onClick = { vm.alternarPci(codigo) },
-                                label = { Text(codigoCortoDePci(codigo) ?: codigo) },
-                                colors = verde(),
+                val filtrosActivos = (if (estado.origen != OrigenDeFoto.entries.first()) 1 else 0) + estado.pcis.size
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(16.dp),
+                    shadowElevation = 1.dp,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                ) {
+                    Column {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { verFiltros = !verFiltros }
+                                .heightIn(min = 56.dp)
+                                .padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Outlined.Tune, contentDescription = null, tint = Marca.Azul, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Más filtros", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "${estado.desde.format(DD_MM_AAAA)} – ${estado.hasta.format(DD_MM_AAAA)} · ${estado.origen.etiqueta}" +
+                                        if (estado.pcis.isNotEmpty()) " · ${estado.pcis.size} PCI" else "",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TintaSuave,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (filtrosActivos > 0) {
+                                Badge(containerColor = Marca.VerdeBandera) { Text("$filtrosActivos") }
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Icon(
+                                if (verFiltros) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                contentDescription = if (verFiltros) "Ocultar filtros" else "Ver filtros",
+                                tint = TintaSuave,
                             )
+                        }
+                        if (verFiltros) {
+                            HorizontalDivider(color = Borde)
+                            Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    CampoDeFecha("Fecha inicio", estado.desde, Modifier.weight(1f), vm::cambiarDesde)
+                                    CampoDeFecha("Fecha final", estado.hasta, Modifier.weight(1f), vm::cambiarHasta)
+                                }
+                                Text(
+                                    "ORIGEN",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TintaSuave,
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                )
+                                Fichas {
+                                    OrigenDeFoto.entries.forEach { o ->
+                                        FilterChip(
+                                            selected = estado.origen == o,
+                                            onClick = { vm.cambiarOrigen(o) },
+                                            label = { Text(o.etiqueta) },
+                                            colors = verde(),
+                                            modifier = Modifier.height(40.dp),
+                                        )
+                                    }
+                                    if (estado.origen != OrigenDeFoto.MR) {
+                                        estado.pcisDelRango.forEach { codigo ->
+                                            FilterChip(
+                                                selected = codigo in estado.pcis,
+                                                onClick = { vm.alternarPci(codigo) },
+                                                label = { Text(codigoCortoDePci(codigo) ?: codigo) },
+                                                colors = verde(),
+                                                modifier = Modifier.height(40.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -160,19 +255,20 @@ fun PantallaGaleria(
 
             item {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "Evidencias encontradas: ${estado.visibles.size}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        "Evidencias encontradas: ${estado.visibles.size}".uppercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = TintaSuave,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = vm::alternarOrden) {
-                        Text(if (estado.masRecientes) "Ordenar" else "Más antiguas")
+                    TextButton(onClick = vm::alternarOrden, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(if (estado.masRecientes) "Ordenar" else "Más antiguas", color = AzulClaro)
                         Spacer(Modifier.width(4.dp))
-                        Icon(Icons.Outlined.SwapVert, contentDescription = "Cambiar el orden", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.SwapVert, contentDescription = "Cambiar el orden", modifier = Modifier.size(18.dp), tint = AzulClaro)
                     }
                 }
             }
@@ -185,24 +281,21 @@ fun PantallaGaleria(
                 }
 
                 estado.error != null -> item {
-                    Text(estado.error!!, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(32.dp))
+                    CajaDeAviso(
+                        estado.error!!,
+                        MaterialTheme.colorScheme.error,
+                        Modifier.padding(horizontal = 16.dp),
+                        icono = Icons.Outlined.ErrorOutline,
+                    )
                 }
 
                 estado.grupos.isEmpty() -> item {
-                    Column(
-                        Modifier.fillMaxWidth().padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(44.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(12.dp))
-                        Text("Sin fotos en esas fechas", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Amplía las fechas o quita algún filtro.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    VacioConIcono(
+                        icono = Icons.Outlined.PhotoLibrary,
+                        titulo = "Sin fotos en esas fechas",
+                        detalle = "Amplía las fechas o quita algún filtro.",
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
                 }
 
                 else -> items(estado.grupos, key = { it.clave }) { g ->
@@ -220,23 +313,24 @@ fun PantallaGaleria(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.Visibility, contentDescription = null, tint = Semaforo.Vencido, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Visibility, contentDescription = null, tint = TintaSuave, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Solo visualización · Sin exportar", style = MaterialTheme.typography.labelLarge, color = Semaforo.Vencido)
+                    Text("Solo visualización · Sin exportar", style = MaterialTheme.typography.labelLarge, color = TintaSuave)
                 }
             }
         }
     }
 
     grupo?.let { g ->
-        ModalBottomSheet(onDismissRequest = { grupo = null }) {
+        ModalBottomSheet(onDismissRequest = { grupo = null }, containerColor = Color.White) {
             Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
-                Text(g.origen, style = MaterialTheme.typography.labelLarge, color = Marca.Azul)
-                Text(g.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                EtiquetaColor(g.origen, Marca.Azul)
+                Spacer(Modifier.height(6.dp))
+                Text(g.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
                     listOf(fechaCorta(g.fecha), g.ubicacion).filter { it.isNotBlank() }.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = TintaSuave,
                 )
                 Spacer(Modifier.height(10.dp))
                 LazyVerticalGrid(
@@ -258,33 +352,29 @@ fun PantallaGaleria(
 
 @Composable
 private fun TarjetaDeGrupo(grupo: GrupoDeFotos, alAbrir: () -> Unit, alAbrirFoto: (EvidenciaEnGaleria) -> Unit) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable(onClick = alAbrir),
-    ) {
+    TarjetaBlanca(modifier = Modifier.padding(horizontal = 16.dp), alTocar = alAbrir) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
+                IconoEnCuadro(
                     if (grupo.esPci) Icons.Outlined.Description else Icons.Outlined.Event,
-                    contentDescription = null,
-                    tint = Marca.Azul,
-                    modifier = Modifier.size(20.dp),
+                    if (grupo.esPci) Marca.Naranja else Marca.Azul,
+                    40.dp,
                 )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    grupo.origen,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Marca.Azul,
-                    modifier = Modifier.weight(1f),
-                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        grupo.origen,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (grupo.esPci) Marca.Naranja else Marca.Azul,
+                    )
+                    Text(grupo.titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
                 Text(fechaCorta(grupo.fecha), style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = TintaSuave)
             }
-            Text(grupo.titulo, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (grupo.ubicacion.isNotBlank()) {
                     Icon(Icons.Outlined.Place, contentDescription = null, modifier = Modifier.size(15.dp),
@@ -314,12 +404,12 @@ private fun TarjetaDeGrupo(grupo: GrupoDeFotos, alAbrir: () -> Unit, alAbrirFoto
                             .weight(1f)
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .background(AzulSuave)
                             .clickable(onClick = alAbrir),
                         contentAlignment = Alignment.Center,
-                    ) { Text("+${grupo.fotos.size - 4}", style = MaterialTheme.typography.titleSmall) }
+                    ) { Text("+${grupo.fotos.size - 4}", style = MaterialTheme.typography.titleSmall, color = Marca.Azul, fontWeight = FontWeight.Bold) }
                 } else repeat(5 - grupo.fotos.size.coerceAtMost(4)) { Spacer(Modifier.weight(1f)) }
-                Icon(Icons.Outlined.ChevronRight, contentDescription = null)
+                Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = TintaSuave)
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -339,15 +429,15 @@ private fun TarjetaDeGrupo(grupo: GrupoDeFotos, alAbrir: () -> Unit, alAbrirFoto
 
 @Composable
 private fun Etapa(letra: String, n: Int, sufijo: String = "") {
-    val color = if (n > 0) Semaforo.EnPlazo else MaterialTheme.colorScheme.onSurfaceVariant
+    val color = if (n > 0) Semaforo.EnPlazo else TintaSuave
     Text(
         "$letra $n$sufijo",
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
         color = color,
         modifier = Modifier
-            .background(color.copy(alpha = 0.10f), RoundedCornerShape(6.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .background(color.copy(alpha = 0.10f), RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
 
@@ -356,12 +446,18 @@ private fun Etapa(letra: String, n: Int, sufijo: String = "") {
 @Composable
 private fun CampoDeFecha(etiqueta: String, fecha: LocalDate, modifier: Modifier, alElegir: (LocalDate) -> Unit) {
     var abierto by remember { mutableStateOf(false) }
-    OutlinedCard(onClick = { abierto = true }, shape = RoundedCornerShape(12.dp), modifier = modifier) {
+    OutlinedCard(
+        onClick = { abierto = true },
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.outlinedCardColors(containerColor = Color.White),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Borde),
+        modifier = modifier.heightIn(min = 56.dp),
+    ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = Marca.Azul, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Column {
-                Text(etiqueta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = TintaSuave)
                 Text(fecha.format(DD_MM_AAAA), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
         }
@@ -394,7 +490,7 @@ private fun Fichas(contenido: @Composable RowScope.() -> Unit) {
         Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = 14.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         content = contenido,
     )
@@ -404,6 +500,7 @@ private fun Fichas(contenido: @Composable RowScope.() -> Unit) {
 private fun verde() = FilterChipDefaults.filterChipColors(
     selectedContainerColor = Marca.VerdeBandera,
     selectedLabelColor = Color.White,
+    containerColor = Color.White,
 )
 
 @Composable
@@ -423,22 +520,24 @@ private fun Miniatura(foto: EvidenciaEnGaleria, alTocar: () -> Unit, conEtapa: B
         if (conEtapa) {
             Text(
                 Fase.entries.firstOrNull { it.valor == foto.phase }?.etiqueta ?: foto.phase,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
                 color = Color.White,
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .background(Marca.Azul.copy(alpha = 0.85f))
-                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                    .align(Alignment.TopStart)
+                    .padding(4.dp)
+                    .background(Marca.Azul.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
             )
         }
         // Una foto que todavía no subió no sustenta nada todavía
         if (foto.rutaLocal != null && foto.url == null && foto.sha256 == null) {
             Text(
                 "Por enviar",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = Color.White,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .align(Alignment.BottomEnd)
                     .padding(3.dp)
                     .background(Marca.Naranja, RoundedCornerShape(5.dp))
                     .padding(horizontal = 4.dp, vertical = 1.dp),

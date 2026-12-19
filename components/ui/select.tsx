@@ -24,7 +24,7 @@ function SelectTrigger({
         'focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20',
         'disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 [&>span]:text-left',
         'data-[placeholder]:text-muted-foreground/70',
-        size === 'sm' ? 'h-8 text-xs' : 'h-9',
+        size === 'sm' ? 'h-8 text-xs max-lg:h-11 max-lg:text-[13px]' : 'h-9 max-lg:h-11',
         className
       )}
       {...props}
@@ -80,7 +80,7 @@ function SelectItem({ className, children, ...props }: React.ComponentProps<type
   return (
     <SelectPrimitive.Item
       className={cn(
-        'focus:bg-secondary relative flex w-full cursor-default items-center gap-2 rounded-md py-1.5 pr-8 pl-2 text-sm outline-none select-none',
+        'focus:bg-secondary relative flex w-full cursor-default items-center gap-2 rounded-md py-1.5 pr-8 pl-2 text-sm outline-none select-none max-lg:min-h-11',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className
       )}
@@ -131,7 +131,7 @@ function DropdownMenuItem({
   return (
     <DropdownMenuPrimitive.Item
       className={cn(
-        'focus:bg-secondary relative flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none transition-colors',
+        'focus:bg-secondary relative flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none transition-colors max-lg:min-h-11',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
         variant === 'destructive' && 'text-destructive focus:bg-destructive/10 focus:text-destructive',
         className
@@ -154,7 +154,7 @@ function DropdownMenuCheckboxItem({ className, children, checked, ...props }: Re
     <DropdownMenuPrimitive.CheckboxItem
       checked={checked}
       className={cn(
-        'focus:bg-secondary relative flex cursor-default items-center gap-2 rounded-md py-1.5 pr-2 pl-8 text-sm outline-none select-none',
+        'focus:bg-secondary relative flex cursor-default items-center gap-2 rounded-md py-1.5 pr-2 pl-8 text-sm outline-none select-none max-lg:min-h-11',
         className
       )}
       {...props}

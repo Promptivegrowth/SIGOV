@@ -22,6 +22,12 @@ import { Elegir } from '@/components/ssoma/control-ssoma'
  * Rendiciones (aprobar u observar con motivo; nadie aprueba su propia
  * rendición) y Conciliación (lo declarado frente a lo registrado, sin
  * conexión bancaria). Los comprobantes originales son inmutables.
+ *
+ * Rediseño UX (22/12), solo presentación: el «Disponible» encabeza las
+ * cifras (en el celular, a todo lo ancho), las rendiciones pasan a
+ * tarjetas por debajo de lg con «Revisar» a la vista en las que esperan, y
+ * el detalle se trae a la vista al abrirlo. Mismas reglas: solo revisa
+ * quien puede y nadie aprueba su propia rendición.
  */
 export const soles = (n: number) => `S/ ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
@@ -33,12 +39,34 @@ export function KpisCaja({ desde, hasta, caja }: { desde: string; hasta: string;
     queryFn: async () => ((await sb.rpc('caja_periodo' as any, { p_service: service.id, p_box: caja, p_desde: desde, p_hasta: hasta } as any)).data as any) ?? {},
   })
   const d = q.data ?? {}
+  return <CifrasCaja cargando={q.isLoading} cifras={[[Database, d.fondo, 'Fondo', 'border-info text-info bg-info/[0.05]'], [CheckCircle2, d.sustentado, 'Gasto sustentado', 'border-success text-success bg-success/[0.05]'],
+    [Clock, d.pendiente, 'Pendiente rendir', 'border-warning text-warning bg-warning/[0.06]'], [Wallet, d.disponible, 'Disponible', 'border-success text-success bg-success/[0.05]']]} />
+}
+
+/**
+ * Cuatro cifras de caja; la última (Disponible) es la principal: en el
+ * celular va arriba a todo lo ancho y las otras tres, compactas, debajo.
+ */
+function CifrasCaja({ cifras, cargando }: { cifras: any[]; cargando?: boolean }) {
+  const [principal, ...resto] = [cifras[cifras.length - 1], ...cifras.slice(0, -1)]
+  const [IP, vP, tP, cP] = principal
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {[[Database, d.fondo, 'Fondo', 'border-info text-info bg-info/[0.05]'], [CheckCircle2, d.sustentado, 'Gasto sustentado', 'border-success text-success bg-success/[0.05]'],
-        [Clock, d.pendiente, 'Pendiente rendir', 'border-warning text-warning bg-warning/[0.06]'], [Wallet, d.disponible, 'Disponible', 'border-success text-success bg-success/[0.05]']].map(([I, v, t, c]: any) => (
-        <div key={t} className={cn('flex items-center gap-3 rounded-xl border border-l-4 px-4 py-3', c)}>
-          <I className="size-6" /><div><p className="text-xl font-bold tabular-nums">{soles(v)}</p><p className="text-foreground text-[12px]">{t}</p></div>
+    <div className="grid grid-cols-3 gap-2 lg:grid-cols-4 lg:gap-3">
+      <div className={cn('col-span-3 flex items-center gap-3 rounded-xl border border-l-4 px-4 py-3 lg:order-last lg:col-span-1', cP)}>
+        <IP className="size-7 shrink-0 lg:size-6" />
+        <div className="min-w-0">
+          <p className="text-foreground text-[12.5px] font-semibold lg:hidden">{tP}</p>
+          <p className="text-2xl font-bold tabular-nums lg:text-xl">{cargando ? '…' : soles(vP)}</p>
+          <p className="text-foreground hidden text-[12px] lg:block">{tP}</p>
+        </div>
+      </div>
+      {resto.map(([I, v, t, c]: any) => (
+        <div key={t} className={cn('flex min-w-0 flex-col gap-0.5 rounded-xl border border-l-4 px-2.5 py-2 lg:flex-row lg:items-center lg:gap-3 lg:px-4 lg:py-3', c)}>
+          <I className="hidden size-6 shrink-0 lg:block" />
+          <div className="min-w-0">
+            <p className="truncate text-[14px] font-bold tabular-nums sm:text-base lg:text-xl">{cargando ? '…' : soles(v)}</p>
+            <p className="text-foreground text-[12px] leading-tight">{t}</p>
+          </div>
         </div>
       ))}
     </div>
@@ -53,6 +81,11 @@ export function Rendiciones({ cajas }: { cajas: any[] }) {
   const qc = useQueryClient()
   const [sel, setSel] = React.useState<any | null>(null)
   const [nueva, setNueva] = React.useState(false)
+  // En el celular el detalle queda debajo de la lista: al abrirlo se trae a la vista
+  const detalleRef = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    if (sel && window.innerWidth < 1280) setTimeout(() => detalleRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }, [sel])
   const q = useQuery({
     queryKey: ['rendiciones', service.id],
     queryFn: async () => {
@@ -92,25 +125,49 @@ export function Rendiciones({ cajas }: { cajas: any[] }) {
       rows: filas.map((r) => ({ ...r, f: fmtDate(r.creado_at), cu: r.crews?.name ?? r.cash_boxes?.name })) }])
   return (
     <div className="space-y-4">
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {kp.map(([I, v, t, c]: any) => (
-        <div key={t} className={cn('flex items-center gap-3 rounded-xl border border-l-4 px-4 py-3', c)}><I className="size-6" /><div><p className="text-xl font-bold tabular-nums">{soles(v)}</p><p className="text-foreground text-[12px]">{t}</p></div></div>
-      ))}
-    </div>
+    <CifrasCaja cifras={kp} cargando={per.isLoading} />
     <div className="flex flex-wrap items-end gap-2">
-      <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar rendición (N.°, concepto, cuadrilla...)" className="h-9 max-w-xs" />
+      <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar rendición (N.°, concepto, cuadrilla...)" className="h-9 w-full sm:max-w-xs" />
       <Elegir etiqueta="Cuadrilla" valor={f.caja} cambiar={(x) => setF({ ...f, caja: x })} todos="Todas" opciones={cajas.map((c) => [c.id, c.crew_name ?? c.name])} />
       <Elegir etiqueta="Estado" valor={f.estado} cambiar={(x) => setF({ ...f, estado: x })} todos="Todos" opciones={[['por_revisar', 'Por revisar'], ['aprobada', 'Aprobada'], ['observada', 'Observada']]} />
       <SiPuede modulo="caja" accion="exportar"><Button variant="outline" className="ml-auto" onClick={exportar} disabled={!filas.length}><Download className="size-4" />Exportar</Button></SiPuede>
     </div>
     <div className={cn('grid gap-4', sel && 'xl:grid-cols-[1fr_380px]')}>
       <Card className="min-w-0">
-        <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-[14px]">Rendiciones del período</CardTitle>
-          <span className="flex gap-2"><Button size="sm" variant="outline" disabled={!filas.some((r) => r.estado === 'por_revisar')} onClick={() => setSel(filas.find((r) => r.estado === 'por_revisar'))}><CheckCircle2 className="size-4" />Revisar rendición</Button>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-2"><CardTitle className="text-[14px]">Rendiciones del período
+          {filas.some((r) => r.estado === 'por_revisar') && <span className="bg-info/12 text-info ml-2 rounded-full px-2 py-0.5 text-[12px] font-semibold">{filas.filter((r) => r.estado === 'por_revisar').length} por revisar</span>}</CardTitle>
+          <span className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto"><Button size="sm" variant="outline" disabled={!filas.some((r) => r.estado === 'por_revisar')} onClick={() => setSel(filas.find((r) => r.estado === 'por_revisar'))}><CheckCircle2 className="size-4" />Revisar rendición</Button>
           <Button size="sm" onClick={() => setNueva(true)}><Plus className="size-4" />Generar rendición</Button></span></CardHeader>
-        <CardContent className="overflow-x-auto p-0">
+        <CardContent className="p-0">
+          {/* Celular y tableta: tarjetas; lo que espera revisión lleva su botón a la vista */}
+          <ul className="divide-y divide-border border-t border-border lg:hidden">
+            {filas.length === 0 && <li className="text-muted-foreground px-4 py-6 text-center text-[13px]">Sin rendiciones con estos filtros.</li>}
+            {filas.map((r) => (
+              <li key={r.id} className={cn('space-y-2 px-4 py-3 text-[13px]', sel?.id === r.id && 'bg-info/[0.07]', r.estado === 'por_revisar' && 'border-l-info border-l-4')}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{r.codigo} <span className="text-muted-foreground font-normal">· {fmtDate(r.creado_at)}</span></p>
+                    <p className="truncate">{r.crews?.name ?? r.cash_boxes?.name}{r.responsable?.full_name ? <span className="text-muted-foreground"> · {r.responsable.full_name}</span> : null}</p>
+                    <p className="text-muted-foreground truncate text-[12px]">{r.concepto} · {fmtDate(r.desde)} – {fmtDate(r.hasta)}</p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-[15px] font-bold tabular-nums">{soles(r.rendido)}</p>
+                    <p className="text-muted-foreground text-[12px]">ejecutado</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', ESTADO_RND[r.estado])}>● {r.estado === 'por_revisar' ? 'Por revisar' : r.estado === 'aprobada' ? 'Aprobada' : 'Observada'}</span>
+                  <span className="text-muted-foreground text-[12px] tabular-nums">Sol. {soles(r.solicitado)} · Apr. {soles(r.aprobadoMonto)}</span>
+                </div>
+                <Button size="sm" className="w-full" variant={r.estado === 'por_revisar' && puedeRevisar ? 'default' : 'outline'} onClick={() => setSel(r)}>
+                  {r.estado === 'por_revisar' && puedeRevisar ? <><CheckCircle2 className="size-4" />Revisar</> : <><Eye className="size-4" />Ver detalle</>}
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-[12.5px]">
-            <thead className="bg-secondary/60 text-muted-foreground text-[11.5px]"><tr>
+            <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>
               <Th k="codigo" t="N.° Rendición" /><Th k="creado_at" t="Fecha" /><th className="px-3 py-2 text-left font-medium">Cuadrilla</th><th className="px-3 py-2 text-left font-medium">Concepto</th>
               <Th k="solicitado" t="Solicitado" /><Th k="aprobadoMonto" t="Aprobado" /><Th k="rendido" t="Ejecutado" /><Th k="estado" t="Estado" /><th />
             </tr></thead>
@@ -121,17 +178,18 @@ export function Rendiciones({ cajas }: { cajas: any[] }) {
                   <td className="px-3 py-2 font-semibold">{r.codigo}</td><td className="px-3">{fmtDate(r.creado_at)}</td><td className="px-3">{r.crews?.name ?? r.cash_boxes?.name}<span className="text-muted-foreground block">{r.responsable?.full_name ?? ''}</span></td>
                   <td className="px-3">{r.concepto}<span className="text-muted-foreground block">{fmtDate(r.desde)} – {fmtDate(r.hasta)}</span></td>
                   <td className="px-3 tabular-nums">{soles(r.solicitado)}</td><td className="px-3 tabular-nums">{soles(r.aprobadoMonto)}</td><td className="px-3 tabular-nums">{soles(r.rendido)}</td>
-                  <td className="px-3"><span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-semibold', ESTADO_RND[r.estado])}>● {r.estado === 'por_revisar' ? 'Por revisar' : r.estado === 'aprobada' ? 'Aprobada' : 'Observada'}</span></td>
-                  <td className="px-3"><Button size="sm" variant="outline" onClick={() => setSel(r)}><Eye className="size-3.5" />Ver</Button></td>
+                  <td className="px-3"><span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap', ESTADO_RND[r.estado])}>● {r.estado === 'por_revisar' ? 'Por revisar' : r.estado === 'aprobada' ? 'Aprobada' : 'Observada'}</span></td>
+                  <td className="px-3"><Button size="sm" variant={r.estado === 'por_revisar' && puedeRevisar ? 'default' : 'outline'} onClick={() => setSel(r)}>{r.estado === 'por_revisar' && puedeRevisar ? <><CheckCircle2 className="size-3.5" />Revisar</> : <><Eye className="size-3.5" />Ver</>}</Button></td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
           <p className="bg-info/[0.08] text-info flex items-center gap-2 px-3 py-2 text-[12px]"><Info className="size-3.5" />Los comprobantes originales (facturas, recibos) son inmutables y se adjuntan como evidencia de la rendición. No se realizan operaciones bancarias.</p>
         </CardContent>
       </Card>
-      {sel && <DetalleRendicion r={sel} puedeRevisar={puedeRevisar && ![sel.responsable_id, sel.creado_por].includes(profile.id)} cerrar={() => setSel(null)}
-        alCambiar={() => { qc.invalidateQueries({ queryKey: ['rendiciones'] }); qc.invalidateQueries({ queryKey: ['caja-periodo'] }); setSel(null) }} />}
+      {sel && <div ref={detalleRef} className="scroll-mt-24"><DetalleRendicion r={sel} puedeRevisar={puedeRevisar && ![sel.responsable_id, sel.creado_por].includes(profile.id)} cerrar={() => setSel(null)}
+        alCambiar={() => { qc.invalidateQueries({ queryKey: ['rendiciones'] }); qc.invalidateQueries({ queryKey: ['caja-periodo'] }); setSel(null) }} /></div>}
       {nueva && <NuevaRendicion cajas={cajas} cerrar={() => setNueva(false)} alCrear={() => { setNueva(false); qc.invalidateQueries({ queryKey: ['rendiciones'] }) }} />}
     </div>
     </div>
@@ -152,35 +210,36 @@ function DetalleRendicion({ r, puedeRevisar, cerrar, alCambiar }: { r: any; pued
   }
   return (
     <Card className="h-fit">
-      <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-[14px]">Detalle de rendición</CardTitle><button onClick={cerrar} aria-label="Cerrar"><X className="size-4" /></button></CardHeader>
+      <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-[14px]">Detalle de rendición</CardTitle><button type="button" onClick={cerrar} aria-label="Cerrar" className="hover:bg-secondary grid size-8 place-items-center rounded-md max-lg:size-11"><X className="size-4" /></button></CardHeader>
       <CardContent className="space-y-2 text-[12.5px]">
         <p className="font-semibold">{r.codigo} · {r.crews?.name ?? r.cash_boxes?.name}</p>
         <p className="text-muted-foreground">Responsable: {r.responsable?.full_name ?? '—'} · Periodo {fmtDate(r.desde)} – {fmtDate(r.hasta)}</p>
         <div className="grid grid-cols-3 gap-2">
-          <div className="bg-secondary rounded-lg p-2"><p className="text-muted-foreground text-[11px]">Solicitado</p><p className="font-bold">{soles(r.solicitado)}</p></div>
-          <div className="bg-secondary rounded-lg p-2"><p className="text-muted-foreground text-[11px]">Aprobado</p><p className="font-bold">{soles(r.aprobadoMonto)}</p></div>
-          <div className="bg-success/10 rounded-lg p-2"><p className="text-success text-[11px]">Ejecutado</p><p className="text-success font-bold">{soles(r.rendido)}</p></div>
+          <div className="bg-secondary min-w-0 rounded-lg p-2"><p className="text-muted-foreground text-[12px]">Solicitado</p><p className="truncate font-bold tabular-nums">{soles(r.solicitado)}</p></div>
+          <div className="bg-secondary min-w-0 rounded-lg p-2"><p className="text-muted-foreground text-[12px]">Aprobado</p><p className="truncate font-bold tabular-nums">{soles(r.aprobadoMonto)}</p></div>
+          <div className="bg-success/10 min-w-0 rounded-lg p-2"><p className="text-success text-[12px]">Ejecutado</p><p className="text-success truncate font-bold tabular-nums">{soles(r.rendido)}</p></div>
         </div>
         {r.estado === 'observada' && r.motivo && <p className="bg-destructive/8 text-destructive rounded-lg p-2"><strong>Observación:</strong> {r.motivo}</p>}
         <p className="font-semibold">Adjuntos ({r.gastos.filter((g: any) => g.storage_path).length})</p>
         {r.gastos.filter((g: any) => g.storage_path).map((g: any, i: number) => (
-          <button key={`a${i}`} onClick={() => ver(g.storage_path)} className="hover:bg-secondary flex w-full items-center gap-2 rounded-lg border border-border p-2 text-left"><Eye className="size-3.5" /><span className="flex-1 truncate">{String(g.storage_path).split('/').pop()}</span><Download className="text-info size-3.5" /></button>
+          <button key={`a${i}`} type="button" onClick={() => ver(g.storage_path)} className="hover:bg-secondary flex min-h-11 w-full items-center gap-2 rounded-lg border border-border p-2 text-left lg:min-h-0"><Eye className="size-3.5" /><span className="flex-1 truncate">{String(g.storage_path).split('/').pop()}</span><Download className="text-info size-3.5" /></button>
         ))}
         <p className="font-semibold">Gastos ({r.gastos.length})</p>
         {r.gastos.map((g: any, i: number) => (
           <p key={i} className="flex items-center justify-between gap-2"><span className="truncate">{fmtDate(g.occurred_on)} · {g.category ?? g.description} · {g.receipt_kind ?? 'sin comprobante'} {g.receipt_number ?? ''}</span>
-            <span className="flex items-center gap-1 tabular-nums">{soles(g.amount)}{g.storage_path && <button className="text-primary" onClick={() => ver(g.storage_path)}><Eye className="size-3.5" /></button>}</span></p>
+            <span className="flex shrink-0 items-center gap-1 tabular-nums">{soles(g.amount)}{g.storage_path && <button type="button" aria-label="Ver comprobante" className="text-primary grid place-items-center max-lg:size-11" onClick={() => ver(g.storage_path)}><Eye className="size-3.5" /></button>}</span></p>
         ))}
         <p className="font-semibold">Historial</p>
         <p className="text-muted-foreground">Recibido: {fmtDateTime(r.creado_at)}{r.revisado_at ? ` · Revisado: ${fmtDateTime(r.revisado_at)}` : ''}{r.motivo ? ` · ${r.motivo}` : ''}</p>
         {r.estado !== 'aprobada' && (puedeRevisar ? (
           <>
             <Textarea rows={3} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ingrese el motivo de la observación o aprobación..." />
-            <span className="text-muted-foreground block text-right text-[11px]">{motivo.length} / 500</span>
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" onClick={() => revisar(false)} disabled={!motivo.trim()}><MessageSquare className="size-4" />Observar rendición</Button>
-              <Button className="bg-success hover:bg-success/90" onClick={() => revisar(true)}><CheckCircle2 className="size-4" />Aprobar rendición</Button>
+            <span className="text-muted-foreground block text-right text-[12px]">{motivo.length} / 500</span>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button variant="outline" className="text-observado max-sm:order-2" onClick={() => revisar(false)} disabled={!motivo.trim()}><MessageSquare className="size-4" />Observar rendición</Button>
+              <Button className="bg-success hover:bg-success/90 max-sm:order-1" onClick={() => revisar(true)}><CheckCircle2 className="size-4" />Aprobar rendición</Button>
             </div>
+            <p className="text-muted-foreground text-[12px]">Para observar, escribe el motivo.</p>
           </>
         ) : <p className="bg-info/[0.08] text-info rounded-md px-2.5 py-2">Solo personal autorizado aprueba. El jefe no aprueba su propia rendición.</p>)}
       </CardContent>
@@ -242,7 +301,7 @@ export function Conciliacion({ cajas }: { cajas: any[] }) {
       </CardContent></Card>
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-[12.5px]">
-          <thead className="bg-secondary/60 text-muted-foreground text-[11.5px]"><tr>{['Fecha', 'Concepto', 'Comprobante', 'Gasto sustentado', 'Pendiente rendir', 'Declarado', 'Diferencia'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}</tr></thead>
+          <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>{['Fecha', 'Concepto', 'Comprobante', 'Gasto sustentado', 'Pendiente rendir', 'Declarado', 'Diferencia'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}</tr></thead>
           <tbody>
             {movs.length === 0 && <tr><td colSpan={7} className="text-muted-foreground px-3 py-6 text-center">Sin gastos en el periodo.</td></tr>}
             {movs.map((m) => (
@@ -250,7 +309,7 @@ export function Conciliacion({ cajas }: { cajas: any[] }) {
                 <td className="px-3 py-1.5">{fmtDate(m.fecha)}</td><td className="px-3">{m.concepto ?? m.descripcion}</td><td className="px-3">{m.comprobante} {m.numero ?? ''}</td>
                 <td className="px-3 tabular-nums">{soles(m.sustentado)}</td><td className="px-3 tabular-nums">{soles(m.pendiente)}</td>
                 <td className="px-3"><Input type="number" step="0.01" value={decl[m.id] ?? ''} onChange={(e) => setDecl({ ...decl, [m.id]: e.target.value })} className="h-8 w-28" placeholder="S/" /></td>
-                <td className="px-3"><span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-semibold', Math.abs(dif(m)) > 0.004 ? 'bg-destructive/12 text-destructive' : 'bg-success/12 text-success')}>{soles(dif(m))}</span></td>
+                <td className="px-3"><span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', Math.abs(dif(m)) > 0.004 ? 'bg-destructive/12 text-destructive' : 'bg-success/12 text-success')}>{soles(dif(m))}</span></td>
               </tr>
             ))}
           </tbody>

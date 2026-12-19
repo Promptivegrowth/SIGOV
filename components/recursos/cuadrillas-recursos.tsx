@@ -55,15 +55,55 @@ function VistaContrato() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[[HardHat, 'Cuadrillas', d?.crews.length], [Users, 'Integrantes vigentes', (d?.miembros ?? []).filter((x) => x.is_active && (!x.hasta || x.hasta >= hoy)).length],
             [Truck, 'Vehículos asignados', total('vehs')], [Wrench, 'Equipos asignados', total('eqs')]].map(([I, t, v]: any) => (
-            <div key={t} className="bg-card flex items-center gap-3 rounded-xl border border-border px-4 py-3"><I className="text-info size-5" /><div><p className="text-xl font-bold">{v ?? '—'}</p><p className="text-muted-foreground text-[12px]">{t}</p></div></div>
+            <div key={t} className="bg-card flex items-center gap-3 rounded-xl border border-border px-3.5 py-3 sm:px-4">
+              <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg"><I className="size-4.5" /></span>
+              <div className="min-w-0"><p className="text-primary text-[22px] leading-none font-bold tabular-nums">{v ?? '—'}</p><p className="text-muted-foreground mt-1 text-[12px] leading-snug">{t}</p></div>
+            </div>
           ))}
         </div>
-        <div className="relative max-w-md"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cuadrilla, jefe o supervisor" className="pl-8" /></div>
-        <Card><CardContent className="overflow-x-auto p-0">
+        <div className="relative max-w-md"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cuadrilla, jefe o supervisor" aria-label="Buscar cuadrilla, jefe o supervisor" className="h-11 pl-9 lg:h-9" /></div>
+        {/* Celular y tableta: una tarjeta compacta por cuadrilla */}
+        {!datos.isLoading && (
+          <ul className="grid gap-2.5 sm:grid-cols-2 lg:hidden">
+            {filas.map((c) => {
+              const vehs = (d?.vehs ?? []).filter((x) => x.crew_id === c.id)
+              const eqs = (d?.eqs ?? []).filter((x) => x.crew_id === c.id)
+              const integ = (d?.miembros ?? []).filter((x) => x.crew_id === c.id && x.is_active && (!x.hasta || x.hasta >= hoy)).length
+              return (
+                <li key={c.id} className="bg-card rounded-xl border border-border p-3.5 text-[13px]">
+                  <p className="truncate text-[14px] font-semibold">{c.code} <span className="text-muted-foreground font-normal">· {c.name}</span></p>
+                  <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12.5px]">
+                    <dt className="text-muted-foreground">Jefe</dt><dd className="min-w-0 truncate">{c.leader?.full_name ?? <span className="text-warning">Sin jefe</span>}</dd>
+                    <dt className="text-muted-foreground">Supervisor</dt><dd className="min-w-0 truncate">{c.sup?.full_name ?? <span className="text-warning">Sin supervisor</span>}</dd>
+                    <dt className="text-muted-foreground">Sectores</dt><dd className="min-w-0">{(c.sectores ?? []).join(', ') || '—'}</dd>
+                    <dt className="text-muted-foreground">Integrantes</dt><dd>{integ}</dd>
+                  </dl>
+                  {(vehs.length > 0 || eqs.length > 0) && (
+                    <div className="mt-2 flex flex-wrap gap-1.5 border-t border-border pt-2 text-[12px]">
+                      {vehs.map((x, i) => {
+                        const a = aptitud(x.vehicles ?? {})
+                        return (
+                          <span key={'v' + i} className="bg-secondary inline-flex items-center gap-1.5 rounded-md px-2 py-1">
+                            <Truck className="size-3.5" />{x.vehicles?.plate ?? x.vehicles?.code}
+                            <span className={cn('rounded-full px-1.5 font-semibold', a.apto ? 'bg-success/12 text-success' : 'bg-destructive/10 text-destructive')}>{a.apto ? 'Apto' : a.motivo}</span>
+                          </span>
+                        )
+                      })}
+                      {eqs.map((x, i) => (
+                        <span key={'e' + i} className="bg-secondary inline-flex items-center gap-1.5 rounded-md px-2 py-1"><Wrench className="size-3.5" />{x.equipos?.codigo} · {x.equipos?.nombre}</span>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <Card className={cn(!datos.isLoading && 'hidden lg:block')}><CardContent className="overflow-x-auto p-0">
           {datos.isLoading ? <div className="p-4"><SkeletonList rows={5} /></div> : (
-            <table className="w-full text-[12.5px]">
-              <thead className="bg-secondary/60 text-muted-foreground text-[11.5px]"><tr>
+            <table className="w-full text-[13px]">
+              <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>
                 {['Cuadrilla', 'Jefe', 'Supervisor', 'Sectores', 'Integrantes', 'Vehículos asignados', 'Equipos asignados'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}
               </tr></thead>
               <tbody>
@@ -80,7 +120,7 @@ function VistaContrato() {
                       <td className="px-3 py-2">{integ}</td>
                       <td className="px-3 py-2">{vehs.length === 0 ? '—' : vehs.map((x, i) => {
                         const a = aptitud(x.vehicles ?? {})
-                        return <span key={i} className="block">{x.vehicles?.plate ?? x.vehicles?.code} <span className={cn('rounded-full px-1.5 text-[10.5px] font-semibold', a.apto ? 'bg-success/12 text-success' : 'bg-destructive/10 text-destructive')}>{a.apto ? 'Apto' : a.motivo}</span>
+                        return <span key={i} className="block">{x.vehicles?.plate ?? x.vehicles?.code} <span className={cn('rounded-full px-1.5 text-[12px] font-semibold', a.apto ? 'bg-success/12 text-success' : 'bg-destructive/10 text-destructive')}>{a.apto ? 'Apto' : a.motivo}</span>
                           <span className="text-muted-foreground"> · desde {fmtDate(x.start_on)}{x.end_on ? ` hasta ${fmtDate(x.end_on)}` : ''}</span></span>
                       })}</td>
                       <td className="px-3 py-2">{eqs.length === 0 ? '—' : eqs.map((x, i) => <span key={i} className="block">{x.equipos?.codigo} · {x.equipos?.nombre}<span className="text-muted-foreground"> · {fmtDate(x.desde)}{x.hasta ? `–${fmtDate(x.hasta)}` : ''}</span></span>)}</td>

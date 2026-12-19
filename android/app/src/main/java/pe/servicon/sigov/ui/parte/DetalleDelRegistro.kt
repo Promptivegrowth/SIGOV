@@ -12,7 +12,9 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Construction
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -30,7 +32,11 @@ import pe.servicon.sigov.datos.Progresiva
 import pe.servicon.sigov.datos.RecursoDelDia
 import pe.servicon.sigov.datos.local.RegistroLocal
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.AzulClaro
+import pe.servicon.sigov.ui.theme.Fondo
 import pe.servicon.sigov.ui.theme.Semaforo
+import pe.servicon.sigov.ui.theme.TintaSuave
+import androidx.compose.ui.graphics.Color
 
 /**
  * Una actividad del reporte, completa en un solo lugar (Elvis, 21/10): lo
@@ -96,7 +102,11 @@ fun DetalleDelRegistro(
     val cantidadValida = cantidad != null && cantidad >= 0 && Math.round(cantidad * 100) / 100.0 == cantidad
     val cambio = cantidadValida && (cantidad != registro.cantidad || observacion.trim() != registro.observacion.orEmpty())
 
-    ModalBottomSheet(onDismissRequest = alCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(
+        onDismissRequest = alCerrar,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Color.White,
+    ) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -105,32 +115,52 @@ fun DetalleDelRegistro(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                listOfNotNull(codigo, registro.pciCodigo?.let { pe.servicon.sigov.datos.codigoCortoDePci(it) }, item?.let { "Ítem $it" })
-                    .joinToString(" · "),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(registro.actividadNombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(
-                listOfNotNull(
-                    registro.tramoNombre,
-                    Progresiva.rango(registro.progresivaInicio, registro.progresivaFin),
-                    pe.servicon.sigov.datos.Lados.etiqueta(registro.lado),
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            // Rediseño UX (12/2026): cabecera con la actividad, dónde y sus fotos
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        listOfNotNull(codigo, registro.pciCodigo?.let { pe.servicon.sigov.datos.codigoCortoDePci(it) }, item?.let { "Ítem $it" })
+                            .joinToString(" · "),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AzulClaro,
+                    )
+                    Text(registro.actividadNombre, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Marca.Azul)
+                    Text(
+                        listOfNotNull(
+                            registro.tramoNombre,
+                            Progresiva.rango(registro.progresivaInicio, registro.progresivaFin),
+                            pe.servicon.sigov.datos.Lados.etiqueta(registro.lado),
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TintaSuave,
+                    )
+                }
+                IconButton(onClick = alCerrar) { Icon(Icons.Outlined.Close, contentDescription = "Cerrar", tint = TintaSuave) }
+            }
 
             // Fotos por etapa, como en el módulo PCI
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Cada etapa abre sus fotos (REV3-OBS-16: «con acceso a cada galería»)
-                ContadorPorEtapa(fases, exigeLasTres = registro.origen == "pci" || registro.planItemId != null,
-                    alTocar = { f -> galeria = f })
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = alTomarFoto) {
-                    Icon(Icons.Outlined.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Fotos")
+            Surface(color = Fondo, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = Marca.Azul, modifier = Modifier.size(20.dp))
+                    // Cada etapa abre sus fotos (REV3-OBS-16: «con acceso a cada galería»)
+                    Box(Modifier.weight(1f)) {
+                        ContadorPorEtapa(fases, exigeLasTres = registro.origen == "pci" || registro.planItemId != null,
+                            alTocar = { f -> galeria = f })
+                    }
+                    FilledTonalButton(
+                        onClick = alTomarFoto,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Icon(Icons.Outlined.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Fotos")
+                    }
                 }
             }
 
@@ -154,6 +184,8 @@ fun DetalleDelRegistro(
                 enabled = editable,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = if (registro.unidad == "und") KeyboardType.Number else KeyboardType.Decimal),
+                textStyle = MaterialTheme.typography.titleLarge,
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -192,6 +224,7 @@ fun DetalleDelRegistro(
                 label = { Text("Observación (opcional)") },
                 enabled = editable,
                 minLines = 2,
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -199,8 +232,14 @@ fun DetalleDelRegistro(
                 Button(
                     onClick = { alGuardar(cantidad ?: 0.0, observacion) },
                     enabled = cambio,
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                ) { Text("Guardar metrado y observación") }
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) {
+                    Icon(Icons.Outlined.Check, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Guardar metrado y observación", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
@@ -218,24 +257,25 @@ fun ContadorPorEtapa(fases: Map<String, Int>, exigeLasTres: Boolean, alTocar: ((
             val color = if (n > 0) Semaforo.EnPlazo else Semaforo.Vencido
             Text(
                 "$letra $n",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
                 color = color,
                 modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
                     .then(if (alTocar != null && n > 0) Modifier.clickable { alTocar(f) } else Modifier)
-                    .background(color.copy(alpha = 0.10f), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .background(color.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
             )
         }
         if (generales > 0) {
             Text(
                 "General $generales",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
                 color = Marca.Azul,
                 modifier = Modifier
-                    .background(Marca.Azul.copy(alpha = 0.10f), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .background(Marca.Azul.copy(alpha = 0.10f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
             )
         }
     }
@@ -243,9 +283,9 @@ fun ContadorPorEtapa(fases: Map<String, Int>, exigeLasTres: Boolean, alTocar: ((
 
 @Composable
 private fun Seccion(icono: ImageVector, titulo: String, alAgregar: (() -> Unit)? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icono, contentDescription = null, tint = Marca.Azul, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
+    Row(Modifier.padding(top = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconoUx(icono, Marca.Azul, 36.dp)
+        Spacer(Modifier.width(10.dp))
         Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         alAgregar?.let {
             TextButton(onClick = it) {
@@ -259,17 +299,21 @@ private fun Seccion(icono: ImageVector, titulo: String, alAgregar: (() -> Unit)?
 
 @Composable
 private fun Vacio(texto: String) {
-    Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(texto, style = MaterialTheme.typography.bodySmall, color = TintaSuave, modifier = Modifier.padding(start = 46.dp))
 }
 
 @Composable
 private fun Linea(nombre: String, cantidad: String, porEnviar: Boolean, alQuitar: (() -> Unit)?) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(nombre, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    Row(
+        Modifier.fillMaxWidth().background(Fondo, RoundedCornerShape(12.dp)).heightIn(min = 48.dp).padding(start = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(nombre, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
         Text(cantidad, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         if (porEnviar) {
             Icon(Icons.Outlined.CloudUpload, contentDescription = "Por enviar", tint = Marca.Naranja, modifier = Modifier.padding(start = 8.dp).size(18.dp))
         }
-        alQuitar?.let { IconButton(onClick = it) { Icon(Icons.Outlined.Close, contentDescription = "Quitar") } }
+        alQuitar?.let { IconButton(onClick = it) { Icon(Icons.Outlined.Close, contentDescription = "Quitar", tint = TintaSuave) } }
+        if (alQuitar == null) Spacer(Modifier.width(12.dp))
     }
 }

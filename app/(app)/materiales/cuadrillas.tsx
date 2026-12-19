@@ -130,13 +130,14 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
             <div className="border-b border-border px-4 py-3">
               <p className="text-[13px] font-semibold">Lo que tiene hoy la cuadrilla</p>
               {/* Ronda 7 (R7-MAT-01): saldo oficial (lo validado) y consumo por validar, por separado */}
-              <p className="text-muted-foreground text-[11.5px]">Stock oficial: entregas, devoluciones y consumos de partes validados. El consumo de un parte sin validar va en «Por validar» y no descuenta todavía.</p>
+              <p className="text-muted-foreground text-[12px]">Stock oficial: entregas, devoluciones y consumos de partes validados. El consumo de un parte sin validar va en «Por validar» y no descuenta todavía.</p>
             </div>
             {(stock.data ?? []).length === 0 ? (
               <EmptyState title="Sin material en la cuadrilla" description="Aparece al entregarle un pedido o registrar su saldo inicial." />
             ) : (
+              <div className="w-0 min-w-full overflow-x-auto">
               <table className="w-full text-[12.5px]">
-                <thead className="text-muted-foreground text-left text-[11px]">
+                <thead className="text-muted-foreground text-left text-[12px]">
                   <tr><th className="px-4 py-2">Insumo</th><th className="px-2 py-2 text-right">Entró</th><th className="px-2 py-2 text-right">Salió</th><th className="px-2 py-2 text-right">Stock oficial</th><th className="px-4 py-2 text-right">Por validar</th></tr>
                 </thead>
                 <tbody>
@@ -153,6 +154,7 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
             {/* Ronda 6 (KARDEX-01): política de stock negativo = aviso, nunca se oculta el asiento */}
             {(stock.data ?? []).some((s) => Number(s.stock) < 0) && (
@@ -173,8 +175,9 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
             {(kardex.data ?? []).length === 0 ? (
               <EmptyState title="Sin movimientos este mes" />
             ) : (
+              <div className="w-0 min-w-full overflow-x-auto">
               <table className="w-full text-[12.5px]">
-                <thead className="text-muted-foreground text-left text-[11px]">
+                <thead className="text-muted-foreground text-left text-[12px]">
                   <tr><th className="px-4 py-2">Fecha</th><th className="px-2 py-2">Movimiento</th><th className="px-2 py-2">Insumo</th><th className="px-2 py-2 text-right">Entrada</th><th className="px-2 py-2 text-right">Salida</th><th /></tr>
                 </thead>
                 <tbody>
@@ -184,9 +187,9 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
                       <td className="px-2 py-2">
                         {ETIQUETA_KARDEX[k.tipo] ?? k.tipo}
                         {k.documento && <span className="text-muted-foreground"> · {k.documento}</span>}
-                        {k.notes && <span className="text-muted-foreground block text-[11px]">{k.notes}</span>}
+                        {k.notes && <span className="text-muted-foreground block text-[12px]">{k.notes}</span>}
                         {k.work_order_id && (
-                          <span className={`block text-[11px] ${k.confirmado ? 'text-success' : 'text-warning'}`}>
+                          <span className={`block text-[12px] ${k.confirmado ? 'text-success' : 'text-warning'}`}>
                             {k.confirmado
                               ? `Validado${k.validado_por ? ` por ${k.validado_por}` : ''}${k.validado_at ? ` el ${fmtDateTime(k.validado_at)}` : ''}`
                               : `Por validar · parte ${k.parte_estado === 'borrador' ? 'en borrador' : k.parte_estado ?? ''}: no descuenta del stock oficial`}
@@ -207,6 +210,7 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </CardContent>
         </Card>

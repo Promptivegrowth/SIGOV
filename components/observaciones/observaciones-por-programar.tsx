@@ -62,11 +62,11 @@ export function ObservacionesPorProgramar({ lunes }: { lunes: string }) {
               {pendientes.data!.map((o) => (
                 <li key={o.id} className="flex items-start gap-3 px-5 py-3">
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-semibold">{o.codigo && <span className="text-muted-foreground mr-1.5 font-mono text-[11.5px]">{o.codigo}</span>}{o.descripcion}</span>
+                    <span className="block text-[13px] font-semibold">{o.codigo && <span className="text-muted-foreground mr-1.5 font-mono text-[12px]">{o.codigo}</span>}{o.descripcion}</span>
                     {(o.activity_name || o.activity_category) && (
-                      <span className="text-primary block text-[11.5px]">{[o.activity_category, o.activity_code, o.activity_name].filter(Boolean).join(' · ')}</span>
+                      <span className="text-primary block text-[12px]">{[o.activity_category, o.activity_code, o.activity_name].filter(Boolean).join(' · ')}</span>
                     )}
-                    <span className="text-muted-foreground block text-[11.5px]">
+                    <span className="text-muted-foreground block text-[12px]">
                       {[o.sector_code ? `Sector ${o.sector_code}` : o.section_code,
                         o.progresiva_txt && `km ${o.progresiva_txt}${o.progresiva_fin_txt ? ' → ' + o.progresiva_fin_txt : ''}`,
                         o.side && `lado ${codigoDeLado(o.side)}`, // Ronda 6 (OBS-01): el metrado como en la ficha (0,50 · 20), no «20.00»

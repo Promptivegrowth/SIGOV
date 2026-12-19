@@ -12,6 +12,8 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.FireExtinguisher
 import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.outlined.Sanitizer
 import androidx.compose.material.icons.outlined.ShieldMoon
 import androidx.compose.material3.*
@@ -74,6 +76,12 @@ fun PantallaEquipos(
                     selected = estado.filtro == null,
                     onClick = { vm.filtrar(null) },
                     label = { Text("Todos") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = Color.White,
+                        selectedContainerColor = Marca.Azul,
+                        selectedLabelColor = Color.White,
+                    ),
+                    modifier = Modifier.height(40.dp),
                 )
                 Urgencia.entries.forEach { urgencia ->
                     val cuantos = estado.conteos[urgencia] ?: 0
@@ -83,9 +91,11 @@ fun PantallaEquipos(
                             onClick = { vm.filtrar(if (estado.filtro == urgencia) null else urgencia) },
                             label = { Text("${urgencia.etiqueta} · $cuantos") },
                             colors = FilterChipDefaults.filterChipColors(
+                                containerColor = Color.White,
                                 selectedContainerColor = colorDe(urgencia).copy(alpha = 0.16f),
                                 selectedLabelColor = colorDe(urgencia),
                             ),
+                            modifier = Modifier.height(40.dp),
                         )
                     }
                 }
@@ -106,23 +116,11 @@ fun PantallaEquipos(
                     contentAlignment = Alignment.Center,
                 ) { Text(estado.error!!, style = MaterialTheme.typography.bodyLarge) }
 
-                estado.visibles.isEmpty() -> Column(
-                    Modifier.fillMaxSize().padding(32.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        Icons.Outlined.CheckCircle,
-                        contentDescription = null,
-                        modifier = Modifier.size(44.dp),
-                        tint = Marca.VerdeBandera,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text("Nada por aquí", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "No hay equipos en ese filtro.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                estado.visibles.isEmpty() -> Box(Modifier.fillMaxSize().padding(16.dp)) {
+                    pe.servicon.sigov.ui.documentos.VacioConIcono(
+                        icono = Icons.Outlined.CheckCircle,
+                        titulo = "Nada por aquí",
+                        detalle = "No hay equipos en ese filtro.",
                     )
                 }
 
@@ -156,24 +154,14 @@ private fun FilaEquipo(equipo: EquipoDeSeguridad, alInspeccionar: () -> Unit) {
     val urgencia = urgenciaDe(equipo)
     val color = colorDe(urgencia)
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(5.dp).fillMaxHeight().background(color))
-
+    // Rediseño UX (12/2026): tarjeta blanca; el color del vencimiento va en el
+    // cuadro del icono y en la etiqueta del plazo, y la foto del formato es el
+    // botón principal.
+    pe.servicon.sigov.ui.documentos.TarjetaBlanca {
+        Column {
             Column(Modifier.padding(16.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                    Icon(
-                        iconoDe(equipo.kind),
-                        contentDescription = null,
-                        tint = Marca.Azul,
-                        modifier = Modifier.size(22.dp),
-                    )
+                    pe.servicon.sigov.ui.documentos.IconoEnCuadro(iconoDe(equipo.kind), color)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -191,12 +179,7 @@ private fun FilaEquipo(equipo: EquipoDeSeguridad, alInspeccionar: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Text(
-                        plazo(equipo.diasParaVencer),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = color,
-                    )
+                    pe.servicon.sigov.ui.documentos.EtiquetaColor(plazo(equipo.diasParaVencer), color)
                 }
 
                 equipo.diasParaRevision?.let { dias ->
@@ -252,11 +235,12 @@ private fun FilaEquipo(equipo: EquipoDeSeguridad, alInspeccionar: () -> Unit) {
                 }
 
                 Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = alInspeccionar,
-                    modifier = Modifier.fillMaxWidth().height(46.dp),
-                    shape = RoundedCornerShape(10.dp),
-                ) { Text("Fotografiar formato de inspección") }
+                pe.servicon.sigov.ui.documentos.BotonGrande(
+                    texto = "Fotografiar formato de inspección",
+                    icono = Icons.Outlined.PhotoCamera,
+                    alTocar = alInspeccionar,
+                    alto = 48.dp,
+                )
             }
         }
     }
@@ -290,9 +274,10 @@ private fun DialogoInspeccion(
 
     AlertDialog(
         onDismissRequest = alCerrar,
+        containerColor = Color.White,
         title = { Text("Inspección de ${equipo.tipo} ${equipo.code}") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     listOfNotNull(equipo.capacity, equipo.location).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
@@ -307,11 +292,25 @@ private fun DialogoInspeccion(
                     coil.compose.AsyncImage(
                         model = f, contentDescription = null,
                         contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().height(220.dp).background(Color(0xFFE9EDF3), RoundedCornerShape(10.dp)),
+                        modifier = Modifier.fillMaxWidth().height(220.dp).background(Color(0xFFE9EDF3), RoundedCornerShape(12.dp)),
                     )
                 }
-                OutlinedButton(onClick = { camara = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (foto == null) "Fotografiar formato" else "Volver a fotografiar")
+                if (foto == null) {
+                    pe.servicon.sigov.ui.documentos.BotonGrande(
+                        texto = "Fotografiar formato",
+                        icono = Icons.Outlined.PhotoCamera,
+                        alTocar = { camara = true },
+                    )
+                } else {
+                    OutlinedButton(
+                        onClick = { camara = true },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                    ) {
+                        Icon(Icons.Outlined.PhotoCamera, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Volver a fotografiar")
+                    }
                 }
                 OutlinedTextField(
                     value = nota,

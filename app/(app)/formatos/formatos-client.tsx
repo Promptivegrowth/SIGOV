@@ -260,8 +260,10 @@ export function FormatosClient() {
       />
 
       <PageBody className="space-y-5">
-        {/* ═══ Los ocho formatos ════════════════════════════════════════ */}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-8">
+        {/* ═══ Los ocho formatos ════════════════════════════════════════
+            Rediseño UX (22/12): en el celular, filas compactas (icono al
+            lado del nombre) para que la lista de documentos quede a la vista */}
+        <div role="tablist" aria-label="Formato" className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5 xl:grid-cols-8">
           {(Object.keys(FORMATOS) as ClaveDeFormato[]).map((k) => {
             const f = FORMATOS[k]
             const Icono = ICONOS[k]
@@ -269,25 +271,28 @@ export function FormatosClient() {
             return (
               <button
                 key={k}
+                type="button"
+                role="tab"
+                aria-selected={activo}
                 onClick={() => setClave(k)}
                 className={cn(
-                  'flex flex-col items-start gap-2 rounded-xl border p-3 text-left transition-all',
+                  'flex min-h-12 items-center gap-2 rounded-xl border p-2.5 text-left transition-all sm:flex-col sm:items-start sm:p-3',
                   activo
                     ? 'border-primary bg-primary/5 shadow-sm'
                     : 'bg-card border-border hover:border-primary/40'
                 )}
               >
                 <span className={cn(
-                  'flex size-8 items-center justify-center rounded-lg',
+                  'flex size-8 shrink-0 items-center justify-center rounded-lg',
                   activo ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'
                 )}>
                   <Icono className="size-4" />
                 </span>
                 <span className="min-w-0">
-                  <span className={cn('block text-[11.5px] font-semibold leading-tight', activo && 'text-primary')}>
+                  <span className={cn('line-clamp-2 block text-[12px] font-semibold leading-tight', activo && 'text-primary')}>
                     {f.titulo}
                   </span>
-                  <span className="text-muted-foreground block font-mono text-[9.5px]">{f.codigo}</span>
+                  <span className="text-muted-foreground block font-mono text-[12px] max-sm:hidden">{f.codigo}</span>
                 </span>
               </button>
             )
@@ -296,6 +301,10 @@ export function FormatosClient() {
 
         {/* ═══ Los documentos disponibles ═══════════════════════════════ */}
         <Card>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-border px-4 py-2.5">
+            <p className="text-[14px] font-semibold">{FORMATOS[clave].titulo} <span className="text-muted-foreground font-mono text-[12px] font-normal">{FORMATOS[clave].codigo}</span></p>
+            {!docs.isLoading && <span className="text-muted-foreground text-[12px]">{filas.length} {filas.length === 1 ? 'documento' : 'documentos'}</span>}
+          </div>
           <CardContent className="px-0 py-2">
             {docs.isLoading ? (
               <div className="px-4"><SkeletonList rows={6} /></div>
@@ -311,7 +320,7 @@ export function FormatosClient() {
                 {filas.map((f: any) => {
                   const enCurso = ocupado?.startsWith(`${f.id}:`)
                   return (
-                    <li key={f.id} className="hover:bg-secondary/40 flex items-center gap-3 px-4 py-2.5 transition-colors">
+                    <li key={f.id} className="hover:bg-secondary/40 flex items-center gap-2 py-2 pr-2 pl-4 transition-colors sm:gap-3 sm:px-4 sm:py-2.5">
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-2 truncate text-[13px] font-medium">
                           {f.titulo}
@@ -321,25 +330,25 @@ export function FormatosClient() {
                             </Badge>
                           )}
                         </p>
-                        <p className="text-muted-foreground truncate text-[11.5px]">
+                        <p className="text-muted-foreground truncate text-[12px]">
                           {fmtDate(f.fecha)}{f.detalle ? ` · ${f.detalle}` : ''}
                         </p>
                       </div>
                       <span className="flex shrink-0 items-center gap-1">
                         <Tip label="Vista previa">
-                          <Button variant="ghost" size="icon-sm" disabled={enCurso}
+                          <Button variant="ghost" size="icon-sm" disabled={enCurso} aria-label="Vista previa"
                             onClick={() => accion(f, 'ver')}>
                             <Eye className="size-3.5" />
                           </Button>
                         </Tip>
                         <Tip label="Generar PDF">
-                          <Button variant="ghost" size="icon-sm" disabled={enCurso}
+                          <Button variant="ghost" size="icon-sm" disabled={enCurso} aria-label="Generar PDF"
                             onClick={() => accion(f, 'pdf')}>
                             <Download className="size-3.5" />
                           </Button>
                         </Tip>
                         <Tip label="Imprimir">
-                          <Button variant="ghost" size="icon-sm" disabled={enCurso}
+                          <Button variant="ghost" size="icon-sm" disabled={enCurso} aria-label="Imprimir"
                             onClick={() => accion(f, 'imprimir')}>
                             <Printer className="size-3.5" />
                           </Button>
@@ -360,7 +369,7 @@ export function FormatosClient() {
           <div className="flex items-center gap-3 px-4 py-3">
             <p className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-white">
               {previa.titulo}
-              <span className="ml-2 font-mono text-[11px] font-normal text-white/60">
+              <span className="ml-2 font-mono text-[12px] font-normal text-white/60">
                 {FORMATOS[clave].codigo}
               </span>
             </p>

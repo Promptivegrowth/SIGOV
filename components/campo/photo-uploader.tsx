@@ -272,7 +272,7 @@ export function PhotoUploader({
                 ? 'Buscando ubicación del dispositivo…'
                 : `${gps.lat.toFixed(6)}, ${gps.lng.toFixed(6)} · ±${gps.accuracy.toFixed(0)} m`}
             </p>
-            <p className="text-muted-foreground text-[11px]">
+            <p className="text-muted-foreground text-[12px]">
               {gpsError
                 ? gpsError
                 : 'Se usa la ubicación de la foto si la trae; si no, la del dispositivo en este momento.'}
@@ -315,7 +315,7 @@ export function PhotoUploader({
             <span className="text-muted-foreground text-[12.5px]">
               Hasta {MAX_FILES} fotos por carga · JPG, PNG o WebP · máximo 25 MB cada una
             </span>
-            <span className="text-muted-foreground mt-2 flex flex-wrap items-center justify-center gap-4 text-[11.5px]">
+            <span className="text-muted-foreground mt-2 flex flex-wrap items-center justify-center gap-4 text-[12px]">
               <span className="flex items-center gap-1.5">
                 <Monitor className="size-3.5" />
                 Explorador de la computadora
@@ -366,7 +366,7 @@ export function PhotoUploader({
                         {it.state === 'error' && (
                           <div className="bg-destructive/85 absolute inset-0 flex flex-col items-center justify-center gap-1 p-2 text-center text-white">
                             <TriangleAlert className="size-5" />
-                            <span className="text-[10px]">{it.error}</span>
+                            <span className="text-[12px]">{it.error}</span>
                           </div>
                         )}
                         <button
@@ -379,17 +379,17 @@ export function PhotoUploader({
                       </div>
 
                       <div className="p-2">
-                        <p className="truncate text-[10.5px] font-medium" title={it.file.name}>
+                        <p className="truncate text-[12px] font-medium" title={it.file.name}>
                           {it.file.name}
                         </p>
-                        <p className="text-muted-foreground text-[10px]">{bytes(it.file.size)}</p>
+                        <p className="text-muted-foreground text-[12px]">{bytes(it.file.size)}</p>
                         <div className="mt-1.5 flex gap-1">
                           {(['antes', 'durante', 'despues'] as Phase[]).map((ph) => (
                             <button
                               key={ph}
                               onClick={() => setPhase(it.id, ph)}
                               className={cn(
-                                'flex-1 rounded px-1 py-1 text-[9px] font-semibold transition-colors',
+                                'flex-1 rounded px-1 py-1 text-[12px] font-semibold transition-colors',
                                 it.phase === ph
                                   ? 'bg-primary text-primary-foreground'
                                   : 'bg-secondary text-muted-foreground hover:bg-secondary/70'
@@ -446,7 +446,7 @@ export function PhotoUploader({
         {items.length > 0 && (
           <div className="border-border bg-muted/30 rounded-lg border px-3.5 py-3">
             <p className="text-[13px] font-medium">¿Desea aplicar el sello SIGOV de fecha y hora a estas fotografías?</p>
-            <p className="text-muted-foreground mt-0.5 text-[11.5px]">
+            <p className="text-muted-foreground mt-0.5 text-[12px]">
               Si ya traen fecha, hora o progresiva, consérvalas sin sello para no poner uno encima del otro.
               La fecha de toma se lee del propio archivo; la de carga queda registrada aparte.
             </p>

@@ -32,7 +32,18 @@ import pe.servicon.sigov.datos.SesionRepositorio
 import pe.servicon.sigov.datos.Ubicacion
 import pe.servicon.sigov.datos.enCristiano
 import pe.servicon.sigov.ui.componentes.ArmazonDeApartado
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import pe.servicon.sigov.ui.documentos.BarraInferiorDeAccion
+import pe.servicon.sigov.ui.documentos.BotonGrande
+import pe.servicon.sigov.ui.documentos.CajaDeAviso
+import pe.servicon.sigov.ui.documentos.IconoEnCuadro
+import pe.servicon.sigov.ui.documentos.TarjetaBlanca
+import pe.servicon.sigov.ui.documentos.TituloSeccion
+import pe.servicon.sigov.ui.theme.Borde
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.Tinta
+import pe.servicon.sigov.ui.theme.TintaSuave
 import pe.servicon.sigov.ui.theme.Semaforo
 import javax.inject.Inject
 
@@ -203,45 +214,59 @@ fun PantallaHigiene(vm: HigieneViewModel = hiltViewModel(), alVolver: () -> Unit
             Box(Modifier.fillMaxSize().padding(relleno), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             return@ArmazonDeApartado
         }
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(relleno)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Resumen(estado, vm.dia)
+        // Rediseño UX (12/2026): los cinco puntos en filas compactas con Sí/No
+        // a la derecha, y el botón de guardar fijo abajo, al alcance del pulgar.
+        Column(Modifier.fillMaxSize().padding(relleno)) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Resumen(estado, vm.dia)
 
-            PuntoDeHigiene.entries.forEach { punto ->
-                FilaPunto(
-                    punto = punto,
-                    respuesta = estado.respuestas[punto],
-                    nota = estado.notas[punto].orEmpty(),
-                    faltaMotivo = punto in estado.faltaMotivo,
-                    alResponder = { vm.responder(punto, it) },
-                    alAnotar = { vm.anotar(punto, it) },
-                )
+                TituloSeccion("¿Se cumplió hoy?", Modifier.padding(top = 4.dp))
+                PuntoDeHigiene.entries.forEach { punto ->
+                    FilaPunto(
+                        punto = punto,
+                        respuesta = estado.respuestas[punto],
+                        nota = estado.notas[punto].orEmpty(),
+                        faltaMotivo = punto in estado.faltaMotivo,
+                        alResponder = { vm.responder(punto, it) },
+                        alAnotar = { vm.anotar(punto, it) },
+                    )
+                }
+
+                TarjetaBlanca {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconoEnCuadro(Icons.Outlined.Groups, Marca.Azul)
+                        Spacer(Modifier.width(12.dp))
+                        OutlinedTextField(
+                            value = estado.personas,
+                            onValueChange = vm::personas,
+                            label = { Text("Personas en la cuadrilla hoy") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                // Ronda 7 (R7-SSO-04): lo incompleto se puede guardar, pero dicho como borrador
+                if (!estado.completo && estado.respuestas.isNotEmpty()) {
+                    CajaDeAviso(
+                        "Borrador incompleto: ${estado.queFalta}.",
+                        Marca.Naranja,
+                        icono = Icons.Outlined.EditNote,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
             }
 
-            OutlinedTextField(
-                value = estado.personas,
-                onValueChange = vm::personas,
-                label = { Text("Personas en la cuadrilla hoy") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Button(
-                onClick = { vm.guardar() },
-                enabled = !estado.guardando && estado.completo && (!estado.yaGuardado || estado.cambiado),
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                Text(
-                    when {
+            BarraInferiorDeAccion {
+                BotonGrande(
+                    texto = when {
                         estado.guardando -> "Guardando…"
                         !estado.respondido -> "Faltan ${PuntoDeHigiene.entries.size - estado.respuestas.size} por responder"
                         estado.faltaMotivo.isNotEmpty() -> "Falta el motivo de ${estado.faltaMotivo.size} «No»"
@@ -249,24 +274,20 @@ fun PantallaHigiene(vm: HigieneViewModel = hiltViewModel(), alVolver: () -> Unit
                         estado.yaGuardado -> "Guardar corrección"
                         else -> "Guardar checklist"
                     },
-                    fontWeight = FontWeight.SemiBold,
+                    icono = if (estado.yaGuardado && !estado.cambiado) Icons.Outlined.CheckCircle else Icons.Outlined.Save,
+                    alTocar = { vm.guardar() },
+                    habilitado = !estado.guardando && estado.completo && (!estado.yaGuardado || estado.cambiado),
+                    cargando = estado.guardando,
                 )
+                if (!estado.completo && estado.respuestas.isNotEmpty()) {
+                    OutlinedButton(
+                        onClick = { vm.guardar(comoBorrador = true) },
+                        enabled = !estado.guardando && (!estado.yaGuardado || estado.cambiado),
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                    ) { Text("Guardar como borrador incompleto") }
+                }
             }
-            // Ronda 7 (R7-SSO-04): lo incompleto se puede guardar, pero dicho como borrador
-            if (!estado.completo && estado.respuestas.isNotEmpty()) {
-                Text(
-                    "Borrador incompleto: ${estado.queFalta}.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Marca.Naranja,
-                )
-                OutlinedButton(
-                    onClick = { vm.guardar(comoBorrador = true) },
-                    enabled = !estado.guardando && (!estado.yaGuardado || estado.cambiado),
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                ) { Text("Guardar como borrador incompleto") }
-            }
-            Spacer(Modifier.height(24.dp))
         }
     }
 }
@@ -284,10 +305,21 @@ private fun Resumen(estado: EstadoHigiene, dia: java.time.LocalDate) {
             "Registrado · ${estado.guardadas.values.count { it.cumple }} de ${PuntoDeHigiene.entries.size} cumplidos · incumplimiento con motivo" to Marca.Naranja
         else -> "Registrado hoy · ${estado.guardadas.values.count { it.cumple }} de ${PuntoDeHigiene.entries.size} cumplidos" to Marca.VerdeBandera
     }
-    Surface(color = color.copy(alpha = 0.10f), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(Peru.fechaLarga(dia), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(texto, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = color)
+    Surface(color = color.copy(alpha = 0.10f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconoEnCuadro(
+                when {
+                    !estado.yaGuardado -> Icons.Outlined.PendingActions
+                    color == Marca.VerdeBandera -> Icons.Outlined.TaskAlt
+                    else -> Icons.Outlined.WarningAmber
+                },
+                color,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(Peru.fechaLarga(dia), style = MaterialTheme.typography.labelMedium, color = TintaSuave)
+                Text(texto, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = color)
+            }
         }
     }
 }
@@ -301,23 +333,23 @@ private fun FilaPunto(
     alResponder: (Boolean) -> Unit,
     alAnotar: (String) -> Unit,
 ) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.fillMaxWidth(),
+    TarjetaBlanca(
+        borde = when (respuesta) {
+            true -> Marca.VerdeBandera.copy(alpha = 0.45f)
+            false -> Semaforo.Vencido.copy(alpha = 0.45f)
+            null -> null
+        },
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(punto.etiqueta, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text(punto.detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(punto.etiqueta, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Tinta)
+                    Text(punto.detalle, style = MaterialTheme.typography.bodySmall, color = TintaSuave)
                 }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Opcion("Sí", respuesta == true, Marca.VerdeBandera, Modifier.weight(1f)) { alResponder(true) }
-                Opcion("No", respuesta == false, Semaforo.Vencido, Modifier.weight(1f)) { alResponder(false) }
+                Spacer(Modifier.width(8.dp))
+                Opcion("Sí", Icons.Outlined.Check, respuesta == true, Marca.VerdeBandera) { alResponder(true) }
+                Spacer(Modifier.width(8.dp))
+                Opcion("No", Icons.Outlined.Close, respuesta == false, Semaforo.Vencido) { alResponder(false) }
             }
             if (respuesta == false) {
                 OutlinedTextField(
@@ -335,18 +367,20 @@ private fun FilaPunto(
     }
 }
 
+/** Sí o No: un cuadro de 64×52 con icono y texto; relleno cuando está elegido. */
 @Composable
-private fun Opcion(texto: String, elegida: Boolean, color: Color, modifier: Modifier, alTocar: () -> Unit) {
-    if (elegida) {
-        Button(
-            onClick = alTocar,
-            colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White),
-            shape = RoundedCornerShape(10.dp),
-            modifier = modifier.height(46.dp),
-        ) { Text(texto, fontWeight = FontWeight.Bold) }
-    } else {
-        OutlinedButton(onClick = alTocar, shape = RoundedCornerShape(10.dp), modifier = modifier.height(46.dp)) {
-            Text(texto)
+private fun Opcion(texto: String, icono: androidx.compose.ui.graphics.vector.ImageVector, elegida: Boolean, color: Color, alTocar: () -> Unit) {
+    Surface(
+        onClick = alTocar,
+        shape = RoundedCornerShape(12.dp),
+        color = if (elegida) color else Color.White,
+        contentColor = if (elegida) Color.White else TintaSuave,
+        border = if (elegida) null else androidx.compose.foundation.BorderStroke(1.dp, Borde),
+        modifier = Modifier.size(width = 64.dp, height = 52.dp),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Icon(icono, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(texto, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         }
     }
 }

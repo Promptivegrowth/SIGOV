@@ -86,7 +86,7 @@ export default function RootLayout({
             las unidades vh/dvh valen 0 y los cuadros, tablas y mapas quedaban vacíos (ronda 5). */}
         <script
           dangerouslySetInnerHTML={{
-            __html: "(function(){function f(){var h=window.innerHeight||document.documentElement.clientHeight;if(h>0)document.documentElement.style.setProperty('--vh',h/100+'px')}f();window.addEventListener('resize',f);window.addEventListener('orientationchange',f)})()",
+            __html: "(function(){if(/SIGOV-App/.test(navigator.userAgent))document.documentElement.setAttribute('data-en-app','');function f(){var h=window.innerHeight||document.documentElement.clientHeight;if(h>0)document.documentElement.style.setProperty('--vh',h/100+'px')}f();window.addEventListener('resize',f);window.addEventListener('orientationchange',f)})()",
           }}
         />
       </head>

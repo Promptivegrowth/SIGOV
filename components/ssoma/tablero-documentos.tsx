@@ -133,7 +133,7 @@ export function TableroDocumentos({ crewFilter }: { crewFilter: string }) {
         </div>
       </div>
 
-      <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-[11.5px]">
+      <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
         {['pendiente', 'pendiente_revision', 'cargado', 'conforme'].map((k) => (
           <span key={k} className="flex items-center gap-1.5">
             <span className={cn('size-2 rounded-full', ESTADOS[k].dot)} />
@@ -188,7 +188,7 @@ export function TableroDocumentos({ crewFilter }: { crewFilter: string }) {
                                   key={i}
                                   title={`${nombreDe(f)}: ${ESTADOS[f.estado]?.label ?? f.estado}`}
                                   className={cn(
-                                    'rounded px-1 py-px text-[10px] font-semibold',
+                                    'rounded px-1 py-px text-[12px] font-semibold',
                                     e ? e.className : 'bg-muted text-muted-foreground',
                                   )}
                                 >
@@ -231,7 +231,7 @@ function DocumentosDeLaCelda({ filas, puedeRevisar, onClose }: { filas: Fila[]; 
           <DialogTitle>{primera?.crew_code} · {primera?.crew_name}</DialogTitle>
           <DialogDescription>Documentos del {primera ? fmtDate(primera.fecha, 'long') : ''}</DialogDescription>
         </DialogHeader>
-        <div className="flex flex-wrap gap-1.5 text-[11px]">
+        <div className="flex flex-wrap gap-1.5 text-[12px]">
           {[...filas]
             .sort((a, b) => ORDEN.indexOf(a.tipo) - ORDEN.indexOf(b.tipo))
             .map((f, i) => (
@@ -355,14 +355,14 @@ function DocumentoRevisable({ fila, puedeRevisar, estadoParte }: { fila: Fila; p
         <span className="text-[13px] font-semibold">{nombreDe(fila)}</span>
         <Badge className={cn('ml-auto', e?.className)}>{e?.label ?? fila.estado}</Badge>
       </div>
-      <p className="text-muted-foreground mt-1 text-[11.5px]">Fecha {fmtDate(fila.fecha)} · {nombreDe(fila)} · {e?.label ?? fila.estado}</p>
+      <p className="text-muted-foreground mt-1 text-[12px]">Fecha {fmtDate(fila.fecha)} · {nombreDe(fila)} · {e?.label ?? fila.estado}</p>
       {/* Lo que falta, dicho en el cuadro (ronda 5). Ronda 7: si se registró en la app no es «Falta» */}
       {!registrado && fila.tipo !== 'reporte_diario' && (
         <p className="text-warning mt-1 text-[12px]">{fila.fecha <= hoy ? 'Falta: la cuadrilla aún no registró este documento para el día.' : 'Aún no corresponde: es un día futuro.'}</p>
       )}
       {/* Ronda 7 (R7-SSO-01): quién regulariza y por dónde, según el estado del parte; sin abrir permisos */}
       {fila.tipo !== 'reporte_diario' && fila.fecha <= hoy && faltaAlgo && (
-        <div className="bg-muted/60 mt-1.5 rounded-md px-2.5 py-1.5 text-[11.5px]">
+        <div className="bg-muted/60 mt-1.5 rounded-md px-2.5 py-1.5 text-[12px]">
           <p className="font-semibold">Quién lo regulariza</p>
           {parteValidado ? (
             <p className="text-muted-foreground">Jornada cerrada: el parte del {fmtDate(fila.fecha)} ya está validado, así que el jefe de cuadrilla ya no puede cargarlo desde la app{fila.estado === 'observado' ? ' (salvo subsanar este documento observado desde su reporte)' : ''}. Lo regulariza el <b>Encargado SSOMA</b> o el <b>Administrador</b> en <b>Seguridad › Documentos › semana del {fmtDate(fila.fecha)} › celda {fila.crew_code} / día</b>, con «Regularizar: cargar foto». La validación del parte no cambia.</p>
@@ -380,13 +380,13 @@ function DocumentoRevisable({ fila, puedeRevisar, estadoParte }: { fila: Fila; p
       {paginas.isLoading && <p className="text-muted-foreground mt-1 text-[12px]">Cargando las páginas…</p>}
       {paginas.isError && <p className="text-destructive mt-1 text-[12px]">No se pudieron cargar las páginas. <button className="underline" onClick={() => paginas.refetch()}>Reintentar</button></p>}
       {fila.digital && fila.tipo !== 'reporte_diario' && fila.tipo !== 'higiene' && (
-        <p className="text-muted-foreground mt-1 text-[11.5px]">También se registró en el formulario de la app.</p>
+        <p className="text-muted-foreground mt-1 text-[12px]">También se registró en el formulario de la app.</p>
       )}
       {/* Ronda 7 (R7-SSO-04): el checklist de higiene, punto por punto, con el motivo de cada «No» */}
       {fila.tipo === 'higiene' && fila.digital && (
         <div className="mt-2 rounded-md border border-border">
-          <p className="border-b border-border px-2.5 py-1 text-[11.5px] font-semibold">Registrado en la app · {higiene.data?.length ?? '…'} de 5 puntos</p>
-          {higiene.isLoading && <p className="text-muted-foreground px-2.5 py-1 text-[11.5px]">Cargando el checklist…</p>}
+          <p className="border-b border-border px-2.5 py-1 text-[12px] font-semibold">Registrado en la app · {higiene.data?.length ?? '…'} de 5 puntos</p>
+          {higiene.isLoading && <p className="text-muted-foreground px-2.5 py-1 text-[12px]">Cargando el checklist…</p>}
           {Object.entries(ITEMS_HIGIENE).map(([k, nombre]) => {
             const it = higiene.data?.find((h) => h.item === k)
             if (!higiene.data) return null
@@ -418,7 +418,7 @@ function DocumentoRevisable({ fila, puedeRevisar, estadoParte }: { fila: Fila; p
             // Con correcciones, cada foto no es una página distinta: «Foto 2 · Corrección 1»
             const rotulo = todas.some((t) => t.toma > 0) ? 'Foto' : 'Pág.'
             return (
-              <div key={pg.id} className={cn('w-36 overflow-hidden rounded-md border border-border text-[10.5px]', pg.estado_toma === 'reemplazada' && 'opacity-60')}>
+              <div key={pg.id} className={cn('w-36 overflow-hidden rounded-md border border-border text-[12px]', pg.estado_toma === 'reemplazada' && 'opacity-60')}>
                 <button onClick={() => pg.url && setAmpliada(pg.url)} className="block w-full">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={pg.url} alt={`${rotulo} ${i + 1} · ${pg.etiqueta}`} className="h-28 w-full object-cover" />
@@ -442,7 +442,7 @@ function DocumentoRevisable({ fila, puedeRevisar, estadoParte }: { fila: Fila; p
           <Button size="sm" variant="outline" loading={subiendo} onClick={() => archivo.current?.click()} data-regularizar>
             <Upload className="size-4" />{fila.fecha < hoy ? `Regularizar: cargar foto (jornada del ${fmtDate(fila.fecha)})` : 'Cargar foto del formato'}
           </Button>
-          {fila.fecha < hoy && <span className="text-muted-foreground text-[11px]">Queda en esa jornada, con la fecha real de carga.</span>}
+          {fila.fecha < hoy && <span className="text-muted-foreground text-[12px]">Queda en esa jornada, con la fecha real de carga.</span>}
         </div>
       )}
       {puedeRevisar && fila.documento_id && conPaginas && ['pendiente_revision', 'subsanado'].includes(fila.estado) && (

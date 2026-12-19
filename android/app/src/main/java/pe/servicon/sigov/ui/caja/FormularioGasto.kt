@@ -3,13 +3,21 @@ package pe.servicon.sigov.ui.caja
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,7 +32,10 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import pe.servicon.sigov.datos.COMPROBANTES
 import pe.servicon.sigov.datos.RUBROS_DE_GASTO
+import pe.servicon.sigov.ui.parte.IconoUx
+import pe.servicon.sigov.ui.theme.Borde
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.TintaSuave
 import pe.servicon.sigov.ui.theme.Semaforo
 import java.io.File
 
@@ -94,20 +105,32 @@ fun FormularioGasto(
         Surface(
             modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f),
             shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = Color.White,
         ) {
             Column(Modifier.fillMaxSize()) {
-                Text(
-                    "Gasto de caja",
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(20.dp, 20.dp, 20.dp, 4.dp),
-                )
-                Text(
-                    "Con su comprobante, para que administración lo apruebe",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
+                // Rediseño UX (12/2026): cabecera con icono y la X para salir
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp, top = 14.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconoUx(Icons.Outlined.ReceiptLong, Marca.Azul)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "Gasto de caja",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Marca.Azul,
+                        )
+                        Text(
+                            "Con su comprobante, para que administración lo apruebe",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TintaSuave,
+                        )
+                    }
+                    IconButton(onClick = alCerrar) { Icon(Icons.Outlined.Close, contentDescription = "Cerrar", tint = TintaSuave) }
+                }
+                HorizontalDivider(color = Borde)
 
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
@@ -118,9 +141,10 @@ fun FormularioGasto(
                         onValueChange = { importe = it },
                         label = { Text("Importe") },
                         placeholder = { Text("120.50") },
-                        prefix = { Text("S/ ") },
+                        prefix = { Text("S/ ", style = MaterialTheme.typography.headlineSmall) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        textStyle = MaterialTheme.typography.headlineSmall,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -195,15 +219,23 @@ fun FormularioGasto(
                     )
 
                     error?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
                 }
 
-                HorizontalDivider()
+                HorizontalDivider(color = Borde)
                 Row(
                     Modifier.fillMaxWidth().padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -212,7 +244,7 @@ fun FormularioGasto(
                         onClick = alCerrar,
                         modifier = Modifier.weight(1f).height(52.dp),
                         shape = RoundedCornerShape(12.dp),
-                    ) { Text("Cancelar") }
+                    ) { Text("Cancelar", color = Marca.Azul) }
 
                     Button(
                         onClick = {
@@ -233,16 +265,19 @@ fun FormularioGasto(
                             }
                         },
                         enabled = !guardando,
-                        modifier = Modifier.weight(1f).height(52.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Marca.VerdeBandera),
+                        modifier = Modifier.weight(1.4f).height(52.dp),
                         shape = RoundedCornerShape(12.dp),
                     ) {
                         if (guardando) {
                             CircularProgressIndicator(
                                 Modifier.size(20.dp),
                                 strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary,
+                                color = Color.White,
                             )
                         } else {
+                            Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(6.dp))
                             Text("Guardar", fontWeight = FontWeight.SemiBold)
                         }
                     }
@@ -283,14 +318,17 @@ fun SolicitudDeposito(
                 if (observacion != null) {
                     Text(
                         "Administración observó: «$observacion»",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Semaforo.PorVencer,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Marca.Naranja,
+                        modifier = Modifier.fillMaxWidth()
+                            .background(Marca.Naranja.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+                            .padding(12.dp),
                     )
                 } else {
                     Text(
                         "Administración la verá en la web. Sigue su estado en «Mis solicitudes».",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = TintaSuave,
                     )
                 }
                 OutlinedTextField(
@@ -312,7 +350,7 @@ fun SolicitudDeposito(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text("Prioridad", style = MaterialTheme.typography.labelMedium)
+                Text("Prioridad", style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = prioridad == "normal",
@@ -346,7 +384,10 @@ fun SolicitudDeposito(
                     }
                     if (error == null) alEnviar(monto!!, motivo.trim(), prioridad)
                 },
-            ) { Text(if (corrigiendo) "Enviar corrección" else "Enviar solicitud") }
+                colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(if (corrigiendo) "Enviar corrección" else "Enviar solicitud", fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } },
     )
@@ -357,28 +398,27 @@ private fun BotonDeFoto(hayFoto: Boolean, obligatoria: Boolean, alTocar: () -> U
     val color = when {
         hayFoto -> Marca.VerdeBandera
         obligatoria -> Semaforo.Urgente
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> TintaSuave
     }
 
-    OutlinedCard(
+    Surface(
         onClick = alTocar,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = color.copy(alpha = 0.06f),
+        border = BorderStroke(1.5.dp, color.copy(alpha = 0.45f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            Modifier.padding(16.dp),
+            Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                if (hayFoto) Icons.Outlined.CheckCircle else Icons.Outlined.PhotoCamera,
-                contentDescription = null,
-                tint = color,
-            )
+            IconoUx(if (hayFoto) Icons.Outlined.CheckCircle else Icons.Outlined.PhotoCamera, color, 48.dp)
             Column(Modifier.weight(1f)) {
                 Text(
                     if (hayFoto) "Comprobante fotografiado" else "Fotografiar el comprobante",
                     style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
                 )
                 Text(
                     when {
@@ -390,11 +430,16 @@ private fun BotonDeFoto(hayFoto: Boolean, obligatoria: Boolean, alTocar: () -> U
                     color = color,
                 )
             }
+            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = color)
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Rediseño UX (12/2026): las opciones a la vista, de un toque, en vez de una
+ * lista desplegable (son pocas: rubros y tipos de comprobante).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Selector(
     etiqueta: String,
@@ -402,21 +447,26 @@ private fun Selector(
     opciones: List<String>,
     alElegir: (Int) -> Unit,
 ) {
-    var abierto by remember { mutableStateOf(false) }
-
-    ExposedDropdownMenuBox(expanded = abierto, onExpandedChange = { abierto = !abierto }) {
-        OutlinedTextField(
-            value = valor,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(etiqueta) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(abierto) },
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
-        )
-        ExposedDropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(etiqueta, style = MaterialTheme.typography.labelLarge, color = TintaSuave)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             opciones.forEachIndexed { i, texto ->
-                DropdownMenuItem(text = { Text(texto) }, onClick = { alElegir(i); abierto = false })
+                val elegida = texto == valor
+                FilterChip(
+                    selected = elegida,
+                    onClick = { alElegir(i) },
+                    label = { Text(texto, style = MaterialTheme.typography.bodyMedium) },
+                    leadingIcon = if (elegida) {
+                        { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                    } else null,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = Marca.Azul.copy(alpha = 0.10f),
+                        selectedLabelColor = Marca.Azul,
+                        selectedLeadingIconColor = Marca.Azul,
+                    ),
+                    modifier = Modifier.heightIn(min = 40.dp),
+                )
             }
         }
     }

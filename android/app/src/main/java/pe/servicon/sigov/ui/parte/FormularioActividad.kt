@@ -262,7 +262,8 @@ fun FormularioActividad(
                         Text(
                             if (paso == 3) "Registrar avance" else "Registrar actividad",
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
+                            color = Marca.Azul,
                         )
                         if (cuadrilla.isNotBlank()) {
                             Text(cuadrilla, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -548,12 +549,12 @@ fun FormularioActividad(
                         Modifier.fillMaxWidth().padding(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Button(
+                        // Rediseño UX (12/2026): la acción principal llena; cancelar, secundaria
+                        OutlinedButton(
                             onClick = { if (inicial != null) alCerrar() else atras() },
-                            colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
                             modifier = Modifier.weight(1f).height(52.dp),
                             shape = RoundedCornerShape(12.dp),
-                        ) { Text("Cancelar") }
+                        ) { Text("Cancelar", color = Marca.Azul) }
 
                         Button(
                             onClick = {
@@ -606,6 +607,8 @@ fun FormularioActividad(
                             if (guardando) {
                                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
                             } else {
+                                Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Text("Guardar avance", fontWeight = FontWeight.SemiBold)
                             }
                         }
@@ -682,14 +685,14 @@ private fun IndicadorDePasos(paso: Int, modifier: Modifier = Modifier) {
                     Modifier
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(if (hecho || actual) Marca.Azul else MaterialTheme.colorScheme.surfaceVariant),
+                        .background(if (hecho) Marca.VerdeBandera else if (actual) Marca.Azul else MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (hecho) Icon(Icons.Outlined.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     else Text("$n", color = if (actual) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
-                Text(nombre, style = MaterialTheme.typography.labelSmall,
+                Text(nombre, style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (actual) FontWeight.Bold else FontWeight.Normal,
                     color = if (actual) Marca.Azul else MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -700,7 +703,7 @@ private fun IndicadorDePasos(paso: Int, modifier: Modifier = Modifier) {
                         .padding(horizontal = 6.dp)
                         .padding(bottom = 14.dp)
                         .height(2.dp)
-                        .background(if (hecho) Marca.Azul else MaterialTheme.colorScheme.surfaceVariant),
+                        .background(if (hecho) Marca.VerdeBandera else MaterialTheme.colorScheme.surfaceVariant),
                 )
             }
         }
@@ -733,14 +736,14 @@ private fun TarjetaDeOrigen(
         enabled = habilitada,
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.outlinedCardColors(
-            containerColor = if (destacada) Marca.Azul.copy(alpha = 0.06f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            containerColor = Color.White,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
         ),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (destacada) Marca.Azul.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.height(130.dp),
+        border = androidx.compose.foundation.BorderStroke(if (destacada) 1.5.dp else 1.dp, if (destacada && habilitada) color.copy(alpha = 0.35f) else pe.servicon.sigov.ui.theme.Borde),
+        modifier = modifier.height(136.dp),
     ) {
         Column(Modifier.fillMaxSize().padding(14.dp)) {
-            Icon(icono, contentDescription = null, tint = if (habilitada) color else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(32.dp))
+            IconoUx(icono, if (habilitada) color else MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -751,7 +754,7 @@ private fun TarjetaDeOrigen(
                 )
                 Icon(Icons.Outlined.ChevronRight, contentDescription = null)
             }
-            Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            Text(detalle, style = MaterialTheme.typography.bodySmall, color = pe.servicon.sigov.ui.theme.TintaSuave, maxLines = 2)
         }
     }
 }
@@ -761,12 +764,12 @@ private fun Pestana(texto: String, elegida: Boolean, modifier: Modifier, alTocar
     Surface(
         onClick = alTocar,
         shape = RoundedCornerShape(10.dp),
-        color = if (elegida) Marca.Azul else MaterialTheme.colorScheme.surfaceVariant,
-        modifier = modifier.height(44.dp),
+        color = if (elegida) Marca.Azul else pe.servicon.sigov.ui.theme.AzulSuave,
+        modifier = modifier.height(48.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(texto, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-                color = if (elegida) Color.White else MaterialTheme.colorScheme.onSurface)
+                color = if (elegida) Color.White else Marca.Azul)
         }
     }
 }
@@ -774,9 +777,14 @@ private fun Pestana(texto: String, elegida: Boolean, modifier: Modifier, alTocar
 /** Una partida programada para el día, con su botón «Seleccionar». */
 @Composable
 private fun TarjetaDePartida(p: ItemProgramado, registrada: Boolean, alSeleccionar: () -> Unit) {
-    OutlinedCard(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+    OutlinedCard(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.outlinedCardColors(containerColor = Color.White),
+        border = androidx.compose.foundation.BorderStroke(1.dp, pe.servicon.sigov.ui.theme.Borde),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(p.actividad ?: "Partida sin nombre", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(p.actividad ?: "Partida sin nombre", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text("Tramo: ${p.tramo ?: "—"}", style = MaterialTheme.typography.bodySmall)
             Text(
                 "Progresivas: " + (Progresiva.rango(p.progresivaInicio, p.progresivaFin) ?: "—") +
@@ -827,7 +835,12 @@ private fun ListaDeItemsPci(pcis: List<ItemPci>, registrados: Set<String>, alSel
     }
     visibles.forEach { item ->
         val fotos = item.fotosAntes + item.fotosDurante + item.fotosDespues
-        OutlinedCard(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+        OutlinedCard(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.outlinedCardColors(containerColor = Color.White),
+            border = androidx.compose.foundation.BorderStroke(1.dp, pe.servicon.sigov.ui.theme.Borde),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     listOfNotNull(item.pciCorto, item.numero?.let { "Ítem $it" }).joinToString(" · "),
@@ -835,7 +848,7 @@ private fun ListaDeItemsPci(pcis: List<ItemPci>, registrados: Set<String>, alSel
                     color = Marca.Azul,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Text(item.tituloCorto, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(item.tituloCorto, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text("Tramo: ${item.tramo ?: "—"}", style = MaterialTheme.typography.bodySmall)
                 Text(
                     "Progresivas: " + (Progresiva.rango(item.progresiva, item.progresivaFin) ?: "—") + " · " +
@@ -873,8 +886,8 @@ private fun BotonSeleccionar(alTocar: () -> Unit) {
         colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
         shape = RoundedCornerShape(10.dp),
         contentPadding = PaddingValues(horizontal = 18.dp),
-        modifier = Modifier.height(40.dp),
-    ) { Text("Seleccionar") }
+        modifier = Modifier.height(44.dp),
+    ) { Text("Seleccionar", fontWeight = FontWeight.SemiBold) }
 }
 
 @Composable
@@ -941,7 +954,7 @@ private fun MaterialesDeLaActividad(
                     Text(ins.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
                     aprox?.let {
                         Text("Según el rendimiento, aprox. ${cifra(it)} ${ins.unidad.orEmpty()}",
-                            style = MaterialTheme.typography.labelSmall, color = Marca.Azul)
+                            style = MaterialTheme.typography.labelMedium, color = Marca.Azul)
                     }
                 }
                 OutlinedTextField(
@@ -990,7 +1003,7 @@ private fun BuscadorDeMaterial(
                     items(visibles, key = { it.id }) { i ->
                         Column(Modifier.fillMaxWidth().clickable { alElegir(i) }.padding(vertical = 10.dp, horizontal = 4.dp)) {
                             Text(i.name, style = MaterialTheme.typography.bodyMedium)
-                            Text(i.unidad ?: "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(i.unidad ?: "", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         HorizontalDivider()
                     }
@@ -1031,7 +1044,7 @@ private fun BuscadorDeActividad(
                 )
                 Text(
                     "${visibles.size} de ${actividades.size}",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 6.dp),
                 )
@@ -1046,7 +1059,7 @@ private fun BuscadorDeActividad(
                             Text(a.name, style = MaterialTheme.typography.bodyMedium)
                             Text(
                                 listOfNotNull(a.code, a.category).joinToString(" · "),
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }

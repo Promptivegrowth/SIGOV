@@ -277,29 +277,29 @@ export function EvidencePicker({
                     )}
 
                     {Number(e.usos) > 1 && (
-                      <span className="bg-accent text-accent-foreground absolute top-1.5 left-1.5 flex items-center gap-0.5 rounded px-1 py-0.5 text-[9px] font-bold">
+                      <span className="bg-accent text-accent-foreground absolute top-1.5 left-1.5 flex items-center gap-0.5 rounded px-1 py-0.5 text-[12px] font-bold">
                         <Link2 className="size-2" />
                         {e.usos}
                       </span>
                     )}
 
                     <div className="p-2">
-                      <p className="truncate text-[11px] font-medium">{e.activity_name ?? 'Sin actividad'}</p>
-                      <p className="text-muted-foreground flex items-center gap-1 truncate text-[10px]">
+                      <p className="truncate text-[12px] font-medium">{e.activity_name ?? 'Sin actividad'}</p>
+                      <p className="text-muted-foreground flex items-center gap-1 truncate text-[12px]">
                         <MapPin className="size-2.5 shrink-0" />
                         {e.section_name ?? '—'} · {e.progresiva_txt ?? '—'}{e.origen_lado ? ` · ${codigoDeLado(e.origen_lado)}` : ''}
                       </p>
-                      <p className="text-muted-foreground text-[10px]">{e.origen_fecha ? fmtDate(e.origen_fecha) : ''}</p>
+                      <p className="text-muted-foreground text-[12px]">{e.origen_fecha ? fmtDate(e.origen_fecha) : ''}</p>
                       {e.del_registro
-                        ? <p className="text-success text-[9.5px] font-semibold">Ya es de este registro</p>
+                        ? <p className="text-success text-[12px] font-semibold">Ya es de este registro</p>
                         : dif.length > 0
-                          ? <p className="text-warning text-[9.5px] font-semibold">Otro frente: {dif.join(', ')}</p>
-                          : <p className="text-success text-[9.5px] font-semibold">Coincide con el registro</p>}
+                          ? <p className="text-warning text-[12px] font-semibold">Otro frente: {dif.join(', ')}</p>
+                          : <p className="text-success text-[12px] font-semibold">Coincide con el registro</p>}
                       <div className="mt-1 flex items-center justify-between gap-1">
-                        <Badge className={cn('h-4 px-1 text-[8.5px]', phase.className)}>
+                        <Badge className={cn('h-auto px-1.5 py-0 text-[12px]', phase.className)}>
                           {phase.label}
                         </Badge>
-                        <span className="text-muted-foreground text-[9px] tabular-nums">
+                        <span className="text-muted-foreground text-[12px] tabular-nums">
                           ±{Number(e.accuracy_m ?? 0).toFixed(0)}m
                         </span>
                       </div>
@@ -320,7 +320,7 @@ export function EvidencePicker({
             ))}
             <Textarea value={justificacion} onChange={(ev) => setJustificacion(ev.target.value)} rows={2}
               placeholder="Justificación obligatoria: por qué esta foto sustenta este registro…" />
-            <p className="text-muted-foreground text-[11px]">La foto se enlaza sin cambiar su fecha, fase ni GPS originales; la justificación queda en el vínculo.</p>
+            <p className="text-muted-foreground text-[12px]">La foto se enlaza sin cambiar su fecha, fase ni GPS originales; la justificación queda en el vínculo.</p>
           </div>
         )}
 

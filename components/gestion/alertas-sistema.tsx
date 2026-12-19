@@ -94,9 +94,9 @@ export function AlertasSistema() {
               <div key={a.clave} className="flex flex-wrap items-start gap-3 rounded-lg border border-border p-3 text-[12.5px]">
                 <span className={cn('grid size-9 place-items-center rounded-lg', s.c)}><s.i className="size-4" /></span>
                 <div className="min-w-60 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 font-semibold">{a.titulo}<span className={cn('rounded-full px-2 py-0.5 text-[11px]', s.c)}>{s.t}</span></p>
+                  <p className="flex flex-wrap items-center gap-2 font-semibold">{a.titulo}<span className={cn('rounded-full px-2 py-0.5 text-[12px]', s.c)}>{s.t}</span></p>
                   <p className="text-muted-foreground">{a.descripcion}</p>
-                  <p className="text-muted-foreground mt-1 flex flex-wrap gap-3 text-[11.5px]"><span><Calendar className="mr-1 inline size-3" />{a.cuando ? fmtDateTime(a.cuando) : '—'}</span>
+                  <p className="text-muted-foreground mt-1 flex flex-wrap gap-3 text-[12px]"><span><Calendar className="mr-1 inline size-3" />{a.cuando ? fmtDateTime(a.cuando) : '—'}</span>
                     <span><Tag className="mr-1 inline size-3" />{a.tipo} · {a.area}</span><span><Hash className="mr-1 inline size-3" />{a.referencia}</span><span>Origen: {a.origen}</span></p>
                   {abierta === a.clave && <p className="bg-secondary/60 mt-2 rounded-md p-2">{a.atendida_at ? `Atendida el ${fmtDateTime(a.atendida_at)}. ` : ''}Se calcula de los datos del sistema: desaparece sola cuando la causa se corrige.</p>}
                 </div>

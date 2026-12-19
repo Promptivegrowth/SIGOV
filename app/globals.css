@@ -2,6 +2,9 @@
 @import 'tw-animate-css';
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Dentro de la app Android (WebView con «SIGOV-App» en el agente): lo marca
+   el guion de app/layout.tsx antes de pintar, sin esperar a la hidratación */
+@custom-variant en-app (&:where([data-en-app], [data-en-app] *));
 
 /* ═══════════════════════════════════════════════════════════════════════
    SIGOV · Sistema de diseño
@@ -49,6 +52,9 @@
   --warning: oklch(0.77 0.16 71);
   --info: oklch(0.421 0.140 255);
   --brand-green: oklch(0.542 0.152 148);
+  /* Rediseño UX (22/12): el verde lima del logotipo y el naranja de «observado» */
+  --brand-lima: #6bb43b;
+  --observado: #e8590c;
 
   --border: oklch(0.870 0.013 252);
   --input: oklch(0.870 0.013 252);
@@ -140,6 +146,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-brand-deep: var(--brand-deep);
   --color-brand-green: var(--brand-green);
+  --color-brand-lima: var(--brand-lima);
+  --color-observado: var(--observado);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -387,4 +395,26 @@ h1, h2, h3, .font-marca {
 @media (prefers-reduced-motion: reduce) {
   .sigov-orbita, .sigov-pieza, .sigov-barra::after { animation: none; }
   .sigov-pieza { opacity: 1; }
+}
+
+/* ═══ Rediseño UX (22/12): mínimos de lectura y de toque ═══════════════
+   Ningún texto por debajo de 12 px: los tamaños menores que quedaron en
+   las pantallas (etiquetas, chips, pies) suben a 12 px sin tocar cada
+   archivo. Y en el celular, lo que se toca tiene 44 px de área aunque se
+   vea más pequeño (casillas, interruptores). */
+.text-\[8\.5px\], .text-\[9px\], .text-\[9\.5px\], .text-\[10px\],
+.text-\[10\.5px\], .text-\[11px\], .text-\[11\.5px\] {
+  font-size: 12px;
+}
+@media (max-width: 1023.98px) {
+  .tactil:not(.absolute):not(.fixed):not(.sticky) { position: relative; }
+  .tactil::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
 }

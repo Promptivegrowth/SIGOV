@@ -241,9 +241,9 @@ export function MovimientosTab({ service, profileName, can }: {
             <EmptyState icon={History} title="Sin movimientos de cuadrilla en este periodo" description="El consumo en campo, los traslados y las mermas aparecen aquí." />
           )}
           {!!filasCuadrilla.length && (
-            <div className="overflow-x-auto rounded-lg border border-border">
+            <div className="w-0 min-w-full overflow-x-auto rounded-lg border border-border">
               <table className="w-full text-[12.5px]">
-                <thead className="text-muted-foreground bg-muted/40 text-left text-[11px]"><tr>
+                <thead className="text-muted-foreground bg-muted/40 text-left text-[12px]"><tr>
                   <th className="px-3 py-2">Fecha</th><th className="px-2 py-2">Cuadrilla</th><th className="px-2 py-2">Movimiento</th><th className="px-2 py-2">Insumo</th>
                   <th className="px-2 py-2 text-right">Entrada</th><th className="px-3 py-2 text-right">Salida</th>
                 </tr></thead>
@@ -253,8 +253,8 @@ export function MovimientosTab({ service, profileName, can }: {
                       <td className="px-3 py-2 whitespace-nowrap">{fmtDate(k.occurred_on)}</td>
                       <td className="px-2 py-2">{k.crew_code ?? k.crew_name}</td>
                       <td className="px-2 py-2">{ETIQUETA_KARDEX[k.tipo] ?? k.tipo}{k.documento && <span className="text-muted-foreground"> · {k.documento}</span>}
-                        {k.notes && <span className="text-muted-foreground block text-[11px]">{k.notes}</span>}
-                        {k.work_order_id && <span className={`block text-[11px] ${k.confirmado ? 'text-success' : 'text-warning'}`}>{estadoKardex(k)}{k.validado_por ? ` · ${k.validado_por}` : ''}{k.validado_at ? ` · ${fmtDateTime(k.validado_at)}` : ''}</span>}</td>
+                        {k.notes && <span className="text-muted-foreground block text-[12px]">{k.notes}</span>}
+                        {k.work_order_id && <span className={`block text-[12px] ${k.confirmado ? 'text-success' : 'text-warning'}`}>{estadoKardex(k)}{k.validado_por ? ` · ${k.validado_por}` : ''}{k.validado_at ? ` · ${fmtDateTime(k.validado_at)}` : ''}</span>}</td>
                       <td className="px-2 py-2">{k.supply_name} <span className="text-muted-foreground">{k.unit_symbol}</span></td>
                       <td className="text-success px-2 py-2 text-right tabular-nums">{Number(k.entrada) ? tres(k.entrada) : ''}</td>
                       <td className="text-destructive px-3 py-2 text-right tabular-nums">{Number(k.salida) ? tres(k.salida) : ''}</td>

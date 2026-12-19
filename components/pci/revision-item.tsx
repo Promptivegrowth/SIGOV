@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Home, Image as ImageIcon, MessageSquare, History, FileText, CheckCircle2, AlertCircle, Eye, Download,
-  ExternalLink, ArrowLeftRight, ArrowLeft, Info, Upload, RotateCcw, Send, Calendar, Clock, MapPin, User, Ruler,
+  Home, Image as ImageIcon, MessageSquare, MessageSquareWarning, History, FileText, CheckCircle2, AlertCircle, Download,
+  ExternalLink, ArrowLeftRight, ArrowLeft, Info, Upload, RotateCcw, Send, Calendar, Clock, MapPin, User, Ruler, Flag, ZoomIn,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
@@ -131,6 +131,11 @@ export function useRevisionDatos(itemId: string) {
   return { item, estado, fotos, autorizadas, pendientes, obs, historial, publicaciones, refrescar }
 }
 
+/** Lo que el panel de decisión comparte con las fotos: si se está observando y sobre qué fase. */
+type ControlObservacion = { observando: boolean; setObservando: (v: boolean) => void; fase: string; setFase: (v: string) => void }
+/** Marca naranja de una foto: la fase elegida al observar o una observación aún abierta sobre ella. */
+type MarcaFoto = 'seleccion' | 'abierta'
+
 export function RevisionItem({ pciId, itemId }: { pciId: string; itemId: string }) {
   const { role, service, profile } = useSession()
   const volver = useVolver(`/pci/${pciId}`)
@@ -143,6 +148,10 @@ export function RevisionItem({ pciId, itemId }: { pciId: string; itemId: string 
     router.replace(`${pathname}?${n.toString()}`, { scroll: false })
   }
   const esVisor = role === 'visor'
+  // Rediseño 22/12 (V1): al observar, la fase elegida se marca en su foto (y se puede elegir tocando la bandera)
+  const [observando, setObservando] = React.useState(false)
+  const [fase, setFase] = React.useState('')
+  const control: ControlObservacion = { observando, setObservando, fase, setFase }
 
   const { item, estado, fotos, autorizadas, pendientes, obs, historial, publicaciones, refrescar } = useRevisionDatos(itemId)
 
@@ -160,53 +169,66 @@ export function RevisionItem({ pciId, itemId }: { pciId: string; itemId: string 
     )
   }
   const pciCorto = String(i.pci_code ?? '').replace(/^PCI-\d{4}-0*/, 'PCI ')
+  const progresiva = `${i.prog_start_txt ?? fmtProgresiva(i.prog_start_m)}${i.prog_end_m && i.prog_end_m !== i.prog_start_m ? ` → ${i.prog_end_txt ?? fmtProgresiva(i.prog_end_m)}` : ''}`
+  const plazo = `${i.term_days} ${i.term_days === 1 ? 'día' : 'días'}`
+
+  // Observaciones abiertas que ya señalan una fase (dato existente de «observaciones_de»)
+  const marcas: Record<string, MarcaFoto> = {}
+  for (const o of obs.data ?? []) if (o.estado !== 'cerrada' && o.fase) marcas[o.fase] = 'abierta'
+  if (observando && fase) marcas[fase] = 'seleccion'
 
   return (
     <>
       <PageHeader
-        title={`Revisión del ítem ${i.item_number}`}
-        description={`${pciCorto} · ${i.pci_title ?? ''}`}
+        title={`Ítem ${i.item_number} · ${pciCorto}`}
         actions={<Button variant="ghost" size="sm" onClick={volver} data-volver><ArrowLeft className="size-4" />Volver</Button>}
       >
-        <nav className="text-muted-foreground mt-1 flex items-center gap-1.5 text-[12.5px]">
-          <Home className="size-3.5" />
-          <Link href={`/pci/${pciId}`} className="hover:text-foreground">{pciCorto}</Link> /
-          <Link href={`/pci/${pciId}?plazo=${i.term_days}`} className="hover:text-foreground">{i.term_days} {i.term_days === 1 ? 'día' : 'días'}</Link> /
-          <span className="text-foreground font-medium">Ítem {i.item_number}</span>
-        </nav>
+        <div className="-mt-3 space-y-2.5">
+          <p className="text-[16px] leading-snug font-semibold lg:text-[17px]">{i.activity_name ?? 'Actividad sin indicar'}</p>
+          <div className="flex flex-wrap gap-1.5 text-[12.5px]">
+            <span className="bg-card inline-flex max-w-full items-center gap-1.5 rounded-full border border-border px-3 py-1 font-medium" title="Progresiva · lado">
+              <MapPin className="text-muted-foreground size-3.5 shrink-0" /><span className="truncate">{progresiva} · {i.side ? etiquetaDeLado(i.side) : 'Lado sin indicar'}</span>
+            </span>
+            <span className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold',
+              e?.plazo === 'vencido' ? 'bg-destructive/12 text-destructive' : e?.plazo === 'por_vencer' ? 'bg-observado/12 text-observado' : 'bg-brand-lima/20 text-foreground')}
+              title={`Vencimiento: ${fmtDate(i.due_date)}`}>
+              <Clock className="size-3.5" />Plazo {plazo} · vence {fmtDate(i.due_date)}
+            </span>
+            <span className="bg-card inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1">
+              <span className="text-muted-foreground">Sector</span><span className="font-medium">{e?.sector ?? '—'}</span>
+            </span>
+            <span className="bg-card inline-flex max-w-full items-center gap-1.5 rounded-full border border-border px-3 py-1" title="Responsable">
+              <User className="text-muted-foreground size-3.5 shrink-0" /><span className="truncate font-medium">{i.crew_name ?? i.encargado ?? 'Sin asignar'}</span>
+            </span>
+          </div>
+          <nav className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px]">
+            <Home className="size-3.5" />
+            <Link href={`/pci/${pciId}`} className="hover:text-foreground" title={i.pci_title ?? undefined}>{pciCorto}</Link>
+            {i.pci_title && <span className="hidden max-w-[40ch] truncate sm:inline">· {i.pci_title}</span>} /
+            <Link href={`/pci/${pciId}?plazo=${i.term_days}`} className="hover:text-foreground">{plazo}</Link> /
+            <span className="text-foreground font-medium">Ítem {i.item_number}</span>
+          </nav>
+        </div>
       </PageHeader>
-      <PageBody className="space-y-4">
-        {/* Datos oficiales en lectura */}
-        <Card>
-          <CardContent className="grid grid-cols-2 gap-x-6 gap-y-3 p-4 text-[13px] sm:grid-cols-4 xl:grid-cols-7">
-            {[
-              ['Actividad', i.activity_name ?? '—'], ['Sector', e?.sector ?? '—'],
-              ['Progresiva', `${i.prog_start_txt ?? fmtProgresiva(i.prog_start_m)}${i.prog_end_m && i.prog_end_m !== i.prog_start_m ? ` – ${i.prog_end_txt ?? fmtProgresiva(i.prog_end_m)}` : ''}`],
-              ['Lado', i.side ? etiquetaDeLado(i.side) : 'Sin indicar'], ['Responsable', i.crew_name ?? i.encargado ?? 'Sin asignar'],
-              ['Plazo', `${i.term_days} ${i.term_days === 1 ? 'día' : 'días'}`], ['Vencimiento', fmtDate(i.due_date)],
-            ].map(([k, v]) => (
-              <div key={k} className="min-w-0">
-                <p className="text-muted-foreground text-[11px]">{k}</p>
-                <p className="truncate font-medium" title={String(v)}>{v}</p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
-          <div className="min-w-0 space-y-4">
-            <div className="bg-secondary inline-flex flex-wrap rounded-lg p-1">
+      <PageBody>
+        {/* Escritorio: fotos a la izquierda y decisión a la derecha. Celular: fotos → decisión → historial. */}
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="min-w-0 space-y-4 xl:col-start-1">
+            <div className="bg-secondary flex max-w-full gap-1 overflow-x-auto rounded-lg p-1 sm:inline-flex">
               {([['evidencia', 'Evidencia', ImageIcon], ['observaciones', 'Observaciones', MessageSquare], ['historial', 'Historial', History], ['documentos', 'Documentos', FileText]] as const).map(([k, t, Icono]) => (
-                <button key={k} onClick={() => irA(k)}
-                  className={cn('flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-semibold transition-colors',
+                <button key={k} onClick={() => irA(k)} aria-current={tab === k ? 'page' : undefined}
+                  className={cn('flex h-11 shrink-0 items-center gap-1.5 rounded-md px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors lg:h-9',
                     tab === k ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
                   <Icono className="size-3.5" />{t}
-                  {k === 'observaciones' && (obs.data ?? []).some((o) => o.estado !== 'cerrada') && <span className="bg-destructive size-1.5 rounded-full" />}
+                  {k === 'observaciones' && (obs.data ?? []).some((o) => o.estado !== 'cerrada') && <span className="bg-observado size-1.5 rounded-full" />}
                 </button>
               ))}
             </div>
 
-            {tab === 'evidencia' && <TabEvidencia item={i} fotos={autorizadas} pendientes={pendientes} cargando={fotos.isLoading} historial={historial.data ?? []} />}
+            {tab === 'evidencia' && (
+              <TabEvidencia item={i} fotos={autorizadas} pendientes={pendientes} cargando={fotos.isLoading} marcas={marcas}
+                onMarcar={observando ? (f) => setFase(fase === f ? '' : f) : undefined} />
+            )}
             {tab === 'observaciones' && <TabObservaciones item={i} obs={obs.data ?? []} fotos={autorizadas} rol={role} alCambiar={refrescar} />}
             {tab === 'historial' && <TabHistorial historial={historial.data ?? []} item={i} />}
             {tab === 'documentos' && (
@@ -218,7 +240,15 @@ export function RevisionItem({ pciId, itemId }: { pciId: string; itemId: string 
             )}
           </div>
 
-          <PanelDecision item={i} estado={e} fotos={autorizadas} rol={role} alCambiar={refrescar} />
+          <div className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+            <PanelDecision item={i} estado={e} fotos={autorizadas} rol={role} alCambiar={refrescar} control={control} />
+          </div>
+
+          {tab === 'evidencia' && (
+            <div className="min-w-0 xl:col-start-1">
+              <TabHistorial historial={historial.data ?? []} item={i} titulo="Historial del ítem" />
+            </div>
+          )}
         </div>
       </PageBody>
     </>
@@ -226,55 +256,102 @@ export function RevisionItem({ pciId, itemId }: { pciId: string; itemId: string 
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-function TabEvidencia({ item, fotos, pendientes = [], cargando, historial }: { item: any; fotos: any[]; pendientes?: any[]; cargando: boolean; historial: any[] }) {
+/** Una fase con su foto principal: etiqueta, fecha y hora de captura, lupa para ampliar y la marca de observación. */
+function FotoDeFase({ fa, de, principal, marca, onAmpliar, onMarcar }: {
+  fa: (typeof FASES)[number]; de: any[]; principal?: boolean; marca?: MarcaFoto
+  onAmpliar: (f: any) => void; onMarcar?: (fase: string) => void
+}) {
+  const primera = de[0]
+  const fuera = fueraDeEstandar(fa.v, de.length)
+  return (
+    <div className="min-w-0 space-y-1.5" data-fase={fa.v}>
+      <div className={cn('bg-muted relative overflow-hidden rounded-xl', principal ? 'aspect-[4/3] sm:aspect-[16/9]' : 'aspect-[4/3]',
+        marca && 'ring-observado ring-[3px] ring-offset-2 ring-offset-background')}>
+        {primera ? (
+          <button type="button" onClick={() => onAmpliar(primera)} className="block size-full" aria-label={`Ampliar foto ${fa.t}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {primera.mini && <img src={primera.mini} alt={fa.t} className="size-full object-cover" />}
+          </button>
+        ) : (
+          <div className="text-muted-foreground flex size-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-[13px]">
+            <ImageIcon className="size-5" />Falta {fa.t}
+          </div>
+        )}
+        <span className="bg-primary pointer-events-none absolute top-2 left-2 rounded-md px-2 py-1 text-[12px] font-semibold text-white shadow-sm">{fa.t}</span>
+        {onMarcar ? (
+          <button type="button" onClick={() => onMarcar(fa.v)} aria-pressed={marca === 'seleccion'}
+            title={marca === 'seleccion' ? 'Quitar la marca de esta foto' : `Observar la foto ${fa.t}`}
+            className={cn('absolute top-1.5 right-1.5 flex size-11 items-center justify-center rounded-lg border-2 shadow-sm transition-colors lg:size-9',
+              marca === 'seleccion' ? 'bg-observado border-observado text-white' : 'border-observado/70 bg-white/90 text-observado hover:bg-white')}>
+            <Flag className="size-4" />
+          </button>
+        ) : marca ? (
+          <span className="bg-observado pointer-events-none absolute top-2 right-2 flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-semibold text-white shadow-sm">
+            <Flag className="size-3.5" />{marca === 'abierta' ? 'Observada' : ''}
+          </span>
+        ) : null}
+        {primera && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-2.5 pt-6 pb-2">
+            <span className="min-w-0 truncate text-[12px] font-medium text-white tabular-nums">
+              {fechaDesconocida(primera) ? 'Captura desconocida' : fmtDateTime(primera.taken_at)}
+            </span>
+            <button type="button" onClick={() => onAmpliar(primera)} aria-label={`Ampliar foto ${fa.t}`}
+              className="pointer-events-auto flex size-11 shrink-0 items-center justify-center rounded-lg bg-black/55 text-white hover:bg-black/75 lg:size-9">
+              <ZoomIn className="size-4" />
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="text-muted-foreground space-y-0.5 px-0.5 text-[12px] leading-snug">
+        <p className="flex flex-wrap items-center gap-x-1.5">
+          <span className={cn('font-semibold', !de.length ? 'text-destructive' : fuera ? 'text-warning' : 'text-success')}>
+            {de.length ? `${de.length} ${de.length === 1 ? 'foto' : 'fotos'}${fuera ? ` (estándar: ${fa.v === 'despues' ? '1 a 3' : '1'})` : ''}` : `Falta ${fa.t}`}
+          </span>
+          <span title="Sufijo del archivo oficial: indica la fase, no la cantidad">· archivo ({fa.n})</span>
+        </p>
+        {primera && fechaDesconocida(primera) && <p className="flex items-center gap-1.5"><Calendar className="size-3 shrink-0" />Captura desconocida (foto de galería sin fecha original)</p>}
+        <p className="flex items-start gap-1.5"><Upload className="mt-0.5 size-3 shrink-0" />Origen: {primera ? ORIGEN[primera.origen_captura] ?? 'Cámara SIGOV' : '—'}{primera ? (primera.sello_aplicado === false ? ' · sin sello SIGOV' : ' · con sello SIGOV') : ''}</p>
+        <p className="flex items-start gap-1.5"><User className="mt-0.5 size-3 shrink-0" /><span className="min-w-0">{primera?.created_by_name ?? '—'}{primera?.apoyo_id ? ' · apoyo temporal' : ''}{primera?.publicada_version ? ` · v${primera.publicada_version}` : ''}</span></p>
+        {primera?.archivo_original_path && (
+          <button type="button" className="text-primary flex min-h-11 items-center gap-1.5 text-left underline lg:min-h-0" onClick={async () => {
+            const { data } = await createClient().storage.from('evidencias').createSignedUrl(primera.archivo_original_path, 600)
+            if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener')
+          }}><Upload className="size-3 shrink-0" />Archivo original (tal como se cargó, sin sello)</button>
+        )}
+        {de.length > 1 && (
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {de.slice(1, 5).map((x) => (
+              <button key={x.id} type="button" onClick={() => onAmpliar(x)} aria-label={`Ampliar otra foto ${fa.t}`} className="bg-muted size-11 overflow-hidden rounded-md">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {x.mini && <img src={x.mini} alt="" className="size-full object-cover" />}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function TabEvidencia({ item, fotos, pendientes = [], cargando, marcas = {}, onMarcar }: {
+  item: any; fotos: any[]; pendientes?: any[]; cargando: boolean; marcas?: Record<string, MarcaFoto>; onMarcar?: (fase: string) => void
+}) {
   const [grande, setGrande] = React.useState<any | null>(null)
   const generales = fotos.filter((f) => !['antes', 'durante', 'despues'].includes(f.phase))
+  const deFase = (v: string) => fotos.filter((f) => f.phase === v)
+  const [antes, durante, despues] = FASES
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        {FASES.map((fa) => {
-          const de = fotos.filter((f) => f.phase === fa.v)
-          const primera = de[0]
-          return (
-            <Card key={fa.v} className="overflow-hidden">
-              <div className="bg-primary/[0.07] flex items-center justify-between px-3 py-2 text-[12.5px] font-semibold">
-                <span>{fa.t} <span className="text-muted-foreground font-normal" title="Sufijo del archivo oficial: indica la fase, no la cantidad">· archivo ({fa.n})</span></span>
-                <span className={cn('text-[11.5px]', !de.length ? 'text-destructive' : fueraDeEstandar(fa.v, de.length) ? 'text-warning' : 'text-success')}>
-                  {de.length ? `${de.length} ${de.length === 1 ? 'foto' : 'fotos'}${fueraDeEstandar(fa.v, de.length) ? ` (estándar: ${fa.v === 'despues' ? '1 a 3' : '1'})` : ''}` : `Falta ${fa.t}`}
-                </span>
-              </div>
-              {primera ? (
-                <button onClick={() => setGrande(primera)} className="bg-muted block aspect-[4/3] w-full overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {primera.mini && <img src={primera.mini} alt={fa.t} className="size-full object-cover" />}
-                </button>
-              ) : (
-                <div className="text-muted-foreground flex aspect-[4/3] items-center justify-center border-2 border-dashed border-border text-[12.5px]">Sin archivo</div>
-              )}
-              <div className="text-muted-foreground space-y-0.5 px-3 py-2 text-[11.5px]">
-                <p className="flex items-center gap-1.5"><Calendar className="size-3" />Captura: {primera ? (fechaDesconocida(primera) ? 'desconocida (foto de galería sin fecha original)' : fmtDateTime(primera.taken_at)) : '—'}</p>
-                <p className="flex items-center gap-1.5"><Upload className="size-3" />Origen: {primera ? ORIGEN[primera.origen_captura] ?? 'Cámara SIGOV' : '—'}{primera ? (primera.sello_aplicado === false ? ' · sin sello SIGOV' : ' · con sello SIGOV') : ''}</p>
-                {primera?.archivo_original_path && (
-                  <button type="button" className="text-primary flex items-center gap-1.5 underline" onClick={async () => {
-                    const { data } = await createClient().storage.from('evidencias').createSignedUrl(primera.archivo_original_path, 600)
-                    if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener')
-                  }}><Upload className="size-3" />Archivo original (tal como se cargó, sin sello)</button>
-                )}
-                <p className="flex items-center gap-1.5"><User className="size-3" />{primera?.created_by_name ?? '—'}{primera?.apoyo_id ? ' · apoyo temporal' : ''}{primera?.publicada_version ? ` · v${primera.publicada_version}` : ''}</p>
-                {de.length > 1 && (
-                  <div className="flex gap-1 pt-1">
-                    {de.slice(1, 5).map((x) => (
-                      <button key={x.id} onClick={() => setGrande(x)} className="bg-muted size-10 overflow-hidden rounded">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {x.mini && <img src={x.mini} alt="" className="size-full object-cover" />}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </Card>
-          )
-        })}
+      {onMarcar && (
+        <p className="border-observado/40 bg-observado/[0.07] text-observado flex items-start gap-2 rounded-lg border px-3 py-2 text-[12.5px] font-medium">
+          <Flag className="mt-0.5 size-3.5 shrink-0" />Toca la bandera de la foto que observas (opcional): queda como la fase de la observación.
+        </p>
+      )}
+      {/* V1 (22/12): Antes en grande; Durante y Después lado a lado */}
+      <FotoDeFase fa={antes} de={deFase(antes.v)} principal marca={marcas[antes.v]} onAmpliar={setGrande} onMarcar={onMarcar} />
+      <div className="grid grid-cols-2 gap-3">
+        <FotoDeFase fa={durante} de={deFase(durante.v)} marca={marcas[durante.v]} onAmpliar={setGrande} onMarcar={onMarcar} />
+        <FotoDeFase fa={despues} de={deFase(despues.v)} marca={marcas[despues.v]} onAmpliar={setGrande} onMarcar={onMarcar} />
       </div>
       {pendientes.length > 0 && (
         <Card className="border-warning/50">
@@ -285,7 +362,7 @@ function TabEvidencia({ item, fotos, pendientes = [], cargando, historial }: { i
               <button key={x.id} onClick={() => setGrande(x)} className="bg-muted relative size-20 overflow-hidden rounded-md ring-2 ring-warning/60">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {x.mini && <img src={x.mini} alt="" className="size-full object-cover opacity-80" />}
-                <span className="bg-warning absolute right-0 bottom-0 left-0 text-center text-[10px] font-semibold text-white">{faseLegible(x.phase)}</span>
+                <span className="bg-warning absolute right-0 bottom-0 left-0 text-center text-[12px] font-semibold text-white">{faseLegible(x.phase)}</span>
               </button>
             ))}
           </CardContent>
@@ -297,16 +374,16 @@ function TabEvidencia({ item, fotos, pendientes = [], cargando, historial }: { i
             <CardDescription>No reemplaza una fase faltante.</CardDescription></CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {generales.map((x) => (
-              <button key={x.id} onClick={() => setGrande(x)} className="bg-muted size-20 overflow-hidden rounded-md">
+              <button key={x.id} onClick={() => setGrande(x)} className="bg-muted relative size-20 overflow-hidden rounded-md">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {x.mini && <img src={x.mini} alt="" className="size-full object-cover" />}
+                {marcas[x.phase] && <span className="bg-observado absolute top-1 right-1 rounded p-0.5 text-white"><Flag className="size-3" /></span>}
               </button>
             ))}
           </CardContent>
         </Card>
       )}
       {cargando && <SkeletonList rows={2} />}
-      <TabHistorial historial={historial} item={item} titulo="Historial del ítem" />
       <Dialog open={!!grande} onOpenChange={(v) => !v && setGrande(null)}>
         <DialogContent className="sm:max-w-4xl">
           <DialogHeader>
@@ -333,7 +410,7 @@ function TabHistorial({ historial, item, titulo }: { historial: any[]; item: any
       </CardHeader>
       <CardContent className="overflow-x-auto">
         <table className="w-full text-[12.5px]">
-          <thead className="text-muted-foreground text-[11.5px]">
+          <thead className="text-muted-foreground text-[12px]">
             <tr className="border-b border-border">
               <th className="py-1.5 text-left font-medium">Fecha</th><th className="text-left font-medium">Usuario</th>
               <th className="text-left font-medium">Origen</th><th className="text-left font-medium">Evento</th>
@@ -354,7 +431,7 @@ function TabHistorial({ historial, item, titulo }: { historial: any[]; item: any
         </table>
         {historial.length === 0 && <p className="text-muted-foreground py-4 text-center text-[13px]">Sin eventos.</p>}
         {item.publicacion_version > 0 && (
-          <p className="text-muted-foreground mt-2 text-[11.5px]">Versión publicada vigente: v{item.publicacion_version}</p>
+          <p className="text-muted-foreground mt-2 text-[12px]">Versión publicada vigente: v{item.publicacion_version}</p>
         )}
       </CardContent>
     </Card>
@@ -368,13 +445,26 @@ function ChipEstado({ texto, tono }: { texto: string; tono: 'info' | 'success' |
     info: 'bg-info/12 text-info', success: 'bg-success/12 text-success', warning: 'bg-warning/15 text-warning',
     violet: 'bg-violet-500/12 text-violet-700 dark:text-violet-300', muted: 'bg-secondary text-muted-foreground',
   }[tono]
-  return <span className={cn('rounded-md px-2 py-1.5 text-[11.5px] font-semibold', c)}>{texto}</span>
+  return <span className={cn('rounded-md px-2 py-1.5 text-[12px] font-semibold', c)}>{texto}</span>
 }
 
-function PanelDecision({ item: i, estado: e, fotos, rol, alCambiar }: { item: any; estado: any; fotos: any[]; rol: string; alCambiar: () => void }) {
+/** Motivos rápidos (V1, 22/12): solo escriben en el mismo campo de comentario; no son un dato aparte. */
+const MOTIVOS_RAPIDOS = ['Foto movida', 'No se ve el trabajo', 'Progresiva no coincide'] as const
+
+function PanelDecision({ item: i, estado: e, fotos, rol, alCambiar, control }: {
+  item: any; estado: any; fotos: any[]; rol: string; alCambiar: () => void
+  /** En la página del ítem, la fase se comparte con las fotos para marcarla; en la bandeja va sola. */
+  control?: ControlObservacion
+}) {
   const sb = React.useMemo(() => createClient(), [])
   const [motivo, setMotivo] = React.useState('')
-  const [fase, setFase] = React.useState<string>('')
+  const [faseLocal, setFaseLocal] = React.useState<string>('')
+  const [observandoLocal, setObservandoLocal] = React.useState(false)
+  const [conNota, setConNota] = React.useState(false)
+  const fase = control ? control.fase : faseLocal
+  const setFase = control ? control.setFase : setFaseLocal
+  const observando = control ? control.observando : observandoLocal
+  const setObservando = control ? control.setObservando : setObservandoLocal
   const [ocupado, setOcupado] = React.useState(false)
   const esVisor = rol === 'visor'
   // Ronda 6 (VIS-07): el Visor consulta y descarga; solo el Revisor COVINCA decide
@@ -391,7 +481,7 @@ function PanelDecision({ item: i, estado: e, fotos, rol, alCambiar }: { item: an
     const omitidos = (data as any)?.omitidos as any[] | undefined
     if (omitidos?.length) toast.warning(`No se publicó: ${omitidos.map((o) => `ítem ${o.item} (${o.motivo})`).join(', ')}`)
     else toast.success(ok)
-    setMotivo(''); setFase('')
+    setMotivo(''); setFase(''); setObservando(false); setConNota(false)
     alCambiar()
   }
   const validar = (conforme: boolean) => llamar(() => sb.rpc('pci_validar', {
@@ -408,7 +498,57 @@ function PanelDecision({ item: i, estado: e, fotos, rol, alCambiar }: { item: an
   const visorPuedeAceptar = esVisor && i.covinca_estado === 'por_revisar' && faltan.length === 0
   const motivoAceptar = !esVisor ? '' : i.covinca_estado !== 'por_revisar'
     ? (i.covinca_estado === 'conforme' ? `La versión v${i.covinca_version} ya tiene conformidad.` : 'Espera la nueva versión publicada por SERVICON.')
-    : faltan.length ? `Aceptar requiere resolver falta de evidencia (${faltan.map(faseLegible).join(', ')}).` : ''
+    : faltan.length ? `La conformidad requiere resolver falta de evidencia (${faltan.map(faseLegible).join(', ')}).` : ''
+
+  // Una sola decisión según el rol y la etapa (mismas condiciones y llamadas que antes; cambia solo la presentación)
+  const decision = decideCliente ? {
+    positivo: { texto: 'Conforme', Icono: CheckCircle2, tono: 'verde' as const, accion: () => validar(true), deshabilitado: !visorPuedeAceptar },
+    observar: { texto: 'Observar', Icono: MessageSquareWarning, enviar: 'Enviar observación', permitido: visorPuedeObservar },
+    ayuda: motivoAceptar ? <p className="bg-info/[0.08] text-info flex items-start gap-1.5 rounded-md px-2.5 py-2 text-[12px]"><Info className="mt-0.5 size-3.5 shrink-0" />{motivoAceptar}</p> : null,
+  } : esServicon && porValidar ? {
+    positivo: { texto: 'Validar SERVICON', Icono: CheckCircle2, tono: 'verde' as const, accion: () => validar(true), deshabilitado: faltan.length > 0 },
+    observar: { texto: 'Devolver al jefe', Icono: RotateCcw, enviar: 'Devolver al jefe', permitido: true },
+    ayuda: faltan.length > 0 ? <p className="text-muted-foreground text-[12px]">Validar SERVICON: falta evidencia requerida ({faltan.map(faseLegible).join(', ')}).</p> : null,
+  } : rol === 'residente' && porPublicar ? {
+    positivo: { texto: 'Publicar a COVINCA', Icono: Send, tono: 'azul' as const, accion: publicar, deshabilitado: false },
+    observar: { texto: 'Observar', Icono: MessageSquareWarning, enviar: 'Enviar observación', permitido: true },
+    ayuda: <p className="text-muted-foreground text-[12px]">Solo con permiso. No requiere segunda validación obligatoria. Publicar no equivale a conformidad del cliente.</p>,
+  } : null
+
+  // Si la etapa cambió y ya no hay decisión, se cierra el modo observar (y su marca en la foto)
+  const hayDecision = !!decision
+  React.useEffect(() => {
+    if (!hayDecision && observando) { setObservando(false); setFase('') }
+  }, [hayDecision, observando, setObservando, setFase])
+
+  const alternarObservar = () => {
+    if (observando) { setObservando(false); setFase('') } else setObservando(true)
+  }
+  const insertarMotivo = (t: string) => setMotivo((m) => {
+    const base = m.trim()
+    if (base.toLowerCase().includes(t.toLowerCase())) return m
+    return (base ? `${base.replace(/[.\s]+$/, '')}. ${t}.` : `${t}.`).slice(0, 500)
+  })
+  const faseDeFoto = ['antes', 'durante', 'despues'].includes(fase) ? faseLegible(fase) : ''
+  const verCampo = observando || conNota || !!motivo.trim()
+
+  const estados = (
+    <div className="grid grid-cols-2 gap-1.5">
+      <ChipEstado texto={e?.ejecucion === 'atendido_reportado' ? 'Atendido reportado' : e?.ejecucion === 'en_ejecucion' ? 'En ejecución' : 'Por atender'}
+        tono={e?.ejecucion === 'atendido_reportado' ? 'info' : 'muted'} />
+      <ChipEstado texto={e?.evidencia === 'completa' ? 'Evidencia completa' : e?.evidencia === 'incompleta' ? 'Evidencia incompleta' : 'Sin evidencia'}
+        tono={e?.evidencia === 'completa' ? 'success' : 'violet'} />
+      <ChipEstado texto={e?.servicon === 'validado' ? 'Validado SERVICON' : e?.servicon === 'observado' ? 'Observado SERVICON' : e?.servicon === 'por_validar' ? 'Por validar SERVICON' : 'Sin enviar'}
+        tono={e?.servicon === 'validado' ? 'success' : e?.servicon === 'observado' ? 'violet' : 'muted'} />
+      <ChipEstado texto={i.covinca_estado === 'conforme' ? 'Conforme COVINCA' : i.covinca_estado === 'observado' ? 'Observado COVINCA'
+          : i.covinca_estado === 'por_revisar' ? 'Por revisar COVINCA' : 'Borrador interno'}
+        tono={i.covinca_estado === 'conforme' ? 'success' : i.covinca_estado === 'observado' ? 'violet' : i.covinca_estado === 'por_revisar' ? 'info' : 'muted'} />
+      <ChipEstado texto={e?.plazo === 'vencido' ? 'Vencido' : e?.plazo === 'por_vencer' ? 'Por vencer' : e?.plazo === 'cerrado' ? 'Plazo cerrado' : 'En plazo'}
+        tono={e?.plazo === 'vencido' ? 'danger' : e?.plazo === 'por_vencer' ? 'warning' : 'muted'} />
+      <ChipEstado texto={i.publicacion_version > 0 ? `Publicado v${i.publicacion_version}${i.publicacion_pendiente ? ' · versión nueva pendiente' : ''}` : 'No publicado'}
+        tono={i.publicacion_version > 0 ? 'info' : 'muted'} />
+    </div>
+  )
 
   return (
     <Card className="h-fit xl:sticky xl:top-4">
@@ -417,90 +557,89 @@ function PanelDecision({ item: i, estado: e, fotos, rol, alCambiar }: { item: an
         <CardDescription>Estados separados · Historial inalterable</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="grid grid-cols-2 gap-1.5">
-          <ChipEstado texto={e?.ejecucion === 'atendido_reportado' ? 'Atendido reportado' : e?.ejecucion === 'en_ejecucion' ? 'En ejecución' : 'Por atender'}
-            tono={e?.ejecucion === 'atendido_reportado' ? 'info' : 'muted'} />
-          <ChipEstado texto={e?.evidencia === 'completa' ? 'Evidencia completa' : e?.evidencia === 'incompleta' ? 'Evidencia incompleta' : 'Sin evidencia'}
-            tono={e?.evidencia === 'completa' ? 'success' : 'violet'} />
-          <ChipEstado texto={e?.servicon === 'validado' ? 'Validado SERVICON' : e?.servicon === 'observado' ? 'Observado SERVICON' : e?.servicon === 'por_validar' ? 'Por validar SERVICON' : 'Sin enviar'}
-            tono={e?.servicon === 'validado' ? 'success' : e?.servicon === 'observado' ? 'violet' : 'muted'} />
-          <ChipEstado texto={i.covinca_estado === 'conforme' ? 'Conforme COVINCA' : i.covinca_estado === 'observado' ? 'Observado COVINCA'
-              : i.covinca_estado === 'por_revisar' ? 'Por revisar COVINCA' : 'Borrador interno'}
-            tono={i.covinca_estado === 'conforme' ? 'success' : i.covinca_estado === 'observado' ? 'violet' : i.covinca_estado === 'por_revisar' ? 'info' : 'muted'} />
-          <ChipEstado texto={e?.plazo === 'vencido' ? 'Vencido' : e?.plazo === 'por_vencer' ? 'Por vencer' : e?.plazo === 'cerrado' ? 'Plazo cerrado' : 'En plazo'}
-            tono={e?.plazo === 'vencido' ? 'danger' : e?.plazo === 'por_vencer' ? 'warning' : 'muted'} />
-          <ChipEstado texto={i.publicacion_version > 0 ? `Publicado v${i.publicacion_version}${i.publicacion_pendiente ? ' · versión nueva pendiente' : ''}` : 'No publicado'}
-            tono={i.publicacion_version > 0 ? 'info' : 'muted'} />
-        </div>
         {faltan.length > 0 && (
           <p className="bg-warning/12 text-warning flex items-center gap-2 rounded-md px-2.5 py-2 text-[12.5px] font-medium">
             <AlertCircle className="size-4" />Falta foto {faltan.map(faseLegible).join(', ')}
           </p>
         )}
 
-        {(decideCliente || (esServicon && (porValidar || (rol === 'residente' && porPublicar)))) && (
-          <>
-            <label className="block space-y-1">
-              <span className="text-[12px] font-medium">{esVisor || rol === 'residente' ? 'Motivo' : 'Motivo de devolución'}<span className="text-destructive">*</span> <span className="text-muted-foreground font-normal">(obligatorio al observar)</span></span>
-              <Textarea rows={3} maxLength={500} value={motivo} onChange={(x) => setMotivo(x.target.value)}
-                placeholder={faltan[0] ? `Falta foto ${faseLegible(faltan[0]).toLowerCase()}` : 'Qué se debe corregir'} />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-[12px] font-medium">Fase</span>
-              <Select value={fase || '__ninguna'} onValueChange={(v) => setFase(v === '__ninguna' ? '' : v)}>
-                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__ninguna">No aplica</SelectItem>
-                  {['antes', 'durante', 'despues', 'general', 'metrado', 'otro'].map((f) => <SelectItem key={f} value={f}>{faseLegible(f)}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </label>
-          </>
+        {/* Revisor COVINCA, Supervisor/Administrador (validar o devolver) o Residente (publicar u observar) */}
+        {decision && (
+          <div className="space-y-3" data-decision>
+            {decideCliente && (
+              <Link href="?tab=evidencia" className="text-primary flex min-h-11 items-center gap-1 text-[12.5px] font-semibold lg:min-h-0"><ExternalLink className="size-3.5" />Ver originales</Link>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" onClick={decision.positivo.accion} loading={ocupado} disabled={decision.positivo.deshabilitado}
+                className={cn('h-12 border-2 px-2 text-[14px] leading-tight font-semibold whitespace-normal max-lg:h-12',
+                  decision.positivo.tono === 'verde' ? 'border-success text-success hover:border-success hover:bg-success/[0.08]' : 'border-info text-info hover:border-info hover:bg-info/[0.08]')}>
+                <decision.positivo.Icono className="size-[18px]" />{decision.positivo.texto}
+              </Button>
+              <Button variant="outline" onClick={alternarObservar} disabled={ocupado || !decision.observar.permitido} aria-pressed={observando} aria-expanded={observando}
+                className={cn('border-observado text-observado hover:border-observado hover:bg-observado/[0.08] h-12 border-2 px-2 text-[14px] leading-tight font-semibold whitespace-normal max-lg:h-12',
+                  observando && 'bg-observado/[0.1]')}>
+                <decision.observar.Icono className="size-[18px]" />{decision.observar.texto}
+              </Button>
+            </div>
+            {decision.ayuda}
+
+            {!verCampo && (
+              <button type="button" onClick={() => setConNota(true)}
+                className="text-primary flex min-h-11 items-center gap-1.5 text-[12.5px] font-medium underline-offset-4 hover:underline lg:min-h-0">
+                <MessageSquare className="size-3.5" />Agregar nota (opcional)
+              </button>
+            )}
+            {verCampo && (
+              <label className="block space-y-1">
+                <span className="text-[12.5px] font-medium">
+                  {observando
+                    ? (faseDeFoto ? `Comentario para la foto ${faseDeFoto}` : esVisor || rol === 'residente' ? 'Motivo' : 'Motivo de devolución')
+                    : 'Nota'}
+                  {observando ? <span className="text-observado">*</span> : null}{' '}
+                  <span className="text-muted-foreground font-normal">{observando ? '(obligatorio al observar)' : '(opcional; obligatorio al observar)'}</span>
+                </span>
+                <Textarea rows={3} maxLength={500} value={motivo} onChange={(x) => setMotivo(x.target.value)}
+                  className={cn(observando && 'border-observado/60 focus-visible:ring-observado/40')}
+                  placeholder={!observando ? 'Nota para el registro (opcional)' : faltan[0] ? `Falta foto ${faseLegible(faltan[0]).toLowerCase()}` : 'Qué se debe corregir'} />
+              </label>
+            )}
+
+            {observando && (
+              <>
+                <div className="flex flex-wrap gap-1.5" aria-label="Motivos rápidos">
+                  {MOTIVOS_RAPIDOS.map((t) => (
+                    <button key={t} type="button" onClick={() => insertarMotivo(t)}
+                      className="bg-secondary hover:bg-observado/[0.1] hover:text-observado min-h-11 rounded-full border border-border px-3 text-[12.5px] font-medium transition-colors lg:min-h-8">
+                      {t}
+                    </button>
+                  ))}
+                </div>
+                <label className="block space-y-1">
+                  <span className="text-[12.5px] font-medium">Foto o fase observada</span>
+                  <Select value={fase || '__ninguna'} onValueChange={(v) => setFase(v === '__ninguna' ? '' : v)}>
+                    <SelectTrigger className="h-11 lg:h-9"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__ninguna">No aplica</SelectItem>
+                      {['antes', 'durante', 'despues', 'general', 'metrado', 'otro'].map((f) => <SelectItem key={f} value={f}>{faseLegible(f)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  {control && <span className="text-muted-foreground block text-[12px]">También puedes tocar la bandera de la foto.</span>}
+                </label>
+                <Button onClick={() => validar(false)} loading={ocupado} disabled={!decision.observar.permitido || !motivo.trim()}
+                  className="bg-observado hover:bg-observado/90 h-12 w-full text-[15px] font-semibold text-white max-lg:h-12">
+                  <Send className="size-4" />{decision.observar.enviar}
+                </Button>
+              </>
+            )}
+          </div>
         )}
 
         {/* Visor COVINCA: consulta y descarga */}
         {esVisor && !decideCliente && (
           <div className="space-y-2" data-visor-consulta>
-            <Link href="?tab=evidencia" className="text-primary flex items-center gap-1 text-[12.5px] font-semibold"><ExternalLink className="size-3.5" />Ver originales</Link>
+            <Link href="?tab=evidencia" className="text-primary flex min-h-11 items-center gap-1 text-[12.5px] font-semibold lg:min-h-0"><ExternalLink className="size-3.5" />Ver originales</Link>
             <p className="bg-info/[0.08] text-info flex items-start gap-1.5 rounded-md px-2.5 py-2 text-[12px]"><Info className="mt-0.5 size-3.5 shrink-0" />
-              Perfil de consulta y descarga. La decisión del cliente (Aceptar u Observar) la registra un Revisor COVINCA autorizado.</p>
-          </div>
-        )}
-        {/* Revisor COVINCA: decide sobre la versión publicada */}
-        {decideCliente && (
-          <div className="space-y-2">
-            <Link href="?tab=evidencia" className="text-primary flex items-center gap-1 text-[12.5px] font-semibold"><ExternalLink className="size-3.5" />Ver originales</Link>
-            <div className="grid grid-cols-2 gap-2">
-              <Button onClick={() => validar(false)} loading={ocupado} disabled={!visorPuedeObservar || !motivo.trim()}>Observar</Button>
-              <Button variant="outline" onClick={() => validar(true)} loading={ocupado} disabled={!visorPuedeAceptar}>Aceptar</Button>
-            </div>
-            {motivoAceptar && <p className="bg-info/[0.08] text-info flex items-start gap-1.5 rounded-md px-2.5 py-2 text-[12px]"><Info className="mt-0.5 size-3.5 shrink-0" />{motivoAceptar}</p>}
-          </div>
-        )}
-
-        {/* Supervisor / Administrador / Residente: validar SERVICON o devolver */}
-        {esServicon && porValidar && (
-          <div className="space-y-2">
-            <div className="grid grid-cols-2 gap-2">
-              <Button onClick={() => validar(true)} loading={ocupado} disabled={faltan.length > 0}>
-                <CheckCircle2 className="size-4" />Validar SERVICON
-              </Button>
-              <Button variant="outline" onClick={() => validar(false)} loading={ocupado} disabled={!motivo.trim()}>
-                <RotateCcw className="size-4" />Devolver al jefe
-              </Button>
-            </div>
-            {faltan.length > 0 && <p className="text-muted-foreground text-[12px]">Validar SERVICON: falta evidencia requerida ({faltan.map(faseLegible).join(', ')}).</p>}
-          </div>
-        )}
-
-        {/* Residente: publicar a COVINCA */}
-        {rol === 'residente' && porPublicar && (
-          <div className="space-y-2">
-            <div className="grid grid-cols-2 gap-2">
-              <Button onClick={publicar} loading={ocupado}><Send className="size-4" />Publicar a COVINCA</Button>
-              <Button variant="outline" onClick={() => validar(false)} loading={ocupado} disabled={!motivo.trim()}>Observar</Button>
-            </div>
-            <p className="text-muted-foreground text-[12px]">Solo con permiso. No requiere segunda validación obligatoria. Publicar no equivale a conformidad del cliente.</p>
+              Perfil de consulta y descarga. La decisión del cliente (Conforme u Observar) la registra un Revisor COVINCA autorizado.</p>
           </div>
         )}
 
@@ -515,6 +654,11 @@ function PanelDecision({ item: i, estado: e, fotos, rol, alCambiar }: { item: an
         {rol === 'jefe_cuadrilla' && (
           <p className="text-muted-foreground text-[12.5px]">La revisión la hacen el Supervisor y COVINCA; el jefe no aprueba su propio trabajo.</p>
         )}
+
+        <div className={cn('space-y-1.5', decision && 'border-t border-border pt-3')}>
+          <p className="text-muted-foreground text-[12px] font-medium">Estado del ítem</p>
+          {estados}
+        </div>
 
         <div className="flex items-center justify-between border-t border-border pt-3 text-[12.5px]">
           <span className="flex items-center gap-1.5"><FileText className="size-3.5" />Confirmación / última versión</span>
@@ -638,7 +782,7 @@ function TabObservaciones({ item, obs, fotos, rol, alCambiar }: { item: any; obs
             <MessageSquare className="text-info size-4" />
             <strong>{o.codigo}</strong><span>|</span><strong>{o.motivo}</strong>
             <span className="text-muted-foreground">Origen: {o.origen} | Creada: {fmtDateTime(o.creada_at)}{o.fase ? ` | Fase: ${faseLegible(o.fase)}` : ''}</span>
-            <span className={cn('ml-auto rounded-md px-2 py-0.5 text-[11.5px] font-semibold', ESTADO_OBS[o.estado]?.c)}>{ESTADO_OBS[o.estado]?.t}</span>
+            <span className={cn('ml-auto rounded-md px-2 py-0.5 text-[12px] font-semibold', ESTADO_OBS[o.estado]?.c)}>{ESTADO_OBS[o.estado]?.t}</span>
           </div>
           <CardContent className="space-y-0 p-4">
             {(o.eventos as any[]).map((ev, k) => (
@@ -676,7 +820,7 @@ function TabObservaciones({ item, obs, fotos, rol, alCambiar }: { item: any; obs
           </CardHeader>
           <CardContent>
             <table className="w-full text-[12.5px]">
-              <thead className="text-muted-foreground text-[11.5px]"><tr className="border-b border-border">
+              <thead className="text-muted-foreground text-[12px]"><tr className="border-b border-border">
                 <th className="py-1.5 text-left font-medium">Estado</th><th className="text-left font-medium">Fecha</th>
                 <th className="text-left font-medium">Usuario</th><th className="text-left font-medium">Organización</th>
               </tr></thead>
@@ -684,7 +828,7 @@ function TabObservaciones({ item, obs, fotos, rol, alCambiar }: { item: any; obs
                 {eventosHist.length === 0 && <tr><td colSpan={4} className="text-muted-foreground py-3 text-center">Sin cambios de estado en esta versión.</td></tr>}
                 {eventosHist.map((ev, k) => (
                   <tr key={k} className="border-b border-border/50">
-                    <td className="py-1.5"><span className={cn('rounded px-1.5 py-0.5 text-[11px] font-semibold', ESTADO_OBS[ev.estado_nuevo]?.c)}>{ESTADO_OBS[ev.estado_nuevo]?.t}</span></td>
+                    <td className="py-1.5"><span className={cn('rounded px-1.5 py-0.5 text-[12px] font-semibold', ESTADO_OBS[ev.estado_nuevo]?.c)}>{ESTADO_OBS[ev.estado_nuevo]?.t}</span></td>
                     <td>{fmtDateTime(ev.cuando)}</td><td>{ev.autor ?? 'Sistema'}</td><td>{ev.organizacion}</td>
                   </tr>
                 ))}
@@ -703,7 +847,7 @@ function TabObservaciones({ item, obs, fotos, rol, alCambiar }: { item: any; obs
             <p className="mb-1 text-[12px] font-medium">Fases (evidencias {esVisor ? 'publicadas' : 'registradas'})</p>
             <div className="grid grid-cols-3 gap-1.5 text-center">
               {FASES.map((fa) => (
-                <div key={fa.v} className="bg-secondary rounded-md py-1.5"><p className="text-[11px]">{fa.t}</p>
+                <div key={fa.v} className="bg-secondary rounded-md py-1.5"><p className="text-[12px]">{fa.t}</p>
                   <p className="font-bold">{fotos.filter((f) => f.phase === fa.v && (!esVisor || f.publicada_version != null)).length}</p></div>
               ))}
             </div>
@@ -720,7 +864,7 @@ function TabObservaciones({ item, obs, fotos, rol, alCambiar }: { item: any; obs
           </label>
           )}
           {esVisor && !decideCliente ? (
-            <p className="text-muted-foreground text-[11.5px]">Perfil de consulta y descarga: las acciones sobre la observación las registra un Revisor COVINCA.</p>
+            <p className="text-muted-foreground text-[12px]">Perfil de consulta y descarga: las acciones sobre la observación las registra un Revisor COVINCA.</p>
           ) : esVisor && o.origen === 'COVINCA' ? (
             <div className="space-y-2">
               <Button className="w-full" onClick={conformar} loading={ocupado}
@@ -729,14 +873,14 @@ function TabObservaciones({ item, obs, fotos, rol, alCambiar }: { item: any; obs
                 disabled={o.estado === 'cerrada' || !comentario.trim()}>Mantener observación</Button>
               <Button variant="outline" className="w-full" onClick={() => accion('reabrir')} loading={ocupado}
                 disabled={o.estado !== 'cerrada' || !comentario.trim()}>Reabrir</Button>
-              <p className="text-muted-foreground text-[11.5px]">Cierre requiere revisión del cliente. Mantener y reabrir piden motivo.</p>
+              <p className="text-muted-foreground text-[12px]">Cierre requiere revisión del cliente. Mantener y reabrir piden motivo.</p>
             </div>
           ) : !esVisor && o.estado !== 'cerrada' ? (
             <div className="space-y-2">
               <Button className="w-full" variant="outline" onClick={() => accion(o.origen === org ? 'comentar' : 'responder')} loading={ocupado} disabled={!comentario.trim()}>
                 {o.origen === org ? 'Agregar comentario' : 'Responder'}
               </Button>
-              <p className="text-muted-foreground text-[11.5px]">
+              <p className="text-muted-foreground text-[12px]">
                 {o.origen === 'COVINCA' ? 'La respuesta a COVINCA queda «Respondida» cuando el Residente publica la nueva versión.' : 'La observación SERVICON se cierra al validar la subsanación.'}
               </p>
             </div>
@@ -804,8 +948,8 @@ export function RevisionRapida({ itemId }: { itemId: string }) {
         <CardContent className="space-y-3 p-4 text-[13px]">
           <p className="flex flex-wrap items-center justify-between gap-2 text-[14px] font-bold">{pciCorto} · Ítem {i.item_number}
             {['levantado', 'subsanado'].includes(i.status) && !i.validado_servicon_at
-              ? <span className="bg-warning/15 text-warning rounded-full px-2 py-0.5 text-[11.5px] font-semibold">Por validar · SERVICON</span>
-              : i.validado_servicon_at ? <span className="bg-success/12 text-success rounded-full px-2 py-0.5 text-[11.5px] font-semibold">Validado · SERVICON</span> : null}</p>
+              ? <span className="bg-warning/15 text-warning rounded-full px-2 py-0.5 text-[12px] font-semibold">Por validar · SERVICON</span>
+              : i.validado_servicon_at ? <span className="bg-success/12 text-success rounded-full px-2 py-0.5 text-[12px] font-semibold">Validado · SERVICON</span> : null}</p>
           <div className="grid grid-cols-2 gap-x-4 gap-y-2">
             {[
               [Calendar, 'Ejecutado', i.closed_at ? fmtDate(i.closed_at) : '—'], [User, 'Cuadrilla', i.crew_name ?? 'Sin asignar'],
@@ -829,7 +973,7 @@ export function RevisionRapida({ itemId }: { itemId: string }) {
             })}
           </div>
           {/* TR-06: de dónde salen las cifras y qué se usa para validar y exportar */}
-          <p className="text-muted-foreground text-[11.5px]">Fotos del ítem en todos sus partes (las mismas que se validan y exportan; las de autorización pendiente no cuentan). Estándar PCI: 1 Antes, 1 Durante y 1 a 3 Después; las fotos «General» no completan una fase.</p>
+          <p className="text-muted-foreground text-[12px]">Fotos del ítem en todos sus partes (las mismas que se validan y exportan; las de autorización pendiente no cuentan). Estándar PCI: 1 Antes, 1 Durante y 1 a 3 Después; las fotos «General» no completan una fase.</p>
           {hitos.length > 0 && (
             <div>
               <div className="mb-1 flex items-center justify-between">

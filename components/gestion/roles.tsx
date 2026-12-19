@@ -127,9 +127,9 @@ export function RolesPermisos() {
           <Kpi icono={HardHat} valor={d?.crews.length} etiqueta="Cuadrillas" tono="ambar" />
         </div>
         <Card>
-          <CardContent className="flex flex-wrap items-end gap-3 p-4">
+          <CardContent className="grid items-end gap-3 p-4 sm:flex sm:flex-wrap">
             <Elegir etiqueta="Rol:" valor={rol} cambiar={(v) => setRol(v || rol)} opciones={['supervisor', 'residente', 'jefe_cuadrilla', 'ing_seguridad', 'visor', 'admin'].map((r) => [r, nombreRol(r)])} />
-            <div className="relative min-w-64 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+            <div className="relative min-w-0 flex-1 sm:min-w-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
               <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar módulo (p. ej. Programación, PCI...)" className="pl-8" /></div>
             <p className="text-[12.5px]"><span className="text-muted-foreground">Alcance:</span> <strong>{ALCANCE[rol]}</strong></p>
           </CardContent>
@@ -137,16 +137,16 @@ export function RolesPermisos() {
         <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
           <Card className="min-w-0">
             <CardContent className="overflow-x-auto p-0">
-              <table className="w-full text-[12.5px]">
-                <thead className="bg-secondary/60 text-muted-foreground text-[11.5px]"><tr>
-                  <th className="px-3 py-2 text-left font-medium">Módulo</th>
+              <table className="w-full min-w-[40rem] text-[13px]">
+                <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>
+                  <th className="bg-secondary sticky left-0 z-10 px-3 py-2 text-left font-medium">Módulo</th>
                   <th className="px-2 text-center font-medium"><Eye className="mx-auto size-3.5" />Ver</th>
                   {ACCIONES.map(([k, I, t]) => <th key={k} className="px-2 text-center font-medium"><I className="mx-auto size-3.5" />{t}</th>)}
                 </tr></thead>
                 <tbody>
                   {modulos.map((m) => (
                     <tr key={m.k} className="border-t border-border">
-                      <td className="px-3 py-2 font-medium">{m.t}</td>
+                      <td className="bg-card sticky left-0 z-10 px-3 py-2 font-medium">{m.t}</td>
                       <td className="px-2 text-center"><Toggle on={ver(m.k)} disabled={!editable} cambiado={cambios[m.k]?.ver !== undefined && cambios[m.k].ver !== verActual(m.k)} onChange={(v) => cambiar(m.k, 'ver', v)} etiqueta={`${m.t} – Ver`} /></td>
                       {ACCIONES.map(([k, , t]) => {
                         const disponible = baseDe(rol, m.k).includes(k)
@@ -157,7 +157,7 @@ export function RolesPermisos() {
                   ))}
                 </tbody>
               </table>
-              <p className="text-muted-foreground flex flex-wrap items-center gap-3 border-t border-border px-3 py-2 text-[11.5px]">
+              <p className="text-muted-foreground flex flex-wrap items-center gap-3 border-t border-border px-3 py-2 text-[12px]">
                 <span className="flex items-center gap-1"><Toggle on /> Permiso activado</span><span className="flex items-center gap-1"><Toggle on={false} /> Desactivado</span>
                 <span className="flex items-center gap-1"><Lock className="size-3" /> No disponible para el rol (separación de funciones)</span>
                 <span className="flex items-center gap-1"><span className="ring-warning inline-block size-3 rounded-full ring-2" /> Cambio sin guardar</span>
@@ -170,7 +170,7 @@ export function RolesPermisos() {
               <p><HardHat className="mr-1 inline size-3.5" /><strong>{ALCANCE[rol]}</strong></p>
               {rol === 'supervisor' && (
                 <div className="space-y-1.5">
-                  <select value={sup} onChange={(e) => setSup(e.target.value)} className="bg-card h-9 w-full rounded-md border border-border px-2">
+                  <select value={sup} onChange={(e) => setSup(e.target.value)} className="bg-card h-9 w-full rounded-md border border-border px-2 max-lg:h-11">
                     {supervisores.map((m: any) => <option key={m.profile_id} value={m.profile_id}>{m.profiles?.full_name ?? m.profile_id}</option>)}
                   </select>
                   <div className="flex flex-wrap gap-1.5 rounded-md border border-border p-2">
@@ -183,12 +183,12 @@ export function RolesPermisos() {
                       {(d?.crews ?? []).filter((c: any) => !crewsNuevas.includes(c.id)).map((c: any) => <option key={c.id} value={c.id}>{c.code} · {c.name}{otroSupervisor(c.id) ? ` (hoy: ${otroSupervisor(c.id)})` : ''}</option>)}
                     </select>
                   </div>
-                  <p className="text-muted-foreground text-[11.5px]">Una cuadrilla tiene un solo supervisor: al agregarla aquí deja de estar con el anterior.</p>
+                  <p className="text-muted-foreground text-[12px]">Una cuadrilla tiene un solo supervisor: al agregarla aquí deja de estar con el anterior.</p>
                 </div>
               )}
               <label className="block space-y-1"><span className="font-medium">Motivo del cambio <span className="text-destructive">*</span></span>
                 <Textarea rows={3} maxLength={250} value={motivo} onChange={(e) => setMotivo(e.target.value)} disabled={!editable} placeholder="Por qué cambia el acceso del rol" />
-                <span className="text-muted-foreground block text-right text-[11px]">{motivo.length} / 250</span></label>
+                <span className="text-muted-foreground block text-right text-[12px]">{motivo.length} / 250</span></label>
               <p className="font-medium"><Eye className="mr-1 inline size-3.5" />Vista previa de cambios</p>
               <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2">
                 <div className="rounded-lg border border-border"><p className="bg-secondary rounded-t-lg px-2 py-1 font-semibold">Antes (actual)</p>

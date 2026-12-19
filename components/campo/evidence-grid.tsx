@@ -215,7 +215,7 @@ export function EvidenceGrid({
       <div ref={ref} className="mt-3 flex flex-wrap gap-2">
         {isLoading && count > 0
           ? Array.from({ length: Math.min(count, 4) }).map((_, i) => (
-              <Skeleton key={i} className="size-20 rounded-lg" />
+              <Skeleton key={i} className="size-24 rounded-lg" />
             ))
           : (data ?? []).map((e: any, i: number) => (
               <button
@@ -223,7 +223,7 @@ export function EvidenceGrid({
                 onClick={() => setZoomIdx(i)}
                 title="Ver la foto en grande"
                 aria-label={`Ver la foto ${i + 1} en grande`}
-                className="group relative size-20 overflow-hidden rounded-lg border border-border transition-transform hover:scale-[1.03]"
+                className="group relative size-24 overflow-hidden rounded-lg border border-border transition-transform hover:scale-[1.03]"
               >
                 {e.url ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -262,7 +262,7 @@ export function EvidenceGrid({
                 </span>
                 <span
                   className={cn(
-                    'absolute inset-x-0 bottom-0 px-1 py-0.5 text-[8.5px] font-semibold text-white backdrop-blur-sm',
+                    'absolute inset-x-0 bottom-0 px-1 py-0.5 text-center text-[12px] leading-tight font-semibold text-white backdrop-blur-sm',
                     e.phase === 'antes' && 'bg-info/80',
                     e.phase === 'durante' && 'bg-warning/80',
                     e.phase === 'despues' && 'bg-success/80',
@@ -279,35 +279,35 @@ export function EvidenceGrid({
             <Tip label="Tomar la foto ahora con la cámara">
               <button
                 onClick={onAdd}
-                className="text-muted-foreground hover:border-primary hover:text-primary flex size-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border transition-colors"
+                className="text-muted-foreground hover:border-primary hover:text-primary flex size-24 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border transition-colors"
               >
-                <Camera className="size-4" />
-                <span className="text-[10px] font-medium">Cámara</span>
+                <Camera className="size-5" />
+                <span className="text-[12px] font-medium">Cámara</span>
               </button>
             </Tip>
             <Tip label="Subir fotos desde la galería del celular o la PC">
               <button
                 onClick={() => setUploader(true)}
-                className="text-muted-foreground hover:border-accent hover:text-accent-foreground flex size-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border transition-colors"
+                className="text-muted-foreground hover:border-accent hover:text-accent-foreground flex size-24 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border transition-colors"
               >
-                <Upload className="size-4" />
-                <span className="text-[10px] font-medium">Subir</span>
+                <Upload className="size-5" />
+                <span className="text-[12px] font-medium">Subir</span>
               </button>
             </Tip>
             <Tip label="Reutilizar una foto ya registrada en SIGOV">
               <button
                 onClick={() => setPicker(true)}
-                className="text-muted-foreground hover:border-primary hover:text-primary flex size-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border transition-colors"
+                className="text-muted-foreground hover:border-primary hover:text-primary flex size-24 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border transition-colors"
               >
-                <Images className="size-4" />
-                <span className="text-[10px] font-medium">Galería</span>
+                <Images className="size-5" />
+                <span className="text-[12px] font-medium">Galería</span>
               </button>
             </Tip>
           </>
         )}
 
         {!canAdd && total === 0 && (
-          <span className="text-muted-foreground/70 flex items-center gap-1.5 text-[11.5px]">
+          <span className="text-muted-foreground/70 flex items-center gap-1.5 text-[12px]">
             <Camera className="size-3.5" />
             Sin evidencia registrada
           </span>
@@ -337,6 +337,15 @@ export function EvidenceGrid({
         onLinked={refresh}
       />
 
+      {/* Actividades MR: el conteo por fase, sin regla (solo lectura de lo ya cargado) */}
+      {!pciItemId && fotos.length > 0 && (
+        <p className="text-muted-foreground mt-2 flex flex-wrap gap-1.5 text-[12px]">
+          {([['antes', 'Antes'], ['durante', 'Durante'], ['despues', 'Después']] as const).map(([k, t]) => {
+            const n = fotos.filter((x) => x.phase === k).length
+            return <span key={k} className={cn('rounded-md px-2 py-0.5 font-semibold', n ? 'bg-success/12 text-success' : 'bg-secondary')}>{t} {n}</span>
+          })}
+        </p>
+      )}
       {/* Fases de la actividad PCI: faltantes y repetidas a la vista antes de validar (ronda 5, TR-06) */}
       {pciItemId && fotos.length > 0 && (() => {
         const n = (f: string) => fotos.filter((x) => x.phase === f).length
@@ -344,7 +353,7 @@ export function EvidenceGrid({
         const faltan = partes.filter(([k]) => !n(k)).map(([, t]) => t)
         const sobran = partes.filter(([k, , m]) => n(k) > m).map(([k, t, m]) => `${n(k)} ${t} (estándar ${m === 3 ? '1 a 3' : '1'})`)
         return (
-          <p className={cn('mt-2 text-[11.5px]', faltan.length || sobran.length ? 'text-warning' : 'text-success')}>
+          <p className={cn('mt-2 text-[12px]', faltan.length || sobran.length ? 'text-warning' : 'text-success')}>
             Antes {n('antes')} · Durante {n('durante')} · Después {n('despues')}{n('general') ? ` · General ${n('general')} (no completa fases)` : ''}
             {faltan.length ? ` — Falta: ${faltan.join(', ')}` : ''}{sobran.length ? ` — Repetidas: ${sobran.join(', ')}` : ''}
           </p>
@@ -390,7 +399,7 @@ export function EvidenceGrid({
                     >
                       <ChevronRight className="size-5" />
                     </button>
-                    <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+                    <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-medium text-white backdrop-blur-sm">
                       {(zoomIdx ?? 0) + 1} de {fotos.length}
                     </span>
                   </>
@@ -475,7 +484,7 @@ export function EvidenceGrid({
                     )}
                   </div>
                 )}
-                <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-[11.5px]">
+                <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-[12px]">
                   {[
                     { icon: MapPin, k: 'Coordenadas', v: `${zoom.lat?.toFixed(6)}, ${zoom.lng?.toFixed(6)}` },
                     { icon: MapPin, k: 'Precisión', v: `±${Number(zoom.accuracy_m ?? 0).toFixed(0)} m` },
@@ -494,11 +503,11 @@ export function EvidenceGrid({
                   ))}
                 </dl>
                 <div className="bg-muted/60 mt-3 rounded-lg px-3 py-2">
-                  <p className="text-muted-foreground flex items-center gap-1.5 text-[10px] tracking-wide uppercase">
+                  <p className="text-muted-foreground flex items-center gap-1.5 text-[12px] tracking-wide uppercase">
                     <Fingerprint className="size-2.5" />
                     Hash SHA-256 de integridad
                   </p>
-                  <p className="mt-0.5 font-mono text-[10px] break-all">{zoom.sha256}</p>
+                  <p className="mt-0.5 font-mono text-[12px] break-all">{zoom.sha256}</p>
                 </div>
               </div>
             </>

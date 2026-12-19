@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Search, Eye, FileSpreadsheet, FileText, Image as ImageIcon, MapPin, Pencil, MoreVertical, Target, Filter, User, CalendarDays,
   Building2, Info, Download, Loader2, ArrowUpDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Activity,
-  PackageOpen, Layers, X, CircleSlash,
+  PackageOpen, Layers, X, CircleSlash, SlidersHorizontal, ChevronDown,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
@@ -36,6 +36,12 @@ import { FAMILIAS, rotuloEntrada, type Familia, type Columna } from './familias'
  * lo seleccionado, si se marcan filas). Cada exportación queda en el
  * Historial con sus filtros originales y su archivo; al descargarla, el
  * servidor vuelve a comprobar el permiso.
+ *
+ * Rediseño UX (22/12), solo presentación: en el celular las familias se
+ * deslizan en una fila, las salidas van en una rejilla (Vista previa y
+ * Excel primero), los filtros se pliegan tras «Filtros», la tabla se
+ * vuelve tarjetas por debajo de lg y el Alcance se pliega. Misma consulta,
+ * mismos filtros (en la URL), misma selección y mismas exportaciones.
  */
 type Formato = 'excel' | 'pdf' | 'jpg' | 'mapa'
 const FORMATO: Record<Formato, { t: string; i: any; c: string; ext: string }> = {
@@ -143,6 +149,8 @@ export function CentroReportes() {
   const [seleccion, setSeleccion] = React.useState<Set<number>>(new Set())
   const [porPagina, setPorPagina] = React.useState(10)
   const [pagina, setPagina] = React.useState(0)
+  const [verFiltros, setVerFiltros] = React.useState(false)
+  const [verAlcance, setVerAlcance] = React.useState(false)
   React.useEffect(() => { setSeleccion(new Set()); setOrden(null) }, [fam?.key, f.desde, f.hasta])
   // Ronda 7 (R7-REP-02): la selección es de la consulta visible; al cambiar un filtro se descarta
   // (antes quedaba «Selección: 1 registros» con un filtro sin filas)
@@ -440,20 +448,20 @@ export function CentroReportes() {
             <ChevronRight className="text-muted-foreground size-4" />
           </Link>
         )}
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-4">
             {/* Familias */}
-            <div className="bg-card flex flex-wrap items-center gap-1 rounded-xl border border-border p-1">
+            <div role="tablist" aria-label="Familia de reporte" className="bg-card no-scrollbar flex w-0 min-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border p-1 lg:w-auto lg:flex-wrap lg:overflow-visible">
               {principales.map((x) => (
-                <button key={x.key} onClick={() => x.key !== fam.key && irAFamilia(x.key)}
-                  className={cn('flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors',
+                <button key={x.key} type="button" role="tab" aria-selected={x.key === fam.key} onClick={() => x.key !== fam.key && irAFamilia(x.key)}
+                  className={cn('flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold whitespace-nowrap transition-colors lg:min-h-0',
                     x.key === fam.key ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-secondary')}>
                   <x.icono className="size-4" />{x.label}
                 </button>
               ))}
               {extras.length > 0 && (
                 <Select value={fam.extra ? fam.key : '__'} onValueChange={(v) => v !== '__' && v !== fam.key && irAFamilia(v)}>
-                  <SelectTrigger className={cn('h-9 w-auto min-w-36 border-0 text-[13px] font-semibold', fam.extra ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}>
+                  <SelectTrigger className={cn('h-9 w-auto min-w-36 shrink-0 border-0 text-[13px] font-semibold max-lg:h-11', fam.extra ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -470,23 +478,34 @@ export function CentroReportes() {
             </div>
 
             {/* Búsqueda y salidas */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-60 flex-1">
+            <div className="grid grid-cols-6 items-center gap-2 sm:flex sm:flex-wrap">
+              <div className="relative col-span-6 min-w-0 sm:min-w-60 sm:flex-1">
                 <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                 <Input defaultValue={f.q} key={fam.key} placeholder={fam.buscar} className="h-10 pl-9"
                   onChange={(e) => { const v = e.target.value; setPedida('…'); window.clearTimeout((window as any).__qRep); (window as any).__qRep = window.setTimeout(() => poner({ q: v || null }), 300) }} />
               </div>
-              <Button variant="outline" onClick={abrirPrevia} className="text-info border-info/40"><Eye className="size-4" />Vista previa</Button>
-              <Button variant="outline" onClick={() => exportar('excel')} disabled={ocupado}><FileSpreadsheet className="text-success size-4" />Exportar Excel</Button>
-              <Button variant="outline" onClick={() => exportar('pdf')} disabled={ocupado} className="text-destructive"><FileText className="size-4" />PDF</Button>
+              <Button variant="outline" onClick={abrirPrevia} className="text-info border-info/40 col-span-3"><Eye className="size-4" />Vista previa</Button>
+              <Button variant="outline" onClick={() => exportar('excel')} disabled={ocupado} className="col-span-3"><FileSpreadsheet className="text-success size-4" />Exportar Excel</Button>
+              <Button variant="outline" onClick={() => exportar('pdf')} disabled={ocupado} className="text-destructive col-span-2 px-2 sm:px-4"><FileText className="size-4" />PDF</Button>
               <Button variant="outline" onClick={() => exportar('jpg')} disabled={ocupado || !hayFotos}
-                title={hayFotos ? 'Lámina JPG con las fotos oficiales' : 'Sin evidencias en lo filtrado'} className="text-info"><ImageIcon className="size-4" />Panel JPG</Button>
+                title={hayFotos ? 'Lámina JPG con las fotos oficiales' : 'Sin evidencias en lo filtrado'} className="text-info col-span-2 px-2 sm:px-4"><ImageIcon className="size-4" />Panel JPG</Button>
               <Button variant="outline" onClick={() => exportar('mapa')} disabled={ocupado || !hayPuntos}
-                title={hayPuntos ? 'GeoJSON con los puntos georreferenciados' : 'Sin coordenadas en lo filtrado'} className="text-info"><MapPin className="size-4" />Mapa</Button>
+                title={hayPuntos ? 'GeoJSON con los puntos georreferenciados' : 'Sin coordenadas en lo filtrado'} className="text-info col-span-2 px-2 sm:px-4"><MapPin className="size-4" />Mapa</Button>
             </div>
 
-            {/* Filtros */}
-            <div className="flex flex-wrap gap-2">
+            {/* Filtros: en el celular, plegados tras un botón con el resumen a la vista */}
+            <div className="flex items-center gap-2 lg:hidden">
+              <Button variant="outline" className="shrink-0" aria-expanded={verFiltros} onClick={() => setVerFiltros((v) => !v)}>
+                <SlidersHorizontal className="size-4" />Filtros
+                {nFiltros > 2 && <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-[12px] font-bold">{nFiltros - 2}</span>}
+                <ChevronDown className={cn('size-4 transition-transform', verFiltros && 'rotate-180')} />
+              </Button>
+              <p className="text-muted-foreground min-w-0 flex-1 truncate text-[12.5px]">
+                {fam.sinFechas ? 'Registro maestro vigente' : `${fmtDate(f.desde)} – ${fmtDate(f.hasta)}`}
+                {f.estado && ` · ${fam.estados?.find((e) => e[0] === f.estado)?.[1] ?? ''}`}
+              </p>
+            </div>
+            <div className={cn('grid grid-cols-2 gap-2 sm:flex sm:flex-wrap', !verFiltros && 'max-lg:hidden')}>
               {!fam.sinFechas && <>
                 <Campo icono={CalendarDays} t="Fecha inicial"><input type="date" value={f.desde} max={f.hasta} onChange={(e) => e.target.value && poner({ desde: e.target.value })} className="bg-transparent text-[13px] outline-none" /></Campo>
                 <Campo icono={CalendarDays} t="Fecha final"><input type="date" value={f.hasta} min={f.desde} onChange={(e) => e.target.value && poner({ hasta: e.target.value })} className="bg-transparent text-[13px] outline-none" /></Campo>
@@ -496,7 +515,7 @@ export function CentroReportes() {
                   .sort((a, b) => (s.orden === 'num' ? Number(a) - Number(b) : a.localeCompare(b, 'es', { numeric: true })))
                 return (
                   <Campo key={s.k} icono={s.icono} t={s.t}>
-                    <select value={sel(s.k)} onChange={(e) => poner({ [`s_${s.k}`]: e.target.value || null })} className="max-w-40 bg-transparent text-[13px] outline-none">
+                    <select value={sel(s.k)} onChange={(e) => poner({ [`s_${s.k}`]: e.target.value || null })} className="w-full bg-transparent text-[13px] outline-none sm:max-w-40">
                       <option value="">Todos</option>
                       {opciones.map((o) => <option key={o} value={o}>{etiquetaSel(s, o)}</option>)}
                     </select>
@@ -505,14 +524,14 @@ export function CentroReportes() {
               })}
               {fam.estados && (
                 <Campo icono={Activity} t="Estado">
-                  <select value={f.estado} onChange={(e) => poner({ estado: e.target.value || null })} className="max-w-44 bg-transparent text-[13px] outline-none">
+                  <select value={f.estado} onChange={(e) => poner({ estado: e.target.value || null })} className="w-full bg-transparent text-[13px] outline-none sm:max-w-44">
                     <option value="">Todos</option>
                     {fam.estados.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
                   </select>
                 </Campo>
               )}
               {(nFiltros > 2 || seleccion.size > 0) && (
-                <Button variant="ghost" size="sm" className="self-center" onClick={() => { setSeleccion(new Set()); poner({ estado: null, q: null, ...Object.fromEntries(fam.selectores.map((s) => [`s_${s.k}`, null])) }) }}>
+                <Button variant="ghost" size="sm" className="col-span-2 self-center" onClick={() => { setSeleccion(new Set()); poner({ estado: null, q: null, ...Object.fromEntries(fam.selectores.map((s) => [`s_${s.k}`, null])) }) }}>
                   <X className="size-3.5" />Limpiar filtros
                 </Button>
               )}
@@ -526,7 +545,64 @@ export function CentroReportes() {
                 ) : ordenadas.length === 0 ? (
                   <div className="text-muted-foreground flex flex-col items-center gap-2 p-10 text-[13px]"><CircleSlash className="size-6" />Sin registros con estos filtros.</div>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <>
+                  {/* Celular y tableta: una tarjeta por registro */}
+                  <div className="lg:hidden">
+                    <div className="flex items-center gap-2 border-b border-border px-3 py-1">
+                      <label className="flex min-h-11 items-center gap-2 text-[13px] font-semibold">
+                        <input type="checkbox" className="size-5" checked={todasMarcadas}
+                          onChange={() => setSeleccion(todasMarcadas ? new Set() : new Set(ordenadas.map((r) => indice.get(r)!)))} />
+                        Todo
+                      </label>
+                      {columnasPantalla.some((c) => c.orden) && (
+                        <label className="text-muted-foreground ml-auto flex min-h-11 items-center gap-1.5 text-[12.5px]">
+                          <ArrowUpDown className="size-3.5" />
+                          <select aria-label="Ordenar por" value={orden ? `${orden.k}|${orden.asc ? 'a' : 'd'}` : ''}
+                            onChange={(e) => { const [k, d] = e.target.value.split('|'); setOrden(k ? { k, asc: d === 'a' } : null) }}
+                            className="text-foreground max-w-44 bg-transparent font-semibold outline-none">
+                            <option value="">Orden original</option>
+                            {columnasPantalla.filter((c) => c.orden).flatMap((c) => [
+                              <option key={c.k + 'a'} value={`${c.k}|a`}>{c.t} ↑</option>,
+                              <option key={c.k + 'd'} value={`${c.k}|d`}>{c.t} ↓</option>,
+                            ])}
+                          </select>
+                        </label>
+                      )}
+                    </div>
+                    <ul className="divide-y divide-border">
+                      {visibles.map((r) => {
+                        const i = indice.get(r)!
+                        const [c1, c2, ...resto] = columnasPantalla
+                        const celda = (c: Columna) => (c.ver ? c.ver(r) : c.v(r))
+                        return (
+                          <li key={i} className={cn('flex gap-3 px-3 py-3', seleccion.has(i) && 'bg-primary/5')}>
+                            <label className="-my-2 -ml-1 grid size-11 shrink-0 place-items-center">
+                              <input type="checkbox" className="size-5" aria-label="Seleccionar" checked={seleccion.has(i)}
+                                onChange={() => { const n = new Set(seleccion); if (n.has(i)) n.delete(i); else n.add(i); setSeleccion(n) }} />
+                            </label>
+                            <div className="min-w-0 flex-1 text-[13px]">
+                              <p className="flex flex-wrap items-baseline gap-x-2 leading-snug">
+                                {c1 && <span className="font-semibold"><span className="text-muted-foreground mr-1 text-[12px] font-normal">{c1.t}</span>{celda(c1)}</span>}
+                                {c2 && <span><span className="text-muted-foreground mr-1 text-[12px]">· {c2.t}</span>{celda(c2)}</span>}
+                              </p>
+                              {resto.length > 0 && (
+                                <dl className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1">
+                                  {resto.map((c) => (
+                                    <div key={c.k} className={cn('min-w-0', (c.ancho ?? 12) >= 24 && 'col-span-2')}>
+                                      <dt className="text-muted-foreground text-[12px]">{c.t}</dt>
+                                      <dd className="break-words">{celda(c)}</dd>
+                                    </div>
+                                  ))}
+                                </dl>
+                              )}
+                              <AccionesTarjeta fam={fam} r={r} rol={role} />
+                            </div>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                  <div className="hidden overflow-x-auto lg:block">
                     <table className="w-full text-[13px]">
                       <thead className="bg-secondary/50 text-left">
                         <tr>
@@ -565,6 +641,7 @@ export function CentroReportes() {
                       </tbody>
                     </table>
                   </div>
+                  </>
                 )}
               </CardContent>
             </Card>
@@ -573,7 +650,7 @@ export function CentroReportes() {
             {ordenadas.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-3 text-[13px]">
                 <span className="flex items-center gap-2">Mostrar
-                  <select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} className="bg-card rounded-md border border-border px-2 py-1">
+                  <select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} className="bg-card rounded-md border border-border px-2 py-1 max-lg:min-h-11">
                     {POR_PAGINA.map((p) => <option key={p} value={p}>{p}</option>)}
                   </select> por página
                 </span>
@@ -586,11 +663,20 @@ export function CentroReportes() {
           {/* Columna derecha: alcance e historial */}
           <div className="space-y-4">
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-[15px]"><Target className="text-primary size-5" />Alcance</CardTitle></CardHeader>
-              <CardContent className="space-y-3 text-[12.5px]">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-[15px]">
+                  <button type="button" aria-expanded={verAlcance} onClick={() => setVerAlcance((v) => !v)}
+                    className="flex w-full items-center gap-2 text-left max-xl:min-h-11 xl:pointer-events-none">
+                    <Target className="text-primary size-5" />Alcance
+                    <span className="text-muted-foreground ml-auto text-[12.5px] font-normal">{fmtNumber(elegidas.length)} {seleccion.size ? 'seleccionados' : 'filtrados'}</span>
+                    <ChevronDown className={cn('text-muted-foreground size-4 transition-transform xl:hidden', verAlcance && 'rotate-180')} />
+                  </button>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className={cn('space-y-3 text-[12.5px]', !verAlcance && 'max-xl:hidden')}>
                 <div>
                   <p className="flex items-center gap-2 font-semibold"><Filter className="size-4" />Filtros aplicados
-                    <span className="bg-success/12 text-success ml-auto rounded-full px-2 py-0.5 text-[11.5px]">{nFiltros} filtros</span></p>
+                    <span className="bg-success/12 text-success ml-auto rounded-full px-2 py-0.5 text-[12px]">{nFiltros} filtros</span></p>
                   <ul className="text-muted-foreground mt-1 space-y-0.5 pl-6">{aplicados.map((a) => <li key={a}>{a}</li>)}</ul>
                 </div>
                 <Dato i={User} t="Usuario" v={usuario} />
@@ -622,12 +708,12 @@ export function CentroReportes() {
                           {e.estado === 'listo' ? (
                             <>
                               <span className="bg-success/12 text-success rounded-full px-2 py-0.5 font-semibold">Listo</span>
-                              <button onClick={() => descargar(e)} className="text-info flex items-center gap-1 font-semibold hover:underline"><Download className="size-3.5" />Descargar</button>
+                              <button type="button" onClick={() => descargar(e)} className="text-info flex items-center gap-1 font-semibold hover:underline max-lg:min-h-11"><Download className="size-3.5" />Descargar</button>
                             </>
                           ) : e.estado === 'en_proceso' && !viejo ? (
                             <>
                               <span className="bg-info/10 text-info flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold"><Loader2 className="size-3 animate-spin" />En proceso</span>
-                              {progreso?.id === e.id && <button onClick={() => { cancelar.current = e.id }} className="text-muted-foreground hover:text-foreground" title="Cancelar"><X className="size-3.5" /></button>}
+                              {progreso?.id === e.id && <button type="button" onClick={() => { cancelar.current = e.id }} className="text-muted-foreground hover:text-foreground grid place-items-center max-lg:size-11" title="Cancelar" aria-label="Cancelar"><X className="size-3.5" /></button>}
                             </>
                           ) : (
                             <span className={cn('rounded-full px-2 py-0.5 font-semibold', e.estado === 'error' ? 'bg-destructive/10 text-destructive' : 'bg-secondary text-muted-foreground')} title={e.error ?? ''}>
@@ -695,9 +781,9 @@ export function CentroReportes() {
 
 function Campo({ icono: I, t, children }: { icono: any; t: string; children: React.ReactNode }) {
   return (
-    <label className="bg-card flex items-center gap-2 rounded-lg border border-border px-3 py-1.5">
-      <I className="text-muted-foreground size-4" />
-      <span className="flex flex-col"><span className="text-[11.5px] font-semibold">{t}</span>{children}</span>
+    <label className="bg-card flex min-w-0 items-center gap-2 rounded-lg border border-border px-3 py-1.5">
+      <I className="text-muted-foreground size-4 shrink-0" />
+      <span className="flex min-w-0 flex-1 flex-col"><span className="text-[12px] font-semibold">{t}</span>{children}</span>
     </label>
   )
 }
@@ -706,13 +792,32 @@ function Dato({ i: I, t, v }: { i: any; t: string; v: React.ReactNode }) {
   return <p className="flex items-center gap-2 border-t border-border pt-2"><I className="text-muted-foreground size-4" /><span className="w-20 font-semibold">{t}</span><span className="min-w-0 flex-1 truncate">{v}</span></p>
 }
 
-function Acciones({ fam, r, rol }: { fam: Familia; r: any; rol: string }) {
-  const [abierto, setAbierto] = React.useState(false)
+function accionesDe(fam: Familia, r: any, rol: string) {
   const ver = fam.ver?.(r)
   // «Editar autorizado»: solo quien puede editar el registro de origen (el servidor lo vuelve a comprobar)
   const editar = ['admin', 'supervisor', 'residente'].includes(rol) ? fam.editar?.(r) : null
   const ev = fam.evidencias?.(r)
-  const items = [ver && { href: ver, t: 'Ver registro', i: Eye }, editar && { href: editar, t: 'Editar autorizado', i: Pencil }, ev && { href: ev, t: 'Ver evidencias', i: ImageIcon }].filter(Boolean) as { href: string; t: string; i: any }[]
+  return [ver && { href: ver, t: 'Ver registro', i: Eye }, editar && { href: editar, t: 'Editar autorizado', i: Pencil }, ev && { href: ev, t: 'Ver evidencias', i: ImageIcon }].filter(Boolean) as { href: string; t: string; i: any }[]
+}
+
+/** Las mismas acciones que la tabla, como botones a la vista en la tarjeta del celular */
+function AccionesTarjeta({ fam, r, rol }: { fam: Familia; r: any; rol: string }) {
+  const items = accionesDe(fam, r, rol)
+  if (!items.length) return null
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {items.map((x) => (
+        <Link key={x.t} href={x.href} className="bg-card hover:bg-secondary text-primary inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-[13px] font-semibold">
+          <x.i className="size-4" />{x.t}
+        </Link>
+      ))}
+    </div>
+  )
+}
+
+function Acciones({ fam, r, rol }: { fam: Familia; r: any; rol: string }) {
+  const [abierto, setAbierto] = React.useState(false)
+  const items = accionesDe(fam, r, rol)
   return (
     <div className="relative flex items-center justify-center gap-1">
       {items.map((x) => (
@@ -736,21 +841,22 @@ function Acciones({ fam, r, rol }: { fam: Familia; r: any; rol: string }) {
 function Paginas({ pagina, paginas, ir }: { pagina: number; paginas: number; ir: (p: number) => void }) {
   const nums: (number | '…')[] = []
   for (let p = 0; p < paginas; p++) {
-    if (p < 5 || p === paginas - 1 || Math.abs(p - pagina) <= 1) nums.push(p)
+    // En el celular caben menos botones (44 px): primera, última y vecinas de la actual
+    if (p === 0 || p === paginas - 1 || Math.abs(p - pagina) <= 1 || (pagina < 2 && p < 3)) nums.push(p)
     else if (nums[nums.length - 1] !== '…') nums.push('…')
   }
-  const B = ({ p, children, off }: { p: number; children: React.ReactNode; off?: boolean }) => (
-    <button disabled={off} onClick={() => ir(p)} className="hover:bg-secondary grid size-8 place-items-center rounded-md disabled:opacity-40">{children}</button>
+  const B = ({ p, children, off, extremo }: { p: number; children: React.ReactNode; off?: boolean; extremo?: boolean }) => (
+    <button type="button" disabled={off} onClick={() => ir(p)} className={cn('hover:bg-secondary grid size-8 place-items-center rounded-md disabled:opacity-40 max-lg:size-11', extremo && 'max-sm:hidden')}>{children}</button>
   )
   return (
-    <div className="flex items-center gap-0.5">
-      <B p={0} off={pagina === 0}><ChevronsLeft className="size-4" /></B>
+    <div className="flex flex-wrap items-center gap-0.5">
+      <B p={0} off={pagina === 0} extremo><ChevronsLeft className="size-4" /></B>
       <B p={pagina - 1} off={pagina === 0}><ChevronLeft className="size-4" /></B>
       {nums.map((p, k) => p === '…' ? <span key={`e${k}`} className="px-1">…</span> : (
-        <button key={p} onClick={() => ir(p)} className={cn('grid size-8 place-items-center rounded-md tabular-nums', p === pagina ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary')}>{p + 1}</button>
+        <button key={p} type="button" onClick={() => ir(p)} className={cn('grid size-8 place-items-center rounded-md tabular-nums max-lg:size-11', p === pagina ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary')}>{p + 1}</button>
       ))}
       <B p={pagina + 1} off={pagina >= paginas - 1}><ChevronRight className="size-4" /></B>
-      <B p={paginas - 1} off={pagina >= paginas - 1}><ChevronsRight className="size-4" /></B>
+      <B p={paginas - 1} off={pagina >= paginas - 1} extremo><ChevronsRight className="size-4" /></B>
     </div>
   )
 }

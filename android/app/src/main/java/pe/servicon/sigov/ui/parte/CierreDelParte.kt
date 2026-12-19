@@ -7,9 +7,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,7 +29,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.AzulClaro
 import pe.servicon.sigov.ui.theme.Semaforo
+import pe.servicon.sigov.ui.theme.TintaSuave
 
 /** El estado del parte dicho en palabras. */
 fun estadoDelParte(estado: String?, envioEnCola: Boolean = false): String = if (estado == "enviado" && envioEnCola)
@@ -45,19 +51,12 @@ val ParteLocal.editable: Boolean get() = estado == "borrador" || estado == "obse
  */
 @Composable
 fun DatosDelDia(parte: ParteLocal, alEditar: () -> Unit, vehiculos: List<String> = emptyList(), supervisor: String? = null) {
-    Card(
-        onClick = alEditar,
-        enabled = parte.editable,
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface, disabledContainerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.WbSunny, contentDescription = null, tint = Marca.Naranja)
+    TarjetaUx(alTocar = alEditar, habilitada = parte.editable) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconoUx(Icons.Outlined.Schedule, Marca.Naranja)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Datos del día", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text("Datos del día", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 // Ya no es un paso obligatorio (SEG-V2-OBS-13): el horario y el
                 // personal salen de las actividades registradas si no se tocan
                 Text(
@@ -66,7 +65,7 @@ fun DatosDelDia(parte: ParteLocal, alEditar: () -> Unit, vehiculos: List<String>
                         parte.personal?.let { "$it personas" },
                     ).joinToString(" · ").ifBlank { "Opcional · el horario y el personal se completan solos" },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = TintaSuave,
                 )
                 // Lo que el sistema ya sabe y va igual al reporte (OBS-33)
                 val sabido = listOfNotNull(
@@ -74,10 +73,18 @@ fun DatosDelDia(parte: ParteLocal, alEditar: () -> Unit, vehiculos: List<String>
                     supervisor?.let { "Supervisor $it" },
                 ).joinToString(" · ")
                 if (sabido.isNotBlank()) {
-                    Text(sabido, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(sabido, style = MaterialTheme.typography.bodySmall, color = TintaSuave)
                 }
             }
-            if (parte.editable) Text("Editar", color = Marca.Azul, style = MaterialTheme.typography.labelLarge)
+            if (parte.editable) {
+                Surface(color = Marca.Azul.copy(alpha = 0.08f), shape = RoundedCornerShape(50)) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Edit, contentDescription = null, tint = Marca.Azul, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Editar", color = Marca.Azul, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
         }
     }
 }
@@ -138,25 +145,33 @@ fun ObservacionDelSupervisor(
     alAbrirActividad: (() -> Unit)? = null,
     alVerActividades: (() -> Unit)? = null,
 ) {
-    Row(
-        Modifier.fillMaxWidth().background(Semaforo.Vencido.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).padding(14.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = Semaforo.Vencido)
-        Column {
-            Text("Reporte observado por el supervisor", style = MaterialTheme.typography.labelLarge, color = Semaforo.Vencido)
-            listOfNotNull(por, cuando).takeIf { it.isNotEmpty() }?.let {
-                Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(nota, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                "Corrige el registro observado (metrado, nota o fotos) aquí en el reporte y vuelve a enviarlo. No es un formato SSOMA: no se fotografía.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (alAbrirActividad != null && actividad != null) {
-                TextButton(onClick = alAbrirActividad, contentPadding = PaddingValues(0.dp)) { Text("Abrir la actividad observada: $actividad") }
-            } else if (alVerActividades != null) {
-                TextButton(onClick = alVerActividades, contentPadding = PaddingValues(0.dp)) { Text("Ver las actividades del reporte") }
+    TarjetaUx {
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            Box(Modifier.width(4.dp).fillMaxHeight().background(Marca.Naranja))
+            Column(Modifier.weight(1f).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                EtiquetaUx("Reporte observado por el supervisor", Marca.Naranja, Icons.Outlined.WarningAmber)
+                Text("«$nota»", style = MaterialTheme.typography.bodyLarge, color = Color(0xFF8A3A06))
+                listOfNotNull(por, cuando).takeIf { it.isNotEmpty() }?.let {
+                    Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = TintaSuave)
+                }
+                Text(
+                    "Corrige el registro observado (metrado, nota o fotos) aquí en el reporte y vuelve a enviarlo. No es un formato SSOMA: no se fotografía.",
+                    style = MaterialTheme.typography.bodySmall, color = TintaSuave,
+                )
+                if (alAbrirActividad != null && actividad != null) {
+                    Button(
+                        onClick = alAbrirActividad,
+                        colors = ButtonDefaults.buttonColors(containerColor = Marca.Naranja),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text("Abrir la actividad observada: $actividad", fontWeight = FontWeight.SemiBold) }
+                } else if (alVerActividades != null) {
+                    OutlinedButton(
+                        onClick = alVerActividades,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text("Ver las actividades del reporte", color = Marca.Naranja) }
+                }
             }
         }
     }
@@ -167,12 +182,17 @@ fun ObservacionDelSupervisor(
 fun BotonEnviar(reenviar: Boolean, alTocar: () -> Unit) {
     Button(
         onClick = alTocar,
-        modifier = Modifier.fillMaxWidth().height(54.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
+        modifier = Modifier.fillMaxWidth().height(52.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Marca.VerdeBandera),
     ) {
-        Icon(Icons.Outlined.Send, contentDescription = null)
+        Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null)
         Spacer(Modifier.width(8.dp))
-        Text(if (reenviar) "Corregido: volver a enviar" else "Cerrar y enviar al supervisor", fontWeight = FontWeight.SemiBold)
+        Text(
+            if (reenviar) "Corregido: volver a enviar" else "Cerrar y enviar al supervisor",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -205,18 +225,22 @@ fun DialogoEnviar(registros: Int, sinFotos: Int, faltanDatos: Boolean, alCerrar:
 @Composable
 fun HistorialDelParte(historial: List<VersionDelParte>) {
     var abierto by remember { mutableStateOf(false) }
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth().clickable { abierto = !abierto }, verticalAlignment = Alignment.CenterVertically) {
+    TarjetaUx {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { abierto = !abierto },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.History, contentDescription = null, tint = Marca.Azul, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
                 Text("Historial del reporte", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text(
                     "Versión ${historial.maxOf { it.version }} · " + if (abierto) "Ocultar" else "Ver",
-                    style = MaterialTheme.typography.labelMedium, color = Marca.Azul,
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = AzulClaro,
+                )
+                Icon(
+                    if (abierto) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = null, tint = AzulClaro, modifier = Modifier.size(20.dp),
                 )
             }
             val filas = if (abierto) historial.reversed() else historial.takeLast(1)
@@ -224,7 +248,7 @@ fun HistorialDelParte(historial: List<VersionDelParte>) {
                 val (titulo, color) = when (v.accion) {
                     "enviado" -> (if (v.version > 1) "Reenviado (versión ${v.version})" else "Enviado (versión 1)") to Marca.Azul
                     "observado" -> "Observado por el supervisor" to Semaforo.Vencido
-                    else -> "Validado" to Color(0xFF15803D)
+                    else -> "Validado" to Marca.VerdeBandera
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(Modifier.padding(top = 5.dp).size(8.dp).clip(CircleShape).background(color))
@@ -233,7 +257,7 @@ fun HistorialDelParte(historial: List<VersionDelParte>) {
                         Text(
                             listOfNotNull(Peru.fechaHora(v.at), v.por).joinToString(" · ") +
                                 (v.actividades?.takeIf { v.accion == "enviado" && it > 0 }?.let { " · $it actividades" } ?: ""),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall, color = TintaSuave,
                         )
                         v.nota?.takeIf { it.isNotBlank() }?.let { Text("«$it»", style = MaterialTheme.typography.bodySmall) }
                     }

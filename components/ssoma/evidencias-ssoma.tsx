@@ -87,7 +87,7 @@ export function EvidenciasSsoma({ objetoTipo, objetoId, codigoObjeto, evidencias
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <div>
             <CardTitle className="text-[14px]">Evidencias de {objetoTipo === 'hallazgo' ? 'hallazgo' : objetoTipo === 'documento' ? 'documento' : 'inspección'}</CardTitle>
-            <p className="mt-1 inline-flex rounded-md bg-violet-500/10 px-2 py-0.5 text-[11.5px] text-violet-700 dark:text-violet-300">Componente reutilizable en inspección o hallazgo; conserva vínculo y permisos</p>
+            <p className="mt-1 inline-flex rounded-md bg-violet-500/10 px-2 py-0.5 text-[12px] text-violet-700 dark:text-violet-300">Componente reutilizable en inspección o hallazgo; conserva vínculo y permisos</p>
           </div>
           <div className="flex gap-2">
             <Button size="sm" onClick={() => setAbierto(true)}><Paperclip className="size-4" />Adjuntar evidencia</Button>
@@ -117,7 +117,7 @@ export function EvidenciasSsoma({ objetoTipo, objetoId, codigoObjeto, evidencias
                   <div className="bg-muted flex aspect-[4/3] items-center justify-center">
                     {url ? <img src={url} alt="" className="size-full object-cover" /> : <FileText className="text-destructive size-10" />}
                   </div>
-                  <div className="space-y-1 p-2 text-[11.5px]">
+                  <div className="space-y-1 p-2 text-[12px]">
                     <p className="truncate font-semibold">{t.codigo} {t.nombre}</p>
                     {t.borrador && <Badge variant="outline">Borrador</Badge>}
                     <div className="flex gap-1">
@@ -162,7 +162,7 @@ export function EvidenciasSsoma({ objetoTipo, objetoId, codigoObjeto, evidencias
               {...(origen === 'camara' ? { capture: 'environment' as any } : {})} onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
             <label className="block space-y-1"><span className="font-medium">Descripción <span className="text-destructive">*</span></span>
               <Textarea rows={2} maxLength={250} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} placeholder="Qué muestra y para qué respalda" />
-              <span className="text-muted-foreground block text-right text-[11px]">{descripcion.length}/250</span></label>
+              <span className="text-muted-foreground block text-right text-[12px]">{descripcion.length}/250</span></label>
             {archivo ? (
               <p className="flex items-center gap-2"><span className="text-muted-foreground">Archivo seleccionado:</span><strong>{archivo.name}</strong>
                 <span className="text-muted-foreground">{pesoArchivo(archivo.size)}</span><button onClick={() => setArchivo(null)} aria-label="Quitar"><X className="size-4" /></button></p>

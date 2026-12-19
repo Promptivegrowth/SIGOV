@@ -97,6 +97,15 @@ fun PantallaAcceso(
                 ),
                 keyboardActions = KeyboardActions(onNext = { foco.moveFocus(FocusDirection.Down) }),
                 shape = RoundedCornerShape(14.dp),
+                // Rediseño UX (12/2026): solo color; tamaño y posición, iguales
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Marca.Azul,
+                    focusedLabelColor = Marca.Azul,
+                    focusedLeadingIconColor = Marca.Azul,
+                    unfocusedBorderColor = pe.servicon.sigov.ui.theme.Borde,
+                    focusedContainerColor = androidx.compose.ui.graphics.Color.White,
+                    unfocusedContainerColor = androidx.compose.ui.graphics.Color.White,
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 62.dp),
@@ -127,6 +136,15 @@ fun PantallaAcceso(
                 ),
                 keyboardActions = KeyboardActions(onDone = { teclado?.hide(); vm.entrar() }),
                 shape = RoundedCornerShape(14.dp),
+                // Rediseño UX (12/2026): solo color; tamaño y posición, iguales
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Marca.Azul,
+                    focusedLabelColor = Marca.Azul,
+                    focusedLeadingIconColor = Marca.Azul,
+                    unfocusedBorderColor = pe.servicon.sigov.ui.theme.Borde,
+                    focusedContainerColor = androidx.compose.ui.graphics.Color.White,
+                    unfocusedContainerColor = androidx.compose.ui.graphics.Color.White,
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 62.dp),
@@ -157,6 +175,7 @@ fun PantallaAcceso(
                 onClick = { teclado?.hide(); vm.entrar() },
                 enabled = !estado.cargando && estado.correo.isNotBlank() && estado.contrasena.isNotBlank(),
                 shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(58.dp),
@@ -176,7 +195,7 @@ fun PantallaAcceso(
 
             Text(
                 "Grupo Servicon V&D EIRL",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )

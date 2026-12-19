@@ -123,13 +123,9 @@ fun PantallaPerfil(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 // La tarjeta de identidad: quién registra
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Borde),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                // Rediseño UX (12/2026): tarjetas blancas con sombra suave y los
+                // datos agrupados en una sola tarjeta con separadores.
+                pe.servicon.sigov.ui.documentos.TarjetaBlanca {
                     Row(
                         Modifier.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -164,20 +160,29 @@ fun PantallaPerfil(
                     }
                 }
 
-                Dato(Icons.Outlined.Badge, "Puesto", estado.puesto.ifBlank { rolLegible(estado.rol) })
-                Dato(
-                    Icons.Outlined.Groups, "Cuadrilla",
-                    listOfNotNull(
-                        estado.cuadrillaCodigo.ifBlank { null },
-                        estado.cuadrilla.ifBlank { null },
-                    ).joinToString(" · ").ifBlank { "Sin cuadrilla asignada" },
-                )
-                Dato(
-                    Icons.Outlined.CloudUpload, "Registros por enviar",
-                    if (estado.pendientes == 0) "Todo sincronizado"
-                    else "${estado.pendientes} esperando señal",
-                )
-                Dato(Icons.Outlined.Info, "Versión", BuildConfig.VERSION_NAME)
+                pe.servicon.sigov.ui.documentos.TituloSeccion("Tu cuenta", Modifier.padding(top = 6.dp))
+                pe.servicon.sigov.ui.documentos.TarjetaBlanca {
+                    Column {
+                        Dato(Icons.Outlined.Badge, "Puesto", estado.puesto.ifBlank { rolLegible(estado.rol) })
+                        HorizontalDivider(color = Borde, modifier = Modifier.padding(start = 66.dp))
+                        Dato(
+                            Icons.Outlined.Groups, "Cuadrilla",
+                            listOfNotNull(
+                                estado.cuadrillaCodigo.ifBlank { null },
+                                estado.cuadrilla.ifBlank { null },
+                            ).joinToString(" · ").ifBlank { "Sin cuadrilla asignada" },
+                        )
+                        HorizontalDivider(color = Borde, modifier = Modifier.padding(start = 66.dp))
+                        Dato(
+                            Icons.Outlined.CloudUpload, "Registros por enviar",
+                            if (estado.pendientes == 0) "Todo sincronizado"
+                            else "${estado.pendientes} esperando señal",
+                            color = if (estado.pendientes == 0) Marca.VerdeBandera else Marca.Naranja,
+                        )
+                        HorizontalDivider(color = Borde, modifier = Modifier.padding(start = 66.dp))
+                        Dato(Icons.Outlined.Info, "Versión", BuildConfig.VERSION_NAME)
+                    }
+                }
 
                 AvisoInformativo(
                     "Si cierras sesión, lo que esté esperando señal se queda guardado " +
@@ -186,8 +191,10 @@ fun PantallaPerfil(
 
                 OutlinedButton(
                     onClick = { confirmando = true },
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = MaterialTheme.colorScheme.error),
                 ) {
                     Icon(Icons.Outlined.Logout, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -235,36 +242,28 @@ fun PantallaPerfil(
 }
 
 @Composable
-private fun Dato(icono: ImageVector, etiqueta: String, valor: String) {
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Borde),
-        modifier = Modifier.fillMaxWidth(),
+private fun Dato(icono: ImageVector, etiqueta: String, valor: String, color: Color = Marca.Azul) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(icono, contentDescription = null, tint = Marca.Azul, modifier = Modifier.size(20.dp))
-            // La etiqueta ocupa lo suyo y el valor se lleva el resto: al
-            // revés, un valor largo partía la palabra de la etiqueta.
-            Text(
-                etiqueta,
-                style = MaterialTheme.typography.bodyMedium,
-                color = TintaSuave,
-                maxLines = 1,
-            )
-            Text(
-                valor,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        pe.servicon.sigov.ui.documentos.IconoEnCuadro(icono, color, 40.dp)
+        // La etiqueta ocupa lo suyo y el valor se lleva el resto: al
+        // revés, un valor largo partía la palabra de la etiqueta.
+        Text(
+            etiqueta,
+            style = MaterialTheme.typography.bodyMedium,
+            color = TintaSuave,
+            maxLines = 1,
+        )
+        Text(
+            valor,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

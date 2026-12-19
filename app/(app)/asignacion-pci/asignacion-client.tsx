@@ -19,8 +19,9 @@ import { Input, Textarea } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { etiquetaPlazo } from '@/lib/hooks/use-plazos-pci'
-import { cn, fmtDate, fmtDateTime, fmtNumber, toISODate, addDays } from '@/lib/utils'
+import { fmtDate, fmtDateTime, fmtNumber, toISODate, addDays } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
+import { Plegable, Segmentado } from '@/components/pci/ux-pci'
 
 /**
  * «Asignar PCI completo» (maquetas 08/09; guía 3.3): designar todos los
@@ -126,12 +127,12 @@ export function AsignacionClient() {
     <>
       <PageHeader title="Asignar PCI completo" description="Retiro operativo exclusivo del Supervisor autorizado"
         actions={
-          <div className="bg-secondary inline-flex rounded-lg p-1">
-            {([['designacion', 'Designación', Users], ['historial', 'Historial', History]] as const).map(([k, t, I]) => (
-              <button key={k} onClick={() => fijar({ tab: k === 'designacion' ? '' : k })} className={cn('flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-semibold',
-                tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}><I className="size-3.5" />{t}</button>
-            ))}
-          </div>
+          <Segmentado
+            etiqueta="Sección"
+            valor={tab}
+            cambiar={(k) => fijar({ tab: k === 'designacion' ? '' : k })}
+            opciones={[{ v: 'designacion', t: 'Designación', icono: Users }, { v: 'historial', t: 'Historial', icono: History }]}
+          />
         } />
       <PageBody className="space-y-4">
         {tab === 'historial' ? (
@@ -143,15 +144,15 @@ export function AsignacionClient() {
                 <ul className="space-y-2">
                   {(d?.historial ?? []).length === 0 && <p className="text-muted-foreground text-[13px]">Este PCI aún no tiene designaciones.</p>}
                   {(d?.historial ?? []).map((h: any, k: number) => (
-                    <li key={k} className="rounded-lg border border-border px-3 py-2 text-[12.5px]">
+                    <li key={k} className="rounded-xl border border-border px-3.5 py-3 text-[13px] leading-snug">
                       <p className="flex flex-wrap items-center gap-2">
                         <Badge variant={h.estado === 'vigente' ? 'success' : h.estado === 'retirada' ? 'warning' : 'outline'}>
                           {h.estado === 'vigente' ? 'Vigente' : h.estado === 'retirada' ? 'Retirada' : 'Reemplazada'}</Badge>
                         <strong>{h.cuadrilla}</strong>{h.jefe && <span>· {h.jefe}</span>}
                         <span className="text-muted-foreground">· {fmtDate(h.desde)} – {fmtDate(h.hasta)}</span>
                       </p>
-                      <p className="text-muted-foreground mt-0.5">Designó {h.por ?? '—'} el {fmtDateTime(h.cuando)} · {h.asignados} ítems asignados · {h.conservados} conservan ejecución · Motivo: {h.motivo}</p>
-                      {h.retirada_at && <p className="text-warning mt-0.5">Retiró {h.retirada_por ?? '—'} el {fmtDateTime(h.retirada_at)} · {h.liberados} ítems liberados · Motivo: {h.motivo_retiro}</p>}
+                      <p className="text-muted-foreground mt-1 text-[12.5px]">Designó {h.por ?? '—'} el {fmtDateTime(h.cuando)} · {h.asignados} ítems asignados · {h.conservados} conservan ejecución · Motivo: {h.motivo}</p>
+                      {h.retirada_at && <p className="text-warning mt-1 text-[12.5px]">Retiró {h.retirada_por ?? '—'} el {fmtDateTime(h.retirada_at)} · {h.liberados} ítems liberados · Motivo: {h.motivo_retiro}</p>}
                     </li>
                   ))}
                 </ul>
@@ -161,7 +162,7 @@ export function AsignacionClient() {
         ) : (
           <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
             <Card>
-              <CardContent className="space-y-3 p-5 text-[13px]">
+              <CardContent className="space-y-3 p-4 text-[13px] sm:p-5">
                 <Fila etiqueta="PCI" obligatorio>
                   <ElegirPci pcis={pcis.data ?? []} valor={pciId} cambiar={(v) => fijar({ pci: v })} />
                 </Fila>
@@ -171,30 +172,30 @@ export function AsignacionClient() {
                 </Fila>
                 <Fila etiqueta="Cuadrilla" obligatorio>
                   <Select value={crew || '__'} onValueChange={(v) => setCrew(v === '__' ? '' : v)}>
-                    <SelectTrigger className="h-9"><Users className="text-muted-foreground size-3.5" /><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="h-9 max-sm:h-11"><Users className="text-muted-foreground size-3.5" /><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="__">Elegir cuadrilla</SelectItem>
                       {misCuadrillas.map((x) => <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}</SelectContent>
                   </Select>
                 </Fila>
                 <Fila etiqueta="Jefe" obligatorio>
                   <Select value={jefe || '__'} onValueChange={(v) => setJefe(v === '__' ? '' : v)} disabled={!crew}>
-                    <SelectTrigger className="h-9"><User className="text-muted-foreground size-3.5" /><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="h-9 max-sm:h-11"><User className="text-muted-foreground size-3.5" /><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="__">Elegir jefe</SelectItem>
                       {jefes.map(([id, n]) => <SelectItem key={id} value={id}>{n}</SelectItem>)}</SelectContent>
                   </Select>
                 </Fila>
                 <Fila etiqueta="Vigencia operacional" obligatorio>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="flex items-center gap-1.5"><Calendar className="text-muted-foreground size-3.5" />Desde
-                      <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="h-9 w-40" /></label>
-                    <label className="flex items-center gap-1.5">Hasta
-                      <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="h-9 w-40" /></label>
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+                    <label className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-1.5"><span className="text-muted-foreground flex items-center gap-1.5 text-[12px] sm:text-[13px]"><Calendar className="size-3.5" />Desde</span>
+                      <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="h-11 w-full min-w-0 sm:h-9 sm:w-40" /></label>
+                    <label className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-1.5"><span className="text-muted-foreground text-[12px] sm:text-[13px]">Hasta</span>
+                      <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="h-11 w-full min-w-0 sm:h-9 sm:w-40" /></label>
                   </div>
                 </Fila>
                 <Fila etiqueta="Motivo" obligatorio>
                   <div>
                     <Textarea rows={3} maxLength={250} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Distribución de trabajo" />
-                    <p className="text-muted-foreground text-right text-[11px]">{motivo.length} / 250</p>
+                    <p className="text-muted-foreground text-right text-[12px]">{motivo.length} / 250</p>
                   </div>
                 </Fila>
                 {d && (
@@ -224,7 +225,7 @@ export function AsignacionClient() {
                     <Metrica icono={Layers} t="Ítems del alcance" v={d ? fmtNumber(d.total) : '—'} />
                     <Metrica icono={Calendar} t="Vigencia operacional" v={act ? `${fmtDate(act.desde)} – ${fmtDate(act.hasta)}` : `${fmtDate(desde)} – ${fmtDate(hasta)}`} />
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap [&>button]:max-sm:min-h-11">
                     <Button size="sm" onClick={() => setPanel(panel === 'items' ? '' : 'items')} disabled={!d}><ListChecks className="size-4" />Ver ítems ({d ? fmtNumber(d.total) : 0})</Button>
                     <Button size="sm" variant="outline" onClick={() => setPanel(panel === 'disponibilidad' ? '' : 'disponibilidad')} disabled={!crew || !d}><CalendarCheck className="size-4" />Revisar disponibilidad</Button>
                     <Button size="sm" variant="outline" onClick={() => setPanel(panel === 'cambios' ? '' : 'cambios')} disabled={!crew || !d}><ArrowLeftRight className="size-4" />Revisar cambios</Button>
@@ -254,19 +255,26 @@ export function AsignacionClient() {
                   )}
                   {['supervisor', 'admin'].includes(role) ? (
                     <>
-                      <Button className="w-full" onClick={designar} loading={ocupado} disabled={!!falta}><CheckCircle2 className="size-4" />Confirmar designación</Button>
+                      <Button className="w-full max-sm:min-h-11" onClick={designar} loading={ocupado} disabled={!!falta}><CheckCircle2 className="size-4" />Confirmar designación</Button>
                       {falta && <p className="text-muted-foreground text-center text-[12px]">{falta}</p>}
                     </>
                   ) : <p className="text-muted-foreground text-[12px]">Designar un PCI es del Supervisor autorizado.</p>}
                 </CardContent>
               </Card>
 
-              <Card className="border-warning/50">
-                <CardHeader className="pb-2"><CardTitle className="text-warning flex items-center gap-2 text-[14px]"><UserX className="size-4" />Retirar designación</CardTitle></CardHeader>
-                <CardContent className="space-y-3 text-[13px]">
+              <Plegable
+                key={act ? 'con-designacion' : 'sin-designacion'}
+                abiertoInicial={!!act}
+                tono="ambar"
+                icono={UserX}
+                className="border-warning/50"
+                cuerpoClassName="space-y-3 text-[13px]"
+                titulo={<span className="text-warning">Retirar designación</span>}
+                resumen={act ? (act.puedo_retirar ? 'Pide motivo; conserva PCI, ítems, fotos y avance' : `Solo el Supervisor de ${act.crew_name}`) : 'Sin designación vigente'}
+              >
                   <label className="block space-y-1"><span className="text-[12px] font-medium">Motivo de retiro *</span>
                     <Select value={motivoRetiro || '__'} onValueChange={(v) => setMotivoRetiro(v === '__' ? '' : v)} disabled={!act?.puedo_retirar}>
-                      <SelectTrigger className="h-9"><FileText className="text-muted-foreground size-3.5" /><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-9 max-sm:h-11"><FileText className="text-muted-foreground size-3.5" /><SelectValue /></SelectTrigger>
                       <SelectContent><SelectItem value="__">Seleccione el motivo de retiro</SelectItem>
                         {MOTIVOS_RETIRO.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
                     </Select>
@@ -279,21 +287,20 @@ export function AsignacionClient() {
                       {' '}{fmtNumber(d.impacto.atendidos)} atendidos no cambian.
                     </p>
                   )}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 [&>button]:max-sm:min-h-11">
                     <Button variant="outline" onClick={() => setPanel(panel === 'impacto' ? '' : 'impacto')} disabled={!act}><Eye className="size-4" />Ver impacto</Button>
                     <Button variant="outline" className="border-warning/50 text-warning bg-warning/5" onClick={retirar} loading={ocupado}
                       disabled={!act?.puedo_retirar || !motivoRetiro}><UserX className="size-4" />Retirar designación</Button>
                   </div>
                   {act && !act.puedo_retirar && <p className="text-muted-foreground text-[12px]">Solo el Supervisor de {act.crew_name} puede retirarla.</p>}
-                </CardContent>
-              </Card>
+              </Plegable>
             </div>
           </div>
         )}
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-muted-foreground flex items-center gap-1.5 text-[12px]"><Info className="size-3.5" />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-muted-foreground flex items-start gap-1.5 text-[12px] leading-snug"><Info className="mt-0.5 size-3.5 shrink-0" />
             Todas las acciones requieren el permiso específico aplicable. Los permisos de importación no otorgan la asignación automáticamente.</p>
-          <Button variant="outline" onClick={() => router.back()}>Cancelar</Button>
+          <Button variant="outline" onClick={() => router.back()} className="max-sm:min-h-11">Cancelar</Button>
         </div>
       </PageBody>
     </>
@@ -313,7 +320,7 @@ function Metrica({ icono: I, t, v }: { icono: any; t: string; v: string }) {
   return (
     <div className="px-2">
       <I className="text-primary mx-auto size-4" />
-      <p className="text-muted-foreground text-[11px]">{t}</p>
+      <p className="text-muted-foreground text-[12px] leading-tight">{t}</p>
       <p className="text-[12.5px] font-bold">{v}</p>
     </div>
   )
@@ -322,7 +329,7 @@ function Metrica({ icono: I, t, v }: { icono: any; t: string; v: string }) {
 function ElegirPci({ pcis, valor, cambiar }: { pcis: any[]; valor: string; cambiar: (v: string) => void }) {
   return (
     <Select value={valor || '__'} onValueChange={(v) => cambiar(v === '__' ? '' : v)}>
-      <SelectTrigger className="h-9"><Cone className="text-success size-3.5" /><SelectValue /></SelectTrigger>
+      <SelectTrigger className="h-9 max-sm:h-11"><Cone className="text-success size-3.5" /><SelectValue /></SelectTrigger>
       <SelectContent><SelectItem value="__">Elegir PCI</SelectItem>
         {pcis.map((p) => <SelectItem key={p.id} value={p.id}>{p.code}{p.published_at ? '' : ' (borrador)'}</SelectItem>)}</SelectContent>
     </Select>

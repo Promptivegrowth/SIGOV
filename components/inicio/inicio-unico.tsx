@@ -25,6 +25,7 @@ import { descargarExcel, descargarPdf, nombreCliente, type ReportMeta } from '@/
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
 import { PCI_ITEM_STATUS } from '@/lib/constants'
+import { ResumenInicio } from './resumen-inicio'
 
 /**
  * Inicio único PCI / MR (guía de roles 3.1; modelo compartido de dashboard).
@@ -52,6 +53,8 @@ const nombreUniverso = (d: any, pci: string) => {
   const p = ((d?.pcis ?? []) as any[]).find((x) => x.id === pci)
   return p ? `del ${p.code}` : 'de los PCI publicados'
 }
+/** Parámetros de la dirección que son filtros de «Detalle» */
+const CLAVES_FILTRO = ['tab', 'pci', 'corte', 'pdesde', 'estado', 'crew', 'sector', 'q', 'desde', 'hasta', 'sup', 'act', 'unit'] as const
 const fraccion = (a: any, b: any) => `${fmtNumber(Number(a ?? 0))}/${fmtNumber(Number(b ?? 0))}`
 const nombreFase = (f: string) => ({ antes: 'Antes', durante: 'Durante', despues: 'Después' } as Record<string, string>)[f] ?? f
 
@@ -88,11 +91,28 @@ export function InicioUnico({
     }
     router.replace(`${pathname}?${n.toString()}`, { scroll: false })
   }
+  // Rediseño UX (22/12): pestañas Resumen | Detalle. «Detalle» es la pantalla de
+  // siempre (filtros, tablas y exportación); «Resumen» reordena las mismas cifras.
+  // Un enlace que ya trae filtros abre «Detalle», como antes. El Visor no cambia.
+  const conResumen = rol !== 'visor'
+  const vistaUrl = sp.get('vista')
+  const vista: 'resumen' | 'detalle' = !conResumen
+    ? 'detalle'
+    : vistaUrl === 'resumen' || vistaUrl === 'detalle'
+      ? vistaUrl
+      : CLAVES_FILTRO.some((k) => sp.has(k)) ? 'detalle' : 'resumen'
+  const enResumen = vista === 'resumen'
+  // El Resumen se arma con la consulta PCI del Inicio; «Detalle» respeta la pestaña elegida
+  const tab: 'pci' | 'mr' = enResumen ? 'pci' : f.tab
+  const fechaHoy = new Date().toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })
   const [busqueda, setBusqueda] = React.useState(f.q)
+  // La espera de la búsqueda lee la dirección vigente al vencer (no la de cuando se
+  // escribió): así «Quitar filtros» del Resumen no se revierte con filtros viejos.
+  const vigente = React.useRef({ q: f.q, fijar })
+  React.useEffect(() => { vigente.current = { q: f.q, fijar } })
   React.useEffect(() => {
-    const t = setTimeout(() => { if (busqueda !== f.q) fijar({ q: busqueda }) }, 400)
+    const t = setTimeout(() => { if (busqueda !== vigente.current.q) vigente.current.fijar({ q: busqueda }) }, 400)
     return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busqueda])
 
   // ── Catálogos de los filtros (el alcance lo pone la base) ─────────────
@@ -115,7 +135,7 @@ export function InicioUnico({
   })
   const actividades = useQuery({
     queryKey: ['inicio-actividades', service.id],
-    enabled: f.tab === 'mr',
+    enabled: tab === 'mr',
     queryFn: async () => {
       const { data } = await sb.from('activities_catalog').select('id, code, name, unit_id, units(symbol)')
         .eq('service_id', service.id).eq('is_active', true).is('deleted_at', null).order('name')
@@ -126,7 +146,7 @@ export function InicioUnico({
   // ── Datos ─────────────────────────────────────────────────────────────
   const pci = useQuery({
     queryKey: ['inicio-pci', service.id, f.pci, f.corte, f.crew, f.sector, f.q, f.pdesde, f.estado],
-    enabled: f.tab === 'pci',
+    enabled: tab === 'pci',
     queryFn: async () => {
       const { data, error } = await sb.rpc('inicio_pci', {
         p_service: service.id, p_pci: f.pci || null, p_corte: f.corte, p_crew: f.crew || null,
@@ -139,7 +159,7 @@ export function InicioUnico({
   const unidadDeActividad = (actividades.data ?? []).find((a: any) => a.id === f.act) as any
   const mr = useQuery({
     queryKey: ['inicio-mr', service.id, f.desde, f.hasta, f.crew, f.sup, f.act, f.unit],
-    enabled: f.tab === 'mr',
+    enabled: tab === 'mr',
     queryFn: async () => {
       const { data, error } = await sb.rpc('inicio_mr', {
         p_service: service.id, p_desde: f.desde, p_hasta: f.hasta, p_crew: f.crew || null,
@@ -149,7 +169,7 @@ export function InicioUnico({
       return data as any
     },
   })
-  const actual = f.tab === 'pci' ? pci : mr
+  const actual = tab === 'pci' ? pci : mr
   const ultimaSync = (actual.data as any)?.ultima_sincronizacion as string | undefined
 
   // ── Los ítems detrás de una cifra ─────────────────────────────────────
@@ -176,7 +196,7 @@ export function InicioUnico({
     servicio: service.name,
     cliente: nombreCliente((service as any).client_name),
     contrato: (service as any).contract_code,
-    periodo: f.tab === 'pci' ? `Corte al ${fmtDate(f.corte)}` : `Del ${fmtDate(f.desde)} al ${fmtDate(f.hasta)}`,
+    periodo: tab === 'pci' ? `Corte al ${fmtDate(f.corte)}` : `Del ${fmtDate(f.desde)} al ${fmtDate(f.hasta)}`,
     generadoPor: profile.full_name,
     cuadrilla: nombreCuadrilla ?? (rol === 'supervisor' ? 'Mis cuadrillas' : 'Todas'),
     filtros: [
@@ -186,15 +206,15 @@ export function InicioUnico({
         return `PCI ${p?.code ?? 'no disponible para tu perfil'}${p?.borrador ? ' (borrador, no publicado)' : ''}`
       })(),
       // R7-ADM-01: el estado y la fecha inicial también acotan lo exportado
-      f.tab === 'pci' && f.estado && `Estado: ${ESTADO_FILTRO[f.estado] ?? f.estado}`,
-      f.tab === 'pci' && f.pdesde && `PCI notificados desde ${fmtDate(f.pdesde)}`,
+      tab === 'pci' && f.estado && `Estado: ${ESTADO_FILTRO[f.estado] ?? f.estado}`,
+      tab === 'pci' && f.pdesde && `PCI notificados desde ${fmtDate(f.pdesde)}`,
       f.sector && `Sector ${f.sector}`, f.q && `Búsqueda «${f.q}»`,
       f.act && `Actividad ${unidadDeActividad?.name ?? ''}`,
     ].filter(Boolean).join(' · ') || undefined,
   })
   const exportar = async (formato: 'excel' | 'pdf') => {
     try {
-      if (f.tab === 'pci') {
+      if (tab === 'pci') {
         const d = pci.data
         if (!d) return
         const filas = (d.por_plazo as any[]).map((p) => ({
@@ -308,10 +328,33 @@ export function InicioUnico({
     }
   }
 
+  // Los filtros de «Detalle» que también acotan el Resumen (se dicen y se pueden quitar)
+  const filtrosActivos = [
+    f.pci && `PCI ${((pci.data?.pcis ?? []) as any[]).find((x) => x.id === f.pci)?.code ?? 'elegido'}`,
+    f.crew && `Cuadrilla ${(cuadrillas.data ?? []).find((c: any) => c.id === f.crew)?.code ?? ''}`.trim(),
+    f.sector && `Sector ${f.sector}`,
+    f.estado && `Estado: ${ESTADO_FILTRO[f.estado] ?? f.estado}`,
+    f.pdesde && `Notificados desde ${fmtDate(f.pdesde)}`,
+    f.corte !== hoy && `Corte al ${fmtDate(f.corte)}`,
+    f.q && `Búsqueda «${f.q}»`,
+  ].filter(Boolean).join(' · ')
+  const irAVista = (v: 'resumen' | 'detalle') => {
+    const n = new URLSearchParams(sp.toString())
+    n.set('vista', v)
+    router.replace(`${pathname}?${n.toString()}`, { scroll: false })
+  }
+  const quitarFiltros = () => {
+    setBusqueda('')
+    fijar({ pci: '', crew: '', sector: '', estado: '', pdesde: '', corte: '', q: '' })
+  }
+  const tituloPagina = enResumen
+    ? (rol === 'supervisor' ? titulo : 'Inicio · Resumen del contrato')
+    : rol === 'residente' ? (f.tab === 'pci' ? 'Inicio · Avance PCI' : 'Inicio · Avance de programación MR') : titulo
+
   return (
     <>
       <PageHeader
-        title={rol === 'residente' ? (f.tab === 'pci' ? 'Inicio · Avance PCI' : 'Inicio · Avance de programación MR') : titulo}
+        title={tituloPagina}
         description={subtitulo ?? `${service.name} · ${nombreCliente((service as any).client_name)}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -326,53 +369,89 @@ export function InicioUnico({
             </Button></SiPuede>
           </div>
         }
-      />
-      <PageBody className="space-y-4">
-        {/* Pestañas PCI | MR y búsqueda */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="bg-secondary inline-flex rounded-lg p-1">
-            {([['pci', 'PCI', Layers], ['mr', 'MR', Wrench]] as const).map(([k, t, Icono]) => (
-              <button
-                key={k}
-                onClick={() => fijar({ tab: k })}
-                className={cn('flex items-center gap-1.5 rounded-md px-4 py-1.5 text-[13px] font-semibold transition-colors',
-                  f.tab === k ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
-              >
-                <Icono className="size-3.5" />{t}
-              </button>
-            ))}
+      >
+        {conResumen && (
+          <div className="-mb-4 flex items-end justify-between gap-3 lg:-mb-6">
+            <div role="tablist" aria-label="Vista del Inicio" className="flex gap-1">
+              {([['resumen', 'Resumen'], ['detalle', 'Detalle']] as const).map(([v, t]) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="tab"
+                  aria-selected={vista === v}
+                  onClick={() => irAVista(v)}
+                  className={cn(
+                    'relative min-h-11 px-3 text-[14px] font-semibold transition-colors',
+                    vista === v
+                      ? 'text-primary after:bg-primary after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <span className="text-muted-foreground hidden pb-3 text-[12.5px] first-letter:uppercase sm:block" suppressHydrationWarning>
+              {fechaHoy}
+            </span>
           </div>
-          {f.tab === 'pci' ? (
-            <div className="relative min-w-60 flex-1">
-              <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-              <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar PCI, ítem o actividad" className="pl-8" />
-            </div>
-          ) : (
-            <div className="relative min-w-60 flex-1">
-              <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-              <Input value={buscarMr} onChange={(e) => setBuscarMr(e.target.value)} placeholder="Buscar actividad o progresiva" className="pl-8" />
-            </div>
-          )}
-        </div>
-
-        {f.tab === 'pci' ? (
-          <PestanaPci
-            rol={rol} f={f} fijar={fijar} datos={pci.data} cargando={pci.isLoading} error={pci.error}
-            cuadrillas={cuadrillas.data ?? []} abrir={setCifra} ultimaSync={ultimaSync}
-            contrato={(service as any).contract_code ? `${(service as any).contract_code} · ${service.name}` : service.name}
+        )}
+      </PageHeader>
+      <PageBody className="space-y-4">
+        {enResumen ? (
+          <ResumenInicio
+            rol={rol} datos={pci.data} cargando={pci.isLoading} error={pci.error} ultimaSync={ultimaSync}
+            filtrosActivos={filtrosActivos} alQuitarFiltros={quitarFiltros} alVerDetalle={() => irAVista('detalle')}
           />
         ) : (
-          <PestanaMr
-            rol={rol} f={f} fijar={fijar} datos={mr.data} cargando={mr.isLoading} error={mr.error}
-            cuadrillas={cuadrillas.data ?? []} supervisores={supervisores.data ?? []} actividades={actividades.data ?? []} buscar={buscarMr}
-            contrato={(service as any).contract_code ? `${(service as any).contract_code} · ${service.name}` : service.name}
-          />
+          <>
+            {/* Pestañas PCI | MR y búsqueda */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="bg-secondary inline-flex rounded-lg p-1">
+                {([['pci', 'PCI', Layers], ['mr', 'MR', Wrench]] as const).map(([k, t, Icono]) => (
+                  <button
+                    key={k}
+                    onClick={() => fijar({ tab: k })}
+                    className={cn('flex min-h-10 items-center gap-1.5 rounded-md px-4 py-1.5 text-[13px] font-semibold transition-colors',
+                      f.tab === k ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                  >
+                    <Icono className="size-3.5" />{t}
+                  </button>
+                ))}
+              </div>
+              {f.tab === 'pci' ? (
+                <div className="relative min-w-60 flex-1">
+                  <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+                  <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar PCI, ítem o actividad" className="pl-8" />
+                </div>
+              ) : (
+                <div className="relative min-w-60 flex-1">
+                  <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+                  <Input value={buscarMr} onChange={(e) => setBuscarMr(e.target.value)} placeholder="Buscar actividad o progresiva" className="pl-8" />
+                </div>
+              )}
+            </div>
+
+            {f.tab === 'pci' ? (
+              <PestanaPci
+                rol={rol} f={f} fijar={fijar} datos={pci.data} cargando={pci.isLoading} error={pci.error}
+                cuadrillas={cuadrillas.data ?? []} abrir={setCifra} ultimaSync={ultimaSync}
+                contrato={(service as any).contract_code ? `${(service as any).contract_code} · ${service.name}` : service.name}
+              />
+            ) : (
+              <PestanaMr
+                rol={rol} f={f} fijar={fijar} datos={mr.data} cargando={mr.isLoading} error={mr.error}
+                cuadrillas={cuadrillas.data ?? []} supervisores={supervisores.data ?? []} actividades={actividades.data ?? []} buscar={buscarMr}
+                contrato={(service as any).contract_code ? `${(service as any).contract_code} · ${service.name}` : service.name}
+              />
+            )}
+          </>
         )}
 
         <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 rounded-lg bg-info/[0.07] px-3.5 py-2.5 text-[12px]">
           <span className="flex items-center gap-2">
             <Info className="text-info size-3.5 shrink-0" />
-            {f.tab === 'pci'
+            {tab === 'pci'
               ? 'Atendido no equivale a expediente completo ni a conformidad del cliente.'
               : 'La vista MR usa programado, ejecutado y saldo por actividad/unidad. No se suman metros, m², m³ ni unidades entre actividades; el avance físico no equivale a conformidad documental.'}
           </span>

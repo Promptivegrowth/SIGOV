@@ -30,7 +30,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { FormDialog, ConfirmDialog, type FormField } from '@/components/forms/form-dialog'
 import { PLAN_ITEM_STATUS } from '@/lib/constants'
-import { cn, fmtDate, fmtNumber, startOfWeek, toISODate, addDays, isoWeek, truncate, parseProgresiva, fmtProgresiva, fmtMetrado } from '@/lib/utils'
+import { cn, fmtDate, fmtNumber, startOfWeek, toISODate, addDays, isoWeek, parseProgresiva, fmtProgresiva, fmtMetrado } from '@/lib/utils'
 import { semanaDelContrato } from '@/lib/covinca'
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
@@ -466,7 +466,7 @@ export function ProgramacionClient() {
             </Button>
             <div className="px-2 text-center">
               <div className="text-[13px] font-semibold leading-tight">Semana {semanaVisible}</div>
-              <div className="text-muted-foreground text-[10.5px] leading-tight">
+              <div className="text-muted-foreground text-[12px] leading-tight">
                 {fmtDate(monday)} – {fmtDate(sunday)}
               </div>
             </div>
@@ -496,15 +496,15 @@ export function ProgramacionClient() {
           )}
           {(p as any)?.cambios_sin_publicar && <Badge variant="warning">Cambios sin publicar</Badge>}
 
-          <div className="bg-secondary inline-flex rounded-lg p-1">
+          <div role="tablist" aria-label="Sección" className="bg-secondary inline-flex rounded-lg p-1">
             {([['semana', 'Semana'], ['insumos', 'Insumos'], ['seguimiento', 'Seguimiento']] as const).filter(([k]) => k === 'semana' || !['visor', 'jefe_cuadrilla'].includes(role)).map(([k, t]) => (
-              <button key={k} onClick={() => setSeccion(k)}
-                className={cn('rounded-md px-3.5 py-1.5 text-[13px] font-semibold transition-colors',
-                  seccion === k ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{t}</button>
+              <button key={k} role="tab" aria-selected={seccion === k} onClick={() => setSeccion(k)}
+                className={cn('min-h-11 rounded-md px-3.5 text-[13px] font-semibold transition-colors lg:min-h-8',
+                  seccion === k ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{t}</button>
             ))}
           </div>
 
-          <div className={cn('bg-muted ml-auto inline-flex rounded-lg p-0.5', seccion !== 'semana' && 'hidden')}>
+          <div role="tablist" aria-label="Vista de la semana" className={cn('bg-muted grid w-full grid-cols-4 rounded-lg p-0.5 lg:ml-auto lg:inline-flex lg:w-auto', seccion !== 'semana' && 'hidden')}>
             {[
               { k: 'grilla' as const, icon: List, label: 'Grilla semanal' },
               { k: 'tablero' as const, icon: LayoutGrid, label: 'Por cuadrilla' },
@@ -513,13 +513,15 @@ export function ProgramacionClient() {
             ].map((v) => (
               <button
                 key={v.k}
+                role="tab"
+                aria-selected={view === v.k}
                 onClick={() => setView(v.k)}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-all',
-                  view === v.k ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  'flex min-h-11 items-center justify-center gap-1.5 rounded-md px-1.5 text-[12px] leading-tight font-medium transition-all lg:min-h-8 lg:px-2.5',
+                  view === v.k ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                <v.icon className="size-3.5" />
+                <v.icon className="hidden size-3.5 shrink-0 sm:block" />
                 {v.label}
               </button>
             ))}
@@ -530,18 +532,18 @@ export function ProgramacionClient() {
       <PageBody className="space-y-4">
         {/* Filtros y busqueda */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-52 flex-1 sm:max-w-xs">
-            <Search className="text-muted-foreground absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
+          <div className="relative w-full min-w-0 sm:w-auto sm:min-w-52 sm:max-w-xs sm:flex-1">
+            <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <Input
               placeholder="Buscar actividad, tramo o progresiva..."
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              className="pl-9"
+              className="h-11 pl-9 lg:h-9"
             />
             {q && (
               <button
                 onClick={() => setQ('')}
-                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2"
+                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center lg:size-9"
                 aria-label="Limpiar busqueda"
               >
                 <X className="size-3.5" />
@@ -550,7 +552,7 @@ export function ProgramacionClient() {
           </div>
           {role !== 'jefe_cuadrilla' && (
             <Select value={crewFilter} onValueChange={setCrewFilter}>
-              <SelectTrigger className="w-48"><SelectValue placeholder="Cuadrilla" /></SelectTrigger>
+              <SelectTrigger className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-48"><SelectValue placeholder="Cuadrilla" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todas">Todas las cuadrillas</SelectItem>
                 {(crews.data ?? []).map((c: any) => (
@@ -567,7 +569,7 @@ export function ProgramacionClient() {
           {([['Subtramo', subtramoF, setSubtramoF, 'section_code', 'Todos los subtramos'], ['Sector', sectorF, setSectorF, 'sector_code', 'Todos los sectores'],
             ['Origen', origenF, setOrigenF, 'origen', 'MR + PCI']] as const).map(([et, v, fijar, campo, todos]) => (
             <Select key={et} value={v} onValueChange={fijar}>
-              <SelectTrigger className="w-40" aria-label={et}><SelectValue placeholder={et} /></SelectTrigger>
+              <SelectTrigger className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-40" aria-label={et}><SelectValue placeholder={et} /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">{todos}</SelectItem>
                 {[...new Set((items.data ?? []).map((r: any) => (campo === 'origen' ? r.origen ?? 'MR' : r[campo])).filter(Boolean))].sort().map((x: any) => (
@@ -577,7 +579,7 @@ export function ProgramacionClient() {
             </Select>
           ))}
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-44"><SelectValue placeholder="Estado" /></SelectTrigger>
+            <SelectTrigger className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-44" aria-label="Estado"><SelectValue placeholder="Estado" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todos los estados</SelectItem>
               {Object.entries(PLAN_ITEM_STATUS).map(([k, v]) => (
@@ -585,13 +587,13 @@ export function ProgramacionClient() {
               ))}
             </SelectContent>
           </Select>
-          <span className="text-muted-foreground ml-auto text-[12px] tabular-nums">
+          <span className="text-muted-foreground w-full text-[12px] tabular-nums lg:ml-auto lg:w-auto">
             {fmtNumber(rows.length)} de {fmtNumber(items.data?.length ?? 0)} actividades programadas (cada día cuenta)
           </span>
         </div>
 
         {/* Resumen de la semana */}
-        <div className={cn('grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4', (seccion !== 'semana' || view === 'grilla') && 'hidden')}>
+        <div className={cn('grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4', (seccion !== 'semana' || view === 'grilla') && 'hidden')}>
           {[
             { label: 'Actividades programadas', value: fmtNumber(stats.items), sub: `${stats.ejecutados} ejecutadas` },
             { label: 'Avance medio', value: `${stats.avanceMedio.toFixed(1)}%`, sub: 'promedio por partida' },
@@ -605,9 +607,9 @@ export function ProgramacionClient() {
               transition={{ delay: i * 0.05 }}
               className="bg-card rounded-xl border border-border px-4 py-3"
             >
-              <p className="text-muted-foreground text-[11px] tracking-wide uppercase">{s.label}</p>
-              <p className={cn('mt-1 text-xl font-bold tabular-nums', s.danger && 'text-destructive')}>{s.value}</p>
-              <p className="text-muted-foreground text-[11px]">{s.sub}</p>
+              <p className="text-[12px] leading-snug font-medium sm:text-[13px]">{s.label}</p>
+              <p className={cn('text-primary mt-1 text-[24px] leading-none font-bold tabular-nums', s.danger && 'text-destructive')}>{s.value}</p>
+              <p className="text-muted-foreground mt-1 text-[12px] leading-snug">{s.sub}</p>
             </motion.div>
           ))}
         </div>
@@ -737,7 +739,9 @@ function BoardView({
   const today = toISODate(new Date())
 
   return (
-    <div className="overflow-x-auto pb-2">
+    <>
+    <AgendaMovil rows={rows} days={days} canEdit={canEdit} onEdit={onEdit} porCuadrilla={crews} />
+    <div className="hidden overflow-x-auto pb-2 lg:block">
       <div className="min-w-[900px]">
         {/* Cabecera de días */}
         <div className="grid gap-2" style={{ gridTemplateColumns: `160px repeat(${days.length}, minmax(0,1fr))` }}>
@@ -753,10 +757,10 @@ function BoardView({
                   isToday ? 'bg-primary/10 ring-1 ring-primary/30' : 'bg-muted/40'
                 )}
               >
-                <div className={cn('text-[11.5px] font-semibold', isToday && 'text-primary')}>
-                  {DIAS[d.getDay() === 0 ? 6 : d.getDay() - 1]}
+                <div className={cn('text-[12.5px] font-semibold uppercase', isToday && 'text-primary')}>
+                  {DIAS[d.getDay() === 0 ? 6 : d.getDay() - 1].slice(0, 3)}
                 </div>
-                <div className="text-muted-foreground text-[10.5px] tabular-nums">
+                <div className={cn('text-muted-foreground text-[12px] tabular-nums', isToday && 'text-primary font-semibold')}>
                   {d.getDate()}/{String(d.getMonth() + 1).padStart(2, '0')}
                 </div>
               </div>
@@ -775,8 +779,8 @@ function BoardView({
               <div className="bg-card flex items-center gap-2 rounded-lg border border-border px-3 py-2">
                 <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
                 <span className="min-w-0">
-                  <span className="block truncate text-[12px] font-semibold leading-tight">{c.code}</span>
-                  <span className="text-muted-foreground block truncate text-[10.5px] leading-tight">
+                  <span className="block truncate text-[13px] font-semibold leading-tight">{c.code}</span>
+                  <span className="text-muted-foreground block truncate text-[12px] leading-tight">
                     {c.name.replace(/^Cuadrilla \w+ · /, '')}
                   </span>
                 </span>
@@ -817,6 +821,63 @@ function BoardView({
         </div>
       </div>
     </div>
+    </>
+  )
+}
+
+/**
+ * Celular y tableta: la semana como agenda, un día debajo del otro (lunes a
+ * sábado; el domingo solo si tiene partidas). Mismas partidas y misma acción
+ * de editar que la grilla de escritorio.
+ */
+function AgendaMovil({ rows, days, canEdit, onEdit, porCuadrilla }: {
+  rows: any[]; days: Date[]; canEdit?: boolean; onEdit?: (row: any) => void; porCuadrilla?: any[]
+}) {
+  const today = toISODate(new Date())
+  const crewDe = (id: string | null) => (porCuadrilla ?? []).find((c: any) => c.id === id)
+  return (
+    <div className="space-y-3 lg:hidden">
+      {days.map((d, i) => {
+        const iso = toISODate(d)
+        const delDia = rows.filter((r) => r.scheduled_on === iso && (!porCuadrilla || !r.crew_id || crewDe(r.crew_id)))
+        if (i === 6 && !delDia.length) return null
+        const esHoy = iso === today
+        const grupos = porCuadrilla
+          ? [...porCuadrilla.map((c: any) => ({ c, filas: delDia.filter((r) => r.crew_id === c.id) })), { c: null, filas: delDia.filter((r) => !r.crew_id) }].filter((g) => g.filas.length)
+          : [{ c: null, filas: delDia }]
+        return (
+          <section key={iso} aria-label={`${DIAS[i]} ${fmtDate(d)}`} className={cn('bg-card overflow-hidden rounded-xl border', esHoy ? 'border-primary/40' : 'border-border')}>
+            <header className={cn('flex items-center gap-3 px-3.5 py-2.5', esHoy ? 'bg-primary/[0.07]' : 'bg-secondary/50')}>
+              <span className={cn('flex size-11 shrink-0 flex-col items-center justify-center rounded-lg', esHoy ? 'bg-primary text-primary-foreground' : 'bg-card border border-border')}>
+                <span className="text-[12px] leading-none font-semibold uppercase">{DIAS[i].slice(0, 3)}</span>
+                <span className="text-[16px] leading-none font-bold tabular-nums">{d.getDate()}</span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-semibold">{DIAS[i]}{esHoy ? ' · hoy' : ''}</span>
+                <span className="text-muted-foreground block text-[12px]">
+                  {delDia.length === 0 ? 'Sin partidas' : `${delDia.length} ${delDia.length === 1 ? 'partida' : 'partidas'}`}
+                </span>
+              </span>
+            </header>
+            {delDia.length > 0 && (
+              <div className="space-y-2.5 p-2.5">
+                {grupos.map((g, k) => (
+                  <div key={g.c?.id ?? 'sin-' + k} className="space-y-1.5">
+                    {porCuadrilla && (
+                      <p className="text-muted-foreground flex items-center gap-1.5 px-1 text-[12px] font-semibold">
+                        {g.c ? <span className="size-2 rounded-full" style={{ background: g.c.color }} /> : <Users className="size-3.5" />}
+                        {g.c ? g.c.code : 'Sin asignar'}
+                      </p>
+                    )}
+                    {g.filas.map((r: any) => <PlanChip key={r.id} item={r} canEdit={canEdit} onEdit={onEdit} />)}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )
+      })}
+    </div>
   )
 }
 
@@ -843,30 +904,33 @@ function PlanChip({ item, canEdit, onEdit }: { item: any; canEdit?: boolean; onE
     >
       <div
         onClick={() => canEdit && onEdit?.(item)}
+        role={canEdit ? 'button' : undefined}
+        tabIndex={canEdit ? 0 : undefined}
+        onKeyDown={(e) => { if (canEdit && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onEdit?.(item) } }}
         className={cn(
-          'group rounded-md border-l-[3px] bg-card px-2 py-1.5 shadow-sm transition-all hover:shadow-md',
+          'group min-h-11 rounded-md border border-l-[3px] border-border bg-card px-2.5 py-2 shadow-sm transition-all hover:shadow-md',
           canEdit ? 'cursor-pointer hover:ring-1 hover:ring-primary/30' : 'cursor-default',
           suspended && 'opacity-70 ring-1 ring-destructive/30',
           fromPci && 'ring-1 ring-accent/40'
         )}
         style={{ borderLeftColor: item.activity_color ?? 'var(--primary)' }}
       >
-        <p className="truncate text-[11px] font-medium leading-tight">
-          {truncate(item.activity_name, 26)}
+        <p className="line-clamp-2 text-[12.5px] font-medium leading-snug lg:text-[12px]">
+          {item.activity_name}
         </p>
-        <p className="text-muted-foreground truncate text-[10px] leading-tight">
-          {item.section_code} · {item.prog_start_txt}
+        <p className="text-muted-foreground truncate text-[12px] leading-tight">
+          {item.section_code} · {item.prog_start_txt}{item.crew_name ? <span className="lg:hidden"> · {String(item.crew_name).replace(/^Cuadrilla /, '')}</span> : null}
         </p>
         <div className="mt-1 flex items-center gap-1">
           {suspended ? (
-            <Badge variant="destructive" className="h-3.5 px-1 text-[8.5px]">
-              <Zap className="size-2" />
+            <Badge variant="destructive" className="h-auto px-1.5 py-0 text-[12px]">
+              <Zap className="size-3" />
               Suspendida
             </Badge>
           ) : fromPci ? (
-            <Badge variant="accent" className="h-3.5 px-1 text-[8.5px]">{item.pci_code}</Badge>
+            <Badge variant="accent" className="h-auto max-w-full truncate px-1.5 py-0 text-[12px]">{item.pci_code}</Badge>
           ) : (
-            <span className="bg-secondary h-1 flex-1 overflow-hidden rounded-full">
+            <span className="bg-secondary h-1.5 flex-1 overflow-hidden rounded-full">
               <span
                 className={cn('block h-full rounded-full', pct >= 100 ? 'bg-success' : 'bg-primary')}
                 style={{ width: `${Math.min(pct, 100)}%` }}
@@ -874,7 +938,7 @@ function PlanChip({ item, canEdit, onEdit }: { item: any; canEdit?: boolean; onE
             </span>
           )}
           {!suspended && !fromPci && (
-            <span className="text-muted-foreground text-[9px] tabular-nums">{pct.toFixed(0)}%</span>
+            <span className="text-muted-foreground text-[12px] tabular-nums">{pct.toFixed(0)}%</span>
           )}
         </div>
       </div>
@@ -904,10 +968,54 @@ function ListView({
 
   return (
     <Card className="overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-[12.5px]">
+      {/* Celular y tableta: una tarjeta por partida, con las mismas acciones */}
+      <ul className="divide-y divide-border lg:hidden">
+        {visibles.map((r) => {
+          const st = PLAN_ITEM_STATUS[r.status as keyof typeof PLAN_ITEM_STATUS]
+          return (
+            <li key={r.id} className="space-y-1.5 px-3.5 py-3 text-[13px]">
+              <div className="flex items-start gap-2">
+                <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: r.activity_color }} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold leading-snug">{r.activity_name}</p>
+                  <p className="text-muted-foreground text-[12px]">{fmtDate(r.scheduled_on)} · {r.crew_name ? r.crew_name.replace(/^Cuadrilla /, '') : 'Sin asignar'}</p>
+                </div>
+                <Badge className={cn('shrink-0', st.className)}>
+                  {r.status === 'suspendido' && <Zap className="size-3" />}
+                  {st.label}
+                </Badge>
+              </div>
+              <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-[12px]">
+                <span>{r.section_name}</span>
+                <Progresiva from={r.prog_start_m} to={r.prog_end_m} className="text-[12px]" />
+                <span>{r.lado ? 'Lado ' + codigoDeLado(r.lado) : 'Lado sin indicar'}</span>
+                {r.pci_code && <span>· {r.pci_code}</span>}
+              </p>
+              {r.impedimento && <p className="text-observado text-[12px]">{r.impedimento}</p>}
+              <div className="flex items-center gap-3">
+                <span className="shrink-0 text-[12.5px] tabular-nums">Meta {fmtMetrado(r.target_qty)} <span className="text-muted-foreground">{r.unit_symbol}</span></span>
+                <ProgressBar value={Number(r.progress_pct ?? 0)} showValue className="min-w-0 flex-1" />
+              </div>
+              {canEdit && (
+                <div className="flex flex-wrap justify-end gap-1">
+                  {r.status === 'por_validar' && onValidar && (
+                    <>
+                      <Button variant="ghost" size="sm" onClick={() => onValidar(r, true)}><CircleCheck className="text-success size-4" />Validar</Button>
+                      <Button variant="ghost" size="sm" onClick={() => onValidar(r, false)}><Undo2 className="text-warning size-4" />Devolver</Button>
+                    </>
+                  )}
+                  <Button variant="ghost" size="icon-sm" aria-label="Editar" onClick={() => onEdit?.(r)}><Pencil className="size-4" /></Button>
+                  <Button variant="ghost" size="icon-sm" aria-label="Retirar de la programacion" onClick={() => onDelete?.(r)}><Trash2 className="text-destructive size-4" /></Button>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <div className="hidden overflow-x-auto lg:block">
+        <table className="w-full text-[13px]">
           <thead className="bg-muted/40">
-            <tr className="text-muted-foreground text-[11px] tracking-wide uppercase">
+            <tr className="text-muted-foreground text-[12px] tracking-wide uppercase">
               {['Fecha', 'Actividad', 'Tramo / progresiva', 'Cuadrilla', 'Meta', 'Avance', 'Estado', ''].map((h) => (
                 <th key={h} className="px-3 py-2.5 text-left font-semibold whitespace-nowrap">{h}</th>
               ))}
@@ -924,14 +1032,14 @@ function ListView({
                       <span className="size-2 shrink-0 rounded-full" style={{ background: r.activity_color }} />
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{r.activity_name}</span>
-                        <span className="text-muted-foreground block text-[10.5px]">{r.activity_category}</span>
+                        <span className="text-muted-foreground block text-[12px]">{r.activity_category}</span>
                       </span>
                     </span>
                   </td>
                   <td className="px-3 py-2.5">
                     <span className="block">{r.section_name}</span>
-                    <Progresiva from={r.prog_start_m} to={r.prog_end_m} className="text-[11px] text-muted-foreground" />
-                    <span className="text-muted-foreground flex items-center gap-1 text-[10.5px]">
+                    <Progresiva from={r.prog_start_m} to={r.prog_end_m} className="text-[12px] text-muted-foreground" />
+                    <span className="text-muted-foreground flex items-center gap-1 text-[12px]">
                       {r.lado ? 'Lado ' + codigoDeLado(r.lado) : 'Lado sin indicar'}
                       {r.foto_referencia_path && (
                         <Tip label="Tiene foto referencial"><ImageIcon className="size-3" /></Tip>
@@ -960,12 +1068,12 @@ function ListView({
                       {st.label}
                     </Badge>
                     {r.pci_code && (
-                      <span className="text-muted-foreground mt-0.5 block text-[10px]">{r.pci_code}</span>
+                      <span className="text-muted-foreground mt-0.5 block text-[12px]">{r.pci_code}</span>
                     )}
                     {/* Una partida observada sin decir por qué obliga a
                         llamar por radio para enterarse */}
                     {r.impedimento && (
-                      <span className="text-muted-foreground mt-0.5 block max-w-[220px] truncate text-[10px]" title={r.impedimento}>
+                      <span className="text-muted-foreground mt-0.5 block max-w-[220px] truncate text-[12px]" title={r.impedimento}>
                         {r.impedimento}
                       </span>
                     )}
@@ -1011,7 +1119,7 @@ function ListView({
 
       {paginas > 1 && (
         <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-2.5">
-          <span className="text-muted-foreground text-[11.5px] tabular-nums">
+          <span className="text-muted-foreground text-[12px] tabular-nums">
             {actual * POR_PAGINA + 1}–{actual * POR_PAGINA + visibles.length} de {rows.length} partidas
           </span>
           <span className="flex items-center gap-1">
@@ -1024,7 +1132,7 @@ function ListView({
               <ChevronLeft className="size-3.5" />
               Anterior
             </Button>
-            <span className="text-muted-foreground px-2 text-[11.5px] tabular-nums">
+            <span className="text-muted-foreground px-2 text-[12px] tabular-nums">
               {actual + 1} / {paginas}
             </span>
             <Button
@@ -1061,7 +1169,9 @@ function CalendarView({
   const today = toISODate(new Date())
 
   return (
-    <div className="overflow-x-auto pb-2">
+    <>
+    <AgendaMovil rows={rows} days={days} canEdit={canEdit} onEdit={onEdit} />
+    <div className="hidden overflow-x-auto pb-2 lg:block">
       <div className="grid min-w-[1000px] gap-2" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0,1fr))` }}>
         {days.map((d) => {
           const iso = toISODate(d)
@@ -1079,13 +1189,13 @@ function CalendarView({
                   esHoy ? 'bg-primary/10 ring-1 ring-primary/30' : 'bg-muted/40'
                 )}
               >
-                <div className={cn('text-[11.5px] font-semibold', esHoy && 'text-primary')}>
-                  {DIAS[d.getDay() === 0 ? 6 : d.getDay() - 1]}
+                <div className={cn('text-[12.5px] font-semibold uppercase', esHoy && 'text-primary')}>
+                  {DIAS[d.getDay() === 0 ? 6 : d.getDay() - 1].slice(0, 3)}
                 </div>
-                <div className="text-muted-foreground text-[10.5px] tabular-nums">
+                <div className={cn('text-muted-foreground text-[12px] tabular-nums', esHoy && 'text-primary font-semibold')}>
                   {d.getDate()}/{String(d.getMonth() + 1).padStart(2, '0')}
                 </div>
-                <div className="text-muted-foreground mt-1 text-[10px] tabular-nums">
+                <div className="text-muted-foreground mt-1 text-[12px] leading-tight tabular-nums">
                   {delDia.length === 0
                     ? 'Sin partidas'
                     : `${delDia.length} ${delDia.length === 1 ? 'partida' : 'partidas'}` +
@@ -1103,6 +1213,7 @@ function CalendarView({
         })}
       </div>
     </div>
+    </>
   )
 }
 
@@ -1130,12 +1241,12 @@ function AvanceDiario({ itemId, unidad, meta }: { itemId: string; unidad?: strin
       {/* Ronda 7 (R7-MR-04): la meta con su precisión (0,65 m³, no 0,7) */}
       <p className="mb-1 text-[12px] font-semibold">Avance diario · meta {fmtMetrado(meta)}{u}</p>
       {!filas.length ? (
-        <p className="text-[11.5px]">Todavía sin avance registrado.</p>
+        <p className="text-[12px]">Todavía sin avance registrado.</p>
       ) : (
         <>
         {/* Ronda 7 (R7-MR-03): registrado (cualquier estado del parte) y validado, por separado */}
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[420px] text-[11.5px] tabular-nums [&_td]:px-1 [&_th]:px-1 [&_th]:whitespace-nowrap">
+        <table className="w-full min-w-[420px] text-[12px] tabular-nums [&_td]:px-1 [&_th]:px-1 [&_th]:whitespace-nowrap">
           <thead className="text-muted-foreground">
             <tr><th className="text-left font-medium">Día</th><th className="text-right font-medium">Registrado</th><th className="text-left font-medium">Estado</th><th className="text-right font-medium">Validado acum.</th><th className="text-right font-medium">Saldo registrado</th><th className="text-right font-medium">% validado</th></tr>
           </thead>
@@ -1157,7 +1268,7 @@ function AvanceDiario({ itemId, unidad, meta }: { itemId: string; unidad?: strin
           </tbody>
         </table>
         </div>
-        <p className="text-muted-foreground mt-1 text-[11px]">Registrado incluye borradores y partes por validar; el % cuenta solo lo validado. Acumulado registrado: {fmtMetrado(Number(filas[filas.length - 1].acumulado))}{u}.</p>
+        <p className="text-muted-foreground mt-1 text-[12px]">Registrado incluye borradores y partes por validar; el % cuenta solo lo validado. Acumulado registrado: {fmtMetrado(Number(filas[filas.length - 1].acumulado))}{u}.</p>
         </>
       )}
     </div>

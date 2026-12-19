@@ -20,6 +20,7 @@ import { SkeletonList } from '@/components/ui/skeleton'
 import { etiquetaPlazo } from '@/lib/hooks/use-plazos-pci'
 import { cn, fmtDateTime, fmtNumber, fmtRelative } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
+import { Plegable, Segmentado } from '@/components/pci/ux-pci'
 
 /**
  * «Apoyo temporal entre cuadrillas» (maquetas 10/11; guía 3.4).
@@ -137,12 +138,12 @@ export function ApoyoClient() {
     <>
       <PageHeader title="Apoyo temporal entre cuadrillas" description="Autorización puntual para actividades del PCI"
         actions={
-          <div className="bg-secondary inline-flex rounded-lg p-1">
-            {([['datos', 'Datos del apoyo', Calendar], ['historial', 'Historial', History]] as const).map(([k, t, I]) => (
-              <button key={k} onClick={() => fijar({ tab: k === 'datos' ? '' : k })} className={cn('flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-semibold',
-                tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}><I className="size-3.5" />{t}</button>
-            ))}
-          </div>
+          <Segmentado
+            etiqueta="Sección"
+            valor={tab}
+            cambiar={(k) => fijar({ tab: k === 'datos' ? '' : k })}
+            opciones={[{ v: 'datos', t: 'Datos del apoyo', icono: Calendar }, { v: 'historial', t: 'Historial', icono: History }]}
+          />
         } />
       <PageBody className="space-y-4">
         {tab === 'historial' ? (
@@ -151,47 +152,48 @@ export function ApoyoClient() {
           <>
             <div className="grid gap-4 xl:grid-cols-[1fr_400px]">
               <Card>
-                <CardContent className="space-y-3 p-5 text-[13px]">
+                <CardContent className="space-y-3 p-4 text-[13px] sm:p-5">
                   <p className="bg-info/[0.08] text-info flex items-center gap-2 rounded-md px-3 py-2 font-semibold"><Info className="size-4" />
                     Titular conservado: {destino ? nombre(destino) : 'elige la cuadrilla de destino'}.</p>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Campo t="Origen (cuadrilla que apoya)">
                       <Select value={origen || '__'} onValueChange={(x) => setOrigen(x === '__' ? '' : x)}>
-                        <SelectTrigger className="h-9"><Users className="text-muted-foreground size-3.5" /><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="h-9 max-sm:h-11"><Users className="text-muted-foreground size-3.5" /><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem value="__">Elegir</SelectItem>
                           {todas.filter((c) => c.id !== destino).map((c) => <SelectItem key={c.id} value={c.id}>{nombre(c.id)}</SelectItem>)}</SelectContent>
                       </Select>
                     </Campo>
                     <Campo t="Destino (cuadrilla titular)">
                       <Select value={destino || '__'} onValueChange={(x) => { setDestino(x === '__' ? '' : x); setItems([]) }}>
-                        <SelectTrigger className="h-9"><Users className="text-muted-foreground size-3.5" /><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="h-9 max-sm:h-11"><Users className="text-muted-foreground size-3.5" /><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem value="__">Elegir</SelectItem>
                           {destinos.filter((c) => c.id !== origen).map((c) => <SelectItem key={c.id} value={c.id}>{nombre(c.id)}</SelectItem>)}</SelectContent>
                       </Select>
                     </Campo>
                     <Campo t="PCI">
                       <Select value={pciId || '__'} onValueChange={(x) => { fijar({ pci: x === '__' ? '' : x }); setItems([]) }}>
-                        <SelectTrigger className="h-9"><Cone className="text-success size-3.5" /><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="h-9 max-sm:h-11"><Cone className="text-success size-3.5" /><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem value="__">Elegir PCI publicado</SelectItem>
                           {(pcis.data ?? []).map((p) => <SelectItem key={p.id} value={p.id}>{p.code}</SelectItem>)}</SelectContent>
                       </Select>
                     </Campo>
                     <Campo t="Alcance del PCI">
-                      <div className="bg-secondary inline-flex rounded-lg p-1">
-                        {([['pci', 'PCI completo'], ['items', 'Ítems seleccionados']] as const).map(([k, t]) => (
-                          <button key={k} onClick={() => setAlcance(k)} className={cn('rounded-md px-3 py-1 text-[12.5px] font-semibold',
-                            alcance === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}>{t}</button>
-                        ))}
-                      </div>
+                      <Segmentado
+                        etiqueta="Alcance del PCI"
+                        valor={alcance}
+                        cambiar={setAlcance}
+                        className="flex w-full sm:inline-flex sm:w-auto [&>button]:flex-1"
+                        opciones={[{ v: 'pci', t: 'PCI completo' }, { v: 'items', t: 'Ítems seleccionados' }]}
+                      />
                     </Campo>
                   </div>
                   {alcance === 'items' && destino && pciId && (
-                    <div className="max-h-44 overflow-y-auto rounded-md border border-border p-2">
+                    <div className="max-h-56 overflow-y-auto rounded-lg border border-border p-2">
                       {(itemsDestino.data ?? []).length === 0 && <p className="text-muted-foreground text-[12px]">La cuadrilla titular no tiene ítems en este PCI.</p>}
                       <div className="flex flex-wrap gap-1.5">
                         {(itemsDestino.data ?? []).map((i) => (
-                          <label key={i.id} className={cn('flex items-center gap-1 rounded border px-2 py-0.5 text-[12px]', items.includes(i.id) ? 'border-primary bg-primary/[0.07]' : 'border-border')}>
-                            <input type="checkbox" className="size-3.5" checked={items.includes(i.id)}
+                          <label key={i.id} className={cn('flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[13px] sm:min-h-8 sm:text-[12.5px]', items.includes(i.id) ? 'border-primary bg-primary/[0.07]' : 'border-border')}>
+                            <input type="checkbox" className="size-4" checked={items.includes(i.id)}
                               onChange={(e) => setItems(e.target.checked ? [...items, i.id] : items.filter((x) => x !== i.id))} />Ítem {i.item_number}
                           </label>
                         ))}
@@ -201,24 +203,27 @@ export function ApoyoClient() {
                   <p className="bg-info/[0.08] text-info flex items-center gap-2 rounded-md px-3 py-2 font-semibold"><Layers className="size-4" />
                     Alcance: {v ? `${fmtNumber(v.items)} ítems${plazosTxt ? ` · ${plazosTxt}` : ''}` : '—'}</p>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <Campo t="Desde"><Input type="datetime-local" value={desde} onChange={(e) => setDesde(e.target.value)} className="h-9" /></Campo>
-                    <Campo t="Hasta"><Input type="datetime-local" value={hasta} onChange={(e) => setHasta(e.target.value)} className="h-9" /></Campo>
+                    <Campo t="Desde"><Input type="datetime-local" value={desde} onChange={(e) => setDesde(e.target.value)} className="h-9 max-sm:h-11" /></Campo>
+                    <Campo t="Hasta"><Input type="datetime-local" value={hasta} onChange={(e) => setHasta(e.target.value)} className="h-9 max-sm:h-11" /></Campo>
                   </div>
                   <Campo t="Motivo">
                     <div>
                       <div className="relative"><Pencil className="text-muted-foreground absolute top-2.5 left-2.5 size-3.5" />
                         <Textarea rows={2} maxLength={200} value={motivo} onChange={(e) => setMotivo(e.target.value)} className="pl-8" placeholder="Apoyo para completar evidencias." /></div>
-                      <p className="text-muted-foreground text-right text-[11px]">{motivo.length} / 200</p>
+                      <p className="text-muted-foreground text-right text-[12px]">{motivo.length} / 200</p>
                     </div>
                   </Campo>
                 </CardContent>
               </Card>
 
               <div className="space-y-4">
-                <Card>
-                  <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-[14px]"><KeyRound className="size-4" />Permiso temporal</CardTitle>
-                    <CardDescription>Acciones habilitadas únicamente para los ítems y el período indicado.</CardDescription></CardHeader>
-                  <CardContent className="space-y-2 text-[12.5px]">
+                <Plegable
+                  icono={KeyRound}
+                  titulo="Permiso temporal"
+                  resumen="Consultar y registrar evidencias · nunca validar ni publicar"
+                  cuerpoClassName="space-y-2 text-[12.5px]"
+                >
+                    <p className="text-muted-foreground">Acciones habilitadas únicamente para los ítems y el período indicado.</p>
                     {[
                       [true, 'Consultar ítems asignados', `Ver el detalle, estado y evidencias de los ${v ? fmtNumber(v.items) : 'N'} ítems.`],
                       [true, 'Registrar evidencias', `Cargar y gestionar evidencias en los ${v ? fmtNumber(v.items) : 'N'} ítems autorizados.`],
@@ -231,11 +236,16 @@ export function ApoyoClient() {
                     ))}
                     <p className="bg-info/[0.08] text-info flex items-start gap-2 rounded-md px-3 py-2"><Info className="mt-0.5 size-4 shrink-0" />
                       <span><strong>Solo se permite la consulta temporal y el registro de evidencias.</strong> No cambia titular, cuadrilla permanente, roles globales ni vencimientos PCI.</span></p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-[14px]"><ShieldCheck className="size-4" />Validaciones</CardTitle></CardHeader>
-                  <CardContent className="space-y-2 text-[12.5px]">
+                </Plegable>
+                <Plegable
+                  key={v?.solapamientos?.length ? 'con-solape' : 'sin-solape'}
+                  abiertoInicial={!!v?.solapamientos?.length}
+                  icono={ShieldCheck}
+                  tono={!v ? 'gris' : v.solapamientos.length ? 'rojo' : syncOk ? 'verde' : 'ambar'}
+                  titulo="Validaciones"
+                  resumen={!v ? 'Elige origen, destino y PCI para comprobar' : v.solapamientos.length ? 'Se solapa con otro apoyo vigente' : syncOk ? 'Sin solapes · sincronización al día' : 'Sin solapes · revisa la sincronización'}
+                  cuerpoClassName="space-y-2 text-[12.5px]"
+                >
                     {!v ? <p className="text-muted-foreground">Elige origen, destino y PCI para comprobar.</p> : (
                       <>
                         <p className={cn('flex items-start gap-2 rounded-md px-3 py-2', v.solapamientos.length ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success')}>
@@ -251,8 +261,7 @@ export function ApoyoClient() {
                       </>
                     )}
                     <p className="text-muted-foreground flex items-start gap-2 px-1"><Info className="mt-0.5 size-4 shrink-0" />Supervisor concede y revoca; el apoyo caduca automáticamente.</p>
-                  </CardContent>
-                </Card>
+                </Plegable>
               </div>
             </div>
             <p className="bg-warning/12 text-warning flex items-start gap-2 rounded-md px-3 py-2 text-[12.5px]"><Info className="mt-0.5 size-4 shrink-0" />
@@ -262,13 +271,13 @@ export function ApoyoClient() {
                 {fmtNumber(v.items)} ítems de {v.titular?.cuadrilla} en el alcance ({plazosTxt || 'sin plazos'}). Titular: {v.titular?.jefe ?? '—'}; apoyo: {v.origen?.cuadrilla} · {v.origen?.jefe ?? '—'}.
               </p>
             )}
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {falta && <span className="text-muted-foreground mr-auto text-[12px]">{falta}</span>}
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end [&>button]:max-sm:min-h-11">
+              {falta && <span className="text-muted-foreground col-span-2 text-[12.5px] sm:mr-auto">{falta}</span>}
               <Button variant="outline" onClick={() => setVerItems(!verItems)} disabled={!v}><Layers className="size-4" />Ver ítems ({v ? fmtNumber(v.items) : 0})</Button>
               <Button variant="outline" onClick={() => ver.refetch()} disabled={!v}><CalendarCheck className="size-4" />Revisar disponibilidad</Button>
               <Button variant="outline" onClick={() => fijar({ tab: 'historial' })}><ArrowLeftRight className="size-4" />Revisar cambios</Button>
               {role === 'supervisor' && (
-                <Button onClick={autorizar} loading={ocupado} disabled={!!falta}><CheckCircle2 className="size-4" />Autorizar apoyo</Button>
+                <Button onClick={autorizar} loading={ocupado} disabled={!!falta} className="max-sm:order-first max-sm:col-span-2"><CheckCircle2 className="size-4" />Autorizar apoyo</Button>
               )}
               <Button variant="outline" className="border-warning/50 text-warning" disabled={!vigenteDelPar?.puedo_revocar}
                 onClick={() => vigenteDelPar && revocar(vigenteDelPar.id)}><Ban className="size-4" />Revocar apoyo</Button>
@@ -295,20 +304,20 @@ function Historial({ lista, cargando, revocar, refrescar }: { lista: any[]; carg
       <CardContent className="space-y-2">
         {lista.length === 0 && <p className="text-muted-foreground text-[13px]">Sin apoyos registrados.</p>}
         {lista.map((a) => (
-          <div key={a.id} className="rounded-lg border border-border px-3 py-2 text-[12.5px]">
+          <div key={a.id} className="rounded-xl border border-border px-3.5 py-3 text-[13px] leading-snug">
             <p className="flex flex-wrap items-center gap-2">
               <Handshake className="text-muted-foreground size-4" />
               <Badge variant={ESTADO[a.estado]?.v}>{ESTADO[a.estado]?.t ?? a.estado}</Badge>
               <strong>{a.origen}</strong> apoya a <strong>{a.destino}</strong> · {a.pci} · {a.items} ítems
               <span className="text-muted-foreground">· {fmtDateTime(a.desde)} – {fmtDateTime(a.hasta)}</span>
-              <span className="ml-auto flex gap-2">
+              <span className="flex w-full gap-2 sm:ml-auto sm:w-auto [&>button]:max-sm:min-h-11 [&>button]:max-sm:flex-1">
                 {a.fotos > 0 && <Button size="sm" variant="outline" onClick={() => setAbierto(abierto === a.id ? '' : a.id)}>
                   <Camera className="size-3.5" />{a.fotos} fotos{a.pendientes ? ` · ${a.pendientes} por autorizar` : ''}</Button>}
                 {a.puedo_revocar && <Button size="sm" variant="outline" className="text-warning" onClick={() => revocar(a.id)}><Ban className="size-3.5" />Revocar</Button>}
               </span>
             </p>
-            <p className="text-muted-foreground mt-0.5">Autorizó {a.por ?? '—'} el {fmtDateTime(a.cuando)} · Motivo: {a.motivo}</p>
-            {a.revocado_at && <p className="text-warning mt-0.5">Revocó {a.revocado_por ?? '—'} el {fmtDateTime(a.revocado_at)} · Motivo: {a.motivo_revocacion}</p>}
+            <p className="text-muted-foreground mt-1 text-[12.5px]">Autorizó {a.por ?? '—'} el {fmtDateTime(a.cuando)} · Motivo: {a.motivo}</p>
+            {a.revocado_at && <p className="text-warning mt-1 text-[12.5px]">Revocó {a.revocado_por ?? '—'} el {fmtDateTime(a.revocado_at)} · Motivo: {a.motivo_revocacion}</p>}
             {abierto === a.id && <FotosDelApoyo apoyoId={a.id} alCambiar={refrescar} />}
           </div>
         ))}
@@ -345,12 +354,12 @@ function FotosDelApoyo({ apoyoId, alCambiar }: { apoyoId: string; alCambiar: () 
       {(fotos.data ?? []).map((f) => (
         <div key={f.id} className={cn('overflow-hidden rounded-md border', f.autorizacion_pendiente ? 'border-warning' : 'border-border')}>
           {f.url ? <img src={f.url} alt="" className="aspect-[4/3] w-full object-cover" /> : <div className="bg-secondary aspect-[4/3]" />}
-          <div className="space-y-1 p-1.5 text-[11px]">
+          <div className="space-y-1 p-1.5 text-[12px]">
             <p>Ítem {f.pci_items?.item_number} · {f.phase} · {f.taken_at ? fmtDateTime(f.taken_at) : ''}</p>
             {f.autorizacion_pendiente && (
               <div className="flex gap-1">
-                <Button size="sm" className="h-6 flex-1 px-1 text-[11px]" onClick={() => decidir(f.id, true)}>Autorizar</Button>
-                <Button size="sm" variant="outline" className="h-6 flex-1 px-1 text-[11px]" onClick={() => decidir(f.id, false)}>No</Button>
+                <Button size="sm" className="h-11 flex-1 px-1 text-[12px] sm:h-7" onClick={() => decidir(f.id, true)}>Autorizar</Button>
+                <Button size="sm" variant="outline" className="h-11 flex-1 px-1 text-[12px] sm:h-7" onClick={() => decidir(f.id, false)}>No</Button>
               </div>
             )}
           </div>

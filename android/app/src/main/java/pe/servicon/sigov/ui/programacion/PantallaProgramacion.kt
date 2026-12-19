@@ -1,24 +1,14 @@
 package pe.servicon.sigov.ui.programacion
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.EventAvailable
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.ReportProblem
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,8 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,7 +31,16 @@ import pe.servicon.sigov.datos.ItemProgramado
 import pe.servicon.sigov.datos.Peru
 import pe.servicon.sigov.datos.Progresiva
 import pe.servicon.sigov.ui.componentes.ArmazonDeApartado
+import pe.servicon.sigov.ui.parte.EtiquetaUx
+import pe.servicon.sigov.ui.parte.IconoUx
+import pe.servicon.sigov.ui.parte.TarjetaUx
+import pe.servicon.sigov.ui.parte.TituloUx
+import pe.servicon.sigov.ui.theme.AzulClaro
+import pe.servicon.sigov.ui.theme.Borde
+import pe.servicon.sigov.ui.theme.Fondo
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.Semaforo
+import pe.servicon.sigov.ui.theme.TintaSuave
 import java.util.Locale
 
 /**
@@ -137,6 +140,8 @@ fun PantallaProgramacion(
                 alVolverAHoy = vm::volverAHoy,
                 fecha = estado.fecha,
                 alElegir = vm::irA,
+                // Rediseño UX (12/2026): la semana de lunes a sábado a un toque
+                conSemana = true,
             )
             // Ronda 7 (MR-02 C4): sin conexión se dice de cuándo es lo que se ve
             estado.copiaDe?.takeIf { !estado.cargando }?.let { t -> AvisoDeCopia(t) }
@@ -145,50 +150,58 @@ fun PantallaProgramacion(
                 estado.cargando -> Box(
                     Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
-                ) { CircularProgressIndicator() }
+                ) { CircularProgressIndicator(color = Marca.Azul) }
 
                 estado.error != null && estado.items.isEmpty() -> Box(
                     Modifier.fillMaxSize().padding(32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(estado.error!!, style = MaterialTheme.typography.bodyLarge)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        IconoUx(Icons.Outlined.ErrorOutline, Semaforo.Vencido, 56.dp)
+                        Spacer(Modifier.height(12.dp))
+                        Text(estado.error!!, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                    }
                 }
 
-                estado.items.isEmpty() -> Column(
-                    Modifier.fillMaxSize().padding(32.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                estado.items.isEmpty() -> Box(
+                    Modifier.fillMaxSize().padding(16.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        Icons.Outlined.EventAvailable,
-                        contentDescription = null,
-                        modifier = Modifier.size(44.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text("Sin partidas programadas", style = MaterialTheme.typography.titleMedium)
-                    // Ronda 6 (MR-02): semana sin publicar ≠ semana publicada sin partidas ese día
-                    val s = estado.semanaDelDia
-                    Text(
-                        when {
-                            s != null && s.partidas == 0 ->
-                                "La semana ${s.semana.toString().padStart(2, '0')} está publicada (versión ${s.version}), pero no tiene partidas para tu cuadrilla."
-                            s != null ->
-                                "La semana ${s.semana.toString().padStart(2, '0')} está publicada (versión ${s.version}). Este día no tiene partidas para tu cuadrilla."
-                            !estado.semanaConsultada ->
-                                "Sin señal: no se pudo confirmar si la semana está publicada. Vuelve a abrir al recuperar la conexión."
-                            else -> "La semana de este día aún no está publicada por el supervisor. Un borrador no se muestra."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    TarjetaUx {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            IconoUx(Icons.Outlined.EventAvailable, Marca.Azul, 56.dp)
+                            Spacer(Modifier.height(12.dp))
+                            Text("Sin partidas programadas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(4.dp))
+                            // Ronda 6 (MR-02): semana sin publicar ≠ semana publicada sin partidas ese día
+                            val s = estado.semanaDelDia
+                            Text(
+                                when {
+                                    s != null && s.partidas == 0 ->
+                                        "La semana ${s.semana.toString().padStart(2, '0')} está publicada (versión ${s.version}), pero no tiene partidas para tu cuadrilla."
+                                    s != null ->
+                                        "La semana ${s.semana.toString().padStart(2, '0')} está publicada (versión ${s.version}). Este día no tiene partidas para tu cuadrilla."
+                                    !estado.semanaConsultada ->
+                                        "Sin señal: no se pudo confirmar si la semana está publicada. Vuelve a abrir al recuperar la conexión."
+                                    else -> "La semana de este día aún no está publicada por el supervisor. Un borrador no se muestra."
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TintaSuave,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
                 }
 
                 else -> LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(14.dp, 12.dp, 14.dp, 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     item { Resumen(estado) }
+                    item { TituloUx("Checklist del día") }
                     items(estado.items, key = { it.id }) { item ->
                         Partida(
                             item = item,
@@ -219,19 +232,36 @@ internal fun AvisoDeCopia(guardadoEn: Long) {
     val cuando = if (guardadoEn <= 0L) "sin fecha"
         else java.time.Instant.ofEpochMilli(guardadoEn).atZone(Peru.zona)
             .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM HH:mm"))
-    Text(
-        "Último dato guardado el $cuando · sin conexión, no se pudo confirmar si hay una versión más nueva",
-        style = MaterialTheme.typography.bodySmall,
-        color = Marca.Naranja,
-        modifier = Modifier.fillMaxWidth()
+    Row(
+        Modifier.fillMaxWidth()
             .background(Marca.Naranja.copy(alpha = 0.10f))
             .padding(horizontal = 16.dp, vertical = 8.dp),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = Marca.Naranja, modifier = Modifier.size(18.dp))
+        Text(
+            "Último dato guardado el $cuando · sin conexión, no se pudo confirmar si hay una versión más nueva",
+            style = MaterialTheme.typography.bodySmall,
+            color = Marca.Naranja,
+        )
+    }
 }
+
+private val letrasDelDia = mapOf(
+    java.time.DayOfWeek.MONDAY to "Lun", java.time.DayOfWeek.TUESDAY to "Mar", java.time.DayOfWeek.WEDNESDAY to "Mié",
+    java.time.DayOfWeek.THURSDAY to "Jue", java.time.DayOfWeek.FRIDAY to "Vie", java.time.DayOfWeek.SATURDAY to "Sáb",
+    java.time.DayOfWeek.SUNDAY to "Dom",
+)
+
+/** Nombre corto del día: «Lun», «Mar»… */
+internal fun letraDelDia(d: java.time.LocalDate): String = letrasDelDia[d.dayOfWeek].orEmpty()
 
 /**
  * El día que se mira. Tocar la fecha abre un calendario para ir a cualquier
  * día, mes o año sin retroceder día por día (Elvis, video del 13/10).
+ * Con [conSemana], debajo va la tira de lunes a sábado de esa semana: cada
+ * día se abre con el mismo [alElegir] del calendario.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -244,6 +274,7 @@ internal fun SelectorDeDia(
     fecha: java.time.LocalDate? = null,
     permitirFuturo: Boolean = true,
     alElegir: ((java.time.LocalDate) -> Unit)? = null,
+    conSemana: Boolean = false,
 ) {
     var calendario by remember { mutableStateOf(false) }
     if (calendario && fecha != null && alElegir != null) {
@@ -268,70 +299,147 @@ internal fun SelectorDeDia(
             dismissButton = { TextButton(onClick = { calendario = false }) { Text("Cancelar") } },
         ) { DatePicker(state = estadoFecha) }
     }
-    Surface(color = Marca.Azul.copy(alpha = 0.06f)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = alRetroceder) {
-                Icon(Icons.Outlined.ChevronLeft, contentDescription = "Día anterior")
-            }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+    // Rediseño UX (12/2026): barra blanca compacta; «Volver a hoy» como ficha
+    Surface(color = Color.White) {
+        Column {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = alRetroceder) {
+                    Icon(Icons.Outlined.ChevronLeft, contentDescription = "Día anterior", tint = Marca.Azul)
+                }
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
+                    Modifier.weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
                         .then(if (alElegir != null) Modifier.clickable { calendario = true } else Modifier)
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
                 ) {
-                    Text(
-                        etiqueta,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
                     if (alElegir != null) {
-                        Spacer(Modifier.width(6.dp))
                         Icon(Icons.Outlined.CalendarMonth, contentDescription = "Elegir otro día",
-                            modifier = Modifier.size(18.dp), tint = Marca.Azul)
+                            modifier = Modifier.size(20.dp), tint = AzulClaro)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Column(Modifier.weight(1f, fill = false)) {
+                        Text(
+                            if (esHoy) "Hoy" else "Otro día",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (esHoy) TintaSuave else Marca.Naranja,
+                        )
+                        Text(
+                            etiqueta,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (!esHoy) {
+                        Spacer(Modifier.width(8.dp))
+                        Surface(onClick = alVolverAHoy, color = Marca.Azul.copy(alpha = 0.08f), shape = RoundedCornerShape(50)) {
+                            Text(
+                                "Volver a hoy",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Marca.Azul,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                        }
                     }
                 }
-                if (!esHoy) {
-                    TextButton(onClick = alVolverAHoy, contentPadding = PaddingValues(0.dp)) {
-                        Text("Volver a hoy", style = MaterialTheme.typography.labelSmall)
+                IconButton(onClick = alAvanzar) {
+                    Icon(Icons.Outlined.ChevronRight, contentDescription = "Día siguiente", tint = Marca.Azul)
+                }
+            }
+            if (conSemana && fecha != null && alElegir != null) {
+                val hoy = Peru.hoy()
+                val lunes = fecha.with(java.time.DayOfWeek.MONDAY)
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    (0L..5L).map { lunes.plusDays(it) }.forEach { d ->
+                        val elegido = d == fecha
+                        val habilitado = permitirFuturo || !d.isAfter(hoy)
+                        Surface(
+                            onClick = { alElegir(d) },
+                            enabled = habilitado && !elegido,
+                            color = if (elegido) Marca.Azul else Color.White,
+                            shape = RoundedCornerShape(12.dp),
+                            border = if (elegido) null else androidx.compose.foundation.BorderStroke(1.dp, if (d == hoy) Marca.Azul else Borde),
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                        ) {
+                            Column(
+                                Modifier.padding(vertical = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Text(
+                                    letraDelDia(d),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (elegido) Color.White else TintaSuave,
+                                )
+                                Text(
+                                    d.dayOfMonth.toString(),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (elegido) Color.White else if (habilitado) Marca.Azul else TintaSuave.copy(alpha = 0.5f),
+                                )
+                            }
+                        }
                     }
                 }
             }
-            IconButton(onClick = alAvanzar) {
-                Icon(Icons.Outlined.ChevronRight, contentDescription = "Día siguiente")
-            }
+            HorizontalDivider(color = Borde)
         }
     }
 }
 
 @Composable
 private fun Resumen(estado: EstadoProgramacion) {
-    Surface(
-        color = Marca.Azul.copy(alpha = 0.06f),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    TarjetaUx {
         // Ronda 6 (MR-03): cumplimiento por partidas (culminadas / total) aparte del metrado
         // físico; el metrado solo se suma si todas las partidas usan la misma unidad
         val unidades = estado.items.map { it.unidad.orEmpty() }.distinct()
         val culminadas = estado.items.count { it.status == "ejecutado" }
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Dato("Partidas", estado.items.size.toString())
-                Dato("Culminadas", "$culminadas/${estado.items.size}")
+        val total = estado.items.size
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoUx(Icons.Outlined.Checklist, if (total > 0 && culminadas == total) Marca.VerdeBandera else Marca.Azul)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "$culminadas de $total culminadas",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Marca.Azul,
+                    )
+                    Text(
+                        if (total == 1) "1 partida programada" else "$total partidas programadas",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TintaSuave,
+                    )
+                }
                 if (unidades.size == 1) {
                     val u = unidades[0].let { if (it.isBlank()) "" else " $it" }
                     Dato("Metrado físico", cifra(estado.ejecutadoTotal) + " / " + cifra(estado.metaTotal) + u)
                 }
             }
+            LinearProgressIndicator(
+                progress = { if (total == 0) 0f else culminadas.toFloat() / total },
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                color = Marca.VerdeBandera,
+                trackColor = Borde,
+                drawStopIndicator = {},
+            )
             Text(
                 if (unidades.size == 1) "Culminadas = cumplimiento por número de partidas. Metrado físico = lo registrado (por validar o validado) frente a la meta."
                 else "Las partidas tienen unidades distintas (" + unidades.filter { it.isNotBlank() }.joinToString(", ") + "): el metrado no se suma; míralo en cada partida.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TintaSuave,
             )
         }
     }
@@ -339,16 +447,39 @@ private fun Resumen(estado: EstadoProgramacion) {
 
 @Composable
 private fun Dato(etiqueta: String, valor: String) {
-    Column {
+    Column(horizontalAlignment = Alignment.End) {
         Text(
-            etiqueta.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            etiqueta,
+            style = MaterialTheme.typography.labelMedium,
+            color = TintaSuave,
         )
-        Text(valor, style = MaterialTheme.typography.headlineSmall, color = Marca.Azul)
+        Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Marca.Azul)
     }
 }
 
+/** La casilla del checklist: hecha en verde, en curso en azul, pendiente vacía. */
+@Composable
+internal fun CasillaDeEstado(status: String) {
+    val (fondo, borde, icono) = when (status) {
+        "ejecutado" -> Triple(Marca.VerdeBandera, Marca.VerdeBandera, Icons.Outlined.Check)
+        "por_validar" -> Triple(Marca.VerdeBandera.copy(alpha = 0.15f), Marca.VerdeBandera, Icons.Outlined.HourglassTop)
+        "en_curso" -> Triple(Marca.Azul.copy(alpha = 0.10f), Marca.Azul, Icons.Outlined.PlayArrow)
+        "suspendido", "reprogramado" -> Triple(Marca.Naranja.copy(alpha = 0.12f), Marca.Naranja, Icons.Outlined.PriorityHigh)
+        "programado" -> Triple(Color.White, Borde, null)
+        else -> Triple(Borde, Borde, Icons.Outlined.Close)
+    }
+    Box(
+        Modifier.size(32.dp).background(fondo, RoundedCornerShape(10.dp))
+            .border(2.dp, borde, RoundedCornerShape(10.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        icono?.let {
+            Icon(it, contentDescription = null, tint = if (status == "ejecutado") Color.White else borde, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Partida(
     item: ItemProgramado,
@@ -365,25 +496,25 @@ private fun Partida(
 ) {
     val avance = ((item.avance ?: 0.0) / 100.0).coerceIn(0.0, 1.0).toFloat()
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(16.dp)) {
+    val cerrada = item.status == "ejecutado"
+    TarjetaUx(borde = if (item.estaObservada) androidx.compose.foundation.BorderStroke(1.5.dp, Marca.Naranja.copy(alpha = 0.6f)) else null) {
+        Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                // Rediseño UX (12/2026): la casilla del checklist del día
+                CasillaDeEstado(item.status)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         item.actividad ?: "Partida sin nombre",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
+                        color = if (cerrada) TintaSuave else MaterialTheme.colorScheme.onSurface,
+                        textDecoration = if (cerrada) TextDecoration.LineThrough else null,
                     )
                     // El código de partida va, pero en segundo plano (regla 1.3)
                     item.actividadCodigo?.takeIf { it.startsWith("COV") }?.let {
-                        Text(it, style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+                        Text(it, style = MaterialTheme.typography.labelMedium,
+                            color = TintaSuave.copy(alpha = 0.8f))
                     }
                     Text(
                         listOfNotNull(
@@ -391,7 +522,7 @@ private fun Partida(
                             item.sector?.let { "sector $it" },
                         ).joinToString(" · ").ifBlank { "Sin tramo indicado" },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = TintaSuave,
                     )
                     // Todo lo que manda el supervisor, para no volver a escribirlo (OBS-02)
                     Text(
@@ -410,7 +541,7 @@ private fun Partida(
                             },
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     // La fecha de la partida en la tarjeta (REV3-OBS-07)
                     Text(
@@ -418,42 +549,52 @@ private fun Partida(
                             "Programada para el " + item.fecha.take(10).split("-").reversed().joinToString("/"),
                             item.supervisor?.let { "por $it" },
                         ).joinToString(" "),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TintaSuave,
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         cifra(item.meta ?: 0.0),
                         style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
                         color = Marca.Azul,
                     )
                     item.unidad?.let {
                         Text(
                             it,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TintaSuave,
                         )
                     }
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Spacer(Modifier.height(10.dp))
+            FlowRow(
+                Modifier.padding(start = 44.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 EtiquetaDeEstado(item.status)
                 // El origen importa: una partida que nace de un PCI tiene plazo
                 when {
                     item.pciItemCodigo != null -> Etiqueta(
-                        "PCI ${item.pciItemCodigo}" + (item.pciItemNumero?.let { " · ítem $it" } ?: ""), Marca.Naranja)
-                    item.pciOrigen != null -> Etiqueta("Nace del ${item.pciOrigen}", Marca.Naranja)
+                        "PCI ${item.pciItemCodigo}" + (item.pciItemNumero?.let { " · ítem $it" } ?: ""), AzulClaro)
+                    item.pciOrigen != null -> Etiqueta("Nace del ${item.pciOrigen}", AzulClaro)
                     item.origen == "E" -> Etiqueta("Emergencia", Marca.Naranja)
                 }
             }
 
             item.notes?.takeIf { it.isNotBlank() }?.let {
                 Spacer(Modifier.height(8.dp))
-                Text("Indicación: $it", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    Modifier.fillMaxWidth().background(Fondo, RoundedCornerShape(10.dp)).padding(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Icons.Outlined.Info, contentDescription = null, tint = AzulClaro, modifier = Modifier.size(18.dp))
+                    Text("Indicación: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                }
             }
 
             // Dónde queda exactamente: la foto que cargó el supervisor al programar
@@ -474,9 +615,10 @@ private fun Partida(
             Spacer(Modifier.height(12.dp))
             LinearProgressIndicator(
                 progress = { avance },
-                modifier = Modifier.fillMaxWidth().height(6.dp),
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
                 color = if (avance >= 1f) Marca.VerdeBandera else Marca.Verde,
-                trackColor = Marca.Azul.copy(alpha = 0.10f),
+                trackColor = Borde,
+                drawStopIndicator = {},
             )
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -489,8 +631,8 @@ private fun Partida(
                         (if (ej > mt) "exceso ${cifra(ej - mt)}$u" else "saldo ${cifra(mt - ej)}$u") +
                         (if (mt > 0) " · ${"%.0f".format(ej / mt * 100)} % avance físico" else ""),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
+                    color = TintaSuave,
+                    modifier = Modifier.weight(1f).padding(end = 6.dp),
                 )
                 // Las fotos por etapa, como en el PCI (Elvis, 22/10)
                 if (item.estaEnCurso || fases.isNotEmpty()) {
@@ -501,8 +643,8 @@ private fun Partida(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "Con su avance y una foto de antes, durante y después pasa sola a «Por validar».",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TintaSuave,
                 )
             }
 
@@ -524,7 +666,7 @@ private fun Partida(
                         item.estaEnCurso -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Boton("Registrar avance", Icons.Outlined.EditNote, Marca.Azul,
-                                    ocupada, Modifier.weight(1f), alRegistrarAvance)
+                                    ocupada, Modifier.weight(1f), alRegistrarAvance, relleno = true)
                                 // Las fotos de esta actividad, desde la misma tarjeta (Elvis, 13/10)
                                 Boton("Tomar fotos", Icons.Outlined.PhotoCamera, Marca.Azul,
                                     ocupada, Modifier.weight(1f), alTomarFotos)
@@ -538,7 +680,7 @@ private fun Partida(
                                 )
                             } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Boton("Finalizar", Icons.Outlined.CheckCircle, Marca.VerdeBandera,
-                                    ocupada, Modifier.weight(1f), alFinalizar)
+                                    ocupada, Modifier.weight(1f), alFinalizar, relleno = true)
                                 Boton("No ejecutado", Icons.Outlined.ReportProblem, Marca.Naranja,
                                     ocupada, Modifier.weight(1f), alReportar)
                             }
@@ -554,7 +696,7 @@ private fun Partida(
 
                         else -> {
                             Boton("Iniciar", Icons.Outlined.PlayArrow, Marca.Azul,
-                                ocupada, Modifier.weight(1f), alIniciar)
+                                ocupada, Modifier.weight(1f), alIniciar, relleno = true)
                             Boton("No ejecutado", Icons.Outlined.ReportProblem, Marca.Naranja,
                                 ocupada, Modifier.weight(1f), alReportar)
                         }
@@ -573,31 +715,49 @@ private fun Boton(
     ocupada: Boolean,
     modifier: Modifier = Modifier,
     alTocar: () -> Unit,
+    /** Rediseño UX (12/2026): la acción principal de la tarjeta va llena. */
+    relleno: Boolean = false,
 ) {
-    OutlinedButton(
-        onClick = alTocar,
-        enabled = !ocupada,
-        shape = RoundedCornerShape(10.dp),
-        // 48 dp de alto: en obra se toca con guantes
-        modifier = modifier.height(48.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
-    ) {
+    val contenido: @Composable RowScope.() -> Unit = {
         if (ocupada) {
-            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = color)
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = if (relleno) Color.White else color)
         } else {
             Icon(icono, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(texto, style = MaterialTheme.typography.labelLarge)
+            Text(texto, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+    if (relleno) {
+        Button(
+            onClick = alTocar,
+            enabled = !ocupada,
+            shape = RoundedCornerShape(12.dp),
+            modifier = modifier.height(48.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = color),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            content = contenido,
+        )
+    } else {
+        OutlinedButton(
+            onClick = alTocar,
+            enabled = !ocupada,
+            shape = RoundedCornerShape(12.dp),
+            // 48 dp de alto: en obra se toca con guantes
+            modifier = modifier.height(48.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.5f)),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            content = contenido,
+        )
     }
 }
 
 /** El estado, dicho como lo nombra el contrato. */
 @Composable
-private fun EtiquetaDeEstado(status: String) {
+internal fun EtiquetaDeEstado(status: String) {
     val (texto, color) = when (status) {
         "programado" -> "Pendiente" to Marca.Azul
-        "en_curso" -> "En ejecución" to Marca.Verde
+        "en_curso" -> "En ejecución" to Marca.Azul
         "por_validar" -> "Por validar" to Marca.Naranja
         "ejecutado" -> "Culminada" to Marca.VerdeBandera
         "suspendido" -> "No ejecutada · por reprogramar" to Marca.Naranja
@@ -645,7 +805,7 @@ private fun DialogoDeImpedimento(
                 Text(
                     "El supervisor lo recibe al instante para reprogramar.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = TintaSuave,
                 )
             }
         },
@@ -660,16 +820,7 @@ private fun DialogoDeImpedimento(
 }
 
 @Composable
-private fun Etiqueta(texto: String, color: Color) {
-    Text(
-        texto,
-        style = MaterialTheme.typography.labelSmall,
-        color = color,
-        modifier = Modifier
-            .background(color.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-    )
-}
+private fun Etiqueta(texto: String, color: Color) = EtiquetaUx(texto, color)
 
 /** Los metrados se dictan con un decimal; más cifras solo estorban. */
 // Ronda 7 (R7-MR-04): la precisión guardada, no 1 decimal (0,75 no es 0,8)

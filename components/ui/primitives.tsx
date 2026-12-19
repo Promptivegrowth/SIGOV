@@ -80,6 +80,8 @@ function Switch({ className, ...props }: React.ComponentProps<typeof SwitchPrimi
     <SwitchPrimitive.Root
       className={cn(
         'peer data-[state=checked]:bg-primary data-[state=unchecked]:bg-input inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors',
+        // Área táctil de 44 px en el celular sin agrandar el interruptor
+        'tactil',
         'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
         className
       )}
@@ -96,7 +98,9 @@ function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxP
     <CheckboxPrimitive.Root
       className={cn(
         'peer border-input data-[state=checked]:bg-primary data-[state=checked]:border-primary data-[state=checked]:text-primary-foreground',
-        'size-4 shrink-0 rounded-[4px] border shadow-xs transition-all outline-none',
+        'size-4 shrink-0 rounded-[4px] border shadow-xs transition-all outline-none max-lg:size-5',
+        // Área táctil de 44 px en el celular sin agrandar la casilla
+        'tactil',
         'focus-visible:ring-primary/25 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50',
         className
       )}
@@ -146,7 +150,13 @@ const Tabs = TabsPrimitive.Root
 function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
   return (
     <TabsPrimitive.List
-      className={cn('bg-muted text-muted-foreground inline-flex h-9 items-center justify-center rounded-lg p-1', className)}
+      className={cn(
+        'bg-muted text-muted-foreground inline-flex h-auto min-h-9 max-w-full items-center justify-center rounded-lg p-1',
+        // En el celular las pestañas no se apilan ni se montan sobre el
+        // contenido: corren en una sola fila que se desliza de lado
+        'no-scrollbar max-lg:flex-nowrap max-lg:justify-start max-lg:overflow-x-auto',
+        className
+      )}
       {...props}
     />
   )
@@ -156,7 +166,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        'ring-offset-background inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium whitespace-nowrap transition-all',
+        'ring-offset-background inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium whitespace-nowrap transition-all max-lg:min-h-11',
         'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50',
         'data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm',
         className

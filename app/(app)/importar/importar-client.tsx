@@ -687,7 +687,7 @@ export function ImportarClient() {
         description={kind === 'pci' ? 'Disponible para Administrador, Supervisor y Residente según alcance' : 'Sube el archivo tal como lo maneja Grupo Servicon. El sistema detecta las columnas, valida fila a fila y muestra los errores antes de escribir nada en la base.'}
         actions={
           schema && (
-            <Button variant="outline" onClick={downloadTemplate}>
+            <Button variant="outline" onClick={downloadTemplate} className="max-sm:min-h-11 max-sm:w-full">
               <Download className="size-4" />
               Descargar plantilla
             </Button>
@@ -719,7 +719,7 @@ export function ImportarClient() {
                       <span className="text-muted-foreground mt-0.5 block text-[12.5px] leading-snug">
                         {k.description}
                       </span>
-                      <span className="text-muted-foreground mt-1.5 block text-[11px]">
+                      <span className="text-muted-foreground mt-1.5 block text-[12px]">
                         {k.fields.filter((f) => f.required).length} campos obligatorios
                       </span>
                     </span>
@@ -736,7 +736,7 @@ export function ImportarClient() {
           {step === 'archivo' && schema && (
             <motion.div key="archivo" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-4">
               <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" onClick={() => { setKind(null); setStep('tipo') }}>
+                <Button variant="ghost" size="sm" onClick={() => { setKind(null); setStep('tipo') }} className="max-sm:min-h-11">
                   <ArrowLeft className="size-4" />
                   Cambiar tipo
                 </Button>
@@ -748,7 +748,7 @@ export function ImportarClient() {
                   <CardContent className="p-4">
                     <p className="mb-2 text-[13px] font-semibold">¿A qué PCI pertenecen estos ítems?</p>
                     <Select value={pciId} onValueChange={setPciId}>
-                      <SelectTrigger className="max-w-md">
+                      <SelectTrigger className="w-full max-w-md max-sm:h-11">
                         <SelectValue placeholder="Selecciona el PCI…" />
                       </SelectTrigger>
                       <SelectContent>
@@ -784,7 +784,7 @@ export function ImportarClient() {
 
               <label
                 className={cn(
-                  'flex min-h-56 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border bg-card px-6 py-10 text-center transition-colors',
+                  'flex min-h-44 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border bg-card px-5 py-8 text-center transition-colors sm:min-h-56 sm:px-6 sm:py-10',
                   'hover:border-primary hover:bg-primary/[0.03]',
                   kind === 'pci' && !pciId && 'pointer-events-none opacity-50'
                 )}
@@ -804,7 +804,7 @@ export function ImportarClient() {
                 <span className="bg-primary/10 text-primary flex size-14 items-center justify-center rounded-2xl">
                   <FileSpreadsheet className="size-6" />
                 </span>
-                <span className="text-[15px] font-semibold">Arrastra el archivo o haz clic para elegirlo</span>
+                <span className="text-[15px] font-semibold"><span className="sm:hidden">Toca para elegir el archivo</span><span className="hidden sm:inline">Arrastra el archivo o haz clic para elegirlo</span></span>
                 <span className="text-muted-foreground text-[12.5px]">
                   Formatos .xlsx, .xls y .csv · se lee la primera hoja
                 </span>
@@ -816,13 +816,13 @@ export function ImportarClient() {
               {history.data && history.data.length > 0 && (
                 <Card>
                   <CardContent className="p-4">
-                    <p className="text-muted-foreground mb-3 flex items-center gap-1.5 text-[11px] font-medium tracking-wide uppercase">
-                      <History className="size-3" />
+                    <p className="text-muted-foreground mb-3 flex items-center gap-1.5 text-[12px] font-semibold tracking-wide uppercase">
+                      <History className="size-3.5" />
                       Importaciones recientes
                     </p>
                     <ul className="space-y-1.5">
                       {history.data.map((h: any) => (
-                        <li key={h.id} className="flex items-center gap-3 text-[12px]">
+                        <li key={h.id} className="flex items-center gap-3 text-[12.5px]">
                           {h.status === 'completado' ? (
                             <CircleCheck className="text-success size-3.5 shrink-0" />
                           ) : (
@@ -835,7 +835,7 @@ export function ImportarClient() {
                           {h.error_rows > 0 && (
                             <Badge variant="destructive" className="shrink-0">{h.error_rows} err</Badge>
                           )}
-                          <span className="text-muted-foreground shrink-0 text-[10.5px]">
+                          <span className="text-muted-foreground shrink-0 text-[12px]">
                             {fmtRelative(h.created_at)}
                           </span>
                         </li>
@@ -863,7 +863,7 @@ export function ImportarClient() {
                   <CardContent className="flex flex-wrap items-end gap-3 p-4">
                     <label className="space-y-1 text-[12.5px]">
                       <span className="block font-semibold">Número del PCI nuevo *</span>
-                      <Input value={codigoNuevo} onChange={(e) => { setCodigoNuevo(e.target.value); setCodigoEditado(true); setDiscrepanciaOk(false) }} placeholder="PCI-2026-065" className="h-9 w-56" />
+                      <Input value={codigoNuevo} onChange={(e) => { setCodigoNuevo(e.target.value); setCodigoEditado(true); setDiscrepanciaOk(false) }} placeholder="PCI-2026-065" className="h-9 w-full max-sm:h-11 sm:w-56" />
                     </label>
                     {discrepancia && (
                       <Button size="sm" variant="outline" onClick={() => { setCodigoNuevo(sugerirCodigo(numeroDelArchivo!)); setCodigoEditado(false) }}>
@@ -880,22 +880,22 @@ export function ImportarClient() {
                 <CardContent className="p-0">
                   <ul className="divide-y divide-border">
                     {schema.fields.map((f) => (
-                      <li key={f.key} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                      <li key={f.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
                         <div className="min-w-0 flex-1">
                           <p className="flex items-center gap-1.5 text-[13px] font-medium">
                             {f.label}
                             {f.required && <span className="text-destructive">*</span>}
                           </p>
-                          {f.hint && <p className="text-muted-foreground text-[11px]">{f.hint}</p>}
+                          {f.hint && <p className="text-muted-foreground text-[12px] leading-snug">{f.hint}</p>}
                         </div>
-                        <ArrowRight className="text-muted-foreground size-3.5 shrink-0" />
+                        <ArrowRight className="text-muted-foreground hidden size-3.5 shrink-0 sm:block" />
                         <Select
                           value={mapping[f.key] ?? '__none__'}
                           onValueChange={(v) =>
                             setMapping((m) => ({ ...m, [f.key]: v === '__none__' ? '' : v }))
                           }
                         >
-                          <SelectTrigger className={cn('w-64', f.required && !mapping[f.key] && 'border-destructive')}>
+                          <SelectTrigger className={cn('w-full max-sm:h-11 sm:w-64', f.required && !mapping[f.key] && 'border-destructive')}>
                             <SelectValue placeholder="Sin asignar" />
                           </SelectTrigger>
                           <SelectContent>
@@ -906,7 +906,7 @@ export function ImportarClient() {
                           </SelectContent>
                         </Select>
                         {mapping[f.key] && (
-                          <span className="text-muted-foreground hidden w-40 truncate text-[11px] lg:block">
+                          <span className="text-muted-foreground hidden w-40 truncate text-[12px] lg:block">
                             ej. {String(rows[0]?.[mapping[f.key]] ?? '—')}
                           </span>
                         )}
@@ -916,7 +916,7 @@ export function ImportarClient() {
                 </CardContent>
               </Card>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center [&>button]:max-sm:min-h-11">
                 <Button variant="ghost" onClick={reset}>
                   <ArrowLeft className="size-4" />
                   Otro archivo
@@ -927,7 +927,7 @@ export function ImportarClient() {
                 </Button>
               </div>
               {requiredMissing.length > 0 && (
-                <p className="text-destructive text-right text-[11.5px]">
+                <p className="text-destructive text-[12.5px] sm:text-right">
                   Falta asignar: {requiredMissing.map((f) => f.label).join(', ')}
                 </p>
               )}
@@ -991,10 +991,10 @@ export function ImportarClient() {
               </div>
               {discrepancia && <AvisoDiscrepancia />}
               <ResumenDestino />
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-warning flex items-center gap-1.5 text-[12.5px]"><TriangleAlert className="size-4" />No sobrescribir ítems existentes sin revisar diferencias.</span>
+              <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center [&>button]:max-sm:min-h-11">
+                <span className="text-warning flex items-start gap-1.5 text-[12.5px] leading-snug"><TriangleAlert className="mt-0.5 size-4 shrink-0" />No sobrescribir ítems existentes sin revisar diferencias.</span>
                 {(bloqueoDestino ?? faltaPlazos) && <span className="text-muted-foreground text-[12px]">{bloqueoDestino ?? faltaPlazos}</span>}
-                <Button variant="outline" className="ml-auto" onClick={reset}>Cancelar</Button>
+                <Button variant="outline" className="max-sm:order-last sm:ml-auto" onClick={reset}>Cancelar</Button>
                 <Button onClick={() => void prepararImportacion()} loading={importing} disabled={!valid.length || !!faltaPlazos || !!bloqueoDestino}>
                   <Database className="size-4" />Confirmar importación ({fmtNumber(valid.length)})
                 </Button>
@@ -1004,8 +1004,8 @@ export function ImportarClient() {
                   <DialogHeader><DialogTitle>Errores y datos por revisar</DialogTitle><DialogDescription>Las filas con error se omiten; corrígelas en el Excel y vuelve a subirlo si las necesitas.</DialogDescription></DialogHeader>
                   <ul className="max-h-[calc(var(--vh)_*_60)] divide-y divide-border overflow-y-auto text-[12px]">
                     {[...issues.map((i) => ({ ...i, t: 'error' })), ...avisos.map((i) => ({ ...i, t: 'aviso' }))].slice(0, 300).map((i, k) => (
-                      <li key={k} className="flex items-center gap-3 py-1.5"><span className="text-muted-foreground w-16 shrink-0 font-mono">fila {i.row}</span>
-                        <span className="w-32 shrink-0 truncate font-medium">{i.field}</span><span className={cn('min-w-0 flex-1', i.t === 'error' ? 'text-destructive' : 'text-warning')}>{i.message}</span></li>
+                      <li key={k} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1.5 sm:flex-nowrap sm:items-center"><span className="text-muted-foreground w-16 shrink-0 font-mono">fila {i.row}</span>
+                        <span className="w-32 shrink-0 truncate font-medium">{i.field}</span><span className={cn('w-full min-w-0 sm:w-auto sm:flex-1', i.t === 'error' ? 'text-destructive' : 'text-warning')}>{i.message}</span></li>
                     ))}
                   </ul>
                 </DialogContent>
@@ -1015,14 +1015,14 @@ export function ImportarClient() {
 
           {step === 'validacion' && (schema?.key !== 'pci' || subpaso === 'vista') && (
             <motion.div key="validacion" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {[
                   { label: 'Filas leídas', value: rows.length, tone: 'default' },
                   { label: filasPorRevisar ? `Entran (${fmtNumber(filasPorRevisar)} por revisar)` : 'Válidas para importar', value: valid.length, tone: 'success' },
                   { label: 'Con errores (se omiten)', value: rows.length - valid.length, tone: 'danger' },
                 ].map((s) => (
-                  <div key={s.label} className="bg-card rounded-xl border border-border p-4">
-                    <p className="text-muted-foreground text-[11px] tracking-wide uppercase">{s.label}</p>
+                  <div key={s.label} className="bg-card rounded-xl border border-border p-3 sm:p-4">
+                    <p className="text-muted-foreground text-[12px] leading-snug">{s.label}</p>
                     <p className={cn(
                       'mt-1 text-2xl font-bold tabular-nums',
                       s.tone === 'success' && 'text-success',
@@ -1042,19 +1042,19 @@ export function ImportarClient() {
                         <TriangleAlert className="text-destructive size-4" />
                         {issues.length} problemas encontrados
                       </p>
-                      <p className="text-muted-foreground text-[11.5px]">
+                      <p className="text-muted-foreground text-[12px]">
                         Estas filas se omitirán. Corrígelas en el Excel y vuelve a subirlo si las necesitas.
                       </p>
                     </div>
                     <div className="max-h-72 overflow-y-auto">
                       <ul className="divide-y divide-border">
                         {issues.slice(0, 200).map((i, idx) => (
-                          <li key={idx} className="flex items-center gap-3 px-4 py-2 text-[12px]">
-                            <span className="text-muted-foreground w-16 shrink-0 font-mono text-[11px]">
+                          <li key={idx} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2 text-[12.5px] sm:flex-nowrap sm:items-center">
+                            <span className="text-muted-foreground w-16 shrink-0 font-mono text-[12px]">
                               fila {i.row}
                             </span>
                             <span className="w-32 shrink-0 truncate font-medium">{i.field}</span>
-                            <span className="text-destructive min-w-0 flex-1 truncate">{i.message}</span>
+                            <span className="text-destructive w-full min-w-0 sm:w-auto sm:flex-1 sm:truncate">{i.message}</span>
                           </li>
                         ))}
                       </ul>
@@ -1071,17 +1071,17 @@ export function ImportarClient() {
                         <TriangleAlert className="text-warning size-4" />
                         {filasConAviso} {filasConAviso === 1 ? 'fila entra' : 'filas entran'} con un dato por revisar ({avisos.length} {avisos.length === 1 ? 'aviso' : 'avisos'})
                       </p>
-                      <p className="text-muted-foreground text-[11.5px]">
+                      <p className="text-muted-foreground text-[12px]">
                         Se importan igual. Asígnalas después desde el detalle del PCI.
                       </p>
                     </div>
                     <div className="max-h-56 overflow-y-auto">
                       <ul className="divide-y divide-border">
                         {avisos.slice(0, 200).map((i, idx) => (
-                          <li key={idx} className="flex items-center gap-3 px-4 py-2 text-[12px]">
-                            <span className="text-muted-foreground w-16 shrink-0 font-mono text-[11px]">fila {i.row}</span>
+                          <li key={idx} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2 text-[12.5px] sm:flex-nowrap sm:items-center">
+                            <span className="text-muted-foreground w-16 shrink-0 font-mono text-[12px]">fila {i.row}</span>
                             <span className="w-32 shrink-0 truncate font-medium">{i.field}</span>
-                            <span className="min-w-0 flex-1 truncate">{i.message}</span>
+                            <span className="w-full min-w-0 sm:w-auto sm:flex-1 sm:truncate">{i.message}</span>
                           </li>
                         ))}
                       </ul>
@@ -1124,7 +1124,7 @@ export function ImportarClient() {
                       {schema?.key === 'pci' ? `Vista previa de las ${fmtNumber(Math.min(valid.length, 500))} filas válidas, tal como quedarán` : 'Previsualización de las primeras filas válidas'}
                     </p>
                     <div className={cn('overflow-x-auto', schema?.key === 'pci' && 'max-h-[calc(var(--vh)_*_60)] overflow-y-auto')}>
-                      <table className="w-full text-[11.5px]">
+                      <table className="w-full text-[12px]">
                         <thead className="bg-muted sticky top-0 z-[1]">
                           <tr>
                             {schema!.fields.map((f) => (
@@ -1157,7 +1157,7 @@ export function ImportarClient() {
 
               {discrepancia && <AvisoDiscrepancia />}
               <ResumenDestino />
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center [&>button]:max-sm:min-h-11">
                 {schema?.key === 'pci' ? (
                   <Button variant="ghost" onClick={() => setSubpaso('plazos')}><ArrowLeft className="size-4" />Volver a plazos</Button>
                 ) : (
@@ -1167,8 +1167,8 @@ export function ImportarClient() {
                   </Button>
                 )}
                 {schema?.key === 'pci' && (
-                  <span className="text-warning ml-auto flex items-center gap-1.5 text-[12px]">
-                    <TriangleAlert className="size-3.5" />No sobrescribir ítems existentes sin revisar diferencias.
+                  <span className="text-warning flex items-start gap-1.5 text-[12.5px] leading-snug sm:ml-auto sm:items-center">
+                    <TriangleAlert className="mt-0.5 size-3.5 shrink-0 sm:mt-0" />No sobrescribir ítems existentes sin revisar diferencias.
                   </span>
                 )}
                 {(bloqueoDestino ?? faltaPlazos) && <span className="text-muted-foreground text-[12px]">{bloqueoDestino ?? faltaPlazos}</span>}
@@ -1199,8 +1199,8 @@ export function ImportarClient() {
                   Nada se duplica. Elige qué hacer con los ítems que ya existen. Actualizar solo cambia lo que describe el Excel:
                   estado, fotos, metrado y cuadrilla asignada se conservan.
                 </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="ghost" onClick={() => setAnalisisPci(null)}>Cancelar</Button>
+                <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap [&>button]:max-sm:min-h-11 [&>button]:max-sm:h-auto [&>button]:max-sm:whitespace-normal">
+                  <Button variant="ghost" onClick={() => setAnalisisPci(null)} className="max-sm:order-last">Cancelar</Button>
                   <Button variant="outline" onClick={() => void runImport('solo_nuevos')} loading={importing}>
                     Importar solo los nuevos (omitir repetidos)
                   </Button>
@@ -1295,20 +1295,33 @@ function Steps({ step, pci, subpaso }: { step: Step; pci?: boolean; subpaso?: 'p
   const actual = pci ? (step === 'validacion' ? subpaso ?? 'plazos' : step === 'resultado' ? 'fin' : 'archivo') : step
   const idx = actual === 'fin' ? steps.length : steps.findIndex((s) => s.key === actual)
 
+  const enCurso = steps[Math.min(idx, steps.length - 1)]
   return (
-    <ol className="flex flex-wrap items-center gap-2">
+    <>
+    {/* Celular: «Paso n de N» y una barra; la lista completa desde sm */}
+    <div className="sm:hidden">
+      <p className="text-[13px] font-semibold">
+        {idx >= steps.length ? 'Terminado' : <>Paso {idx + 1} de {steps.length} · <span className="text-primary">{enCurso.label}</span></>}
+      </p>
+      <div className="mt-2 grid gap-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+        {steps.map((s, i) => (
+          <span key={s.key} className={cn('h-1.5 rounded-full', i < idx ? 'bg-success' : i === idx ? 'bg-primary' : 'bg-secondary')} />
+        ))}
+      </div>
+    </div>
+    <ol className="hidden flex-wrap items-center gap-2 sm:flex">
       {steps.map((s, i) => (
         <li key={s.key} className="flex items-center gap-2">
           <span
             className={cn(
-              'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors',
+              'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium transition-colors',
               i < idx && 'text-success',
               i === idx && 'bg-primary text-primary-foreground',
               i > idx && 'text-muted-foreground'
             )}
           >
             <span className={cn(
-              'flex size-4.5 items-center justify-center rounded-full text-[10px] font-bold',
+              'flex size-5 items-center justify-center rounded-full text-[12px] font-bold',
               i < idx && 'bg-success/15',
               i === idx && 'bg-white/20',
               i > idx && 'bg-muted'
@@ -1321,6 +1334,7 @@ function Steps({ step, pci, subpaso }: { step: Step; pci?: boolean; subpaso?: 'p
         </li>
       ))}
     </ol>
+    </>
   )
 }
 
@@ -1462,9 +1476,34 @@ function HistorialDeImportaciones({ serviceId }: { serviceId: string }) {
   return (
     <Card className="mt-4">
       <CardContent className="p-0">
-        <p className="border-b border-border px-4 py-3 text-[13px] font-semibold">Últimas importaciones</p>
-        <div className="overflow-x-auto">
-          <table className="w-full text-[12px]">
+        <p className="border-b border-border px-4 py-3 text-[14px] font-semibold">Últimas importaciones</p>
+        {/* Celular y tableta: una tarjeta por importación */}
+        <ul className="divide-y divide-border lg:hidden">
+          {q.data.map((b: any) => (
+            <li key={b.id} className="space-y-1 px-4 py-3">
+              <div className="flex items-start justify-between gap-2">
+                <span className="min-w-0 text-[13.5px] leading-snug font-semibold break-words">{b.file_name ?? '—'}</span>
+                <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold', b.status === 'completado' ? 'bg-success/12 text-success' : 'bg-secondary text-muted-foreground')}>{b.status}</span>
+              </div>
+              <p className="text-muted-foreground text-[12px]">
+                {IMPORT_KINDS[b.kind as ImportKind['key']]?.label ?? b.kind} · {new Date(b.created_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}
+                {' · '}{b.quien?.full_name ?? '—'}{b.rol ? ` · ${b.rol}` : ''}
+              </p>
+              <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] tabular-nums">
+                <span>{fmtNumber(b.total_rows ?? 0)} filas</span>
+                <span className="text-success">{b.valid_rows != null ? fmtNumber(b.valid_rows) : '—'} válidas</span>
+                {Number(b.error_rows ?? 0) > 0 && <span className="text-destructive">{fmtNumber(b.error_rows)} rechazadas</span>}
+                {Number(b.warning_rows ?? 0) > 0 && <span className="text-warning">{fmtNumber(b.warning_rows)} advertencias</span>}
+                {b.nuevos != null && <span>{fmtNumber(b.nuevos)} nuevos</span>}
+                {b.duplicados != null && <span>{fmtNumber(b.duplicados)} repetidos</span>}
+                {b.accion && <span className="text-muted-foreground">Acción: {ACCION[b.accion] ?? b.accion}</span>}
+              </p>
+            </li>
+          ))}
+        </ul>
+        {/* Escritorio: tabla */}
+        <div className="hidden overflow-x-auto lg:block">
+          <table className="w-full text-[12.5px]">
             <thead className="text-muted-foreground text-left">
               <tr>
                 {['Fecha', 'Tipo', 'Archivo', 'Importó', 'Filas', 'Válidas', 'Rechazadas', 'Advertencias', 'Nuevos', 'Repetidos', 'Acción', 'Estado'].map((h) => (

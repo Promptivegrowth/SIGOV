@@ -7,16 +7,19 @@ import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import pe.servicon.sigov.datos.local.RegistroLocal
 import pe.servicon.sigov.datos.local.EvidenciaLocal
 import pe.servicon.sigov.datos.EvidenciaEnGaleria
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,18 +28,24 @@ import androidx.compose.material.icons.outlined.FlashOff
 import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.BrandingWatermark
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.GpsFixed
 import androidx.compose.material.icons.outlined.GpsOff
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -54,14 +63,18 @@ import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import pe.servicon.sigov.datos.Sello
 import pe.servicon.sigov.datos.Progresiva
 import pe.servicon.sigov.ui.theme.Marca
+import pe.servicon.sigov.ui.theme.SuperficieOscura
+import pe.servicon.sigov.ui.theme.NaranjaOscuro
 import java.io.File
 
 /**
@@ -70,6 +83,10 @@ import java.io.File
  * Disparar tiene que ser una sola acción: el capataz está parado en la berma,
  * con casco y guantes. Lo que la foto necesita para valer —posición, fecha,
  * tramo y actividad— la app lo pone sola.
+ *
+ * El visor es el protagonista (rediseño 22/12): ocupa toda la pantalla y los
+ * controles van encima, sobre un degradado. Los ajustes del sello se pliegan
+ * en un chip y las fotos tomadas se revisan desde la miniatura.
  */
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -106,95 +123,131 @@ fun PantallaCamara(
         if (permisos.allPermissionsGranted) vm.buscarPosicion()
     }
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(avisos) },
-        containerColor = Color.Black,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Evidencia fotográfica", style = MaterialTheme.typography.titleMedium)
-                        estado.registro?.let { r ->
-                            Text(
-                                listOfNotNull(
-                                    r.actividadNombre,
-                                    Progresiva.rango(r.progresivaInicio, r.progresivaFin),
-                                ).joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.75f),
-                            )
-                        }
-                    }
+    var disparo by remember { mutableStateOf<ImageCapture?>(null) }
+    // Solo fotos horizontales (Elvis, P9; COVINCA observa las verticales). La
+    // pantalla está fija en vertical, así que el giro del celular se lee del
+    // sensor y se le pasa a la cámara.
+    val giro by rememberGiroDelEquipo()
+    LaunchedEffect(giro, disparo) { disparo?.targetRotation = giro }
+    val horizontal = giro == android.view.Surface.ROTATION_90 || giro == android.view.Surface.ROTATION_270
+
+    // Lo que se ve en pantalla, derivado del estado (sin tocar el ViewModel)
+    val coordenadas = estado.punto?.let {
+        "%.5f, %.5f  ±%.0f m".format(it.latitud, it.longitud, it.precision)
+    }
+    val conFoto = estado.evidencias.map { it.fase }.toSet()
+    val esPci = estado.registro?.pciItemId != null
+    val contador = when {
+        estado.evidencias.isEmpty() -> null
+        esPci -> "${estado.fases.count { it.valor in conFoto }}/${estado.fases.size}"
+        else -> "${estado.evidencias.size}"
+    }
+
+    var hojaDelSello by remember { mutableStateOf(false) }
+    var hojaDeFotos by remember { mutableStateOf(false) }
+    // La foto que se tocó en la revisión, para verla, ampliarla o quitarla
+    var abierta by remember { mutableStateOf<EvidenciaLocal?>(null) }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+
+        if (hayCamara) {
+            VisorDeCamara(onListo = { disparo = it })
+        } else {
+            Column(
+                Modifier.fillMaxSize().padding(32.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    "La cámara necesita tu permiso",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Sin foto sellada la actividad no queda sustentada.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.7f),
+                )
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = { permisos.launchMultiplePermissionRequest() }) {
+                    Text("Dar permiso")
+                }
+            }
+        }
+
+        // ── Arriba: volver, qué se fotografía y el flash, sobre el visor ──
+        Column(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent)))
+                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val registro = estado.registro
+            Cabecera(
+                titulo = registro?.actividadNombre ?: "Evidencia fotográfica",
+                detalle = registro?.let { r ->
+                    listOfNotNull(
+                        r.pciCodigo?.let { if (it.trim().startsWith("PCI", ignoreCase = true)) it.trim() else "PCI $it" },
+                        Progresiva.rango(r.progresivaInicio, r.progresivaFin),
+                        r.tramoNombre,
+                    ).joinToString(" · ").ifBlank { null }
                 },
-                navigationIcon = {
-                    IconButton(onClick = alVolver) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Volver")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Marca.Azul,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                ),
+                alVolver = alVolver,
+                flash = { if (hayCamara) BotonDeFlash(disparo, Modifier.heightIn(min = 48.dp), compacto = true) },
             )
-        },
-    ) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno)) {
+            if (hayCamara && !horizontal) AvisoDeGirarCompacto()
+        }
 
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+        // ── Abajo: fase, sello y la fila del disparador, sobre un degradado ──
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f), Color.Black.copy(alpha = 0.9f))
+                    )
+                )
+                .padding(top = 36.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            SelectorDeFase(
+                fases = estado.fases,
+                fase = estado.fase,
+                conFoto = conFoto,
+                alCambiarFase = vm::cambiarFase,
+            )
+
+            ChipDelSello(
+                conMarca = estado.conMarcaDeAgua,
+                selloActivo = estado.sello.activo,
+                fechaEditada = estado.fechaEditada,
+                buscando = estado.buscandoGps,
+                precision = estado.punto?.let { "±%.0f m".format(it.precision) },
+                alTocar = { hojaDelSello = true },
+            )
+
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 28.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    MiniaturaDeFotos(
+                        ultima = estado.evidencias.lastOrNull(),
+                        contador = contador,
+                        alAbrir = { hojaDeFotos = true },
+                    )
+                }
+
                 if (hayCamara) {
-                    var disparo by remember { mutableStateOf<ImageCapture?>(null) }
-                    VisorDeCamara(onListo = { disparo = it })
-                    BotonDeFlash(disparo, Modifier.align(Alignment.TopEnd).padding(top = 56.dp, end = 12.dp))
-                    // Solo fotos horizontales (Elvis, P9; COVINCA observa las
-                    // verticales). La pantalla está fija en vertical, así que el
-                    // giro del celular se lee del sensor y se le pasa a la cámara.
-                    val giro by rememberGiroDelEquipo()
-                    LaunchedEffect(giro, disparo) { disparo?.targetRotation = giro }
-                    val horizontal = giro == android.view.Surface.ROTATION_90 || giro == android.view.Surface.ROTATION_270
-
-                    SelloEnVivo(
-                        buscando = estado.buscandoGps,
-                        coordenadas = estado.punto?.let {
-                            "%.5f, %.5f  ±%.0f m".format(it.latitud, it.longitud, it.precision)
-                        },
-                        modifier = Modifier.align(Alignment.TopCenter).padding(12.dp),
-                    )
-
-                    // Lo que va a quedar impreso, donde va a quedar: abajo a la derecha
-                    if (estado.conMarcaDeAgua && estado.sello.activo) {
-                        SelloPrevio(
-                            fechaEditada = estado.fechaEditada,
-                            extras = estado.sello.extras,
-                            // Encima del disparador, para que no lo tape
-                            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 118.dp),
-                        )
-                    }
-
-                    if (!horizontal) AvisoDeGirar(Modifier.align(Alignment.Center))
-
-                    // Una foto que ya existe: de otro celular o para subsanar
-                    // (OBS 2, CASO 9). Se elige la etapa antes de guardarla.
-                    BotonDeGaleria(
-                        destino = { vm.archivoTemporal() },
-                        alElegir = { vm.sellar(it) },
-                        modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 36.dp),
-                        extra = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                estado.fases.forEach { f ->
-                                    androidx.compose.material3.FilterChip(
-                                        selected = estado.fase == f, onClick = { vm.cambiarFase(f) },
-                                        label = { Text(f.etiqueta) },
-                                    )
-                                }
-                            }
-                        },
-                    )
-
                     Disparador(
                         habilitado = disparo != null && !estado.guardando && horizontal,
                         guardando = estado.guardando,
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
                         alDisparar = {
                             val destino = vm.archivoTemporal()
                             disparo?.takePicture(
@@ -213,81 +266,508 @@ fun PantallaCamara(
                         },
                     )
                 } else {
-                    Column(
-                        Modifier.fillMaxSize().padding(32.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            "La cámara necesita tu permiso",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White,
+                    Spacer(Modifier.size(78.dp))
+                }
+
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    if (hayCamara) {
+                        // Una foto que ya existe: de otro celular o para subsanar
+                        // (OBS 2, CASO 9). Se elige la etapa antes de guardarla.
+                        BotonDeGaleria(
+                            destino = { vm.archivoTemporal() },
+                            alElegir = { vm.sellar(it) },
+                            modifier = Modifier.size(56.dp),
+                            extra = {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    estado.fases.forEach { f ->
+                                        androidx.compose.material3.FilterChip(
+                                            selected = estado.fase == f, onClick = { vm.cambiarFase(f) },
+                                            label = { Text(f.etiqueta) },
+                                        )
+                                    }
+                                }
+                            },
                         )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "Sin foto sellada la actividad no queda sustentada.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.7f),
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Button(onClick = { permisos.launchMultiplePermissionRequest() }) {
-                            Text("Dar permiso")
-                        }
                     }
                 }
             }
+        }
 
-            Controles(
-                fases = estado.fases,
-                fase = estado.fase,
-                conMarca = estado.conMarcaDeAgua,
-                queLleva = resumenDelSello(estado.sello),
-                alCambiarFase = vm::cambiarFase,
-                alAlternarMarca = vm::alternarMarca,
+        SnackbarHost(
+            avisos,
+            Modifier.align(Alignment.TopCenter).padding(top = 76.dp),
+        )
+    }
+
+    if (hojaDelSello) {
+        HojaDelSello(
+            estado = estado,
+            coordenadas = coordenadas,
+            alAlternarMarca = vm::alternarMarca,
+            alEditarFecha = vm::editarFecha,
+            alUsarHoraReal = vm::usarHoraReal,
+            alCerrar = { hojaDelSello = false },
+        )
+    }
+
+    if (hojaDeFotos) {
+        HojaDeFotos(
+            fotos = estado.evidencias,
+            resumen = when {
+                esPci -> "${estado.fases.count { it.valor in conFoto }} de ${estado.fases.size} etapas"
+                estado.evidencias.size == 1 -> "1 foto"
+                else -> "${estado.evidencias.size} fotos"
+            },
+            alAbrir = { abierta = it },
+            alCerrar = { hojaDeFotos = false },
+        )
+    }
+
+    abierta?.let { foto ->
+        VisorDeFoto(
+            foto = paraElVisor(foto, estado.registro),
+            alCerrar = { abierta = null },
+            alEliminar = { vm.eliminar(foto); abierta = null },
+        )
+    }
+}
+
+/** La fila de arriba: volver, el ítem con su progresiva y el flash. */
+@Composable
+private fun Cabecera(
+    titulo: String,
+    detalle: String?,
+    alVolver: () -> Unit,
+    flash: @Composable () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Surface(
+            onClick = alVolver,
+            shape = CircleShape,
+            color = Color.Black.copy(alpha = 0.55f),
+            contentColor = Color.White,
+            modifier = Modifier.size(48.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Volver")
+            }
+        }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                titulo,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
             )
+            detalle?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        flash()
+    }
+}
+
+/** «Gira el celular», discreto: una píldora arriba en vez de tapar el centro. */
+@Composable
+private fun AvisoDeGirarCompacto() {
+    Row(
+        Modifier
+            .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(24.dp))
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(Icons.Outlined.ScreenRotation, contentDescription = null, tint = Marca.Naranja, modifier = Modifier.size(20.dp))
+        Text(
+            "Gira el celular · las fotos van en horizontal",
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.White,
+        )
+    }
+}
+
+/**
+ * Las fases como una píldora segmentada. Cada botón mide lo que su palabra:
+ * con la letra del teléfono agrandada, «Después» no se corta (OBS-22); si no
+ * caben todos, la fila se desliza. La fase que ya tiene foto lleva su check.
+ */
+@Composable
+private fun SelectorDeFase(
+    fases: List<Fase>,
+    fase: Fase,
+    conFoto: Set<String>,
+    alCambiarFase: (Fase) -> Unit,
+) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .horizontalScroll(rememberScrollState())
+                .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(28.dp))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            fases.forEach { opcion ->
+                val elegida = opcion == fase
+                Surface(
+                    onClick = { alCambiarFase(opcion) },
+                    shape = RoundedCornerShape(24.dp),
+                    color = if (elegida) Color.White else Color.Transparent,
+                    contentColor = if (elegida) Marca.Azul else Color.White,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (opcion.valor in conFoto) {
+                            Icon(
+                                Icons.Outlined.Check,
+                                contentDescription = "Con foto",
+                                tint = if (elegida) Marca.VerdeBandera else Marca.Verde,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                        Text(
+                            opcion.etiqueta,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (elegida) FontWeight.Bold else FontWeight.Normal,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** El sello y el GPS en una línea; al tocarlo se abren sus ajustes. */
+@Composable
+private fun ChipDelSello(
+    conMarca: Boolean,
+    selloActivo: Boolean,
+    fechaEditada: FechaEditada?,
+    buscando: Boolean,
+    precision: String?,
+    alTocar: () -> Unit,
+) {
+    val momento = relojDelSello(fechaEditada)
+    val imprime = conMarca && selloActivo
+    Surface(
+        onClick = alTocar,
+        shape = RoundedCornerShape(24.dp),
+        color = Color.Black.copy(alpha = 0.6f),
+        contentColor = Color.White,
+        modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                Icons.Outlined.BrandingWatermark,
+                contentDescription = null,
+                tint = if (imprime && fechaEditada != null) Marca.Naranja else Color.White,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                when {
+                    !selloActivo -> "Sello desactivado"
+                    !conMarca -> "Sin sello"
+                    else -> "Sello: " + momento.format(DateTimeFormatter.ofPattern("dd/MM HH:mm"))
+                },
+                style = MaterialTheme.typography.labelLarge,
+                color = if (imprime && fechaEditada != null) Marca.Naranja else Color.White,
+                maxLines = 1,
+            )
+            Text("·", color = Color.White.copy(alpha = 0.7f))
+            when {
+                buscando -> {
+                    CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp, color = Marca.Verde)
+                    Text("GPS…", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                }
+                precision != null ->
+                    Text("GPS $precision", style = MaterialTheme.typography.labelLarge, color = Marca.Verde, maxLines = 1)
+                else ->
+                    Text("Sin GPS", style = MaterialTheme.typography.labelLarge, color = Marca.Naranja, maxLines = 1)
+            }
+            Icon(Icons.Outlined.ExpandLess, contentDescription = "Ajustes del sello", modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/** La última foto tomada, con cuántas van; al tocarla se revisan todas. */
+@Composable
+private fun MiniaturaDeFotos(ultima: EvidenciaLocal?, contador: String?, alAbrir: () -> Unit) {
+    Box(Modifier.size(64.dp)) {
+        Surface(
+            onClick = alAbrir,
+            enabled = ultima != null,
+            shape = RoundedCornerShape(12.dp),
+            color = Color.White.copy(alpha = 0.12f),
+            border = BorderStroke(2.dp, Color.White.copy(alpha = if (ultima != null) 1f else 0.4f)),
+            modifier = Modifier.size(56.dp).align(Alignment.BottomStart),
+        ) {
+            if (ultima != null) {
+                AsyncImage(
+                    model = File(ultima.rutaLocal),
+                    contentDescription = "Ver las fotos tomadas",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Photo, contentDescription = "Aún no hay fotos", tint = Color.White.copy(alpha = 0.5f))
+                }
+            }
+        }
+        contador?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .background(Marca.VerdeBandera, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Los ajustes del sello, plegados: lo que va a quedar impreso, el interruptor
+ * para imprimirlo y, en PCI, la fecha editable (Elvis, P24).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HojaDelSello(
+    estado: EstadoCamara,
+    coordenadas: String?,
+    alAlternarMarca: () -> Unit,
+    alEditarFecha: (LocalDateTime) -> Unit,
+    alUsarHoraReal: () -> Unit,
+    alCerrar: () -> Unit,
+) {
+    val hoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val alcance = rememberCoroutineScope()
+    ModalBottomSheet(onDismissRequest = alCerrar, sheetState = hoja) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text("Sello de la foto", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+
+            // Lo que va a quedar impreso, donde va a quedar: abajo a la derecha
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 140.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF5B7A99), Color(0xFF2E333B)))),
+            ) {
+                SelloEnVivo(
+                    buscando = estado.buscandoGps,
+                    coordenadas = coordenadas,
+                    modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
+                )
+                if (estado.conMarcaDeAgua && estado.sello.activo) {
+                    SelloPrevio(
+                        fechaEditada = estado.fechaEditada,
+                        extras = estado.sello.extras,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
+                    )
+                } else {
+                    Text(
+                        "La foto se guardará sin el sello impreso",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(10.dp)
+                            .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    Icons.Outlined.BrandingWatermark,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
+                Column(Modifier.weight(1f)) {
+                    Text("Imprimir el sello sobre la foto", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        // Lo que lleva el sello lo decide el contrato, así que
+                        // este texto no puede estar cableado: diría una cosa
+                        // mientras la foto sale con otra.
+                        resumenDelSello(estado.sello),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = estado.conMarcaDeAgua,
+                    onCheckedChange = { alAlternarMarca() },
+                    colors = SwitchDefaults.colors(checkedTrackColor = Marca.VerdeBandera),
+                )
+            }
 
             // Corregir la fecha del sello solo en fotos de PCI (Elvis, P24)
             if (estado.registro?.pciItemId != null) {
+                HorizontalDivider()
                 FechaDelSello(
                     editada = estado.fechaEditada,
-                    alEditar = vm::editarFecha,
-                    alUsarHoraReal = vm::usarHoraReal,
+                    alEditar = alEditarFecha,
+                    alUsarHoraReal = alUsarHoraReal,
                 )
             }
 
-            // La foto que se tocó en la tira, para verla, ampliarla o quitarla
-            var abierta by remember { mutableStateOf<EvidenciaLocal?>(null) }
-            abierta?.let { foto ->
-                VisorDeFoto(
-                    foto = paraElVisor(foto, estado.registro),
-                    alCerrar = { abierta = null },
-                    alEliminar = { vm.eliminar(foto); abierta = null },
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(Icons.Outlined.Info, contentDescription = null, tint = Marca.Azul, modifier = Modifier.size(20.dp))
+                Text(
+                    "Qué datos lleva el sello se elige en Configuración y vale para todas las cámaras de la app.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
-            if (estado.evidencias.isNotEmpty()) {
-                LazyRow(
-                    Modifier.fillMaxWidth().background(Color.Black).padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Button(
+                onClick = { alcance.launch { hoja.hide() }.invokeOnCompletion { alCerrar() } },
+                colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul, contentColor = Color.White),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) { Text("Listo") }
+        }
+    }
+}
+
+/**
+ * Las fotos tomadas para esta actividad, en grande. Al tocar una se abre el
+ * visor, donde se amplía o se quita (OBS-21).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HojaDeFotos(
+    fotos: List<EvidenciaLocal>,
+    resumen: String,
+    alAbrir: (EvidenciaLocal) -> Unit,
+    alCerrar: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = alCerrar,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = SuperficieOscura,
+        contentColor = Color.White,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Fotos tomadas",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    resumen,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White,
+                    modifier = Modifier
+                        .background(Marca.VerdeBandera.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+            Text(
+                "Toca una foto para verla en grande, ampliarla o quitarla.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.75f),
+            )
+            if (fotos.isEmpty()) {
+                Text("Aún no hay fotos de esta actividad.", style = MaterialTheme.typography.bodyMedium)
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    items(estado.evidencias, key = { it.clientId }) { foto ->
-                        Box(Modifier.clickable { abierta = foto }) {
+                    // La más reciente primero
+                    items(fotos.asReversed(), key = { it.clientId }) { foto ->
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(4f / 3f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.Black)
+                                .clickable { alAbrir(foto) },
+                        ) {
                             AsyncImage(
                                 model = File(foto.rutaLocal),
                                 contentDescription = foto.fase,
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(74.dp)
-                                    .clip(RoundedCornerShape(10.dp)),
+                                modifier = Modifier.fillMaxSize(),
                             )
                             Text(
                                 Fase.entries.firstOrNull { it.valor == foto.fase }?.etiqueta ?: foto.fase,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(6.dp)
+                                    .background(Marca.Azul.copy(alpha = 0.9f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                            Text(
+                                listOfNotNull(
+                                    LocalDateTime.ofInstant(Instant.ofEpochMilli(foto.tomadaEn), Peru.zona)
+                                        .format(DateTimeFormatter.ofPattern("HH:mm")),
+                                    foto.precision.takeIf { it > 0 }?.let { "±%.0f m".format(it) },
+                                ).joinToString(" · "),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White,
                                 modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .background(Marca.Azul.copy(alpha = 0.85f))
-                                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                                    .align(Alignment.BottomEnd)
+                                    .padding(6.dp)
+                                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
                             )
                         }
                     }
@@ -481,87 +961,6 @@ internal fun Disparador(
     }
 }
 
-/** Fase de la obra y marca de agua: lo único que el capataz decide. */
-@Composable
-private fun Controles(
-    fases: List<Fase>,
-    queLleva: String,
-    fase: Fase,
-    conMarca: Boolean,
-    alCambiarFase: (Fase) -> Unit,
-    alAlternarMarca: () -> Unit,
-) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(Color.Black)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        // Cada botón mide lo que su palabra: con la letra del teléfono
-        // agrandada, «Después» ya no se corta (OBS-22); si no caben todos, la
-        // fila se desliza.
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            fases.forEach { opcion ->
-                val elegida = opcion == fase
-                Surface(
-                    onClick = { alCambiarFase(opcion) },
-                    shape = RoundedCornerShape(20.dp),
-                    color = if (elegida) Marca.Verde else Color.White.copy(alpha = 0.12f),
-                    modifier = Modifier.defaultMinSize(minWidth = 84.dp),
-                ) {
-                    Text(
-                        opcion.etiqueta,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (elegida) FontWeight.SemiBold else FontWeight.Normal,
-                        color = Color.White,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    )
-                }
-            }
-        }
-
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(
-                Icons.Outlined.BrandingWatermark,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.8f),
-                modifier = Modifier.size(18.dp),
-            )
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "Imprimir el sello sobre la foto",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White,
-                )
-                Text(
-                    // Lo que lleva el sello lo decide el contrato, así que
-                    // este texto no puede estar cableado: diría una cosa
-                    // mientras la foto sale con otra.
-                    queLleva,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.6f),
-                )
-            }
-            Switch(
-                checked = conMarca,
-                onCheckedChange = { alAlternarMarca() },
-                colors = SwitchDefaults.colors(checkedTrackColor = Marca.Verde),
-            )
-        }
-    }
-}
-
 /** Qué campos lleva el sello, dicho en una línea. */
 private fun resumenDelSello(sello: Sello): String {
     if (!sello.activo) return "Desactivado para este contrato"
@@ -632,37 +1031,36 @@ private fun FechaDelSello(
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Color.Black)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(
             Icons.Outlined.EditCalendar,
             contentDescription = null,
-            tint = if (editada != null) Marca.Naranja else Color.White.copy(alpha = 0.8f),
-            modifier = Modifier.size(18.dp),
+            tint = if (editada != null) NaranjaOscuro else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp),
         )
         Column(Modifier.weight(1f)) {
             Text(
                 if (editada != null) "Fecha del sello editada" else "Fecha y hora del sello",
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (editada != null) Marca.Naranja else Color.White,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (editada != null) NaranjaOscuro else MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 Peru.sello(momento) + if (editada != null) "" else " · hora real",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (editada != null) {
             TextButton(onClick = alUsarHoraReal) {
-                Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.White)
+                Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Hora real", color = Color.White)
+                Text("Hora real")
             }
         }
-        TextButton(onClick = { paso = 1 }) { Text("Editar", color = Marca.Verde) }
+        TextButton(onClick = { paso = 1 }) { Text("Editar", color = Marca.VerdeBandera, fontWeight = FontWeight.SemiBold) }
     }
 
     if (paso == 1) {
@@ -742,12 +1140,22 @@ private fun paraElVisor(foto: EvidenciaLocal, registro: RegistroLocal?) = Eviden
 internal val modoDeFlash = androidx.compose.runtime.mutableIntStateOf(ImageCapture.FLASH_MODE_AUTO)
 
 @Composable
-internal fun BotonDeFlash(disparo: ImageCapture?, modifier: Modifier = Modifier) {
+internal fun BotonDeFlash(
+    disparo: ImageCapture?,
+    modifier: Modifier = Modifier,
+    /** En la cabecera de la cámara de evidencias: el icono y una palabra. */
+    compacto: Boolean = false,
+) {
     var modo by modoDeFlash
-    val (icono, texto) = when (modo) {
+    val (icono, largo) = when (modo) {
         ImageCapture.FLASH_MODE_ON -> androidx.compose.material.icons.Icons.Outlined.FlashOn to "Flash encendido"
         ImageCapture.FLASH_MODE_OFF -> androidx.compose.material.icons.Icons.Outlined.FlashOff to "Flash apagado"
         else -> androidx.compose.material.icons.Icons.Outlined.FlashAuto to "Flash automático"
+    }
+    val texto = if (!compacto) largo else when (modo) {
+        ImageCapture.FLASH_MODE_ON -> "Activo"
+        ImageCapture.FLASH_MODE_OFF -> "Apagado"
+        else -> "Auto"
     }
     androidx.compose.material3.Surface(
         onClick = {
@@ -768,7 +1176,7 @@ internal fun BotonDeFlash(disparo: ImageCapture?, modifier: Modifier = Modifier)
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
         ) {
-            androidx.compose.material3.Icon(icono, contentDescription = null)
+            androidx.compose.material3.Icon(icono, contentDescription = if (compacto) largo else null)
             androidx.compose.material3.Text(texto, style = androidx.compose.material3.MaterialTheme.typography.labelMedium)
         }
     }

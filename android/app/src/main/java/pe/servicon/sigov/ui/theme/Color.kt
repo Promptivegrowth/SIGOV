@@ -8,18 +8,20 @@ import androidx.compose.ui.graphics.Color
  * y el verde bandera de la barra inferior.
  */
 object Marca {
-    val Azul = Color(0xFF072D70)
+    // Rediseño UX (12/2026): la misma paleta que la web, tomada del logo
+    // (azul #013266, verde #0B8637); la app y la plataforma ya no difieren.
+    val Azul = Color(0xFF013266)
     val Verde = Color(0xFF6BB43B)
-    val Naranja = Color(0xFFF96414)
-    val VerdeBandera = Color(0xFF019D3F)
+    val Naranja = Color(0xFFE8590C)
+    val VerdeBandera = Color(0xFF0B8637)
     val Blanco = Color(0xFFFFFFFF)
 }
 
 // ─── Azul: color principal, el del wordmark ───────────────────────────────
 val AzulPrincipal = Marca.Azul
-val AzulClaro = Color(0xFF2B4E9B)
-val AzulOscuro = Color(0xFF041C48)
-val AzulSuave = Color(0xFFE7ECF7)
+val AzulClaro = Color(0xFF014B97)
+val AzulOscuro = Color(0xFF021F4A)
+val AzulSuave = Color(0xFFE6EDF8)
 
 // ─── Verde: confirmaciones y avance ───────────────────────────────────────
 val VerdePrincipal = Marca.Verde
@@ -38,8 +40,8 @@ val RojoSuave = Color(0xFFFDEAEA)
 // ─── Neutros ──────────────────────────────────────────────────────────────
 val Tinta = Color(0xFF0F172A)
 val TintaSuave = Color(0xFF475569)
-val Borde = Color(0xFFDDE3EC)
-val Fondo = Color(0xFFF6F8FB)
+val Borde = Color(0xFFE2E8F0)
+val Fondo = Color(0xFFF5F7FB)
 val Superficie = Color(0xFFFFFFFF)
 
 // ─── Tema oscuro: para la noche y para ahorrar batería en campo ───────────

@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Wrench, CheckCircle2, XCircle, Search, Plus, Download, Eye, UserPlus, History, X, Save, Layers, Settings2, Network, Box, Clock,
   AlertTriangle, CalendarDays, Info, User, Users, Activity, ExternalLink,
+  SlidersHorizontal, ChevronDown,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -62,6 +63,12 @@ export function EquiposOperativos() {
   const nFiltros = [f.crew, f.responsable, f.estado, f.mant].filter(Boolean).length
   const elegido = todos.find((x) => x.id === abierto) ?? null
   const refrescar = () => qc.invalidateQueries({ queryKey: ['equipos', service.id] })
+  // Rediseño UX (22/12): filtros plegables y ficha traída a la vista en el celular (solo presentación)
+  const [verFiltros, setVerFiltros] = React.useState(false)
+  const panelRef = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    if ((abierto || nuevo) && window.innerWidth < 1280) setTimeout(() => panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }, [abierto, nuevo])
   const personas = (d.data?.m ?? []).filter((m) => m.role !== 'visor').map((m) => [m.profile_id, m.profiles?.full_name ?? m.profile_id] as [string, string])
 
   const exportar = () => descargarExcel(`Equipos_${toISODate(new Date())}`, { titulo: 'Equipos operativos', subtitulo: 'Uso interno SERVICON', servicio: service.name, periodo: `Al ${fmtDate(new Date())}`, generadoPor: profile.full_name },
@@ -79,25 +86,52 @@ export function EquiposOperativos() {
         <Kpi icono={XCircle} valor={fmtNumber(todos.filter((x) => x.estado === 'no_operativo').length)} etiqueta="No operativos" tono="rojo" />
         <Kpi icono={Settings2} valor={fmtNumber(todos.filter((x) => x.estado === 'mantenimiento').length)} etiqueta="En mantenimiento" tono="ambar" />
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-64 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+        <div className="relative col-span-2 min-w-0 sm:min-w-64 sm:flex-1"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar equipo (ej. EQ-DEMO01, hidrolavadora, serie...)" className="pl-9" /></div>
         <Button onClick={() => { setNuevo(true); setAbierto(null) }}><Plus className="size-4" />Registrar equipo</Button>
         <Button variant="outline" onClick={exportar} disabled={!filas.length}><Download className="size-4" />Exportar</Button>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
-        <span className="bg-card rounded-lg border border-border px-3 py-1.5 font-semibold">Filtros ({nFiltros})</span>
+        <button type="button" aria-expanded={verFiltros} onClick={() => setVerFiltros((v) => !v)}
+          className="bg-card flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 font-semibold max-lg:min-h-11 lg:pointer-events-none">
+          <SlidersHorizontal className="size-4 lg:hidden" />Filtros ({nFiltros})<ChevronDown className={cn('size-4 transition-transform lg:hidden', verFiltros && 'rotate-180')} />
+        </button>
+        <div className={cn('contents', !verFiltros && 'max-lg:hidden')}>
         <Sel i={Users} t="Cuadrilla" v={f.crew} set={(v) => setF({ ...f, crew: v })} ops={(d.data?.c ?? []).map((c) => [c.id, `${c.code} · ${c.name}`])} todos="Todas" />
         <Sel i={User} t="Responsable" v={f.responsable} set={(v) => setF({ ...f, responsable: v })} ops={personas} />
         <Sel i={Activity} t="Estado" v={f.estado} set={(v) => setF({ ...f, estado: v })} ops={Object.entries(ESTADO).map(([k, [t]]) => [k, t])} />
         <Sel i={CalendarDays} t="Mantenimiento" v={f.mant} set={(v) => setF({ ...f, mant: v })} ops={Object.entries(MANT).map(([k, [t]]) => [k, t])} />
+        </div>
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
         <Card className="min-w-0"><CardContent className="p-0">
           {d.isLoading ? <p className="text-muted-foreground p-6 text-[13px]">Cargando…</p> : filas.length === 0 ? (
             <p className="text-muted-foreground p-8 text-center text-[13px]">{todos.length ? 'Sin equipos con estos filtros.' : 'Aún no hay equipos registrados. Registra el primero (hidrolavadora, desbrozadora, compactadora…).'}</p>
           ) : (
-            <div className="overflow-x-auto"><table className="w-full text-[12.5px]">
+            <>
+            {/* Celular y tableta: una tarjeta por equipo con sus acciones a la vista */}
+            <ul className="divide-y divide-border lg:hidden">
+              {visibles.map((x) => (
+                <li key={x.id} className={cn('space-y-2 px-4 py-3 text-[13px]', abierto?.startsWith(x.id) && 'bg-primary/5', x.estado === 'no_operativo' && 'border-l-destructive border-l-4')}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate"><strong>{x.codigo}</strong> <span className="text-muted-foreground">· {x.nombre}</span></p>
+                      <p className="text-muted-foreground truncate text-[12px]">{[x.tipo, x.modelo, x.serie && `Serie ${x.serie}`].filter(Boolean).join(' · ')}</p>
+                      <p className="text-muted-foreground truncate text-[12px]"><User className="mr-1 inline size-3" />{x.responsable_usuario ?? x.responsable_nombre ?? 'Sin responsable'}</p>
+                    </div>
+                    <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap', ESTADO[x.estado]?.[1])}>● {ESTADO[x.estado]?.[0]}</span>
+                  </div>
+                  <p className={cn('text-[12px]', MANT[x.mantenimiento_estado]?.[1])}><CalendarDays className="mr-1 inline size-3.5" />Mantenimiento: {MANT[x.mantenimiento_estado]?.[0]}{x.mantenimiento_on ? ` (${fmtDate(x.mantenimiento_on)})` : ''}</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    <Button size="sm" variant="outline" className="px-2" onClick={() => { setAbierto(x.id); setNuevo(false) }}><Eye className="size-3.5" />Ficha</Button>
+                    <Button size="sm" variant="outline" className="px-2" onClick={() => { setAbierto(x.id + '|asignacion'); setNuevo(false) }}><UserPlus className="size-3.5" />Asignar</Button>
+                    <Button size="sm" variant="outline" className="px-2" onClick={() => { setAbierto(x.id + '|historial'); setNuevo(false) }}><History className="size-3.5" />Historial</Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto lg:block"><table className="w-full text-[12.5px]">
               <thead className="bg-secondary/50 text-left"><tr>{['Equipo', 'Tipo', 'Serie', 'Modelo', 'Responsable', 'Estado', 'Mantenimiento', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 font-semibold">{t}</th>)}</tr></thead>
               <tbody className="divide-y divide-border">
                 {visibles.map((x) => (
@@ -106,7 +140,7 @@ export function EquiposOperativos() {
                     <td className="px-3 py-2"><span className="bg-secondary rounded-md px-2 py-0.5">{x.tipo}</span></td>
                     <td className="px-3 py-2">{x.serie ?? '—'}</td><td className="px-3 py-2">{x.modelo ?? '—'}</td>
                     <td className="px-3 py-2"><User className="mr-1 inline size-3.5" />{x.responsable_usuario ?? x.responsable_nombre ?? '—'}</td>
-                    <td className="px-3 py-2"><span className={cn('rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap', ESTADO[x.estado]?.[1])}>● {ESTADO[x.estado]?.[0]}</span></td>
+                    <td className="px-3 py-2"><span className={cn('rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap', ESTADO[x.estado]?.[1])}>● {ESTADO[x.estado]?.[0]}</span></td>
                     <td className={cn('px-3 py-2 whitespace-nowrap', MANT[x.mantenimiento_estado]?.[1])}><CalendarDays className="mr-1 inline size-3.5" />{MANT[x.mantenimiento_estado]?.[0]}{x.mantenimiento_on ? ` (${fmtDate(x.mantenimiento_on)})` : ''}</td>
                     <td className="px-3 py-2"><div className="flex gap-1">
                       <Button size="sm" variant="outline" onClick={() => { setAbierto(x.id); setNuevo(false) }}><Eye className="size-3.5" />Ver ficha</Button>
@@ -117,21 +151,25 @@ export function EquiposOperativos() {
                 ))}
               </tbody>
             </table></div>
+            </>
           )}
           {filas.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 text-[12.5px]">
               <span>Mostrando {visibles.length} de {filas.length} equipos</span>
-              <span className="flex items-center gap-2">Filas por página: <select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} className="bg-card rounded-md border border-border px-2 py-0.5">{[10, 25, 50].map((n) => <option key={n}>{n}</option>)}</select>
-                <button disabled={pagina === 0} onClick={() => setPagina(0)} className="px-1 disabled:opacity-40">«</button><button disabled={pagina === 0} onClick={() => setPagina(pagina - 1)} className="px-1 disabled:opacity-40">‹</button>
+              <span className="flex flex-wrap items-center gap-2">Filas por página: <select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} className="bg-card rounded-md border border-border px-2 py-0.5 max-lg:min-h-11">{[10, 25, 50].map((n) => <option key={n}>{n}</option>)}</select>
+                <span className="flex items-center">
+                <button type="button" aria-label="Primera página" disabled={pagina === 0} onClick={() => setPagina(0)} className="grid place-items-center px-1 disabled:opacity-40 max-lg:size-11">«</button><button type="button" aria-label="Página anterior" disabled={pagina === 0} onClick={() => setPagina(pagina - 1)} className="grid place-items-center px-1 disabled:opacity-40 max-lg:size-11">‹</button>
                 <span className="bg-primary text-primary-foreground rounded-md px-2">{pagina + 1}</span>
-                <button disabled={pagina >= paginas - 1} onClick={() => setPagina(pagina + 1)} className="px-1 disabled:opacity-40">›</button><button disabled={pagina >= paginas - 1} onClick={() => setPagina(paginas - 1)} className="px-1 disabled:opacity-40">»</button></span>
+                <button type="button" aria-label="Página siguiente" disabled={pagina >= paginas - 1} onClick={() => setPagina(pagina + 1)} className="grid place-items-center px-1 disabled:opacity-40 max-lg:size-11">›</button><button type="button" aria-label="Última página" disabled={pagina >= paginas - 1} onClick={() => setPagina(paginas - 1)} className="grid place-items-center px-1 disabled:opacity-40 max-lg:size-11">»</button></span></span>
             </div>
           )}
         </CardContent></Card>
+        <div ref={panelRef} className="scroll-mt-24">
         {nuevo ? <NuevoEquipo cuadrillas={d.data?.c ?? []} personas={personas} cerrar={() => setNuevo(false)} alGuardar={(id) => { setNuevo(false); refrescar(); setAbierto(id) }} />
           : elegido || abierto ? <FichaEquipo key={abierto} e={elegido ?? todos.find((x) => abierto?.startsWith(x.id))} pestana={(abierto?.split('|')[1] as any) ?? 'detalle'}
               cuadrillas={d.data?.c ?? []} personas={personas} cerrar={() => setAbierto(null)} alGuardar={refrescar} />
-          : <Card className="h-fit"><CardContent className="text-muted-foreground p-8 text-center text-[12.5px]">Elige «Ver ficha» para ver el uso acumulado, editar o asignar un equipo.</CardContent></Card>}
+          : <Card className="h-fit max-xl:hidden"><CardContent className="text-muted-foreground p-8 text-center text-[12.5px]">Elige «Ver ficha» para ver el uso acumulado, editar o asignar un equipo.</CardContent></Card>}
+        </div>
       </div>
       <p className="text-muted-foreground text-[12px]"><Info className="mr-1 inline size-3.5" />Uso interno. Solo para gestión operativa (sin control SOAT). Los extintores, botiquines y demás equipos de seguridad se gestionan en <Link href="/vencimientos" className="text-primary underline"><ExternalLink className="mr-0.5 inline size-3" />SSOMA › Vencimientos</Link>.</p>
     </div>
@@ -139,8 +177,8 @@ export function EquiposOperativos() {
 }
 
 function Sel({ i: I, t, v, set, ops, todos = 'Todos' }: { i: any; t: string; v: string; set: (v: string) => void; ops: [string, string][]; todos?: string }) {
-  return <label className="bg-card flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5"><I className="text-muted-foreground size-4" /><span className="font-semibold">{t}:</span>
-    <select value={v} onChange={(e) => set(e.target.value)} className="max-w-36 bg-transparent outline-none"><option value="">{todos}</option>{ops.map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select></label>
+  return <label className="bg-card flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 max-lg:min-h-11 max-lg:w-full"><I className="text-muted-foreground size-4 shrink-0" /><span className="font-semibold">{t}:</span>
+    <select value={v} onChange={(e) => set(e.target.value)} className="min-w-0 flex-1 bg-transparent outline-none lg:max-w-36 lg:flex-none"><option value="">{todos}</option>{ops.map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select></label>
 }
 
 function NuevoEquipo({ cuadrillas, personas, cerrar, alGuardar }: { cuadrillas: any[]; personas: [string, string][]; cerrar: () => void; alGuardar: (id: string) => void }) {
@@ -221,7 +259,7 @@ function FichaEquipo({ e, pestana, cuadrillas, personas, cerrar, alGuardar }: { 
       <div className="flex items-start gap-2">
         <span className="bg-info/10 text-info grid size-10 place-items-center rounded-lg"><Wrench className="size-5" /></span>
         <div className="flex-1"><p className="text-[15px] font-bold">{e.codigo}</p><p className="text-muted-foreground">{e.nombre}</p></div>
-        <span className={cn('rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold', ESTADO[e.estado]?.[1])}>● {ESTADO[e.estado]?.[0]}</span>
+        <span className={cn('rounded-full px-2.5 py-0.5 text-[12px] font-semibold', ESTADO[e.estado]?.[1])}>● {ESTADO[e.estado]?.[0]}</span>
         <button onClick={cerrar} aria-label="Cerrar" className="hover:bg-secondary rounded-md p-1"><X className="size-4" /></button>
       </div>
       <div className="bg-secondary flex gap-1 rounded-lg p-1">
@@ -275,4 +313,4 @@ function FichaEquipo({ e, pestana, cuadrillas, personas, cerrar, alGuardar }: { 
 }
 
 function L({ t, children }: { t: string; children: React.ReactNode }) { return <label className="block space-y-1"><span className="font-semibold">{t}</span>{children}</label> }
-function D({ i: I, t, v }: { i: any; t: string; v: React.ReactNode }) { return <p className="flex items-start gap-1.5"><I className="text-muted-foreground mt-0.5 size-4" /><span><span className="text-muted-foreground block text-[11px]">{t}</span><strong>{v}</strong></span></p> }
+function D({ i: I, t, v }: { i: any; t: string; v: React.ReactNode }) { return <p className="flex items-start gap-1.5"><I className="text-muted-foreground mt-0.5 size-4" /><span><span className="text-muted-foreground block text-[12px]">{t}</span><strong>{v}</strong></span></p> }

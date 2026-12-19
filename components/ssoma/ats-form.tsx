@@ -403,7 +403,7 @@ export function AtsForm({
             {/* ── Matriz de riesgos ─────────────────────────────────────── */}
             <div>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+                <p className="text-muted-foreground text-[12px] font-medium tracking-wide uppercase">
                   Matriz de peligros y controles ({hazards.length})
                 </p>
                 <div className="flex items-center gap-2">
@@ -432,7 +432,7 @@ export function AtsForm({
                       disabled={ya}
                       onClick={() => addHazard(p)}
                       className={cn(
-                        'rounded-full border px-2.5 py-1 text-[11.5px] transition-colors',
+                        'rounded-full border px-2.5 py-1 text-[12px] transition-colors',
                         ya ? 'border-success/40 text-success' : 'border-border hover:bg-secondary'
                       )}
                     >
@@ -516,7 +516,7 @@ export function AtsForm({
 
             {/* ── EPP ───────────────────────────────────────────────────── */}
             <div>
-              <p className="text-muted-foreground mb-2 text-[11px] font-medium tracking-wide uppercase">
+              <p className="text-muted-foreground mb-2 text-[12px] font-medium tracking-wide uppercase">
                 Equipo de protección obligatorio
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -542,7 +542,7 @@ export function AtsForm({
             {/* ── Firmas ────────────────────────────────────────────────── */}
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               <div>
-                <p className="text-muted-foreground mb-2 text-[11px] font-medium tracking-wide uppercase">
+                <p className="text-muted-foreground mb-2 text-[12px] font-medium tracking-wide uppercase">
                   Supervisor que aprueba
                 </p>
                 <div className="flex gap-2">
@@ -566,7 +566,7 @@ export function AtsForm({
               </div>
 
               <div>
-                <p className="text-muted-foreground mb-2 text-[11px] font-medium tracking-wide uppercase">
+                <p className="text-muted-foreground mb-2 text-[12px] font-medium tracking-wide uppercase">
                   Equipo que participa ({selected.size})
                 </p>
                 <ul className="max-h-40 space-y-1.5 overflow-y-auto pr-1">
@@ -587,7 +587,7 @@ export function AtsForm({
                         />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{m.full_name}</span>
-                          <span className="text-muted-foreground block text-[11px]">{m.position}</span>
+                          <span className="text-muted-foreground block text-[12px]">{m.position}</span>
                         </span>
                         <Button
                           variant="ghost" size="icon-sm"

@@ -20,7 +20,8 @@ import { SkeletonList } from '@/components/ui/skeleton'
 import { cn, fmtDate, fmtDateTime, fmtNumber, toISODate, addDays } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { descargarExcel } from '@/lib/reports'
-import { ChipSsoma, TipoInspeccion, TIPOS_INSPECCION } from './comun-ssoma'
+import { ChipSsoma, TipoInspeccion, TIPOS_INSPECCION, KpiSsoma, PanelFiltros } from './comun-ssoma'
+import { LoadError, EmptyState } from '@/components/shared/misc'
 import { DocumentosSsoma } from './documentos-ssoma'
 import { HallazgosSsoma } from './hallazgos-ssoma'
 
@@ -87,64 +88,80 @@ export function ControlSsoma({ pestana, titulo, subtitulo, esInicio }: { pestana
   return (
     <>
       <PageHeader title={titulo} description={subtitulo}>
-        {!esInicio && <Link href="/dashboard" className="text-primary mt-1 inline-flex items-center gap-1 text-[12.5px]"><ArrowLeft className="size-3.5" />Control SSOMA</Link>}
+        {!esInicio && <Link href="/dashboard" className="text-primary -my-2 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-medium lg:min-h-0"><ArrowLeft className="size-4" />Control SSOMA</Link>}
       </PageHeader>
       <PageBody className="space-y-4">
         {pestana === 'inspecciones' && (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[
-              [Users, k.cuadrillas, 'Cuadrillas', 'border-info text-info bg-info/[0.05]'],
-              [ClipboardCheck, k.revisiones_pendientes, 'Revisiones pendientes', 'border-warning text-warning bg-warning/[0.06]'],
-              [FileText, k.documentos_vencidos, 'Documentos vencidos', 'border-destructive text-destructive bg-destructive/[0.05]'],
-              [TriangleAlert, k.hallazgos_abiertos, 'Hallazgos abiertos', 'border-destructive text-destructive bg-destructive/[0.06]'],
-            ].map(([I, v, t, c]: any) => (
-              <div key={t} className={cn('flex items-center gap-3 rounded-xl border border-l-4 px-4 py-3', c)}>
-                <I className="size-6" /><div><p className="text-2xl font-bold tabular-nums">{v == null ? '—' : fmtNumber(v)}</p><p className="text-foreground text-[12px]">{t}</p></div>
-              </div>
-            ))}
+            <KpiSsoma icono={Users} valor={k.cuadrillas} texto="Cuadrillas" tono="info" cargando={panel.isLoading} />
+            <KpiSsoma icono={ClipboardCheck} valor={k.revisiones_pendientes} texto="Revisiones pendientes" tono="ambar" cargando={panel.isLoading} />
+            <KpiSsoma icono={FileText} valor={k.documentos_vencidos} texto="Documentos vencidos" tono="rojo" cargando={panel.isLoading} />
+            <KpiSsoma icono={TriangleAlert} valor={k.hallazgos_abiertos} texto="Hallazgos abiertos" tono="rojo" cargando={panel.isLoading} />
           </div>
         )}
 
-        <div className="bg-secondary inline-flex flex-wrap rounded-lg p-1">
+        {/* Rediseño UX (22/12): pestañas a todo el ancho en el celular, táctiles de 44 px */}
+        <nav aria-label="Secciones de SSOMA" className="bg-secondary grid grid-cols-3 gap-1 rounded-xl p-1 sm:inline-grid sm:w-auto">
           {([['inspecciones', 'Inspecciones', ClipboardCheck], ['documentos', 'Documentos', FileText], ['hallazgos', 'Hallazgos', TriangleAlert]] as const).map(([t, l, I]) => (
-            <Link key={t} href={esInicio && t === 'inspecciones' ? '/dashboard' : RUTA[t]} className={cn('flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-semibold',
-              pestana === t ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}><I className="size-3.5" />{l}</Link>
+            <Link key={t} href={esInicio && t === 'inspecciones' ? '/dashboard' : RUTA[t]} aria-current={pestana === t ? 'page' : undefined}
+              className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold sm:px-4 lg:min-h-9',
+                pestana === t ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-card hover:text-foreground')}><I className="size-4 shrink-0" /><span className="truncate">{l}</span></Link>
           ))}
-        </div>
+        </nav>
 
         {pestana === 'documentos' ? <DocumentosSsoma /> : pestana === 'hallazgos' ? <HallazgosSsoma /> : (
           <>
+            <PanelFiltros activos={[f.crew, f.tipo, f.estado].filter(Boolean).length}>
             <Card>
-              <CardContent className="flex flex-wrap items-end gap-3 p-4 text-[12px]">
-                <label><span className="text-muted-foreground block">Fecha inicial:</span><Input type="date" value={borrador.desde} onChange={(e) => setBorrador({ ...borrador, desde: e.target.value })} className="h-9" /></label>
-                <label><span className="text-muted-foreground block">Fecha final:</span><Input type="date" value={borrador.hasta} onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })} className="h-9" /></label>
+              <CardContent className="grid grid-cols-2 items-end gap-3 p-4 text-[12px] lg:flex lg:flex-wrap">
+                <label className="min-w-0"><span className="text-muted-foreground block">Fecha inicial:</span><Input type="date" value={borrador.desde} onChange={(e) => setBorrador({ ...borrador, desde: e.target.value })} className="h-9" /></label>
+                <label className="min-w-0"><span className="text-muted-foreground block">Fecha final:</span><Input type="date" value={borrador.hasta} onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })} className="h-9" /></label>
                 <Elegir etiqueta="Cuadrilla:" valor={borrador.crew} cambiar={(v) => setBorrador({ ...borrador, crew: v })} todos="Todas"
                   opciones={(cuadrillas.data ?? []).map((c) => [c.id, c.name])} />
                 <Elegir etiqueta="Tipo:" valor={borrador.tipo} cambiar={(v) => setBorrador({ ...borrador, tipo: v })} todos="Todos"
                   opciones={Object.entries(TIPOS_INSPECCION).map(([k2, v]) => [k2, v.t])} />
                 <Elegir etiqueta="Estado:" valor={borrador.estado} cambiar={(v) => setBorrador({ ...borrador, estado: v })} todos="Todos"
                   opciones={[['pendiente', 'Revisión pendiente'], ['observado', 'Observado'], ['conforme', 'Conforme'], ['vencido', 'Vencido'], ['no_apto', 'No apto']]} />
-                <Button onClick={() => aplicar({})}><Filter className="size-4" />Aplicar</Button>
+                <Button onClick={() => aplicar({})} className="col-span-2 lg:col-span-1"><Filter className="size-4" />Aplicar</Button>
               </CardContent>
             </Card>
+            </PanelFiltros>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-64 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+              <div className="relative min-w-0 flex-1 basis-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
                 <Input value={borrador.q} onChange={(e) => setBorrador({ ...borrador, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && aplicar({})}
                   placeholder="Buscar inspección, cuadrilla o equipo..." className="pl-8" /></div>
-              {puedeRevisar && <Button onClick={() => setNueva(true)}><Plus className="size-4" />Nueva inspección</Button>}
+              {puedeRevisar && <Button variant="accent" onClick={() => setNueva(true)} className="max-sm:flex-1"><Plus className="size-4" />Nueva inspección</Button>}
               <SiPuede modulo="ssoma" accion="exportar"><Button variant="outline" onClick={exportar}><Download className="size-4" />Exportar</Button></SiPuede>
             </div>
-            {panel.error && <p className="text-destructive text-[13px]">{mensajeAmigable(panel.error)}</p>}
+            {/* Antes, un error de carga se veía como «Sin inspecciones»: ahora se dice y se puede reintentar */}
+            {panel.isError && <Card><LoadError message={mensajeAmigable(panel.error)} onRetry={() => panel.refetch()} /></Card>}
             <div className="grid gap-4 xl:grid-cols-[1fr_300px]">
-              <Card className="min-w-0">
+              <Card className={cn('min-w-0', panel.isError && 'hidden')}>
                 <CardContent className="overflow-x-auto p-0">
-                  {panel.isLoading ? <div className="p-4"><SkeletonList rows={6} /></div> : (
-                    <table className="w-full text-[12.5px]">
-                      <thead className="bg-secondary/60 text-muted-foreground text-[11.5px]"><tr>
+                  {panel.isLoading ? <div className="p-4"><SkeletonList rows={6} /></div> : !(d?.filas ?? []).length ? (
+                    <EmptyState icon={ClipboardCheck} title="Sin inspecciones en el filtro" description="Cambia las fechas, la cuadrilla o el estado para ver otras inspecciones." className="py-10" />
+                  ) : (
+                    <>
+                    {/* Celular y tableta: una tarjeta por inspección */}
+                    <ul className="divide-y divide-border lg:hidden">
+                      {(d?.filas ?? []).map((x: any) => (
+                        <li key={x.id}>
+                          <Link href={`/ssoma/inspecciones/${x.id}`} className="hover:bg-secondary/40 flex items-start gap-3 px-4 py-3.5">
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                              <p className="flex flex-wrap items-center gap-x-2 text-[14px]"><strong>{x.codigo}</strong><span className="text-muted-foreground text-[13px]"><TipoInspeccion tipo={x.tipo} />{x.objeto ? ` · ${x.objeto}` : ''}</span></p>
+                              <p className="text-muted-foreground text-[12.5px]">{x.crew_name ?? 'Sin cuadrilla'} · {fmtDate(x.fecha)}{Number(x.hallazgos) > 0 ? ` · ${x.hallazgos} hallazgo${Number(x.hallazgos) === 1 ? '' : 's'}` : ''}</p>
+                              <p className="flex flex-wrap gap-1.5"><ChipSsoma estado={x.ultima_revision} /><ChipSsoma estado={x.vigencia} /><ChipSsoma estado={x.aptitud} /></p>
+                            </div>
+                            <Eye className="text-muted-foreground mt-1 size-5 shrink-0" aria-label="Ver detalle" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                    <table className="hidden w-full text-[13px] lg:table">
+                      <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>
                         {['Inspección', 'Cuadrilla', 'Tipo', 'Fecha', 'Vigencia', 'Última revisión', 'Aptitud', 'Hallazgos', 'Acción'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}
                       </tr></thead>
                       <tbody>
-                        {(d?.filas ?? []).length === 0 && <tr><td colSpan={9} className="text-muted-foreground px-3 py-6 text-center">Sin inspecciones en el filtro.</td></tr>}
                         {(d?.filas ?? []).map((x: any) => (
                           <tr key={x.id} className="border-t border-border">
                             <td className="px-3 py-2 font-bold">{x.codigo}</td>
@@ -160,8 +177,9 @@ export function ControlSsoma({ pestana, titulo, subtitulo, esInicio }: { pestana
                         ))}
                       </tbody>
                     </table>
+                    </>
                   )}
-                  <div className="flex items-center justify-between border-t border-border px-3 py-2 text-[12px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 text-[12.5px]">
                     <span className="text-muted-foreground">{total ? `${f.p * POR + 1}–${Math.min((f.p + 1) * POR, total)} de ${fmtNumber(total)}` : '0 de 0'}</span>
                     <span className="flex gap-1">
                       <Button size="sm" variant="outline" disabled={f.p === 0} onClick={() => aplicar({ p: f.p - 1 })}>‹ Anterior</Button>
@@ -173,9 +191,9 @@ export function ControlSsoma({ pestana, titulo, subtitulo, esInicio }: { pestana
               <Card className="h-fit">
                 <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-[14px]"><Bell className="text-info size-4" />Alertas prioritarias</CardTitle></CardHeader>
                 <CardContent className="space-y-2">
-                  {(d?.alertas ?? []).length === 0 && <p className="text-muted-foreground text-[12.5px]">Sin alertas.</p>}
+                  {(d?.alertas ?? []).length === 0 && <p className="text-muted-foreground text-[13px]">{panel.isLoading ? 'Cargando…' : 'Sin alertas.'}</p>}
                   {(d?.alertas ?? []).map((a: any, i: number) => {
-                    const cuerpo = <p className={cn('flex items-start gap-2 rounded-md px-2.5 py-2 text-[12px]', a.nivel === 'rojo' ? 'bg-destructive/10 text-destructive' : 'bg-warning/12 text-warning')}>
+                    const cuerpo = <p className={cn('flex min-h-11 items-start gap-2 rounded-lg px-2.5 py-2 text-[12.5px]', a.nivel === 'rojo' ? 'bg-destructive/10 text-destructive' : 'bg-warning/12 text-warning')}>
                       <TriangleAlert className="mt-0.5 size-3.5 shrink-0" /><span><strong>{a.texto}</strong>{a.cuadrilla ? ` · ${a.cuadrilla}` : ''} · {a.estado}</span></p>
                     return a.id ? <Link key={i} href={`/ssoma/hallazgos/${a.id}`}>{cuerpo}</Link> : <div key={i}>{cuerpo}</div>
                   })}
@@ -231,9 +249,9 @@ function NuevaInspeccion({ cerrar, cuadrillas, alCrear }: { cerrar: () => void; 
 
 export function Elegir({ etiqueta, valor, cambiar, opciones, todos }: { etiqueta: string; valor: string; cambiar: (v: string) => void; opciones: [string, string][]; todos?: string }) {
   return (
-    <label className="text-[12px]"><span className="text-muted-foreground block">{etiqueta}</span>
+    <label className="block min-w-0 text-[12px]"><span className="text-muted-foreground block">{etiqueta}</span>
       <Select value={valor || '__'} onValueChange={(v) => cambiar(v === '__' ? '' : v)}>
-        <SelectTrigger className="h-9 min-w-36"><SelectValue /></SelectTrigger>
+        <SelectTrigger className="h-9 w-full min-w-36"><SelectValue /></SelectTrigger>
         <SelectContent>{todos && <SelectItem value="__">{todos}</SelectItem>}{opciones.map(([k, t]) => <SelectItem key={k} value={k}>{t}</SelectItem>)}</SelectContent>
       </Select>
     </label>

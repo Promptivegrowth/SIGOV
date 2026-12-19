@@ -192,14 +192,16 @@ export function ArbolDeArchivo({ desde, hasta }: { desde: string; hasta: string 
 
   return (
     <div className="space-y-3">
-      {/* ═══ Las ramas ════════════════════════════════════════════════ */}
+      {/* ═══ Las ramas (rediseño UX 22/12: 44 px y textos de 12 px en el celular) ═══ */}
       <div className="flex flex-wrap gap-2">
         {visibles.map((r) => (
           <button
             key={r.clave}
+            type="button"
+            aria-pressed={rama === r.clave}
             onClick={() => setRama(r.clave)}
             className={cn(
-              'flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-all',
+              'flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[12.5px] font-medium transition-all max-lg:min-h-11 lg:text-[12px]',
               rama === r.clave
                 ? 'border-primary bg-primary/8'
                 : 'border-border bg-card hover:border-primary/30'
@@ -211,8 +213,8 @@ export function ArbolDeArchivo({ desde, hasta }: { desde: string; hasta: string 
         ))}
       </div>
 
-      <p className="text-muted-foreground text-[11.5px]">
-        <code className="text-[11px]">{actual.nombre} / {actual.niveles}</code>
+      <p className="text-muted-foreground text-[12px]">
+        <code className="text-[12px]">{actual.nombre} / {actual.niveles}</code>
       </p>
 
       <Card>
@@ -275,9 +277,11 @@ function Rama({
         return (
           <li key={suRuta}>
             <button
+              type="button"
+              aria-expanded={abierto}
               onClick={() => alternar(suRuta)}
-              className="hover:bg-secondary/50 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors"
-              style={{ paddingLeft: `${nivel * 18 + 8}px` }}
+              className="hover:bg-secondary/50 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors max-lg:min-h-11"
+              style={{ paddingLeft: `${nivel * 14 + 8}px` }}
             >
               <ChevronRight className={cn('text-muted-foreground size-3.5 shrink-0 transition-transform',
                 abierto && 'rotate-90')} />
@@ -285,7 +289,7 @@ function Rama({
                 ? <FolderOpen className="text-primary size-4 shrink-0" />
                 : <Folder className="text-primary/70 size-4 shrink-0" />}
               <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{h.nombre}</span>
-              <span className="text-muted-foreground shrink-0 text-[11px] tabular-nums">
+              <span className="text-muted-foreground shrink-0 text-[12px] tabular-nums">
                 {contar(h)}
               </span>
             </button>
@@ -305,7 +309,7 @@ function Rama({
         <li key={h.id}>
           <div
             className="hover:bg-secondary/40 flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors"
-            style={{ paddingLeft: `${nivel * 18 + 26}px` }}
+            style={{ paddingLeft: `${nivel * 14 + 26}px` }}
           >
             {h.abrir?.tipo === 'foto'
               ? <Camera className="text-muted-foreground size-3.5 shrink-0" />
@@ -314,18 +318,18 @@ function Rama({
             <span className="min-w-0 flex-1 truncate text-[12.5px]">
               {h.etiqueta}
               {h.detalle && (
-                <span className="text-muted-foreground ml-2 text-[11.5px]">{h.detalle}</span>
+                <span className="text-muted-foreground ml-2 text-[12px]">{h.detalle}</span>
               )}
             </span>
 
             {h.abrir?.tipo === 'foto' && (
-              <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px]"
+              <Button variant="ghost" size="sm" className="h-6 px-2 text-[12px]"
                 onClick={() => alAbrirFoto((h.abrir as any).ruta)}>
                 Ver
               </Button>
             )}
             {h.abrir?.tipo === 'formato' && (
-              <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px]"
+              <Button variant="ghost" size="sm" className="h-6 px-2 text-[12px]"
                 disabled={bajando === h.id} onClick={() => alBajar(h)}>
                 {bajando === h.id
                   ? <Loader2 className="size-3 animate-spin" />

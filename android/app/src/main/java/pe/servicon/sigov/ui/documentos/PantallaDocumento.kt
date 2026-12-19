@@ -10,10 +10,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -52,8 +55,12 @@ import pe.servicon.sigov.datos.SesionRepositorio
 import pe.servicon.sigov.datos.enCristiano
 import pe.servicon.sigov.ui.evidencia.Disparador
 import pe.servicon.sigov.ui.evidencia.VisorDeCamara
+import pe.servicon.sigov.ui.componentes.EncabezadoDeApartado
+import pe.servicon.sigov.ui.theme.Fondo
 import pe.servicon.sigov.ui.theme.Marca
 import pe.servicon.sigov.ui.theme.Semaforo
+import pe.servicon.sigov.ui.theme.Tinta
+import pe.servicon.sigov.ui.theme.TintaSuave
 import java.io.File
 import java.time.LocalDate
 import javax.inject.Inject
@@ -205,32 +212,57 @@ fun PantallaDocumento(
 
     val doc = estado.documento
     val editable = doc?.estado != "conforme" && estado.cerrada == null
+    val fechaLarga = doc?.fecha?.let { runCatching { Peru.fechaLarga(LocalDate.parse(it)) }.getOrNull() } ?: ""
+    val abrirCamara = {
+        if (permiso.status.isGranted) vm.abrirCamara(true) else permiso.launchPermissionRequest()
+    }
 
+    // Rediseño UX (12/2026): encabezado blanco compacto como el resto de la
+    // app, y la acción principal —tomar la foto del formato— fija abajo, al
+    // alcance del pulgar.
     Scaffold(
+        containerColor = Fondo,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(avisos) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(doc?.nombre ?: "Documento", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            doc?.fecha?.let { runCatching { Peru.fechaLarga(LocalDate.parse(it)) }.getOrNull() } ?: "",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.75f),
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = { if (estado.camara) vm.abrirCamara(false) else alVolver() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Volver")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Marca.Azul,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                ),
+            EncabezadoDeApartado(
+                titulo = doc?.nombre ?: "Documento",
+                seccion = fechaLarga,
+                alVolver = { if (estado.camara) vm.abrirCamara(false) else alVolver() },
             )
+        },
+        bottomBar = {
+            if (!estado.camara && !estado.cargando && vm.tipo != "reporte_diario") {
+                BarraInferiorDeAccion {
+                    if (editable) {
+                        BotonGrande(
+                            texto = when {
+                                doc?.estado == "observado" -> "Tomar foto del formato corregido"
+                                estado.paginas.isEmpty() -> "Tomar foto del formato"
+                                else -> "Agregar otra página"
+                            },
+                            icono = Icons.Outlined.PhotoCamera,
+                            habilitado = !estado.guardando,
+                            cargando = estado.guardando,
+                            alTocar = abrirCamara,
+                        )
+                    } else if (estado.cerrada != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Icon(Icons.Outlined.Lock, contentDescription = null, tint = Semaforo.Vencido, modifier = Modifier.size(22.dp))
+                            Text(estado.cerrada!!, style = MaterialTheme.typography.bodyMedium, color = Semaforo.Vencido)
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = Semaforo.Levantado, modifier = Modifier.size(22.dp))
+                            Text(
+                                "SSOMA dio este documento por conforme.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TintaSuave,
+                            )
+                        }
+                    }
+                }
+            }
         },
     ) { relleno ->
         if (estado.camara && permiso.status.isGranted) {
@@ -272,158 +304,152 @@ fun PantallaDocumento(
         }
 
         Column(
-            Modifier.fillMaxSize().padding(relleno).padding(16.dp),
+            Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (estado.cargando) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                LinearProgressIndicator(Modifier.fillMaxWidth(), color = Marca.Azul)
                 return@Column
             }
             // Ronda 7 (R7-JEF-05): el reporte diario no es un formato SSOMA que se
             // fotografía: su observación es del supervisor y se corrige en el parte
             if (vm.tipo == "reporte_diario") {
-                doc?.let { EstadoDelDocumento(it) }
-                if (!doc?.observacion.isNullOrBlank()) {
-                    Text("Observación del supervisor", style = MaterialTheme.typography.labelLarge, color = Semaforo.Vencido)
-                    Text(doc!!.observacion!!, style = MaterialTheme.typography.bodyMedium)
+                TarjetaBlanca {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        doc?.let { EstadoDelDocumento(it) }
+                        if (!doc?.observacion.isNullOrBlank()) {
+                            CajaDeAviso(
+                                titulo = "Observación del supervisor",
+                                texto = doc!!.observacion!!,
+                                color = Semaforo.Vencido,
+                                icono = Icons.Outlined.WarningAmber,
+                            )
+                        }
+                        Text(
+                            "El reporte diario se corrige en sus actividades (metrado, nota o fotos) y se vuelve a enviar desde el Reporte Diario.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TintaSuave,
+                        )
+                    }
                 }
-                Text(
-                    "El reporte diario se corrige en sus actividades (metrado, nota o fotos) y se vuelve a enviar desde el Reporte Diario.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                BotonGrande(
+                    texto = "Ir al reporte diario",
+                    icono = Icons.AutoMirrored.Outlined.ArrowForward,
+                    color = Marca.Azul,
+                    alTocar = { alAbrirReporte(doc?.fecha ?: Peru.hoy().toString()) },
                 )
-                Button(
-                    onClick = { alAbrirReporte(doc?.fecha ?: Peru.hoy().toString()) },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
-                ) { Text("Ir al reporte diario", style = MaterialTheme.typography.titleSmall) }
                 return@Column
             }
-            doc?.let { EstadoDelDocumento(it) }
-            // Ronda 7 (R7-JEF-06): los tres estados, contados con lo que de verdad hay
-            doc?.let { ResumenDePaginas(it, estado.paginas) }
+
+            // El estado, de un vistazo: etiqueta de color y cuántas páginas hay dónde
+            doc?.let { d ->
+                TarjetaBlanca {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconoEnCuadro(Icons.Outlined.Description, colorDelEstado(d))
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            EstadoDelDocumento(d)
+                            // Ronda 7 (R7-JEF-06): los tres estados, contados con lo que de verdad hay
+                            ResumenDePaginas(d, estado.paginas)
+                        }
+                    }
+                }
+            }
 
             // Ronda 6 (SSOMA-01): se dice de qué jornada es y que la carga real queda con su fecha
             if (estado.jornadaAnterior && estado.cerrada == null) {
-                Row(
-                    Modifier.fillMaxWidth()
-                        .background(Marca.Azul.copy(alpha = 0.07f), RoundedCornerShape(10.dp))
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = Marca.Azul)
-                    Column {
-                        Text(
-                            "Regularización de la jornada del " + (doc?.fecha?.let { runCatching { Peru.fechaLarga(LocalDate.parse(it)).replaceFirstChar { c -> c.lowercase() } }.getOrNull() } ?: ""),
-                            style = MaterialTheme.typography.labelLarge, color = Marca.Azul,
-                        )
-                        Text(
-                            "La foto se registra en esa jornada. La fecha y hora reales de la carga (hoy) quedan guardadas y SSOMA la revisa como siempre.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
+                CajaDeAviso(
+                    titulo = "Regularización de la jornada del " + (doc?.fecha?.let { runCatching { Peru.fechaLarga(LocalDate.parse(it)).replaceFirstChar { c -> c.lowercase() } }.getOrNull() } ?: ""),
+                    texto = "La foto se registra en esa jornada. La fecha y hora reales de la carga (hoy) quedan guardadas y SSOMA la revisa como siempre.",
+                    color = Marca.Azul,
+                    icono = Icons.Outlined.History,
+                )
             }
 
             if (doc?.estado == "observado" && !doc.observacion.isNullOrBlank()) {
-                Row(
-                    Modifier.fillMaxWidth()
-                        .background(Semaforo.Vencido.copy(alpha = 0.08f), RoundedCornerShape(10.dp))
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = Semaforo.Vencido)
-                    Column {
-                        Text("Observación SSOMA", style = MaterialTheme.typography.labelLarge, color = Semaforo.Vencido)
-                        Text(doc.observacion, style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            "Toma la foto del formato corregido: vuelve a revisión.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                CajaDeAviso(
+                    titulo = "Observación SSOMA",
+                    texto = doc.observacion,
+                    pie = "Toma la foto del formato corregido: vuelve a revisión.",
+                    color = Marca.Naranja,
+                    icono = Icons.Outlined.WarningAmber,
+                )
             }
 
-            Text(
-                if (estado.paginas.isEmpty()) "Todavía no hay fotos de este formato."
+            TituloSeccion(
+                if (estado.paginas.isEmpty()) "Fotos del formato"
                 // Ronda 7 (R7-SSO-03): con correcciones, las fotos no son páginas distintas
                 else if (estado.paginas.any { (it.toma?.toma ?: 0) > 0 || it.toma?.estado == "observada" })
                     "${estado.paginas.size} fotos · original y correcciones"
                 else "${estado.paginas.size} ${if (estado.paginas.size == 1) "página" else "páginas"}",
-                style = MaterialTheme.typography.titleSmall,
             )
-            if (estado.paginas.isNotEmpty()) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(estado.paginas, key = { it.clientId }) { p ->
-                      Column(Modifier.width(118.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Box {
-                            AsyncImage(
-                                model = p.modelo,
-                                contentDescription = "Página",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(110.dp, 146.dp).clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFFE6E8EC)).clickable { ampliada = p },
-                            )
-                            if (p.enTelefono) {
-                                Text(
-                                    "Por enviar",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White,
-                                    modifier = Modifier.align(Alignment.BottomStart)
-                                        .background(Marca.Naranja.copy(alpha = 0.9f)).padding(horizontal = 5.dp, vertical = 1.dp),
-                                )
-                            }
-                            // Ronda 7 (R7-SSO-03): la original observada, la reemplazada y la
-                            // vigente se conservan para la auditoría: no se quitan
-                            if (editable && (p.toma?.estado == null || p.toma.estado == "por_revisar")) {
-                                Box(
-                                    Modifier.align(Alignment.TopEnd).padding(6.dp).size(30.dp)
-                                        .clip(RoundedCornerShape(15.dp))
-                                        .background(Color.Black.copy(alpha = 0.55f))
-                                        .clickable { quitando = p },
-                                    contentAlignment = Alignment.Center,
-                                ) { Icon(Icons.Outlined.Close, contentDescription = "Quitar", tint = Color.White, modifier = Modifier.size(18.dp)) }
-                            }
-                        }
-                        RotuloDePagina(p, doc?.estado == "observado" || estado.paginas.any { it.toma?.estado == "observada" })
-                      }
-                    }
-                }
-            }
-
-            Spacer(Modifier.weight(1f))
-            if (editable) {
-                Button(
-                    onClick = {
-                        if (permiso.status.isGranted) vm.abrirCamara(true) else permiso.launchPermissionRequest()
-                    },
-                    enabled = !estado.guardando,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Marca.VerdeBandera),
-                ) {
-                    Text(
-                        when {
-                            doc?.estado == "observado" -> "Tomar foto del formato corregido"
-                            estado.paginas.isEmpty() -> "Tomar foto del formato"
-                            else -> "Agregar otra página"
-                        },
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                }
-            } else if (estado.cerrada != null) {
-                Text(
-                    estado.cerrada!!,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Semaforo.Vencido,
+            if (estado.paginas.isEmpty()) {
+                // Sin fotos todavía: un marco grande que invita a tomar la primera
+                VacioConIcono(
+                    icono = Icons.Outlined.AddAPhoto,
+                    titulo = "Todavía no hay fotos de este formato.",
+                    detalle = if (editable) "Encuadra la hoja completa, sin sombras." else null,
+                    alTocar = if (editable && !estado.guardando) abrirCamara else null,
                 )
             } else {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(estado.paginas, key = { it.clientId }) { p ->
+                        Surface(
+                            color = Color.White,
+                            shape = RoundedCornerShape(14.dp),
+                            shadowElevation = 1.dp,
+                            modifier = Modifier.width(140.dp),
+                        ) {
+                            Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Box {
+                                    AsyncImage(
+                                        model = p.modelo,
+                                        contentDescription = "Página",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0xFFE6E8EC)).clickable { ampliada = p },
+                                    )
+                                    if (p.enTelefono) {
+                                        Text(
+                                            "Por enviar",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color.White,
+                                            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
+                                                .background(Marca.Naranja, RoundedCornerShape(50))
+                                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                                        )
+                                    }
+                                    // Ronda 7 (R7-SSO-03): la original observada, la reemplazada y la
+                                    // vigente se conservan para la auditoría: no se quitan
+                                    if (editable && (p.toma?.estado == null || p.toma.estado == "por_revisar")) {
+                                        Box(
+                                            Modifier.align(Alignment.TopEnd).size(48.dp)
+                                                .clickable { quitando = p },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Box(
+                                                Modifier.size(32.dp).clip(RoundedCornerShape(16.dp))
+                                                    .background(Color.Black.copy(alpha = 0.55f)),
+                                                contentAlignment = Alignment.Center,
+                                            ) { Icon(Icons.Outlined.Close, contentDescription = "Quitar", tint = Color.White, modifier = Modifier.size(18.dp)) }
+                                        }
+                                    }
+                                }
+                                Column(Modifier.padding(horizontal = 2.dp, vertical = 4.dp)) {
+                                    RotuloDePagina(p, doc?.estado == "observado" || estado.paginas.any { it.toma?.estado == "observada" })
+                                }
+                            }
+                        }
+                    }
+                }
                 Text(
-                    "SSOMA dio este documento por conforme.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    "Toca una foto para verla en grande.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TintaSuave,
                 )
             }
+            Spacer(Modifier.height(8.dp))
         }
     }
 
@@ -434,9 +460,10 @@ fun PantallaDocumento(
     quitando?.let { p ->
         AlertDialog(
             onDismissRequest = { quitando = null },
+            icon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = Semaforo.Vencido) },
             title = { Text("¿Quitar esta página?") },
             text = { Text("Úsalo si la foto salió borrosa o es de otro formato.") },
-            confirmButton = { TextButton(onClick = { vm.quitar(p); quitando = null }) { Text("Quitar") } },
+            confirmButton = { TextButton(onClick = { vm.quitar(p); quitando = null }) { Text("Quitar", color = Semaforo.Vencido) } },
             dismissButton = { TextButton(onClick = { quitando = null }) { Text("Cancelar") } },
         )
     }
@@ -487,13 +514,13 @@ private fun RotuloDePagina(p: Pagina, huboObservacion: Boolean) {
         t.estado == "vigente" -> "Vigente · ${t.etiqueta ?: ""}".trimEnd(' ', '·') to Semaforo.Levantado
         else -> (if (t.toma == 0) "Original · pendiente de revisión" else "Corrección · pendiente de revisión") to Marca.Azul
     }
-    Text(texto, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = color)
+    Text(texto, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = color)
     val tomada = (t?.tomadaEn ?: p.tomadaEn)?.let(::fechaHoraLima)
     val recibida = t?.recibidaEn?.let(::fechaHoraLima)
-    tomada?.let { Text("Tomada $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-    recibida?.let { Text("Recibida $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    tomada?.let { Text("Tomada $it", style = MaterialTheme.typography.labelMedium, color = TintaSuave) }
+    recibida?.let { Text("Recibida $it", style = MaterialTheme.typography.labelMedium, color = TintaSuave) }
     t?.motivo?.takeIf { it.isNotBlank() && t.estado == "observada" }?.let {
-        Text("Motivo: $it", style = MaterialTheme.typography.labelSmall, color = Semaforo.Vencido, maxLines = 3)
+        Text("Motivo: $it", style = MaterialTheme.typography.labelMedium, color = Semaforo.Vencido, maxLines = 3)
     }
 }
 
@@ -505,15 +532,7 @@ private fun fechaHoraLima(iso: String): String? = runCatching {
 
 @Composable
 fun EstadoDelDocumento(doc: DocumentoDelDia) {
-    val color = colorDelEstado(doc)
-    Text(
-        doc.estadoLegible,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
-        color = color,
-        modifier = Modifier.background(color.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-    )
+    EtiquetaColor(doc.estadoLegible, colorDelEstado(doc))
 }
 
 fun colorDelEstado(doc: DocumentoDelDia): Color = when {
@@ -528,30 +547,204 @@ fun colorDelEstado(doc: DocumentoDelDia): Color = when {
 /**
  * El acceso a la foto del formato desde su apartado: lo principal es la foto
  * del papel; el formulario digital queda como opción.
+ *
+ * Rediseño UX (12/2026): tarjeta blanca con el estado en una etiqueta de
+ * color y un botón verde grande «Tomar foto» —la acción protagonista—. Con
+ * [estado] nulo se usa [detalle] como texto de apoyo.
  */
 @Composable
-fun AccesoAFoto(titulo: String, detalle: String, alTocar: () -> Unit) {
-    Card(
-        onClick = alTocar,
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Marca.VerdeBandera.copy(alpha = 0.10f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Icon(
-                androidx.compose.material.icons.Icons.Outlined.PhotoCamera,
-                contentDescription = null,
-                tint = Marca.VerdeBandera,
-                modifier = Modifier.size(30.dp),
-            )
-            Column(Modifier.weight(1f)) {
-                Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun AccesoAFoto(
+    titulo: String,
+    detalle: String,
+    alTocar: () -> Unit,
+    estado: String? = null,
+    colorEstado: Color = TintaSuave,
+    accion: String = "Tomar foto",
+    icono: ImageVector = Icons.Outlined.Description,
+) {
+    TarjetaBlanca(alTocar = alTocar) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoEnCuadro(icono, if (estado != null) colorEstado else Marca.VerdeBandera)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Tinta)
+                    if (estado != null) EtiquetaColor(estado, colorEstado)
+                    Text(detalle, style = MaterialTheme.typography.bodySmall, color = TintaSuave)
+                }
             }
+            BotonGrande(
+                texto = accion,
+                icono = Icons.Outlined.PhotoCamera,
+                alTocar = alTocar,
+                alto = 48.dp,
+            )
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Rediseño UX (12/2026): piezas de presentación compartidas por los
+// apartados de SSOMA, la galería, los avisos y la sincronización. Solo
+// dibujan; no guardan ni deciden nada.
+// ─────────────────────────────────────────────────────────────────────────
+
+private val FormaTarjeta = RoundedCornerShape(16.dp)
+
+/** La tarjeta blanca del rediseño, sobre el fondo gris claro. */
+@Composable
+fun TarjetaBlanca(
+    modifier: Modifier = Modifier,
+    alTocar: (() -> Unit)? = null,
+    borde: Color? = null,
+    contenido: @Composable () -> Unit,
+) {
+    val trazo = borde?.let { androidx.compose.foundation.BorderStroke(1.5.dp, it) }
+    if (alTocar != null) {
+        Surface(
+            onClick = alTocar,
+            color = Color.White,
+            shape = FormaTarjeta,
+            shadowElevation = 1.dp,
+            border = trazo,
+            modifier = modifier.fillMaxWidth(),
+        ) { contenido() }
+    } else {
+        Surface(
+            color = Color.White,
+            shape = FormaTarjeta,
+            shadowElevation = 1.dp,
+            border = trazo,
+            modifier = modifier.fillMaxWidth(),
+        ) { contenido() }
+    }
+}
+
+/** El título de una sección: en mayúsculas, pequeño y gris. */
+@Composable
+fun TituloSeccion(texto: String, modifier: Modifier = Modifier, accion: (@Composable () -> Unit)? = null) {
+    Row(modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            texto.uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            color = TintaSuave,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f),
+        )
+        accion?.invoke()
+    }
+}
+
+/** Una etiqueta de estado: el texto en su color sobre ese color al 12 %. */
+@Composable
+fun EtiquetaColor(texto: String, color: Color, modifier: Modifier = Modifier) {
+    Surface(color = color.copy(alpha = 0.12f), shape = RoundedCornerShape(50), modifier = modifier) {
+        Text(
+            texto,
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
+}
+
+/** El icono en su cuadro redondeado de color suave. */
+@Composable
+fun IconoEnCuadro(icono: ImageVector, color: Color, tamano: Dp = 44.dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(tamano).background(color.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icono, contentDescription = null, tint = color, modifier = Modifier.size(tamano * 0.52f))
+    }
+}
+
+/** El botón principal relleno, ancho completo. */
+@Composable
+fun BotonGrande(
+    texto: String,
+    alTocar: () -> Unit,
+    modifier: Modifier = Modifier,
+    icono: ImageVector? = null,
+    color: Color = Marca.VerdeBandera,
+    habilitado: Boolean = true,
+    cargando: Boolean = false,
+    alto: Dp = 52.dp,
+) {
+    Button(
+        onClick = alTocar,
+        enabled = habilitado,
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White),
+        modifier = modifier.fillMaxWidth().height(alto),
+    ) {
+        if (cargando) {
+            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
+            Spacer(Modifier.width(10.dp))
+        } else if (icono != null) {
+            Icon(icono, contentDescription = null, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(texto, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2)
+    }
+}
+
+/** La barra blanca fija abajo que lleva la acción principal. */
+@Composable
+fun BarraInferiorDeAccion(contenido: @Composable ColumnScope.() -> Unit) {
+    Surface(color = Color.White, shadowElevation = 8.dp) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = contenido,
+        )
+    }
+}
+
+/** Un aviso con icono, título y texto, sobre el color al 10 %. */
+@Composable
+fun CajaDeAviso(
+    texto: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    titulo: String? = null,
+    pie: String? = null,
+    icono: ImageVector = Icons.Outlined.Info,
+) {
+    Row(
+        modifier.fillMaxWidth()
+            .background(color.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+            .padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(icono, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            titulo?.let { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = color) }
+            Text(texto, style = MaterialTheme.typography.bodyMedium, color = if (titulo != null) Tinta else color)
+            pie?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TintaSuave) }
+        }
+    }
+}
+
+/** El estado vacío: un icono grande, una frase y, si se puede, una acción. */
+@Composable
+fun VacioConIcono(
+    icono: ImageVector,
+    titulo: String,
+    modifier: Modifier = Modifier,
+    detalle: String? = null,
+    alTocar: (() -> Unit)? = null,
+) {
+    TarjetaBlanca(modifier = modifier, alTocar = alTocar) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 28.dp, horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            IconoEnCuadro(icono, if (alTocar != null) Marca.VerdeBandera else TintaSuave, 64.dp)
+            Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Tinta, textAlign = TextAlign.Center)
+            detalle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TintaSuave, textAlign = TextAlign.Center) }
         }
     }
 }

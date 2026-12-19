@@ -432,6 +432,8 @@ export function ObservacionesClient() {
             {['supervisor', 'residente', 'admin'].includes(role) && (
               <Link href="/revision-reportes"><Button><ClipboardCheck className="size-4" /> {role === 'supervisor' ? 'Revisión de reportes' : 'Revisión del contrato'}</Button></Link>
             )}
+            {/* Exportaciones agrupadas: dos por fila en el celular */}
+            <span className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
             <Button variant="outline" onClick={() => exportarMapa(false)} loading={exportando === 'mapa'} disabled={!mapa || !!exportando}>
               <ImageDown className="size-4" /> Mapa PNG
             </Button>
@@ -444,71 +446,74 @@ export function ObservacionesClient() {
             <SiPuede modulo="observaciones" accion="exportar"><Button variant="outline" onClick={exportarPdf} loading={exportando === 'pdf'} disabled={!visibles.length || !!exportando}>
               <Download className="size-4" /> PDF
             </Button></SiPuede>
+            </span>
           </>
         }
       />
       <RegistrarObservacion open={registrando} onClose={() => setRegistrando(false)} onDone={refrescar} />
       <PageBody className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
+          <div role="tablist" aria-label="Estado" className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
           {(['pendiente', 'programada', 'atendida', 'todas'] as const).map((e) => (
-            <button key={e} onClick={() => setEstado(e)}
-              className={cn('flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[12.5px] font-medium',
-                estado === e ? 'border-primary bg-primary/8' : 'border-border bg-card hover:border-primary/30')}>
+            <button key={e} role="tab" aria-selected={estado === e} onClick={() => setEstado(e)}
+              className={cn('flex min-h-11 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium lg:min-h-8 lg:text-[12.5px]',
+                estado === e ? 'border-primary bg-primary/8 text-primary' : 'border-border bg-card hover:border-primary/30')}>
               {e !== 'todas' && <span className="size-2.5 rounded-full" style={{ background: ESTADOS[e].color }} />}
               {e === 'todas' ? 'Todas' : ESTADOS[e].label + 's'}
-              <span className="font-bold tabular-nums">{cuantas(e)}</span>
+              <span className="ml-auto font-bold tabular-nums sm:ml-0">{cuantas(e)}</span>
             </button>
           ))}
+          </div>
           <Select value={categoria} onValueChange={setCategoria}>
-            <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-56"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todas">Todas las actividades</SelectItem>
               {categorias.map(([c, n]) => <SelectItem key={c} value={c}>{c} · {n}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={tramo} onValueChange={setTramo}>
-            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todos los tramos</SelectItem>
               {tramos.map(([id, t]) => <SelectItem key={id} value={id}>{t}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={sector} onValueChange={setSector}>
-            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-36"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todos los sectores</SelectItem>
               {opciones.sectores.map((x) => <SelectItem key={x} value={x}>Sector {x}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={actividad} onValueChange={setActividad}>
-            <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-56"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todas">Todos los códigos</SelectItem>
               {opciones.actividades.map(([k, t]) => <SelectItem key={k} value={k}>{t}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={autor} onValueChange={setAutor}>
-            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-44"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Registrado por: todos</SelectItem>
               {opciones.autores.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="w-36" aria-label="Desde" />
-          <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="w-36" aria-label="Hasta" />
-          <div className="relative min-w-52 flex-1 sm:max-w-xs">
-            <Search className="text-muted-foreground absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
-            <Input placeholder="Buscar observación, actividad, km…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
-            {q && <button onClick={() => setQ('')} className="text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2" aria-label="Limpiar"><X className="size-3.5" /></button>}
+          <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-36" aria-label="Desde" />
+          <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-36" aria-label="Hasta" />
+          <div className="relative w-full min-w-0 sm:w-auto sm:min-w-52 sm:max-w-xs sm:flex-1">
+            <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+            <Input placeholder="Buscar observación, actividad, km…" aria-label="Buscar observación" value={q} onChange={(e) => setQ(e.target.value)} className="h-11 pl-9 lg:h-9" />
+            {q && <button onClick={() => setQ('')} className="text-muted-foreground absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center lg:size-9" aria-label="Limpiar"><X className="size-4" /></button>}
           </div>
         </div>
 
         <div className="grid gap-4 xl:grid-cols-[1fr_480px]">
-          <div className="relative h-[calc(var(--vh)_*_100_-_17rem)] min-h-[440px] overflow-hidden rounded-xl border border-border">
+          <div className="relative h-[300px] overflow-hidden rounded-xl border border-border sm:h-[380px] xl:h-[calc(var(--vh)_*_100_-_17rem)] xl:min-h-[440px]">
             <MapCanvas ref={mapaRef} onReady={setMapa} className="absolute inset-0" initialZoom={6} showFullscreen />
           </div>
           <Card className="overflow-hidden">
-            <CardContent className="max-h-[calc(var(--vh)_*_100_-_17rem)] overflow-y-auto p-0">
+            <CardContent className="p-0 xl:max-h-[calc(var(--vh)_*_100_-_17rem)] xl:overflow-y-auto">
               {datos.isLoading ? <SkeletonTable rows={6} cols={2} /> : !visibles.length ? (
                 <EmptyState icon={MessageSquareWarning} title="Sin observaciones en este filtro"
                   description="Las registran el jefe de cuadrilla o el supervisor desde el celular." className="py-14" />
@@ -520,11 +525,11 @@ export function ObservacionesClient() {
                         className={cn('hover:bg-secondary/40 flex min-w-0 flex-1 items-start gap-3 px-4 py-3 text-left', elegida === o.id && 'bg-primary/6')}>
                         <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: ESTADOS[o.estado as Estado]?.color }} />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[13px] font-semibold">{o.descripcion}</span>
+                          <span className="block text-[14px] leading-snug font-semibold">{o.descripcion}</span>
                           {(o.activity_name || o.activity_category) && (
-                            <span className="text-primary block truncate text-[11.5px]">{[o.activity_category, o.activity_name].filter(Boolean).join(' · ')}</span>
+                            <span className="text-primary block truncate text-[12px]">{[o.activity_category, o.activity_name].filter(Boolean).join(' · ')}</span>
                           )}
-                          <span className="text-muted-foreground block text-[11.5px]">
+                          <span className="text-muted-foreground block text-[12px]">
                             {[o.sector_code ? `Sector ${o.sector_code}` : tramoDe(o), kmDe(o) && `km ${kmDe(o)}`,
                               o.side && `lado ${codigoDeLado(o.side)}`, metradoDe(o), fmtDate(o.observado_on), o.created_by_name].filter(Boolean).join(' · ')}
                           </span>
@@ -534,7 +539,7 @@ export function ObservacionesClient() {
                       {/* Pedido de Elvis (30/11): quitar desde la lista, no solo al fondo de la ficha */}
                       {(can.manage || (o.created_by === profile.id && o.estado === 'pendiente')) && (
                         <button onClick={() => setQuitarDeLista(o)} aria-label="Quitar observación" title="Quitar observación (con motivo)"
-                          className="text-muted-foreground hover:text-destructive hover:bg-destructive/5 shrink-0 px-3"><Trash2 className="size-4" /></button>
+                          className="text-muted-foreground hover:text-destructive hover:bg-destructive/5 flex min-w-11 shrink-0 items-center justify-center px-3"><Trash2 className="size-4" /></button>
                       )}
                     </li>
                   ))}
@@ -630,7 +635,7 @@ function Ficha({ o, delPunto = [], alAbrirOtra, puedeGestionar, puedeEditar, alC
   }
 
   const dato = (t: string, v: React.ReactNode, ancho?: boolean) => (
-    <div className={cn(ancho && 'col-span-2')}><dt className="text-muted-foreground text-[11px]">{t}</dt><dd>{v || '—'}</dd></div>
+    <div className={cn(ancho && 'col-span-2')}><dt className="text-muted-foreground text-[12px]">{t}</dt><dd>{v || '—'}</dd></div>
   )
 
   return (
@@ -664,7 +669,7 @@ function Ficha({ o, delPunto = [], alAbrirOtra, puedeGestionar, puedeEditar, alC
           </dl>
           {delPunto.length > 0 && (
             <div>
-              <p className="text-muted-foreground mb-1 text-[11px]">También en este punto</p>
+              <p className="text-muted-foreground mb-1 text-[12px]">También en este punto</p>
               <ul className="space-y-1">
                 {delPunto.map((x) => (
                   <li key={x.id}>
@@ -678,7 +683,7 @@ function Ficha({ o, delPunto = [], alAbrirOtra, puedeGestionar, puedeEditar, alC
             </div>
           )}
           <div>
-            <p className="text-muted-foreground mb-2 text-[11px]">Fotos ({(o.fotos ?? []).length})</p>
+            <p className="text-muted-foreground mb-2 text-[12px]">Fotos ({(o.fotos ?? []).length})</p>
             <div className="flex flex-wrap gap-2">
               {(urls.data ?? []).map((f, i) => (
                 <div key={f.llave ?? i} className="relative">

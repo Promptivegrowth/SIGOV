@@ -43,13 +43,20 @@ import pe.servicon.sigov.ui.theme.TintaSuave
  */
 @Composable
 fun CabeceraDeMarca(modifier: Modifier = Modifier) {
+    // Rediseño UX (12/2026, llamada con Elvis): la franja grande de marca
+    // ocupaba cerca de la quinta parte de la pantalla en cada vista. La marca
+    // queda en el encabezado compacto (el símbolo) y en el ingreso; aquí solo
+    // cuelga el aviso de «sin conexión», que sigue saliendo en todas.
     Surface(color = Color.White, modifier = modifier.fillMaxWidth()) {
         Column {
-            FranjaDeMarca()
             AvisoDeConexion()
         }
     }
 }
+
+/** La franja completa de marca: para el ingreso y pantallas de presentación. */
+@Composable
+fun FranjaDeMarcaCompleta() = FranjaDeMarca()
 
 @Composable
 private fun FranjaDeMarca() {
@@ -140,16 +147,24 @@ fun EncabezadoDeApartado(
     alVolver: (() -> Unit)? = null,
     acciones: @Composable RowScope.() -> Unit = {},
 ) {
+    // Rediseño UX (12/2026): una sola barra compacta. El número de la
+    // especificación («Apartado 4.x») no le dice nada al capataz: se quita y
+    // queda lo útil, el subtítulo y la cuadrilla en una línea.
+    val subtitulo = listOfNotNull(
+        sinApartado(seccion).takeIf { it.isNotBlank() },
+        cuadrilla?.takeIf { it.isNotBlank() },
+    ).joinToString(" · ")
     Surface(color = Color.White) {
         Column {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                    .heightIn(min = 60.dp)
+                    .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (alVolver != null) {
-                    IconButton(onClick = alVolver) {
+                    IconButton(onClick = alVolver, modifier = Modifier.size(48.dp)) {
                         Icon(
                             Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = "Volver",
@@ -157,89 +172,53 @@ fun EncabezadoDeApartado(
                         )
                     }
                 } else {
-                    Spacer(Modifier.width(12.dp))
+                    SimboloDeMarca(Modifier.padding(start = 10.dp, end = 10.dp))
                 }
-
-                Column {
+                Column(Modifier.weight(1f)) {
                     Text(
                         titulo,
-                        // «Programación» junto al chip de la cuadrilla no
-                        // cabía en headlineSmall y se partía, dejando una «n»
-                        // suelta en la línea de abajo.
                         style = MaterialTheme.typography.titleLarge,
                         color = Marca.Azul,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        seccion,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TintaSuave,
-                    )
-                }
-
-                // Basta con que haya uno de los dos: en las pantallas de
-                // detalle solo se pasa la cuadrilla, y antes no se veía nada.
-                if (persona != null || cuadrilla != null) {
-                    Spacer(Modifier.width(12.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        // El que cede el ancho es el chip, no el título: el
-                        // nombre del apartado es lo que dice dónde estás, y
-                        // «Cuadrilla 1 · Calzada y Drenaje» se entiende igual
-                        // cortado que entero.
-                        modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
-                    ) {
-                        Box(
-                            Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(17.dp))
-                                .background(Marca.Azul),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Outlined.Person,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(19.dp),
-                            )
-                        }
-                        Column {
-                            persona?.let {
-                                Text(
-                                    it,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            cuadrilla?.let {
-                                Text(
-                                    it,
-                                    style = if (persona == null) {
-                                        MaterialTheme.typography.labelMedium
-                                    } else {
-                                        MaterialTheme.typography.labelSmall
-                                    },
-                                    color = if (persona == null) Marca.Azul else TintaSuave,
-                                    fontWeight = if (persona == null) {
-                                        FontWeight.SemiBold
-                                    } else {
-                                        FontWeight.Normal
-                                    },
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
+                    if (subtitulo.isNotBlank()) {
+                        Text(
+                            subtitulo,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TintaSuave,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 acciones()
             }
             HorizontalDivider(color = Borde)
+        }
+    }
+}
+
+/** «Apartado 4.3 · Buenas tardes» → «Buenas tardes»; «Apartado 4.5» → «». */
+fun sinApartado(texto: String): String =
+    texto.replace(Regex("""(?i)apartado\s+\d+(\.\d+)*\s*(·\s*)?"""), "").trim().trim('·').trim()
+
+/** El símbolo de Servicon en una pastilla blanca: la marca, sin robar alto. */
+@Composable
+fun SimboloDeMarca(modifier: Modifier = Modifier) {
+    Surface(
+        color = Color.White,
+        shape = RoundedCornerShape(10.dp),
+        shadowElevation = 2.dp,
+        modifier = modifier.size(38.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Image(
+                painter = painterResource(R.drawable.simbolo_servicon),
+                contentDescription = "Grupo Servicon",
+                modifier = Modifier.size(28.dp),
+            )
         }
     }
 }

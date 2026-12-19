@@ -29,13 +29,16 @@ const buttonVariants = cva(
           'bg-success text-white shadow-sm hover:bg-success/90',
       },
       size: {
-        default: 'h-9 px-4 py-2',
-        sm: 'h-8 rounded-md px-3 text-xs',
+        // En el celular y la tableta (por debajo de lg) todo objetivo mide
+        // al menos 44 px: se toca con el dedo, a veces con guantes. En
+        // escritorio se conservan las medidas compactas de siempre.
+        default: 'h-9 px-4 py-2 max-lg:h-11',
+        sm: 'h-8 rounded-md px-3 text-xs max-lg:h-11 max-lg:text-[13px]',
         lg: 'h-11 rounded-lg px-6 text-base',
         /** Modo campo: se usa con guantes, bajo el sol */
         field: 'h-14 rounded-xl px-6 text-base font-semibold min-w-14',
-        icon: 'size-9',
-        'icon-sm': 'size-8',
+        icon: 'size-9 max-lg:size-11',
+        'icon-sm': 'size-8 max-lg:size-11',
         'icon-lg': 'size-11',
       },
     },

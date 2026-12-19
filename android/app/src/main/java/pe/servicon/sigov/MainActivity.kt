@@ -114,7 +114,10 @@ class MainActivity : ComponentActivity() {
                 // La barra inferior solo aparece en las cuatro secciones que
                 // dibujó Elvis; en las pantallas de detalle estorba, porque
                 // ahí lo que hace falta es volver.
-                val seccion = SeccionInferior.entries.firstOrNull { it.ruta == ruta }
+                // Rediseño UX (12/2026): se compara sin los parámetros
+                // («pci?estado=…», «parte?fecha=…»), y con la barra del rol.
+                val rutaBase = ruta?.substringBefore("?")
+                val seccion = secciones.firstOrNull { it.ruta == rutaBase }
 
                 Scaffold(
                     bottomBar = {
@@ -198,11 +201,41 @@ class MainActivity : ComponentActivity() {
                             alAbrirSincronizacion = { nav.navigate("sincronizacion") },
                             alAbrirConfiguracion = { nav.navigate("configuracion") },
                             alAbrirAvisos = { nav.navigate("avisos") },
+                            alAbrirItemPci = { pciId, itemId -> nav.navigate("pci?pci=$pciId&item=$itemId") },
+                            alAbrirProgramacionDelDia = { dia -> nav.navigate("programacion?fecha=$dia") },
                             alAbrirDocumento = { d ->
                                 nav.navigate(
                                     "documento/${d.tipo}?vehiculo=${d.vehiculoId.orEmpty()}" +
                                         "&titulo=${android.net.Uri.encode(d.titulo.orEmpty())}&fecha=${d.fecha}",
                                 )
+                            },
+                        )
+                    }
+                    // Rediseño UX (12/2026): el botón verde del centro y «Más»
+                    composable("foto") {
+                        pe.servicon.sigov.ui.inicio.PantallaFoto(
+                            alAbrirPci = { nav.navigate("pci") },
+                            alAbrirProgramacion = { nav.navigate("programacion") },
+                            alAbrirAst = { nav.navigate("ast") },
+                            alAbrirCharla = { nav.navigate("documento/charla") },
+                            alAbrirHigiene = { nav.navigate("higiene") },
+                            alAbrirVehiculos = { nav.navigate("vehiculos") },
+                            alAbrirObservaciones = { nav.navigate("observaciones") },
+                            alAbrirGaleria = { nav.navigate("evidencias") },
+                        )
+                    }
+                    composable("mas") {
+                        // Los datos de la jornada ya cargados (sin volver a bajarlos)
+                        val jornada = androidx.compose.runtime.remember(it) { runCatching { nav.getBackStackEntry("jornada") }.getOrNull() }
+                        val vmJornada: pe.servicon.sigov.ui.inicio.JornadaViewModel =
+                            if (jornada != null) hiltViewModel(jornada) else hiltViewModel()
+                        pe.servicon.sigov.ui.inicio.PantallaMas(
+                            vm = vmJornada,
+                            alAbrir = { destino ->
+                                when (destino) {
+                                    "hallazgos" -> nav.navigate("web?ruta=" + java.net.URLEncoder.encode("/ssoma/hallazgos", "UTF-8"))
+                                    else -> nav.navigate(destino)
+                                }
                             },
                         )
                     }
