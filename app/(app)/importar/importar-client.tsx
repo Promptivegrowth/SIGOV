@@ -10,6 +10,7 @@ import {
   Download, X, ArrowLeft, Database, Sparkles, CircleX, History, FileText, RefreshCw, ExternalLink, CalendarClock, ListChecks, Eye,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { tomarArchivo } from '@/lib/traspaso-archivo'
 import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
@@ -79,6 +80,8 @@ export function ImportarClient() {
   const { plazos } = usePlazosPci()
 
   const schema = kind ? IMPORT_KINDS[kind] : null
+  // W2 (cambio aprobado el 19/12/2026): llegó desde «Nuevo PCI» con el N.º y el Excel
+  const nuevoDeLista = kind === 'pci' ? params.get('nuevo') : null
 
   // ── Paso «Plazos» (maquetas 06/07): fechas oficiales del oficio o cálculo ──
   const [valorPlazos, setValorPlazos] = React.useState<ValorPlazos>({
@@ -679,11 +682,36 @@ export function ImportarClient() {
     (f) => (f.required || (f.key === 'pci_code' && pciId === PCI_DESDE_EXCEL)) && !mapping[f.key]
   ) ?? []
 
+  // W2: el PCI nuevo con su N.º y el Excel ya elegidos. Se lee el archivo y, si las
+  // columnas se reconocieron todas, se pasa solo a revisar (plazos y vista previa).
+  const arrancoNuevo = React.useRef(false)
+  React.useEffect(() => {
+    if (!nuevoDeLista || arrancoNuevo.current) return
+    arrancoNuevo.current = true
+    setPciId(PCI_NUEVO)
+    const n = nuevoDeLista.trim()
+    const codigo = /^\d+$/.test(n) ? sugerirCodigo(String(Number(n))) : n
+    const archivo = tomarArchivo()
+    void (async () => {
+      if (archivo) await readFile(archivo)
+      // Después de leer: el N.º escrito manda sobre el que sugiere el nombre del archivo
+      setCodigoNuevo(codigo)
+      setCodigoEditado(true)
+    })()
+  }, [nuevoDeLista]) // eslint-disable-line react-hooks/exhaustive-deps
+  const autoValidado = React.useRef(false)
+  React.useEffect(() => {
+    if (!nuevoDeLista || autoValidado.current || step !== 'mapeo' || !lookups.data) return
+    if (requiredMissing.length > 0 || pciId !== PCI_NUEVO || !codigoNuevo.trim()) return
+    autoValidado.current = true
+    validate()
+  }, [nuevoDeLista, step, lookups.data, requiredMissing.length, pciId, codigoNuevo]) // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <>
       <PageHeader
         icon={Upload}
-        title={kind === 'pci' ? 'Importar PCI · Configurar plazos' : 'Importación desde Excel'}
+        title={nuevoDeLista ? 'Nuevo PCI · Revisar ítems' : kind === 'pci' ? 'Importar PCI · Configurar plazos' : 'Importación desde Excel'}
         description={kind === 'pci' ? 'Disponible para Administrador, Supervisor y Residente según alcance' : 'Sube el archivo tal como lo maneja Grupo Servicon. El sistema detecta las columnas, valida fila a fila y muestra los errores antes de escribir nada en la base.'}
         actions={
           schema && (
@@ -996,7 +1024,7 @@ export function ImportarClient() {
                 {(bloqueoDestino ?? faltaPlazos) && <span className="text-muted-foreground text-[12px]">{bloqueoDestino ?? faltaPlazos}</span>}
                 <Button variant="outline" className="max-sm:order-last sm:ml-auto" onClick={reset}>Cancelar</Button>
                 <Button onClick={() => void prepararImportacion()} loading={importing} disabled={!valid.length || !!faltaPlazos || !!bloqueoDestino}>
-                  <Database className="size-4" />Confirmar importación ({fmtNumber(valid.length)})
+                  <Database className="size-4" />{pciId === PCI_NUEVO ? `Crear PCI con ${fmtNumber(valid.length)} ${valid.length === 1 ? 'ítem' : 'ítems'}` : `Confirmar importación (${fmtNumber(valid.length)})`}
                 </Button>
               </div>
               <Dialog open={verErrores} onOpenChange={setVerErrores}>
@@ -1175,7 +1203,9 @@ export function ImportarClient() {
                 <Button onClick={() => void prepararImportacion()} loading={importing} disabled={!valid.length || !!faltaPlazos || !!bloqueoDestino}
                   className={schema?.key === 'pci' ? '' : 'ml-auto'}>
                   <Database className="size-4" />
-                  {schema?.key === 'pci' ? `Confirmar importación (${fmtNumber(valid.length)})` : `Importar ${fmtNumber(valid.length)} registros`}
+                  {schema?.key === 'pci' && pciId === PCI_NUEVO
+                    ? `Crear PCI con ${fmtNumber(valid.length)} ${valid.length === 1 ? 'ítem' : 'ítems'}`
+                    : schema?.key === 'pci' ? `Confirmar importación (${fmtNumber(valid.length)})` : `Importar ${fmtNumber(valid.length)} registros`}
                 </Button>
               </div>
             </motion.div>

@@ -33,12 +33,13 @@ function etapas(i: any) {
   }
 }
 import { toast } from 'sonner'
+import { carpetaPci, carpetaPlazo } from '@/lib/covinca'
 import { mensajeAmigable } from '@/lib/errores'
 
 /**
  * «Exportar expediente» (maquetas V04/V08; guía 9.9 y decisión n.º 3).
  *
- * Exactamente lo seleccionado: PCI_<n>/PLAZO_<n>_DIAS/ITEM_<n>/ con las fotos
+ * Exactamente lo seleccionado: PCI_<n>/<n>_DIAS/ITEM_<n>/ con las fotos
  * oficiales ITEM_<n>(1).jpg, (2), (3) y las Después adicionales (3)_A y
  * (3)_B, en JPEG real; manifiesto con los faltantes (no se rellenan fotos);
  * Excel con la foto anclada a su fila; PDF y panel fotográfico; mapa solo
@@ -129,7 +130,9 @@ export function ExpedienteClient() {
   const soloObservados = elegidos.filter((i) => i.observado).length
   const observados = elegidos.filter((i) => i.observado || fotosOficiales(i.item_number, i.fotos).faltan.length > 0).length
   const conCoordenadas = elegidos.some((i) => i.fotos.some((f) => f.lat != null && f.lng != null))
-  const carpeta = (i: Fila) => `PCI_${corto(i.pci_code)}/PLAZO_${i.term_days}_DIAS/ITEM_${i.item_number}`
+  // Una sola convención en todo SIGOV: la de la estructura documental que aprobó COVINCA
+  // (PCI_50/7_DIAS/ITEM_53), igual que la Entrega COVINCA. Cambio aprobado el 19/12/2026.
+  const carpeta = (i: Fila) => `${carpetaPci(i.pci_code)}/${carpetaPlazo(i.term_days)}/ITEM_${i.item_number}`
 
   const archivos = () => {
     const lista: string[] = []
@@ -258,7 +261,7 @@ export function ExpedienteClient() {
         zip.file(`${base}/HISTORIAL_REVISIONES.csv`, String.fromCharCode(0xfeff) + lineas.join('\r\n'))
       }
       const blob = await zip.generateAsync({ type: 'blob' })
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `EXPEDIENTE_${base}${plazo ? `_PLAZO_${plazo}_DIAS` : ''}.zip`; a.click()
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `EXPEDIENTE_${base}${plazo ? `_${carpetaPlazo(Number(plazo))}` : ''}.zip`; a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 5000)
       setEstadoPaquete('Listo')
     } catch (e) {
@@ -276,7 +279,7 @@ export function ExpedienteClient() {
   )
 
   // Solo presentación: el nombre y las rutas son los mismos que escribe `generar`
-  const nombreZip = elegidos[0] ? `EXPEDIENTE_PCI_${corto(elegidos[0].pci_code)}${plazo ? `_PLAZO_${plazo}_DIAS` : ''}.zip` : 'EXPEDIENTE.zip'
+  const nombreZip = elegidos[0] ? `EXPEDIENTE_${carpetaPci(elegidos[0].pci_code)}${plazo ? `_${carpetaPlazo(Number(plazo))}` : ''}.zip` : 'EXPEDIENTE.zip'
   const rutasZip = archivos()
 
   return (

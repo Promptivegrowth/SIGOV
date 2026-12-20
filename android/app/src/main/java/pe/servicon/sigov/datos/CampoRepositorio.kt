@@ -500,16 +500,12 @@ class CampoRepositorio @Inject constructor(
         })
     }
 
-    suspend fun registroDelItemPci(servicioId: String, cuadrillaId: String?, item: ItemPci): RegistroLocal {
+    suspend fun registroDelItemPci(servicioId: String, cuadrillaId: String?, item: ItemPci, clientId: String? = null): RegistroLocal {
         val parte = abrirParteDeHoy(servicioId, cuadrillaId).also(::exigirParteAbierto)
         partes.registroDePci(parte.clientId, item.id)?.let { return it }
-        val actividad = actividades(servicioId).firstOrNull { it.id == item.actividadId }
-            ?: Actividad(
-                id = item.actividadId ?: error("El ítem no tiene actividad. Avisa al supervisor."),
-                code = item.actividadCodigo ?: "",
-                name = item.actividad ?: item.description?.take(60) ?: "Ítem PCI",
-            )
+        val actividad = actividadDelItemPci(servicioId, item)
         return registrarActividad(
+            clientId = clientId ?: UUID.randomUUID().toString(),
             parte = parte,
             actividad = actividad,
             tramo = tramos(servicioId).firstOrNull { it.id == item.tramoId || it.name == item.tramo },
@@ -521,6 +517,73 @@ class CampoRepositorio @Inject constructor(
             observacion = null,
             origen = OrigenDelTrabajo.Pci(item),
         )
+    }
+
+    private suspend fun actividadDelItemPci(servicioId: String, item: ItemPci): Actividad =
+        actividades(servicioId).firstOrNull { it.id == item.actividadId }
+            ?: Actividad(
+                id = item.actividadId ?: error("El ítem no tiene actividad. Avisa al supervisor."),
+                code = item.actividadCodigo ?: "",
+                name = item.actividad ?: item.description?.take(60) ?: "Ítem PCI",
+            )
+
+    /**
+     * Ítems cuya cámara está abierta y que todavía no tienen foto. Para cada uno
+     * se guarda una muestra del registro (solo en memoria) y la forma de crearlo
+     * de verdad.
+     */
+    private class CamaraSinFoto(val muestra: RegistroLocal, val crear: suspend () -> RegistroLocal)
+    private val camarasSinFoto = java.util.concurrent.ConcurrentHashMap<String, CamaraSinFoto>()
+
+    /**
+     * Abre la cámara de un ítem PCI sin crear nada. Cambio aprobado por Luigi
+     * el 19/12/2026.
+     *
+     * Antes, «Tomar fotos» ya iniciaba la atención del ítem y creaba el
+     * reporte del día en borrador y una actividad con metrado 0, aunque no se
+     * tomara ninguna foto. Ahora eso pasa con la primera foto
+     * ([crearRegistroConLaPrimeraFoto]); si el capataz sale sin fotos, no
+     * queda nada. Si el ítem ya tiene su registro hoy, se usa ese.
+     *
+     * Devuelve el clientId que recibe la cámara.
+     */
+    suspend fun registroParaLaCamaraDelItemPci(servicioId: String, cuadrillaId: String?, item: ItemPci): String {
+        val parte = abrirParteDeHoy(servicioId, cuadrillaId).also(::exigirParteAbierto)
+        partes.registroDePci(parte.clientId, item.id)?.let { return it.clientId }
+        val origen = OrigenDelTrabajo.Pci(item)
+        val actividad = actividadDelItemPci(servicioId, item)
+        val tramo = runCatching { tramos(servicioId).firstOrNull { it.id == item.tramoId || it.name == item.tramo } }.getOrNull()
+        val muestra = RegistroLocal(
+            clientId = UUID.randomUUID().toString(),
+            parteClientId = parte.clientId,
+            servicioId = parte.servicioId,
+            actividadId = actividad.id,
+            actividadNombre = actividad.name,
+            tramoId = tramo?.id ?: item.tramoId,
+            tramoNombre = tramo?.name ?: item.tramo,
+            progresivaInicio = item.progresiva,
+            progresivaFin = item.progresivaFin,
+            lado = item.side ?: "derecho",
+            cantidad = 0.0,
+            unidad = item.unidad,
+            origen = origen.clave,
+            pciItemId = origen.pciItemId,
+            pciCodigo = origen.pciCodigo,
+        )
+        camarasSinFoto[muestra.clientId] = CamaraSinFoto(muestra) {
+            if (item.status == "pendiente") runCatching { iniciarAtencionPci(item.id) }
+            registroDelItemPci(servicioId, cuadrillaId, item, clientId = muestra.clientId)
+        }
+        return muestra.clientId
+    }
+
+    /** La muestra de una cámara que todavía no tiene foto (o null si el registro ya existe). */
+    fun muestraDeCamaraSinFoto(clientId: String): RegistroLocal? = camarasSinFoto[clientId]?.muestra
+
+    /** Con la primera foto: inicia la atención del ítem y crea el registro de verdad. */
+    suspend fun crearRegistroConLaPrimeraFoto(clientId: String): RegistroLocal? {
+        val pendiente = camarasSinFoto[clientId] ?: return null
+        return pendiente.crear().also { camarasSinFoto.remove(clientId) }
     }
 
     /**
@@ -951,8 +1014,9 @@ class CampoRepositorio @Inject constructor(
         observacion: String?,
         origen: OrigenDelTrabajo = OrigenDelTrabajo.Emergencia,
         detalle: DetalleFor001 = DetalleFor001(),
+        /** El de la muestra que usó la cámara, para que las fotos y el registro coincidan. */
+        clientId: String = UUID.randomUUID().toString(),
     ): RegistroLocal = withContext(Dispatchers.IO) {
-        val clientId = UUID.randomUUID().toString()
         // Dónde se registró el trabajo. Si el GPS no engancha se manda sin
         // punto y el servidor lo sitúa por la progresiva declarada.
         val punto = runCatching { ubicacion.actual() }.getOrNull()

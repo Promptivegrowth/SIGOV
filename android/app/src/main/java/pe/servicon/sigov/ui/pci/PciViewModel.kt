@@ -425,10 +425,10 @@ class PciViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 val cuadrilla = sesion.cuadrilla() ?: error("Tu usuario no dirige ninguna cuadrilla.")
-                if (item.status == "pendiente") runCatching { campo.iniciarAtencionPci(item.id) }
-                campo.registroDelItemPci(cuadrilla.servicioId, cuadrilla.id, item)
-            }.onSuccess { registro ->
-                _estado.update { it.copy(trabajando = null, irACamara = registro.clientId to fase) }
+                // Nada se crea hasta la primera foto (cambio aprobado el 19/12/2026)
+                campo.registroParaLaCamaraDelItemPci(cuadrilla.servicioId, cuadrilla.id, item)
+            }.onSuccess { registroId ->
+                _estado.update { it.copy(trabajando = null, irACamara = registroId to fase) }
             }.onFailure { fallo ->
                 _estado.update { it.copy(trabajando = null, error = fallo.enCristiano()) }
             }

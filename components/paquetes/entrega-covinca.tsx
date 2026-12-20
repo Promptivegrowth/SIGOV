@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Checkbox, Progress } from '@/components/ui/primitives'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { armarEstructuraCovinca, estimarFotos, type AvanceCovinca, type RamasCovinca } from '@/lib/estructura-covinca'
-import { RAIZ, carpetaCuadrilla, codigoCuadrilla } from '@/lib/covinca'
+import { RAIZ, carpetaCuadrilla, codigoCuadrilla, carpetaPci, carpetaPlazo } from '@/lib/covinca'
 import { mensajeAmigable } from '@/lib/errores'
 import { cn, fmtDate } from '@/lib/utils'
 import { Chip, Rotulo, ArbolZip } from './descarga-ui'
@@ -79,12 +79,12 @@ const mesAnterior = (mes: string) => {
  * `rutas`), con marcadores <…> donde el nombre sale de cada registro. Solo
  * enseña la forma de las carpetas: no dice cuántos archivos habrá.
  */
-function plantillaDelZip(ramas: RamasCovinca, mes: string, cq: { carpeta: string; codigo: string }): string[] {
+function plantillaDelZip(ramas: RamasCovinca, mes: string, cq: { carpeta: string; codigo: string }, filtro: { pci: string | null; plazo: string | null } = { pci: null, plazo: null }): string[] {
   const mr = `${RAIZ}/MANTENIMIENTO_RUTINARIO/${mes}`
   const docs = `${mr}/REPORTES_DIARIOS_CHARLAS_ATS/${cq.carpeta}`
   const r: string[] = []
   if (ramas.pci) {
-    for (const k of [1, 2, 3]) r.push(`${RAIZ}/PCI/PCI_<n>/<plazo: 1_DIA, 2_DIAS…>/ITEM_<n>/ITEM_<n>(${k}).jpg`)
+    for (const k of [1, 2, 3]) r.push(`${RAIZ}/PCI/${filtro.pci ?? 'PCI_<n>'}/${filtro.plazo ?? '<plazo: 1_DIA, 2_DIAS…>'}/ITEM_<n>/ITEM_<n>(${k}).jpg`)
   }
   if (ramas.rutinario) {
     r.push(`${mr}/${cq.carpeta}/<DD>/<CODIGO>_foto<k>.jpg`)
@@ -119,6 +119,9 @@ export function EntregaCovinca() {
   const [mes, setMes] = React.useState(mesDeLima)
   const [cuadrilla, setCuadrilla] = React.useState(TODAS)
   const [periodo, setPeriodo] = React.useState<Periodo>('mes')
+  // Filtro por PCI y por plazo (cambio aprobado el 19/12/2026): acota las fotos
+  const [pci, setPci] = React.useState(TODAS)
+  const [plazo, setPlazo] = React.useState(TODAS)
   const [ramas, setRamas] = React.useState<RamasCovinca>({ programacion: true, materiales: true, rutinario: true, niveles: true, reportes: true, documentos: true, pci: true })
   const [avance, setAvance] = React.useState<AvanceCovinca | null>(null)
 
@@ -132,19 +135,48 @@ export function EntregaCovinca() {
     },
   })
 
+  const pcis = useQuery({
+    queryKey: ['covinca-pcis', service.id],
+    queryFn: async () => {
+      const { data, error } = await sb.from('pcis').select('id, code')
+        .eq('service_id', service.id).is('deleted_at', null).order('code')
+      if (error) throw error
+      return (data ?? []) as { id: string; code: string }[]
+    },
+  })
+  const plazos = useQuery({
+    queryKey: ['covinca-plazos', service.id, pci],
+    queryFn: async () => {
+      let c = sb.from('pci_items').select('term_days').eq('service_id', service.id).is('deleted_at', null)
+      if (pci !== TODAS) c = c.eq('pci_id', pci)
+      const { data, error } = await c
+      if (error) throw error
+      return [...new Set((data ?? []).map((f: any) => Number(f.term_days)).filter((d) => d > 0))].sort((a, b) => a - b)
+    },
+  })
+  // Si el plazo elegido no existe en el PCI elegido, vuelve a «todos»
+  React.useEffect(() => {
+    if (plazo !== TODAS && plazos.data && !plazos.data.includes(Number(plazo))) setPlazo(TODAS)
+  }, [plazos.data, plazo])
+  const pciId = pci === TODAS ? null : pci
+  const plazoDias = plazo === TODAS ? null : Number(plazo)
+  const pciElegido = pcis.data?.find((p) => p.id === pci) ?? null
+  const filtroPci = { pci: pciElegido ? carpetaPci(pciElegido.code) : null, plazo: plazoDias ? carpetaPlazo(plazoDias) : null }
+
   // Cuánto pesarán las fotos (OBS-23: los originales JPG pesan ~3 MB)
   const conFotos = ramas.rutinario || ramas.niveles || ramas.pci
   const estimado = useQuery({
-    queryKey: ['covinca-estimado', service.id, mes, periodo, cuadrilla],
+    queryKey: ['covinca-estimado', service.id, mes, periodo, cuadrilla, pciId, plazoDias],
     enabled: conFotos && /^\d{4}-\d{2}$/.test(mes),
     queryFn: () => estimarFotos({
       sb, servicioId: service.id, ...rangoDelMes(mes, periodo),
       cuadrillaId: cuadrilla === TODAS ? null : cuadrilla,
+      pciId, plazoDias,
     }),
   })
   const muyGrande = conFotos && (estimado.data?.bytes ?? 0) > LIMITE_RECOMENDADO
 
-  const nombreZip = `SERVICON_COVINCA_${mes}${periodo === 'mes' ? '' : periodo === 'q1' ? '_01-15' : '_16-fin'}${cuadrilla === TODAS ? '' : '_' + (cuadrillas.data?.find((c: any) => c.id === cuadrilla)?.code ?? '')}.zip`
+  const nombreZip = `SERVICON_COVINCA_${mes}${periodo === 'mes' ? '' : periodo === 'q1' ? '_01-15' : '_16-fin'}${cuadrilla === TODAS ? '' : '_' + (cuadrillas.data?.find((c: any) => c.id === cuadrilla)?.code ?? '')}${filtroPci.pci ? '_' + filtroPci.pci : ''}${filtroPci.plazo ? '_' + filtroPci.plazo : ''}.zip`
 
   const armar = async () => {
     if (!Object.values(ramas).some(Boolean)) { toast.error('Elige al menos una carpeta'); return }
@@ -155,6 +187,7 @@ export function EntregaCovinca() {
         sb, servicioId: service.id, servicioNombre: service.name,
         cliente: service.client_name, contrato: service.contract_code,
         desde, hasta, cuadrillaId: cuadrilla === TODAS ? null : cuadrilla,
+        pciId, plazoDias,
         ramas, generadoPor: profile.full_name, alAvanzar: setAvance,
       })
       const url = URL.createObjectURL(zip)
@@ -182,9 +215,9 @@ export function EntregaCovinca() {
     ? { carpeta: carpetaCuadrilla(elegida.numero, elegida.sede), codigo: codigoCuadrilla(elegida.numero) }
     : { carpeta: 'CUADRILLA_<n>_<SEDE>', codigo: '<Cnn>' }
   const plantilla = React.useMemo(
-    () => (mesValido ? plantillaDelZip(ramas, mes, cq) : []),
+    () => (mesValido ? plantillaDelZip(ramas, mes, cq, filtroPci) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ramas, mes, mesValido, cq.carpeta, cq.codigo],
+    [ramas, mes, mesValido, cq.carpeta, cq.codigo, filtroPci.pci, filtroPci.plazo],
   )
   const nadaElegido = !Object.values(ramas).some(Boolean)
 
@@ -238,6 +271,35 @@ export function EntregaCovinca() {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="min-w-0">
+              <Rotulo>PCI</Rotulo>
+              <Select value={pci} onValueChange={setPci}>
+                <SelectTrigger aria-label="PCI"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={TODAS}>Todos los PCI</SelectItem>
+                  {(pcis.data ?? []).map((p) => <SelectItem key={p.id} value={p.id}>{p.code}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="min-w-0">
+              <Rotulo>Plazo</Rotulo>
+              <Select value={plazo} onValueChange={setPlazo}>
+                <SelectTrigger aria-label="Plazo"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={TODAS}>Todos los plazos</SelectItem>
+                  {(plazos.data ?? []).map((d) => <SelectItem key={d} value={String(d)}>{d === 1 ? '1 día' : `${d} días`}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            {(pciId || plazoDias) && (
+              <p className="text-muted-foreground col-span-full -mt-1 flex items-start gap-1.5 text-[12px]">
+                <Info className="mt-0.5 size-3.5 shrink-0" />
+                Solo van las fotos de {[pciElegido && carpetaPci(pciElegido.code).replace('_', ' '), plazoDias && (plazoDias === 1 ? 'plazo de 1 día' : `plazo de ${plazoDias} días`)].filter(Boolean).join(', ')}. Los reportes, documentos y formatos no cambian con este filtro.
+              </p>
+            )}
           </div>
 
           <div className="space-y-3">

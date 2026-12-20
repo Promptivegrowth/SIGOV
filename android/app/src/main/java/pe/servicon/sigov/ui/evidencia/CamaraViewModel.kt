@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import pe.servicon.sigov.datos.enCristiano
 import pe.servicon.sigov.datos.EvidenciaRepositorio
 import pe.servicon.sigov.datos.AjustesDelServicio
@@ -105,7 +106,9 @@ class CamaraViewModel @Inject constructor(
 
     fun abrir(registroClientId: String, faseInicial: Fase? = null) {
         viewModelScope.launch {
-            val registro = partes.registro(registroClientId)
+            // Un ítem PCI sin fotos todavía no tiene registro: la cámara trabaja con su
+            // muestra y el registro se crea con la primera foto (cambio aprobado el 19/12/2026)
+            val registro = partes.registro(registroClientId) ?: campo.muestraDeCamaraSinFoto(registroClientId)
             if (registro == null) {
                 _estado.update { it.copy(error = "No se encontró la actividad.") }
                 return@launch
@@ -145,11 +148,22 @@ class CamaraViewModel @Inject constructor(
 
     fun archivoTemporal(): File = evidencias.archivoTemporal()
 
+    /** Que dos tomas seguidas no creen el registro del ítem dos veces. */
+    private val primeraFoto = kotlinx.coroutines.sync.Mutex()
+
     fun sellar(toma: File, leyenda: String? = null) {
-        val registro = _estado.value.registro ?: return
+        if (_estado.value.registro == null) return
         _estado.update { it.copy(guardando = true) }
         viewModelScope.launch {
             runCatching {
+                // La primera foto de un ítem PCI crea su registro: inicia la atención
+                // y abre el reporte del día con la actividad
+                val registro = primeraFoto.withLock {
+                    val actual = _estado.value.registro ?: error("No se encontró la actividad.")
+                    campo.crearRegistroConLaPrimeraFoto(actual.clientId)
+                        ?.also { real -> _estado.update { it.copy(registro = real) } }
+                        ?: actual
+                }
                 evidencias.guardar(
                     registro = registro,
                     original = toma,

@@ -45,7 +45,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // se redirige no se muestra nada: ni un instante de la página ajena.
   const ocultas = useRutasOcultas(service.id, role)
   const bloqueada = React.useMemo(() => {
-    const item = NAV.filter((n) => pathname === n.href || pathname.startsWith(`${n.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]
+    // Las sub-páginas de Gestión (roles, cuadrillas, historial de accesos, catálogos) no
+    // tienen entrada propia en el menú: heredan la regla de «Gestión» (solo Administrador).
+    const ruta = pathname === '/gestion' || pathname.startsWith('/gestion/') ? '/gestion/usuarios' : pathname
+    const item = NAV.filter((n) => ruta === n.href || ruta.startsWith(`${n.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]
     if (rutaOculta(ocultas, pathname)) return true
     // El Jefe atiende desde la app sus hallazgos SSOMA y carga versiones de sus documentos (guía Jefe F6; la base limita a su cuadrilla)
     if (role === 'jefe_cuadrilla' && (pathname.startsWith('/ssoma/hallazgos') || pathname === '/ssoma/documentos')) return false

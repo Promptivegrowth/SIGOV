@@ -251,6 +251,14 @@ class SesionRepositorio @Inject constructor(
         olvidar()
         // Solo este celular: el jefe y el subjefe comparten la cuenta
         supabase.auth.signOut(SignOutScope.LOCAL)
+        // La web interna tiene su propia sesión: también se borra, para que el
+        // siguiente que entre en este celular no herede la anterior
+        withContext(Dispatchers.Main) {
+            runCatching {
+                android.webkit.CookieManager.getInstance().removeAllCookies(null)
+                android.webkit.WebStorage.getInstance().deleteAllData()
+            }
+        }
     }
 
     /**

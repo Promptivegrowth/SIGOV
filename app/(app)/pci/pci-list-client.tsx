@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input'
 import { SkeletonKpi, SkeletonList } from '@/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { FormDialog, type FormField } from '@/components/forms/form-dialog'
+import { NuevoPci } from '@/components/pci/nuevo-pci'
 import { PCI_ABIERTO, PCI_PRIORITY, SEMAFORO } from '@/lib/constants'
 import { cn, fmtDate, fmtNumber, truncate, toISODate } from '@/lib/utils'
 import { toast } from 'sonner'
@@ -33,6 +34,8 @@ export function PciListClient() {
   const [q, setQ] = React.useState('')
   const [priority, setPriority] = React.useState<string>('todas')
   const [newOpen, setNewOpen] = React.useState(false)
+  // W2: «Nuevo PCI» pide el N.º y el Excel; el formulario completo queda para «Sin Excel»
+  const [nuevoOpen, setNuevoOpen] = React.useState(false)
   const { plazos } = usePlazosPci()
   // R7-SUP-01: el mismo alcance que la insignia del menú, dicho en la lista
   const { pciAlcance } = usePendingCounts()
@@ -180,7 +183,7 @@ export function PciListClient() {
                     Importar Excel
                   </Link>
                 </Button>
-                <Button onClick={() => setNewOpen(true)} className="max-sm:min-h-11 max-sm:w-full">
+                <Button onClick={() => setNuevoOpen(true)} className="max-sm:min-h-11 max-sm:w-full">
                   <Plus className="size-4" />
                   Nuevo PCI
                 </Button>
@@ -289,6 +292,8 @@ export function PciListClient() {
           </ul>
         )}
       </PageBody>
+
+      <NuevoPci open={nuevoOpen} onOpenChange={setNuevoOpen} alSinExcel={() => setNewOpen(true)} />
 
       <FormDialog
         open={newOpen}

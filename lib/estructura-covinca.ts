@@ -151,8 +151,11 @@ export async function estimarFotos(opciones: {
   desde: string
   hasta: string
   cuadrillaId: string | null
+  /** Solo las fotos de un PCI y/o de un plazo (cambio aprobado el 19/12/2026). */
+  pciId?: string | null
+  plazoDias?: number | null
 }): Promise<{ fotos: number; conOriginal: number; bytes: number }> {
-  const { sb, servicioId, desde, hasta, cuadrillaId } = opciones
+  const { sb, servicioId, desde, hasta, cuadrillaId, pciId, plazoDias } = opciones
   const filas = await todas<{ master_bytes: number | null }>((a, b) => {
     let c = sb.from('v_evidences').select('master_bytes')
       .eq('service_id', servicioId).in('origen', ['parte', 'pci'])
@@ -160,6 +163,8 @@ export async function estimarFotos(opciones: {
       .gte('work_date', desde).lte('work_date', hasta)
       .order('id').range(a, b)
     if (cuadrillaId) c = c.eq('crew_id', cuadrillaId)
+    if (pciId) c = c.eq('pci_id', pciId)
+    if (plazoDias) c = c.eq('pci_term_days', plazoDias)
     return c
   })
   // Sin original, el JPG 4080 × 3060 que se genera ronda 1,8 MB
@@ -176,6 +181,9 @@ export async function armarEstructuraCovinca(opciones: {
   desde: string
   hasta: string
   cuadrillaId?: string | null
+  /** Solo las fotos de un PCI y/o de un plazo; reportes y formatos no cambian. */
+  pciId?: string | null
+  plazoDias?: number | null
   ramas: RamasCovinca
   generadoPor: string
   alAvanzar?: (a: AvanceCovinca) => void
@@ -208,6 +216,8 @@ export async function armarEstructuraCovinca(opciones: {
         .order('id')
         .range(a, b)
       if (cuadrillaId) c = c.eq('crew_id', cuadrillaId)
+      if (opciones.pciId) c = c.eq('pci_id', opciones.pciId)
+      if (opciones.plazoDias) c = c.eq('pci_term_days', opciones.plazoDias)
       return c
     })
     const firmadas = await firmar(sb, 'evidencias', fotos.map((f) => f.storage_path))

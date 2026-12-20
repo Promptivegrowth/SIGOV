@@ -277,9 +277,9 @@ class PciEnMapaViewModel @javax.inject.Inject constructor(
         viewModelScope.launch {
             runCatching {
                 val c = sesion.cuadrilla() ?: error("Tu usuario no dirige ninguna cuadrilla.")
-                if (item.status == "pendiente") runCatching { campo.iniciarAtencionPci(item.id) }
-                campo.registroDelItemPci(c.servicioId, c.id, item)
-            }.onSuccess { r -> _estado.update { it.copy(trabajando = null, irACamara = r.clientId to fase) } }
+                // Nada se crea hasta la primera foto (cambio aprobado el 19/12/2026)
+                campo.registroParaLaCamaraDelItemPci(c.servicioId, c.id, item)
+            }.onSuccess { r -> _estado.update { it.copy(trabajando = null, irACamara = r to fase) } }
                 .onFailure { f -> _estado.update { it.copy(trabajando = null, error = f.enCristiano()) } }
         }
     }

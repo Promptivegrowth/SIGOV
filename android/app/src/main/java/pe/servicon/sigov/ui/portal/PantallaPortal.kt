@@ -64,9 +64,13 @@ import javax.inject.Inject
 @HiltViewModel
 class PortalViewModel @Inject constructor(private val sesion: SesionRepositorio) : ViewModel() {
     suspend fun entrada(ruta: String): String? {
-        val (at, rt) = sesion.llavesDeSesion() ?: return null
+        // Solo la llave de acceso: la web interna recibe del servidor una sesión
+        // propia, con su propia llave de renovación. Compartir esa llave hacía que,
+        // al renovarse una, la otra quedara vencida y la app pidiera ingresar de
+        // nuevo (sesión permanente, cambio aprobado el 19/12/2026).
+        val (at, _) = sesion.llavesDeSesion() ?: return null
         val sig = URLEncoder.encode(ruta, "UTF-8")
-        return "${BuildConfig.WEB_URL}/auth/app#at=$at&rt=$rt&next=$sig"
+        return "${BuildConfig.WEB_URL}/auth/app#at=$at&next=$sig"
     }
 }
 

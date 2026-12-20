@@ -11,7 +11,7 @@ import {
   CalendarRange, ChevronLeft, ChevronRight, Plus, Upload, Send,
   Zap, CircleCheck, Users, LayoutGrid, List, TriangleAlert,
   Pencil, Trash2, Search, X, CalendarDays, CopyPlus, Undo2, FileSpreadsheet,
-  Image as ImageIcon,
+  Image as ImageIcon, MessageSquareReply, Hourglass,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
@@ -345,6 +345,62 @@ export function ProgramacionClient() {
   }
 
   /**
+   * Visto bueno del Residente (W3, cambio aprobado el 19/12/2026). El
+   * Supervisor envía la semana; el Residente la aprueba, y con eso se publica,
+   * o la devuelve con un comentario. Si el contrato no tiene Residente, el
+   * Supervisor publica directo, como antes. La regla la impone la base.
+   */
+  const conResidente = useQuery({
+    queryKey: ['contrato-tiene-residente', service.id],
+    queryFn: async () => {
+      const { data, error } = await sb.rpc('contrato_tiene_residente' as any, { p_service: service.id } as any)
+      if (error) return false
+      return data === true
+    },
+    staleTime: 5 * 60_000,
+  })
+  const requiereVistoBueno = role === 'supervisor' && conResidente.data === true
+  const enviar = async () => {
+    try {
+      const planId = await ensurePlan()
+      let motivo: string | null = null
+      if (Number((p as any)?.version_publicada ?? 0) > 0) {
+        motivo = prompt(`Motivo de la versión v${Number((p as any).version_publicada) + 1} (obligatorio):`)?.trim() || null
+        if (!motivo) return
+      }
+      const { error } = await sb.rpc('semana_enviar' as any, { p_plan: planId, p_motivo: motivo } as any)
+      if (error) { toast.error(mensajeAmigable(error)); return }
+      toast.success('Enviada al Residente', { description: 'Se publica a las cuadrillas cuando dé el visto bueno.' })
+      qc.invalidateQueries()
+    } catch (e: any) {
+      toast.error(mensajeAmigable(e, 'No se pudo enviar'))
+    }
+  }
+  const [decidiendo, setDecidiendo] = React.useState(false)
+  const aprobar = async () => {
+    if (!p) return
+    setDecidiendo(true)
+    try {
+      const { data, error } = await sb.rpc('semana_aprobar' as any, { p_plan: (p as any).id } as any)
+      if (error) { toast.error(mensajeAmigable(error)); return }
+      toast.success(`Visto bueno dado · publicada v${(data as any)?.version ?? ''}`, { description: 'Las cuadrillas ya la ven en sus celulares.' })
+      qc.invalidateQueries()
+    } finally { setDecidiendo(false) }
+  }
+  const devolver = async () => {
+    if (!p) return
+    const comentario = prompt('¿Qué debe corregir el Supervisor? (obligatorio)')?.trim()
+    if (!comentario) return
+    setDecidiendo(true)
+    try {
+      const { error } = await sb.rpc('semana_devolver' as any, { p_plan: (p as any).id, p_comentario: comentario } as any)
+      if (error) { toast.error(mensajeAmigable(error)); return }
+      toast.success('Programación devuelta', { description: 'El Supervisor recibe tu comentario.' })
+      qc.invalidateQueries()
+    } finally { setDecidiendo(false) }
+  }
+
+  /**
    * Copia la semana que se está viendo a la siguiente.
    *
    * La conservación rutinaria se repite tal cual, y volver a teclear las
@@ -449,10 +505,35 @@ export function ProgramacionClient() {
                 Guardar borrador
               </Button>
               {p?.status !== 'cerrado' && (p?.status !== 'publicado' || (p as any)?.cambios_sin_publicar) && (
-                <Button onClick={publish} disabled={!rows.length}>
-                  <Send className="size-4" />
-                  Publicar semana
-                </Button>
+                (p as any)?.aprobacion === 'enviada' && ['residente', 'admin'].includes(role) ? (
+                  <>
+                    <Button variant="outline" onClick={devolver} loading={decidiendo}>
+                      <MessageSquareReply className="size-4" />
+                      Devolver con comentario
+                    </Button>
+                    <Button variant="success" onClick={aprobar} loading={decidiendo}>
+                      <CircleCheck className="size-4" />
+                      Dar visto bueno
+                    </Button>
+                  </>
+                ) : requiereVistoBueno ? (
+                  (p as any)?.aprobacion === 'enviada' ? (
+                    <Button variant="outline" disabled>
+                      <Hourglass className="size-4" />
+                      Esperando visto bueno
+                    </Button>
+                  ) : (
+                    <Button onClick={enviar} disabled={!rows.length}>
+                      <Send className="size-4" />
+                      Enviar al Residente
+                    </Button>
+                  )
+                ) : (
+                  <Button onClick={publish} disabled={!rows.length}>
+                    <Send className="size-4" />
+                    Publicar semana
+                  </Button>
+                )
               )}
             </>
           )
@@ -495,6 +576,8 @@ export function ProgramacionClient() {
             </Badge>
           )}
           {(p as any)?.cambios_sin_publicar && <Badge variant="warning">Cambios sin publicar</Badge>}
+          {(p as any)?.aprobacion === 'enviada' && <Badge variant="warning"><Hourglass className="size-2.5" />Enviada · espera visto bueno del Residente</Badge>}
+          {(p as any)?.aprobacion === 'devuelta' && <Badge variant="destructive">Devuelta por el Residente</Badge>}
 
           <div role="tablist" aria-label="Sección" className="bg-secondary inline-flex rounded-lg p-1">
             {([['semana', 'Semana'], ['insumos', 'Insumos'], ['seguimiento', 'Seguimiento']] as const).filter(([k]) => k === 'semana' || !['visor', 'jefe_cuadrilla'].includes(role)).map(([k, t]) => (
@@ -530,6 +613,33 @@ export function ProgramacionClient() {
       </PageHeader>
 
       <PageBody className="space-y-4">
+        {seccion === 'semana' && (p as any)?.aprobacion === 'devuelta' && (
+          <div role="status" className="border-destructive/30 bg-destructive/5 flex items-start gap-3 rounded-xl border p-3.5">
+            <MessageSquareReply className="text-destructive mt-0.5 size-5 shrink-0" />
+            <div className="min-w-0 text-[13.5px]">
+              <p className="font-semibold">El Residente devolvió la programación{(p as any).devuelta_at ? ` el ${fmtDate((p as any).devuelta_at)}` : ''}</p>
+              <p className="text-muted-foreground break-words">«{(p as any).devolucion_nota}»</p>
+              {can.manage && <p className="text-muted-foreground mt-1 text-[12.5px]">Corrige la semana y vuelve a enviarla.</p>}
+            </div>
+          </div>
+        )}
+        {seccion === 'semana' && (p as any)?.aprobacion === 'enviada' && (
+          <div role="status" className="border-warning/40 bg-warning/5 flex items-start gap-3 rounded-xl border p-3.5">
+            <Hourglass className="text-warning mt-0.5 size-5 shrink-0" />
+            <div className="min-w-0 text-[13.5px]">
+              <p className="font-semibold">
+                {['residente', 'admin'].includes(role) ? 'Esta semana espera tu visto bueno' : 'Enviada al Residente'}
+                {(p as any).enviada_at ? ` · ${fmtDate((p as any).enviada_at)}` : ''}
+              </p>
+              <p className="text-muted-foreground">
+                {['residente', 'admin'].includes(role)
+                  ? 'Revísala en la grilla o en el calendario. Con «Dar visto bueno» se publica a las cuadrillas; con «Devolver» el Supervisor recibe tu comentario.'
+                  : 'Las cuadrillas la verán cuando el Residente dé el visto bueno.'}
+                {(p as any).envio_motivo ? ` Motivo: «${(p as any).envio_motivo}».` : ''}
+              </p>
+            </div>
+          </div>
+        )}
         {/* Filtros y busqueda */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-full min-w-0 sm:w-auto sm:min-w-52 sm:max-w-xs sm:flex-1">

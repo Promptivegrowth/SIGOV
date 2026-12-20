@@ -24,6 +24,7 @@ import { etiquetaDeLado } from '@/lib/lados'
 import { fotosOficiales, aJpegReal, capturaDesconocida, capturaManifiesto } from '@/lib/fotos-oficiales'
 import { descargarPdf, descargarExcel, nombreCliente, type ReportMeta } from '@/lib/reports'
 import { toast } from 'sonner'
+import { carpetaPci, carpetaPlazo } from '@/lib/covinca'
 import { mensajeAmigable } from '@/lib/errores'
 import { DocumentosItem } from './documentos-item'
 import { useVolver } from '@/lib/hooks/use-volver'
@@ -681,7 +682,8 @@ function DescargarSeleccion({ item, fotos }: { item: any; fotos: any[] }) {
       if (!oficiales.length) { toast.info('Sin fotos para descargar'); return }
       const JSZip = (await import('jszip')).default
       const zip = new JSZip()
-      const carpeta = `PCI_${String(item.pci_code).replace(/^PCI-\d{4}-0*/, '')}/PLAZO_${item.term_days}_DIAS/ITEM_${item.item_number}`
+      // La misma convención que la Entrega COVINCA y el expediente (PCI_50/7_DIAS/ITEM_53)
+      const carpeta = `${carpetaPci(item.pci_code)}/${carpetaPlazo(item.term_days)}/ITEM_${item.item_number}`
       for (const o of oficiales) {
         const { data } = await sb.storage.from('evidencias').download(o.foto.master_path ?? o.foto.storage_path)
         if (data) zip.file(`${carpeta}/${o.nombre}`, await aJpegReal(data))
