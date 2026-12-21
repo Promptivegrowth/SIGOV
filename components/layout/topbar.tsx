@@ -17,6 +17,7 @@ import { useSession } from '@/lib/hooks/use-session'
 import { NAV, ROLES, rotuloDeNav } from '@/lib/constants'
 import { cn, initials } from '@/lib/utils'
 import { ServiconMark } from '@/components/shared/logo'
+import { pedirCierreDeSesion } from '@/components/shared/despedida'
 import { grupoDeRuta } from './menu-grupos'
 
 /** Un identificador (uuid o número) en la ruta: se nombra «Detalle». */
@@ -217,7 +218,11 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
                 ))}
               </div>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => void signOut()}>
+              <DropdownMenuItem
+                variant="destructive"
+                // Tras cerrarse el menú: si no, el menú devuelve el foco y pisa al diálogo
+                onSelect={() => setTimeout(() => pedirCierreDeSesion({ nombre: profile.full_name, rol: role, salir: signOut }), 0)}
+              >
                 <LogOut className="size-4" />
                 Cerrar sesión
               </DropdownMenuItem>

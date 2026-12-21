@@ -73,7 +73,7 @@ export function PantallaDeCarga({
   return (
     <div
       className={cn(
-        'fixed inset-0 z-[100] flex flex-col items-center justify-center gap-7',
+        'sigov-pantalla-carga fixed inset-0 z-[100] flex flex-col items-center justify-center gap-7',
         'bg-[oklch(0.245_0.080_256)] text-white',
         className
       )}

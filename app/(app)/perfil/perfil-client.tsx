@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
+import { pedirCierreDeSesion } from '@/components/shared/despedida'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -62,7 +63,7 @@ export function PerfilClient() {
                 {crew && <Badge variant="outline">{crew.name}</Badge>}
               </div>
             </div>
-            <Button variant="outline" onClick={() => void signOut()}>
+            <Button variant="outline" onClick={() => pedirCierreDeSesion({ nombre: profile.full_name, rol: role, salir: signOut })}>
               <LogOut className="size-4" />
               Cerrar sesión
             </Button>

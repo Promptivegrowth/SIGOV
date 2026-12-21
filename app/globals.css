@@ -397,6 +397,92 @@ h1, h2, h3, .font-marca {
   .sigov-pieza { opacity: 1; }
 }
 
+/* ═══ Rediseño del ingreso: la vía en movimiento ═══════════════════════
+   Retícula de plano, carril que avanza, línea central que corre sobre la
+   carretera dibujada y tarjetas de telemetría que flotan. Todo se detiene
+   para quien pidió menos movimiento. */
+
+.sigov-reticula {
+  background-image:
+    linear-gradient(rgba(255,255,255,.55) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.55) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, #000 20%, transparent 75%);
+}
+
+/* El carril visto en perspectiva: bordes blancos fijos y la línea central
+   discontinua que avanza con transform (la mueve la GPU, sin repintar) */
+.sigov-carril {
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,.5) 0 2px, transparent 2px calc(100% - 2px), rgba(255,255,255,.5) calc(100% - 2px)),
+    linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+}
+.sigov-carril::before {
+  content: '';
+  position: absolute;
+  left: 50%; top: -72px; bottom: 0;
+  width: 4px; margin-left: -2px;
+  background: repeating-linear-gradient(180deg, #f4c430 0 34px, transparent 34px 72px);
+  animation: sigov-avanzar 0.9s linear infinite;
+  will-change: transform;
+}
+@keyframes sigov-avanzar {
+  to { transform: translateY(72px); }
+}
+
+/* Durante la bienvenida o la despedida, ellas son la única pantalla de carga */
+html[data-transicion] .sigov-pantalla-carga,
+html[data-transicion] #sigov-boot { display: none !important; }
+
+/* La foto del ingreso se acerca muy despacio (transform: lo mueve la GPU) */
+.sigov-acercar { animation: sigov-acercar 32s ease-in-out infinite alternate; will-change: transform; }
+@keyframes sigov-acercar {
+  from { transform: scale(1.02); }
+  to   { transform: scale(1.12) translate3d(-1.5%, -1%, 0); }
+}
+
+/* Grano de película sobre la foto, generado sin archivos */
+.sigov-grano {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+.sigov-flotar { animation: sigov-flotar 6s ease-in-out infinite; }
+@keyframes sigov-flotar {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+
+/* Halo que late detrás del isotipo, en el color del rol */
+.sigov-pulso {
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--pulso, #6bb43b) 55%, transparent), transparent);
+  animation: sigov-pulso 2.2s ease-out infinite;
+}
+@keyframes sigov-pulso {
+  0%   { transform: scale(.7); opacity: .9; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+/* Brillo que cruza el botón principal */
+.sigov-brillo { position: relative; overflow: hidden; }
+.sigov-brillo::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.28) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: sigov-brillo 3.8s ease-in-out infinite 1.2s;
+  pointer-events: none;
+}
+@keyframes sigov-brillo {
+  0%, 55% { transform: translateX(-120%); }
+  80%, 100% { transform: translateX(120%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sigov-carril::before, .sigov-flotar, .sigov-acercar,
+  .sigov-pulso, .sigov-brillo::after { animation: none; }
+}
+
 /* ═══ Rediseño UX (22/12): mínimos de lectura y de toque ═══════════════
    Ningún texto por debajo de 12 px: los tamaños menores que quedaron en
    las pantallas (etiquetas, chips, pies) suben a 12 px sin tocar cada

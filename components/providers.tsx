@@ -4,8 +4,11 @@ import * as React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from 'next-themes'
 import { Toaster } from 'sonner'
+import { MotionConfig } from 'motion/react'
 import { TooltipProvider } from '@/components/ui/primitives'
 import { instalarPuenteArchivos } from '@/lib/app-nativa'
+import { Bienvenida } from '@/components/shared/bienvenida'
+import { Despedida } from '@/components/shared/despedida'
 
 function makeQueryClient() {
   return new QueryClient({
@@ -55,9 +58,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+      {/* Quien pidió menos movimiento en su sistema no ve desplazamientos ni giros */}
+      <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
         <TooltipProvider delayDuration={250} skipDelayDuration={400}>
           {children}
+          <Bienvenida />
+          <Despedida />
           <Toaster
             position="top-right"
             richColors
@@ -73,6 +80,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           />
         </TooltipProvider>
       </QueryClientProvider>
+      </MotionConfig>
     </ThemeProvider>
   )
 }
