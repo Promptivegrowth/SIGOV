@@ -221,8 +221,10 @@ export function ResumenInicio({
       <div className="grid items-start gap-5 xl:grid-cols-[1.45fr_1fr]">
         <section aria-labelledby="requiere-accion">
           <div className="mb-2 flex items-center justify-between gap-3 px-1">
-            <h2 id="requiere-accion" className="text-muted-foreground text-[12.5px] font-semibold tracking-wide uppercase">
-              Requiere tu acción · {acciones.length}
+            {/* Lo primero que hay que hacer, con el peso de un título y no de una etiqueta gris */}
+            <h2 id="requiere-accion" className="font-marca flex items-center gap-2 text-[18px] font-bold tracking-tight">
+              Requiere tu acción
+              <span className={cn('rounded-full px-2 py-0.5 font-sans text-[12px] font-bold tabular-nums', acciones.length ? 'bg-accent text-accent-foreground' : 'bg-success/15 text-success-ink')}>{acciones.length}</span>
             </h2>
             <button type="button" onClick={alVerDetalle} className="text-primary min-h-11 px-1 text-[13px] font-semibold hover:underline sm:min-h-0">
               Ver detalle
@@ -242,7 +244,7 @@ export function ResumenInicio({
 
         <section aria-labelledby="avance-plazo" className="space-y-3">
           <div className="flex items-center justify-between gap-3 px-1">
-            <h2 id="avance-plazo" className="text-muted-foreground text-[12.5px] font-semibold tracking-wide uppercase">Avance por plazo</h2>
+            <h2 id="avance-plazo" className="font-marca text-[18px] font-bold tracking-tight">Avance por plazo</h2>
             <Link href="/mis-cuadrillas" className="text-primary inline-flex min-h-11 items-center px-1 text-[13px] font-semibold hover:underline sm:min-h-0">
               {rol === 'supervisor' ? 'Mis cuadrillas' : 'Cuadrillas'}
             </Link>
@@ -318,17 +320,17 @@ function Kpi({ etiqueta, icono: Icono, tono, valor, de, pie, barra, href, onClic
 }) {
   const t = TONO[tono]
   const clase = cn(
-    'bg-card flex h-full flex-col gap-2 rounded-xl border border-border p-4 text-left sm:p-5',
-    (href || onClick) && 'hover:border-primary/40 transition-colors hover:shadow-sm focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
+    'bg-card relative flex h-full flex-col gap-2 overflow-hidden rounded-xl border border-border/80 p-4 text-left shadow-[0_1px_2px_rgb(1_50_102/0.05)] sm:p-5 dark:shadow-none',
+    (href || onClick) && 'hover:border-primary/40 transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgb(1_50_102/0.35)] focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
   )
   const contenido = (
     <>
       <span className="flex items-start justify-between gap-2">
-        <span className="text-[13px] leading-snug font-medium">{etiqueta}</span>
+        <span className="text-muted-foreground text-[13px] leading-snug font-medium">{etiqueta}</span>
         <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', t.chip)}><Icono className="size-4" /></span>
       </span>
       <span className="flex items-baseline gap-1.5">
-        <span className={cn('text-[28px] leading-none font-bold tabular-nums sm:text-[32px]', tono === 'gris' ? 'text-foreground' : t.texto)}>{valor}</span>
+        <span className={cn('font-marca text-[30px] leading-none font-bold tabular-nums sm:text-[36px]', tono === 'gris' ? 'text-foreground' : t.texto)}>{valor}</span>
         {de && <span className="text-muted-foreground text-[14px] tabular-nums">/ {de}</span>}
       </span>
       {barra != null && (

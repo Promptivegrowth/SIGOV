@@ -35,8 +35,8 @@ export function OfflineBanner() {
           <div
             className={
               !state.online
-                ? 'flex items-center gap-2.5 bg-foreground/90 px-4 py-2 text-background lg:px-6'
-                : 'bg-accent/15 border-accent/30 flex items-center gap-2.5 border-b px-4 py-2 lg:px-6'
+                ? 'flex items-center gap-2.5 bg-[#011A36] px-4 py-2.5 text-white lg:px-8'
+                : 'bg-accent/10 border-accent/30 flex items-center gap-2.5 border-b px-4 py-2 lg:px-8'
             }
           >
             {!state.online ? (
@@ -54,16 +54,17 @@ export function OfflineBanner() {
               </>
             ) : (
               <>
-                <CloudUpload className="text-accent size-4 shrink-0" />
+                <CloudUpload className="text-accent-ink size-5 shrink-0" />
                 <p className="flex-1 text-[12.5px]">
                   <span className="font-semibold tabular-nums">{pending}</span>{' '}
                   {pending === 1 ? 'registro pendiente' : 'registros pendientes'} de enviar al servidor.
                 </p>
+                {/* 44 px en el celular: se toca con guantes */}
                 <button
                   onClick={() => void syncNow()}
-                  className="hover:bg-accent/20 flex items-center gap-1.5 rounded-md px-2 py-1 text-[11.5px] font-medium transition-colors"
+                  className="bg-accent text-accent-foreground hover:bg-accent/90 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors lg:min-h-8"
                 >
-                  <RefreshCw className="size-3" />
+                  <RefreshCw className="size-4" />
                   Sincronizar
                 </button>
               </>

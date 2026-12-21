@@ -4,7 +4,9 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 const badgeVariants = cva(
-  'inline-flex items-center justify-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 transition-colors',
+  // Rediseño 21/12: píldora con borde interior del mismo tono; el texto de
+  // cada estado usa su «tinta» (--*-ink), que sí pasa AA sobre el fondo tenue.
+  'inline-flex items-center justify-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 transition-colors',
   {
     variants: {
       variant: {
@@ -12,10 +14,10 @@ const badgeVariants = cva(
         secondary: 'border-transparent bg-secondary text-secondary-foreground',
         destructive: 'border-transparent bg-destructive text-destructive-foreground',
         outline: 'text-foreground border-border',
-        success: 'border-transparent bg-success/15 text-success',
-        warning: 'border-transparent bg-warning/20 text-warning',
-        info: 'border-transparent bg-info/15 text-info',
-        accent: 'border-transparent bg-accent/20 text-accent-foreground',
+        success: 'border-success/25 bg-success/12 text-success-ink',
+        warning: 'border-warning/35 bg-warning/15 text-warning-ink',
+        info: 'border-info/25 bg-info/10 text-info-ink',
+        accent: 'border-accent/25 bg-accent/12 text-accent-ink',
       },
     },
     defaultVariants: { variant: 'default' },

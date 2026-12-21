@@ -60,8 +60,9 @@ function DialogContent({
       >
         {children}
         {showClose && (
-          <DialogPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-md p-1 opacity-60 transition-opacity hover:opacity-100 focus:ring-2 focus:outline-none">
-            <X className="size-4" />
+          // 44 px en el celular (guantes); 32 px en escritorio
+          <DialogPrimitive.Close className="ring-offset-background focus-visible:ring-ring text-muted-foreground hover:bg-secondary hover:text-foreground absolute top-2.5 right-2.5 grid size-11 place-items-center rounded-lg transition-colors focus:outline-none focus-visible:ring-2 lg:top-3 lg:right-3 lg:size-8">
+            <X className="size-5 lg:size-4" />
             <span className="sr-only">Cerrar</span>
           </DialogPrimitive.Close>
         )}
@@ -101,8 +102,8 @@ function SheetContent({
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="ring-offset-background absolute top-4 right-4 rounded-md p-1 opacity-60 transition-opacity hover:opacity-100 focus:outline-none">
-          <X className="size-4" />
+        <DialogPrimitive.Close className="ring-offset-background focus-visible:ring-ring text-muted-foreground hover:bg-secondary hover:text-foreground absolute top-2.5 right-2.5 grid size-11 place-items-center rounded-lg transition-colors focus:outline-none focus-visible:ring-2 lg:top-3 lg:right-3 lg:size-8">
+          <X className="size-5 lg:size-4" />
           <span className="sr-only">Cerrar</span>
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
@@ -111,7 +112,7 @@ function SheetContent({
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div className={cn('flex flex-col gap-1.5 pr-8 text-left', className)} {...props} />
+  return <div className={cn('flex flex-col gap-1.5 pr-10 text-left', className)} {...props} />
 }
 
 function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
@@ -119,7 +120,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
 }
 
 function DialogTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title className={cn('text-lg leading-none font-semibold tracking-tight', className)} {...props} />
+  return <DialogPrimitive.Title className={cn('font-marca text-[19px] leading-tight font-bold tracking-tight', className)} {...props} />
 }
 
 function DialogDescription({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Description>) {

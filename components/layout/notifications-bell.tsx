@@ -64,10 +64,11 @@ export function NotificationsBell() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label="Notificaciones">
+        <Button variant="ghost" size="icon" className="relative" aria-label={unread > 0 ? `Notificaciones: ${unread} sin leer` : 'Notificaciones'}>
           <Bell className="size-4.5" />
           {unread > 0 && (
-            <span className="bg-destructive absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-full text-[9px] font-bold text-white ring-2 ring-background">
+            // El número cabe entero (antes un punto de 16 px con texto de 12 px recortaba el «9+»)
+            <span aria-hidden className="bg-accent absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[12px] leading-none font-bold text-white ring-2 ring-background">
               {unread > 9 ? '9+' : unread}
             </span>
           )}

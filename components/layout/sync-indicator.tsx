@@ -70,7 +70,7 @@ export function SyncIndicator({ collapsed }: { collapsed?: boolean }) {
           <span className={cn('block truncate text-[11.5px] font-medium leading-tight', meta.color)}>
             {meta.label}
           </span>
-          <span className="block truncate text-[10px] leading-tight text-white/35">
+          <span className="block truncate text-[10px] leading-tight text-white/60">
             {state.lastSyncAt ? fmtRelative(new Date(state.lastSyncAt)) : 'sin sincronizar aún'}
           </span>
         </span>

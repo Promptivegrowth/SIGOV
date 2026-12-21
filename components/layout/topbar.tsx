@@ -75,7 +75,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
 
   return (
     <>
-      <header className="glass sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border px-2 sm:px-4 lg:h-16 lg:gap-3 lg:px-6">
+      <header className="glass sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border/70 px-2 sm:px-4 lg:h-16 lg:gap-3 lg:px-8">
         <Button variant="ghost" size="icon" onClick={onMenuClick} className="lg:hidden" aria-label="Abrir menú">
           <Menu className="size-5" />
         </Button>
@@ -126,12 +126,12 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
           <button
             onClick={() => setCmdOpen(true)}
             className={cn(
-              'text-muted-foreground hover:text-foreground hover:border-primary/30 hidden items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-[13px] transition-colors md:flex'
+              'text-muted-foreground hover:text-foreground hover:border-primary/30 hidden min-w-[220px] items-center gap-2 rounded-full border border-transparent bg-muted/80 px-3.5 py-2 text-[13px] transition-colors hover:bg-card md:flex'
             )}
           >
             <Search className="size-3.5" />
             <span>Buscar…</span>
-            <kbd className="bg-muted text-muted-foreground ml-2 rounded px-1.5 py-0.5 font-mono text-[10px]">
+            <kbd className="bg-card text-muted-foreground ml-auto rounded-md border border-border px-1.5 py-0.5 font-mono text-[10px]">
               ⌘K
             </kbd>
           </button>
@@ -158,7 +158,8 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
               <button aria-label="Mi cuenta" className="hover:bg-secondary ml-0.5 flex min-h-11 items-center gap-2 rounded-lg p-1 transition-colors lg:min-h-0 lg:pr-2">
                 <Avatar className="size-8">
                   {profile.avatar_url && <AvatarImage src={profile.avatar_url} alt={profile.full_name} />}
-                  <AvatarFallback style={{ background: ROLES[role].color, color: 'white' }}>
+                  {/* El ámbar de la cuadrilla es claro: sus iniciales van oscuras para leerse */}
+                  <AvatarFallback style={{ background: ROLES[role].color, color: role === 'jefe_cuadrilla' ? '#2A1A00' : 'white' }} className="font-semibold">
                     {initials(profile.full_name)}
                   </AvatarFallback>
                 </Avatar>
@@ -177,8 +178,8 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
                 <div className="text-foreground text-[13px] font-semibold">{profile.full_name}</div>
                 <div className="text-muted-foreground text-[12px] font-normal">{profile.email}</div>
                 <div
-                  className="mt-1.5 inline-flex rounded px-1.5 py-0.5 text-[12px] font-medium text-white"
-                  style={{ background: ROLES[role].color }}
+                  className="mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold"
+                  style={{ background: ROLES[role].color, color: role === 'jefe_cuadrilla' ? '#2A1A00' : 'white' }}
                 >
                   {ROLES[role].label}
                 </div>

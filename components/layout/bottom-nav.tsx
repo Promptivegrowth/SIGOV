@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation'
 import { motion } from 'motion/react'
 import { useSession } from '@/lib/hooks/use-session'
 import { usePendingCounts } from '@/lib/hooks/use-pending-counts'
-import { NAV, type NavItem } from '@/lib/constants'
+import { NAV, rotuloDeNav, type NavItem } from '@/lib/constants'
 import { LayoutDashboard } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -40,7 +40,8 @@ export function BottomNav() {
   return (
     <nav
       // en-app:hidden evita que la barra web asome un instante antes de la hidratación
-      className="glass safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border lg:hidden en-app:hidden"
+      // Fondo casi sólido: el vidrio translúcido se lavaba al sol
+      className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/97 shadow-[0_-8px_24px_-16px_rgb(1_50_102/0.35)] backdrop-blur-md lg:hidden en-app:hidden"
       aria-label="Navegación de campo"
     >
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0,1fr))` }}>
@@ -52,27 +53,31 @@ export function BottomNav() {
               <Link
                 href={item.href}
                 prefetch
+                aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex h-16 flex-col items-center justify-center gap-1 transition-colors',
-                  active ? 'text-primary' : 'text-muted-foreground'
+                  'relative flex h-16 flex-col items-center justify-center gap-1 px-0.5 transition-colors',
+                  active ? 'text-primary' : 'text-foreground/70'
                 )}
               >
                 {active && (
                   <motion.span
                     layoutId="bottom-active"
-                    className="bg-primary absolute top-0 h-[2.5px] w-10 rounded-b-full"
+                    className="bg-primary/10 ring-primary/15 absolute top-1.5 h-8 w-14 rounded-full ring-1"
                     transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                   />
                 )}
-                <span className="relative">
+                <span className="relative grid h-8 place-items-center">
                   <item.icon className={cn('size-[22px]', active && 'stroke-[2.3]')} />
                   {badge > 0 && (
-                    <span className="bg-destructive absolute -top-1 -right-2 flex min-w-4 items-center justify-center rounded-full px-1 text-[12px] leading-4 font-bold text-white">
+                    <span className="bg-accent ring-card absolute top-0 -right-3 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[12px] leading-none font-bold text-white ring-2">
                       {badge > 9 ? '9+' : badge}
                     </span>
                   )}
                 </span>
-                <span className="text-[12px] font-medium leading-none">{item.label}</span>
+                {/* El mismo nombre que en el menú del rol («Reporte Diario» para la cuadrilla) */}
+                <span className={cn('max-w-full truncate text-[12px] leading-none', active ? 'font-semibold' : 'font-medium')}>
+                  {item.href === '/dashboard' ? 'Inicio' : rotuloDeNav(item, role)}
+                </span>
               </Link>
             </li>
           )

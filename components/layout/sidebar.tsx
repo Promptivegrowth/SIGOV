@@ -82,15 +82,15 @@ export function Sidebar({
           // 44 px de alto en el celular (dedo); 36 px en escritorio (ratón)
           'group relative flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition-all duration-150 lg:min-h-9 lg:text-[13.5px]',
           active
-            ? 'bg-white/[0.13] text-white'
-            : 'text-white/70 hover:bg-white/[0.07] hover:text-white',
+            ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,.08)] ring-1 ring-white/10'
+            : 'text-white/75 hover:bg-white/[0.07] hover:text-white',
           collapsed && 'lg:justify-center lg:px-0'
         )}
       >
         {active && (
           <motion.span
             layoutId="nav-active"
-            className="bg-brand-green absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full"
+            className="bg-brand-lima absolute top-1/2 left-0 h-6 w-1 -translate-y-1/2 rounded-r-full shadow-[0_0_12px_rgba(107,180,59,.6)]"
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
           />
         )}
@@ -106,9 +106,8 @@ export function Sidebar({
             aria-label={tituloBadge(item.badge)}
             className={cn(
               'min-w-5 rounded-full px-1.5 py-0.5 text-center text-[12px] leading-none font-bold tabular-nums',
-              item.badge === 'pci' || item.badge === 'alertas'
-                ? 'bg-observado text-white'
-                : 'bg-accent text-accent-foreground',
+              // Un solo color para «hay pendientes», con texto blanco legible (AA)
+              'bg-accent text-accent-foreground',
               collapsed && 'lg:hidden'
             )}
           >
@@ -139,8 +138,16 @@ export function Sidebar({
         'flex h-16 shrink-0 items-center gap-2.5 px-4',
         collapsed && 'lg:justify-center lg:px-0'
       )}>
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white">
-          <ServiconMark size={28} />
+        {/* El isotipo sobre un halo del color del rol: el mismo gesto de la bienvenida */}
+        <span className="relative grid size-10 shrink-0 place-items-center">
+          <span
+            aria-hidden
+            className="absolute -inset-2 rounded-full opacity-70 blur-md"
+            style={{ background: `radial-gradient(closest-side, color-mix(in oklch, ${ROLES[role].color} 70%, transparent), transparent)` }}
+          />
+          <span className="relative grid size-10 place-items-center rounded-xl bg-white shadow-[0_6px_16px_-8px_rgba(0,0,0,.6)]">
+            <ServiconMark size={28} />
+          </span>
         </span>
         <div className={cn('min-w-0', collapsed && 'lg:hidden')}>
           <div className="font-marca text-[19px] leading-none font-bold tracking-tight text-white">
@@ -182,17 +189,17 @@ export function Sidebar({
                   aria-expanded={abierto}
                   aria-controls={idLista}
                   className={cn(
-                    'flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-[12px] font-semibold tracking-[0.08em] text-white/55 uppercase transition-colors hover:text-white lg:min-h-8',
+                    'flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-[12px] font-semibold tracking-[0.1em] text-white/65 uppercase transition-colors hover:text-white lg:min-h-8',
                     collapsed && 'lg:hidden'
                   )}
                 >
                   <span className="flex-1 truncate">{g.label}</span>
                   {avisoOculto && <span className="bg-observado size-2 rounded-full" aria-label="Hay avisos en este grupo" />}
-                  {!abierto && <span className="text-[12px] font-medium tracking-normal normal-case text-white/45">+{g.secundarios.length}</span>}
+                  {!abierto && <span className="rounded-full bg-white/10 px-1.5 text-[12px] font-medium tracking-normal normal-case text-white/75">+{g.secundarios.length}</span>}
                   <ChevronDown className={cn('size-3.5 shrink-0 transition-transform', !abierto && '-rotate-90')} />
                 </button>
               ) : (
-                <p className={cn('flex min-h-8 items-center px-3 text-[12px] font-semibold tracking-[0.08em] text-white/55 uppercase', collapsed && 'lg:hidden')}>
+                <p className={cn('flex min-h-8 items-center px-3 text-[12px] font-semibold tracking-[0.1em] text-white/65 uppercase', collapsed && 'lg:hidden')}>
                   {g.label}
                 </p>
               )}
@@ -219,12 +226,12 @@ export function Sidebar({
       </nav>
 
       {/* Pie: sincronización + colapsar */}
-      <div className="mt-auto shrink-0 border-t border-sidebar-border px-3 py-3">
+      <div className="mt-auto shrink-0 border-t border-white/10 px-3 py-3">
         <SyncIndicator collapsed={collapsed} />
         <button
           onClick={onToggle}
           className={cn(
-            'mt-2 hidden w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[12px] font-medium text-white/45 transition-colors hover:bg-white/[0.07] hover:text-white/80 lg:flex',
+            'mt-2 hidden w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[12px] font-medium text-white/65 transition-colors hover:bg-white/[0.07] hover:text-white lg:flex',
             collapsed && 'justify-center px-0'
           )}
         >
@@ -232,7 +239,7 @@ export function Sidebar({
           {!collapsed && <span>Contraer</span>}
         </button>
         {!collapsed && (
-          <div className="px-3 pt-2 text-[12px] text-white/45">
+          <div className="px-3 pt-2 text-[12px] text-white/60">
             v{APP.version} · {APP.builtBy}
           </div>
         )}
@@ -245,7 +252,7 @@ export function Sidebar({
       {/* Escritorio */}
       <aside
         className={cn(
-          'bg-sidebar fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-sidebar-border transition-[width] duration-300 ease-out lg:flex',
+          'sigov-sidebar fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-white/[0.06] transition-[width] duration-300 ease-out lg:flex',
           collapsed ? 'w-[72px]' : 'w-[264px]'
         )}
       >
@@ -263,7 +270,7 @@ export function Sidebar({
       />
       <aside
         className={cn(
-          'bg-sidebar fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col transition-transform duration-300 ease-out lg:hidden',
+          'sigov-sidebar fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col transition-transform duration-300 ease-out lg:hidden',
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >

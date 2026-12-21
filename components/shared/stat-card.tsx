@@ -24,10 +24,10 @@ export interface StatCardProps {
 const TONES = {
   default: { icon: 'bg-secondary text-secondary-foreground', value: 'text-foreground', accent: 'var(--muted-foreground)' },
   primary: { icon: 'bg-primary/10 text-primary', value: 'text-foreground', accent: 'var(--primary)' },
-  success: { icon: 'bg-success/12 text-success', value: 'text-foreground', accent: 'var(--success)' },
-  warning: { icon: 'bg-warning/15 text-warning', value: 'text-foreground', accent: 'var(--warning)' },
-  danger: { icon: 'bg-destructive/12 text-destructive', value: 'text-destructive', accent: 'var(--destructive)' },
-  info: { icon: 'bg-info/12 text-info', value: 'text-foreground', accent: 'var(--info)' },
+  success: { icon: 'bg-success/12 text-success-ink', value: 'text-foreground', accent: 'var(--success)' },
+  warning: { icon: 'bg-warning/15 text-warning-ink', value: 'text-foreground', accent: 'var(--warning)' },
+  danger: { icon: 'bg-destructive/12 text-danger-ink', value: 'text-danger-ink', accent: 'var(--destructive)' },
+  info: { icon: 'bg-info/12 text-info-ink', value: 'text-foreground', accent: 'var(--info)' },
 }
 
 /** Contador que anima desde 0 — hace que el dashboard se sienta vivo */
@@ -71,12 +71,14 @@ export function StatCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: index * 0.05, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        'bg-card group relative overflow-hidden rounded-xl border border-border p-5 transition-all',
-        href && 'hover:border-primary/40 cursor-pointer hover:shadow-md'
+        'bg-card group relative overflow-hidden rounded-xl border border-border/80 p-5 shadow-[0_1px_2px_rgb(1_50_102/0.05)] transition-[border-color,box-shadow,transform] dark:shadow-none',
+        href && 'hover:border-primary/40 cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgb(1_50_102/0.35)]'
       )}
     >
+      {/* Riel del tono: el estado se lee antes que el número */}
+      <span aria-hidden className="absolute inset-y-4 left-0 w-[3px] rounded-r-full" style={{ background: t.accent }} />
       <div className="flex items-start justify-between gap-3">
-        <span className="text-muted-foreground text-[11.5px] font-medium tracking-wide uppercase">
+        <span className="text-muted-foreground text-[13px] leading-snug font-medium">
           {label}
         </span>
         {Icon && (
@@ -87,7 +89,7 @@ export function StatCard({
       </div>
 
       <div className="mt-3.5 flex items-baseline gap-1.5">
-        <span className={cn('text-[28px] font-bold leading-none tracking-tight tabular-nums', t.value)}>
+        <span className={cn('font-marca text-[32px] font-bold leading-none tracking-tight tabular-nums', t.value)}>
           {numeric != null ? fmtNumber(animated, decimals) : value}
         </span>
         {unit && <span className="text-muted-foreground text-sm font-medium">{unit}</span>}

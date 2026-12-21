@@ -39,23 +39,27 @@ export function SemaforoDot({ value, className }: { value: Semaforo; className?:
   const s = SEMAFORO[value] ?? SEMAFORO.verde
   return (
     <span
+      role="img"
+      aria-label={s.label}
       className={cn('inline-block size-2.5 shrink-0 rounded-full ring-4', s.className, s.ring, className)}
       title={s.label}
     />
   )
 }
 
+/** El color es el dato, pero el texto va en su «tinta» para leerse (AA) sobre el fondo tenue */
 export function SemaforoBadge({ value, days }: { value: Semaforo; days?: number | null }) {
   const s = SEMAFORO[value] ?? SEMAFORO.verde
   return (
     <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap',
-        'bg-current/12'
-      )}
-      style={{ color: `var(--sem-${value})` }}
+      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap"
+      style={{
+        color: `var(--sem-${value}-ink)`,
+        background: `color-mix(in oklch, var(--sem-${value}) 14%, transparent)`,
+        borderColor: `color-mix(in oklch, var(--sem-${value}) 35%, transparent)`,
+      }}
     >
-      <span className="size-1.5 rounded-full bg-current" />
+      <span className="size-1.5 rounded-full" style={{ background: `var(--sem-${value})` }} />
       {s.label}
       {days != null && value !== 'ok' && (
         <span className="opacity-70 tabular-nums">

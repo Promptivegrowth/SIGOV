@@ -126,6 +126,10 @@ function PanelGeneral() {
       />
 
       <PageBody className="space-y-6">
+        {/* ═══ Alertas accionables ══════════════════════════════════════
+            Primero lo que hay que atender; después las cifras (rediseño 21/12) */}
+        {k && <AlertStrip kpis={k} />}
+
         {/* ═══ KPIs principales ═════════════════════════════════════════ */}
         <section aria-label="Indicadores principales">
           {kpis.isLoading ? (
@@ -179,9 +183,6 @@ function PanelGeneral() {
             </div>
           )}
         </section>
-
-        {/* ═══ Alertas accionables ══════════════════════════════════════ */}
-        {k && <AlertStrip kpis={k} />}
 
         {/* ═══ Gráficos ═════════════════════════════════════════════════ */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
