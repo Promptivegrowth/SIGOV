@@ -11,14 +11,16 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        // Rediseño 21/12: un brillo de arriba hacia abajo y una sombra del
+        // mismo tono que se levanta al pasar el puntero
         default:
-          'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:shadow-md',
+          'bg-primary text-primary-foreground bg-[linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0)_60%)] shadow-[0_1px_2px_rgb(1_50_102/.2),inset_0_1px_0_rgba(255,255,255,.12)] hover:-translate-y-px hover:bg-primary/92 hover:shadow-[0_8px_18px_-8px_color-mix(in_oklch,var(--primary)_70%,transparent)] font-semibold',
         accent:
-          'bg-accent text-accent-foreground shadow-sm hover:bg-accent/90 hover:shadow-md font-semibold',
+          'bg-accent text-accent-foreground bg-[linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0)_60%)] shadow-[0_1px_2px_rgb(1_50_102/.2),inset_0_1px_0_rgba(255,255,255,.14)] hover:-translate-y-px hover:bg-accent/92 hover:shadow-[0_8px_18px_-8px_color-mix(in_oklch,var(--accent)_75%,transparent)] font-semibold',
         destructive:
           'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90',
         outline:
-          'border border-border bg-card hover:bg-secondary hover:border-primary/30',
+          'border border-border bg-card shadow-[0_1px_2px_rgb(1_50_102/.05)] hover:bg-secondary hover:border-primary/35',
         secondary:
           'bg-secondary text-secondary-foreground hover:bg-secondary/70',
         ghost:

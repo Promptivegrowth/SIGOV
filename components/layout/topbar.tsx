@@ -76,6 +76,8 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
   return (
     <>
       <header className="glass sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border/70 px-2 sm:px-4 lg:h-16 lg:gap-3 lg:px-8">
+        {/* Hilo de la marca bajo la barra */}
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 -bottom-px h-px bg-[linear-gradient(90deg,transparent,#014B97_20%,#0B8637_60%,#6BB43B_80%,transparent)] opacity-60" />
         <Button variant="ghost" size="icon" onClick={onMenuClick} className="lg:hidden" aria-label="Abrir menú">
           <Menu className="size-5" />
         </Button>

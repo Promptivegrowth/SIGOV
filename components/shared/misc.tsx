@@ -22,12 +22,17 @@ export function EmptyState({
 }) {
   return (
     <div className={cn('flex flex-col items-center justify-center px-6 py-16 text-center', className)}>
-      <div className="bg-secondary text-muted-foreground flex size-14 items-center justify-center rounded-2xl">
-        <Icon className="size-6" />
+      {/* El ícono en un sello de la marca, con anillos de plano detrás */}
+      <div className="relative grid place-items-center">
+        <span aria-hidden className="border-primary/10 absolute size-28 rounded-full border border-dashed" />
+        <span aria-hidden className="border-primary/15 absolute size-20 rounded-full border" />
+        <div className="text-primary relative flex size-14 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,color-mix(in_srgb,var(--primary)_14%,var(--card)),color-mix(in_srgb,var(--primary)_6%,var(--card)))] shadow-[0_10px_24px_-14px_rgb(1_50_102/0.5)] ring-1 ring-primary/15">
+          <Icon className="size-6" />
+        </div>
       </div>
-      <h3 className="mt-4 text-[15px] font-semibold">{title}</h3>
+      <h3 className="font-marca mt-6 text-[17px] font-bold">{title}</h3>
       {description && (
-        <p className="text-muted-foreground mt-1.5 max-w-sm text-[13px] leading-relaxed">{description}</p>
+        <p className="text-muted-foreground mt-1.5 max-w-md text-[13.5px] leading-relaxed">{description}</p>
       )}
       {action && <div className="mt-5">{action}</div>}
     </div>

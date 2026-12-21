@@ -489,6 +489,94 @@ h1, h2, h3, .font-marca {
   to { transform: translateY(72px); }
 }
 
+/* ═══ La banda de marca de cada apartado (rediseño 21/12) ═══════════════
+   La cabecera de cada pantalla es la noche azul del ingreso: retícula,
+   curvas de nivel, un resplandor verde y el ícono del apartado en marca
+   de agua. Dentro de la banda se redefinen los tokens —un tema oscuro de
+   bolsillo— para que botones, pestañas, filtros y textos que cada pantalla
+   pone en su cabecera se adapten solos, sin tocar las 48 pantallas. */
+.sigov-banda {
+  --background: #011F42;
+  --foreground: #FFFFFF;
+  --card: rgba(255,255,255,.08);
+  --card-foreground: #FFFFFF;
+  --primary: #6BB43B;
+  --primary-foreground: #01213F;
+  --secondary: rgba(255,255,255,.12);
+  --secondary-foreground: #FFFFFF;
+  --muted: rgba(255,255,255,.10);
+  --muted-foreground: rgba(255,255,255,.74);
+  --border: rgba(255,255,255,.16);
+  --input: rgba(255,255,255,.22);
+  --ring: #6BB43B;
+  --info-ink: #9CCBFF;
+  --success-ink: #9BE15D;
+  --warning-ink: #FFD166;
+  --accent-ink: #FFB38A;
+  --danger-ink: #FF9C8F;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(60% 120% at 100% 0%, rgba(1,75,151,.75) 0%, transparent 60%),
+    radial-gradient(40% 90% at 85% 120%, rgba(11,134,55,.45) 0%, transparent 65%),
+    linear-gradient(120deg, #011F42 0%, #013266 55%, #0A3F7A 100%);
+}
+.dark .sigov-banda {
+  background:
+    radial-gradient(60% 120% at 100% 0%, rgba(1,75,151,.45) 0%, transparent 60%),
+    radial-gradient(40% 90% at 85% 120%, rgba(11,134,55,.30) 0%, transparent 65%),
+    linear-gradient(120deg, #01152C 0%, #01244A 60%, #022F5E 100%);
+}
+/* Retícula de plano y curvas de nivel, más presentes a la derecha */
+.sigov-banda::before {
+  content: '';
+  position: absolute; inset: 0; z-index: -1;
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='220' viewBox='0 0 640 220' fill='none' stroke='white' stroke-opacity='.10' stroke-width='1.2'><path d='M0 40 C120 10 220 80 340 50 S560 10 640 40'/><path d='M0 70 C120 40 220 110 340 80 S560 40 640 70'/><path d='M0 100 C120 70 220 140 340 110 S560 70 640 100'/><path d='M0 130 C120 100 220 170 340 140 S560 100 640 130'/><path d='M0 160 C120 130 220 200 340 170 S560 130 640 160'/><path d='M0 190 C120 160 220 230 340 200 S560 160 640 190'/></svg>"),
+    linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+  background-size: 640px 220px, 40px 40px, 40px 40px;
+  background-position: right center, 0 0, 0 0;
+  background-repeat: no-repeat, repeat, repeat;
+  mask-image: linear-gradient(90deg, rgba(0,0,0,.35) 0%, #000 70%);
+  animation: sigov-deriva 40s linear infinite alternate;
+}
+@keyframes sigov-deriva {
+  from { background-position: right center, 0 0, 0 0; }
+  to   { background-position: calc(100% + 120px) center, 40px 0, 40px 0; }
+}
+/* Filete inferior de la marca */
+.sigov-banda::after {
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: linear-gradient(90deg, #014B97 0%, #0B8637 55%, #6BB43B 80%, transparent 100%);
+}
+.sigov-banda h1 { color: #fff; }
+/* Entrada de la cabecera: el título sube y el filete se dibuja */
+.sigov-banda .sigov-titulo { animation: sigov-subir .6s cubic-bezier(.22,1,.36,1) both; }
+.sigov-banda .sigov-filete { transform-origin: left; animation: sigov-filete .8s .15s cubic-bezier(.22,1,.36,1) both; }
+.sigov-banda .sigov-sello { animation: sigov-sello .7s cubic-bezier(.34,1.56,.64,1) both; }
+.sigov-banda .sigov-marca-agua { animation: sigov-aparecer 1.2s .2s ease-out both; }
+@keyframes sigov-subir { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes sigov-filete { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes sigov-sello { from { opacity: 0; transform: scale(.6) rotate(-12deg); } to { opacity: 1; transform: none; } }
+@keyframes sigov-aparecer { from { opacity: 0; transform: translateX(24px) rotate(-6deg); } }
+
+/* El cuerpo de cada apartado entra escalonado: primero lo de arriba */
+.sigov-entrada > * { animation: sigov-subir .5s cubic-bezier(.22,1,.36,1) both; }
+.sigov-entrada > *:nth-child(2) { animation-delay: .06s; }
+.sigov-entrada > *:nth-child(3) { animation-delay: .12s; }
+.sigov-entrada > *:nth-child(4) { animation-delay: .18s; }
+.sigov-entrada > *:nth-child(5) { animation-delay: .24s; }
+.sigov-entrada > *:nth-child(n+6) { animation-delay: .3s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sigov-banda::before, .sigov-banda .sigov-titulo, .sigov-banda .sigov-filete,
+  .sigov-banda .sigov-sello, .sigov-banda .sigov-marca-agua, .sigov-entrada > * { animation: none; }
+}
+
 /* Rediseño 21/12: los textos de estado que las pantallas pintan con el tono
    vivo (text-warning en «Por validar», «Subsanado», etc.) pasan a su tinta
    legible. Fuera de capa para ganarle a la utilidad sin tocar cada archivo. */
