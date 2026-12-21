@@ -18,6 +18,7 @@ import { NAV, ROLES, rotuloDeNav } from '@/lib/constants'
 import { cn, initials } from '@/lib/utils'
 import { ServiconMark } from '@/components/shared/logo'
 import { pedirCierreDeSesion } from '@/components/shared/despedida'
+import { SyncPill } from './sync-pill'
 import { grupoDeRuta } from './menu-grupos'
 
 /** Un identificador (uuid o número) en la ruta: se nombra «Detalle». */
@@ -141,6 +142,9 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
           <Button variant="ghost" size="icon" onClick={() => setCmdOpen(true)} className="md:hidden" aria-label="Buscar">
             <Search className="size-4.5" />
           </Button>
+
+          {/* La sincronización solo tiene sentido para quien registra en campo */}
+          {(role === 'jefe_cuadrilla' || role === 'ing_seguridad') && <SyncPill />}
 
           <NotificationsBell />
 

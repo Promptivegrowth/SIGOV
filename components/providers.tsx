@@ -48,6 +48,15 @@ function getQueryClient() {
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const queryClient = getQueryClient()
+  // En el celular los avisos bajan al centro, donde se ven; en escritorio, a la derecha
+  const [movil, setMovil] = React.useState(false)
+  React.useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1023.98px)')
+    const alCambiar = () => setMovil(mq.matches)
+    alCambiar()
+    mq.addEventListener('change', alCambiar)
+    return () => mq.removeEventListener('change', alCambiar)
+  }, [])
 
   React.useEffect(() => {
     // Avisa al preloader que la app ya está viva
@@ -66,15 +75,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <Bienvenida />
           <Despedida />
           <Toaster
-            position="top-right"
+            position={movil ? 'top-center' : 'top-right'}
             richColors
             closeButton
             expand={false}
             toastOptions={{
               classNames: {
-                toast: 'rounded-xl border border-border shadow-lg',
-                title: 'font-medium text-sm',
-                description: 'text-xs',
+                toast: 'rounded-xl border border-border shadow-[0_18px_40px_-18px_rgb(1_50_102/0.45)]',
+                title: 'font-semibold text-sm',
+                description: 'text-[13px]',
               },
             }}
           />

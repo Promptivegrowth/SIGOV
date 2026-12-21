@@ -261,7 +261,8 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
               </Button>
             </span>
             {editable && isOwner && puede('reporte_diario', 'crear') && (
-              <Button variant="accent" className="w-full sm:w-auto" onClick={submit} disabled={!entries.data?.length}>
+              // En el celular este botón vive en la barra inferior, al alcance del pulgar
+              <Button variant="accent" className="hidden lg:inline-flex" onClick={submit} disabled={!entries.data?.length}>
                 <Send className="size-4" />
                 Enviar a validación
               </Button>
@@ -330,6 +331,23 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
           </div>
         )}
       </PageHeader>
+
+      {/* Celular: la acción principal del parte, fija sobre la barra de campo
+          (dentro de la app Android, pegada al borde: la barra es nativa) */}
+      {editable && isOwner && puede('reporte_diario', 'crear') && (
+        <>
+          <div aria-hidden className="h-20 lg:hidden" />
+          <div className="safe-bottom fixed inset-x-0 bottom-16 z-30 border-t border-border bg-card/95 px-4 py-3 shadow-[0_-10px_30px_-18px_rgb(1_50_102/0.5)] backdrop-blur-md lg:hidden en-app:bottom-0">
+            <Button variant="accent" size="field" className="w-full" onClick={submit} disabled={!entries.data?.length}>
+              <Send className="size-5" />
+              Enviar a validación
+            </Button>
+            {!entries.data?.length && (
+              <p className="text-muted-foreground mt-1.5 text-center text-[12px]">Registra al menos una actividad para enviar el parte.</p>
+            )}
+          </div>
+        </>
+      )}
 
       <PageBody className="space-y-4">
         {o?.status === 'enviado' && can.manage && puede('reporte_diario', 'validar') && (
@@ -490,7 +508,7 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
                       )}
                     </div>
                     {/* Celular: acciones del registro en su propia fila, con toques de 44 px */}
-                    <div className="mt-1 flex justify-end gap-1 sm:hidden">
+                    <div className="mt-1 flex items-center justify-end gap-1 sm:hidden">
                       <Button variant="ghost" size="sm" onClick={() => setInformeOpen(true)}>
                         <Eye className="size-4" />Ver en el informe
                       </Button>
@@ -499,6 +517,8 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
                           <Button variant="ghost" size="icon-sm" aria-label="Editar registro" onClick={() => setEditEntry(e)}>
                             <Pencil className="size-4" />
                           </Button>
+                          {/* Separado de Editar: con guantes, un toque al lado no debe borrar */}
+                          <span aria-hidden className="mx-2 h-6 w-px bg-border" />
                           <Button
                             variant="ghost" size="icon-sm" aria-label="Eliminar registro"
                             onClick={() => setConfirm({

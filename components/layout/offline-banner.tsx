@@ -30,7 +30,8 @@ export function OfflineBanner() {
           animate={{ height: 'auto', opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          className="overflow-hidden"
+          // Fijo bajo la barra superior: no se pierde al bajar por el parte
+          className="sticky top-14 z-20 overflow-hidden lg:top-16"
         >
           <div
             className={

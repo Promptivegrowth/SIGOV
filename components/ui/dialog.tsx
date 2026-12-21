@@ -54,10 +54,15 @@ function DialogContent({
           'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
           'max-h-[calc(var(--vh)_*_92)] overflow-y-auto',
           sizes[size],
+          // Celular: hoja que sube desde abajo, a todo el ancho y al alcance del pulgar
+          'max-lg:top-auto max-lg:bottom-0 max-lg:left-0 max-lg:w-full max-lg:max-w-none max-lg:translate-x-0 max-lg:translate-y-0',
+          'max-lg:rounded-b-none max-lg:rounded-t-3xl max-lg:border-x-0 max-lg:border-b-0 max-lg:pt-7 max-lg:pb-[max(1.5rem,env(safe-area-inset-bottom))]',
+          'max-lg:data-[state=open]:zoom-in-100 max-lg:data-[state=open]:slide-in-from-bottom-1/4 max-lg:data-[state=closed]:zoom-out-100 max-lg:data-[state=closed]:slide-out-to-bottom-1/4',
           className
         )}
         {...props}
       >
+        <span aria-hidden className="bg-muted-foreground/30 absolute top-2.5 left-1/2 h-1.5 w-10 -translate-x-1/2 rounded-full lg:hidden" />
         {children}
         {showClose && (
           // 44 px en el celular (guantes); 32 px en escritorio
@@ -116,7 +121,8 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
 }
 
 function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)} {...props} />
+  // En la hoja del celular, Guardar/Cancelar quedan pegados abajo aunque el formulario sea largo
+  return <div className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end max-lg:sticky max-lg:-bottom-6 max-lg:z-10 max-lg:-mx-6 max-lg:-mb-6 max-lg:border-t max-lg:border-border max-lg:bg-card max-lg:px-6 max-lg:pt-3 max-lg:pb-[max(1.5rem,env(safe-area-inset-bottom))]', className)} {...props} />
 }
 
 function DialogTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
