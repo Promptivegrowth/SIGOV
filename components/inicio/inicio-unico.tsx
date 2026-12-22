@@ -12,7 +12,7 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
-import { StatCard } from '@/components/shared/stat-card'
+import { StatCard, StatStrip } from '@/components/shared/stat-card'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -665,7 +665,7 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
           {rol === 'visor' ? (
             // Ronda 6 (VIS-05/06): el universo es una cifra agregada (no abre filas);
             // publicados, sin publicar y vencidos van rotulados por separado.
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-kpis-visor>
+            <StatStrip movil={2} data-kpis-visor>
               <StatCard index={0} label={filtrado ? 'Universo de la selección' : 'Universo del PCI'} value={Number(d.total)} icon={Layers} tone="primary"
                 hint={filtrado && u ? `de ${fmtNumber(Number(u.total))} ítems ${nomU}` : 'cifra agregada, sin detalle'} />
               <button onClick={() => abrir({ cifra: 'atendidos', titulo: 'Publicados al corte' })} className="text-left" disabled={Number(d.atendidos) === 0}>
@@ -674,9 +674,9 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
               </button>
               <StatCard index={2} label="Sin publicar" value={Number(d.sin_atencion)} icon={Clock} tone="warning" hint="SERVICON aún no los publica" />
               <StatCard index={3} label="Vencidos al corte" value={Number(d.vencidos)} icon={CalendarClock} tone={Number(d.vencidos) > 0 ? 'danger' : 'success'} hint="sin publicar y con plazo vencido" />
-            </div>
+            </StatStrip>
           ) : (
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <StatStrip movil={2}>
             <button onClick={() => abrir({ cifra: 'total', titulo: 'Total de ítems' })} className="text-left">
               <StatCard index={0} label={borrador ? 'Ítems en borrador' : filtrado ? 'Total de la selección' : 'Total'} value={Number(d.total)} icon={Layers} tone="primary" href="#"
                 hint={borrador ? 'PCI sin publicar' : filtrado && u ? `de ${fmtNumber(Number(u.total))} ítems ${nomU}` : f.pci ? undefined : 'PCI publicados'} />
@@ -692,7 +692,7 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
             <StatCard index={3} label={borrador ? 'Avance' : filtrado ? 'Avance de la selección' : f.pci ? 'Avance del PCI' : 'Avance'}
               value={borrador ? 'No aplica' : d.avance == null ? 'Sin registros' : `${fmtNumber(Number(d.avance), 1)} %`} icon={Target} tone="info"
               hint={borrador ? 'PCI en borrador' : `${fraccion(d.atendidos, d.total)} atendidos${filtrado && u ? ` · total ${nomU}: ${fraccion(u.atendidos, u.total)}` : ''}`} />
-          </div>
+          </StatStrip>
           )}
 
           {/* Franja de indicadores */}
@@ -918,13 +918,13 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}</div>
       ) : d && (homogeneo ? (
         <>
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <StatStrip movil={2}>
             <StatCard index={0} label="Programado" value={`${fmtNumber(programado, 2)}${u}`} icon={CalendarDays} tone="primary" />
             <StatCard index={1} label="Ejecutado reportado" value={`${fmtNumber(ejecutado, 2)}${u}`} icon={CheckCircle2} tone="success" hint="partes enviados y validados (sin borradores)" />
             <StatCard index={2} label="Saldo" value={`${fmtNumber(Math.max(programado - ejecutado, 0), 2)}${u}`} icon={Clock} tone="warning" />
             {/* Ronda 6 (MR-03): es el avance del metrado (ejecutado/programado), no el de partidas culminadas */}
             <StatCard index={3} label="Avance físico (metrado)" value={avance == null ? 'Sin registros' : `${fmtNumber(avance, 1)} %`} icon={Target} tone="info" hint="ejecutado ÷ programado, en una sola unidad" />
-          </div>
+          </StatStrip>
           <p className="bg-info/[0.07] text-info flex items-center gap-2 rounded-lg px-3 py-1.5 text-[12px] font-semibold"><Info className="size-3.5" />Filtro homogéneo: una actividad y unidad ({d.unidad ?? '—'}).</p>
           <div className="bg-card flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border px-4 py-2.5 text-[13px]">
             <span className="flex items-center gap-1.5"><Gauge className="size-4" />Rendimiento real: <strong>{rendimiento == null ? 'Sin jornadas' : `${fmtNumber(rendimiento, 1)}${u}/jornada`}</strong></span>
@@ -1075,12 +1075,12 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
         </>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <StatStrip movil={2}>
             <StatCard index={0} label="Actividades" value={Number(d.actividades)} icon={Layers} tone="primary" />
             <StatCard index={1} label="Culminadas" value={Number(d.culminadas)} icon={CheckCircle2} tone="success" />
             <StatCard index={2} label="Pendientes" value={Number(d.actividades) - Number(d.culminadas)} icon={Clock} tone="warning" />
             <StatCard index={3} label="Cumplimiento por partidas" hint="culminadas ÷ actividades; no mide metrado" value={Number(d.actividades) > 0 ? `${fmtNumber((100 * Number(d.culminadas)) / Number(d.actividades), 1)} %` : 'Sin registros'} icon={Target} tone="info" />
-          </div>
+          </StatStrip>
           <div className="text-muted-foreground flex items-center gap-2 rounded-lg bg-info/[0.07] px-3.5 py-2.5 text-[12.5px]">
             <Database className="text-info size-4 shrink-0" />
             Selección heterogénea: se cuentan actividades y se detalla cada una con su unidad. Elige una actividad para ver programado, ejecutado y saldo.

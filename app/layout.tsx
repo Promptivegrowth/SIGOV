@@ -5,20 +5,20 @@ import { BootScreen } from '@/components/shared/boot-screen'
 import './globals.css'
 
 /**
- * La tipografía sigue al logotipo: Saira para los títulos, que comparte el
- * corte condensado y técnico del lettering de Servicon, e Inter para el
- * cuerpo, que es la que de verdad se lee en un celular bajo el sol.
+ * Inter para toda la UI, con su eje óptico (se afina sola en los tamaños
+ * grandes). Saira 700 solo para el logotipo «SIGOV».
  */
 const saira = Saira({
   variable: '--font-marca',
   subsets: ['latin'],
-  weight: ['500', '600', '700'],
+  weight: ['700'],
   display: 'swap',
 })
 
 const inter = Inter({
   variable: '--font-cuerpo',
   subsets: ['latin'],
+  axes: ['opsz'],
   display: 'swap',
 })
 

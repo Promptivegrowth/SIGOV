@@ -10,7 +10,7 @@ function Table({ className, ...props }: React.ComponentProps<'table'>) {
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
-  return <thead className={cn('[&_tr]:border-b', className)} {...props} />
+  return <thead className={cn('[&_tr]:border-b [&_tr]:border-border', className)} {...props} />
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
@@ -18,13 +18,13 @@ function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
 }
 
 function TableFooter({ className, ...props }: React.ComponentProps<'tfoot'>) {
-  return <tfoot className={cn('bg-muted/50 border-t font-medium', className)} {...props} />
+  return <tfoot className={cn('bg-surface-subtle border-t border-border font-medium', className)} {...props} />
 }
 
 function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
   return (
     <tr
-      className={cn('hover:bg-secondary/50 data-[state=selected]:bg-secondary border-b border-border transition-colors', className)}
+      className={cn('hover:bg-surface-subtle data-[state=selected]:bg-surface-subtle border-b border-border transition-colors duration-150', className)}
       {...props}
     />
   )
@@ -34,7 +34,8 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
   return (
     <th
       className={cn(
-        'text-muted-foreground bg-muted/40 h-10 px-3 text-left align-middle text-xs font-semibold tracking-wide uppercase whitespace-nowrap',
+        // Cabecera en superficie sutil, 12/16 600 secundario, sin mayúsculas
+        'text-text-secondary bg-surface-subtle h-10 px-3 text-left align-middle text-xs leading-4 font-semibold whitespace-nowrap',
         className
       )}
       {...props}
@@ -43,7 +44,7 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
 }
 
 function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
-  return <td className={cn('px-3 py-2.5 align-middle', className)} {...props} />
+  return <td className={cn('h-10 px-3 py-2 align-middle max-lg:h-11', className)} {...props} />
 }
 
 function TableCaption({ className, ...props }: React.ComponentProps<'caption'>) {

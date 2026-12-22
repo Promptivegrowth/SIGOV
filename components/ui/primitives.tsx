@@ -98,10 +98,10 @@ function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxP
     <CheckboxPrimitive.Root
       className={cn(
         'peer border-input data-[state=checked]:bg-primary data-[state=checked]:border-primary data-[state=checked]:text-primary-foreground',
-        'size-4 shrink-0 rounded-[4px] border shadow-xs transition-all outline-none max-lg:size-5',
+        'size-4 shrink-0 rounded-[4px] border border-border-strong transition-colors duration-150 outline-none max-lg:size-5',
         // Área táctil de 44 px en el celular sin agrandar la casilla
         'tactil',
-        'focus-visible:ring-primary/25 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50',
+        'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50',
         className
       )}
       {...props}
@@ -124,7 +124,7 @@ function TooltipContent({ className, sideOffset = 6, ...props }: React.Component
       <TooltipPrimitive.Content
         sideOffset={sideOffset}
         className={cn(
-          'bg-foreground text-background z-50 overflow-hidden rounded-md px-2.5 py-1.5 text-xs font-medium shadow-md',
+          'bg-foreground text-background z-50 overflow-hidden rounded-sm px-2 py-1 text-xs font-medium shadow-overlay',
           'animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0',
           className
         )}
@@ -147,11 +147,25 @@ function Tip({ label, children, side = 'top' }: { label: React.ReactNode; childr
 // ─── Tabs ─────────────────────────────────────────────────────────────────
 const Tabs = TabsPrimitive.Root
 
-function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
+/**
+ * Dos formas: `underline` (por defecto) para las secciones de una pantalla,
+ * con subrayado de 2 px en la activa; `segmented` para los selectores de
+ * vista, un grupo con borde de 32 px. Las pestañas leen la forma del grupo.
+ */
+function TabsList({
+  className,
+  variant = 'underline',
+  ...props
+}: React.ComponentProps<typeof TabsPrimitive.List> & { variant?: 'underline' | 'segmented' }) {
   return (
     <TabsPrimitive.List
+      data-variant={variant}
       className={cn(
-        'bg-muted text-muted-foreground inline-flex h-auto min-h-9 max-w-full items-center justify-center rounded-lg p-1',
+        'group/tabs max-w-full items-center',
+        variant === 'underline'
+          // El filete inferior va como sombra interior: no se corta al deslizar
+          ? 'flex w-full gap-5 shadow-[inset_0_-1px_0_var(--border)]'
+          : 'border-border-strong bg-surface-subtle inline-flex h-8 gap-0.5 rounded-md border p-0.5 max-lg:h-auto',
         // En el celular las pestañas no se apilan ni se montan sobre el
         // contenido: corren en una sola fila que se desliza de lado
         'no-scrollbar max-lg:flex-nowrap max-lg:justify-start max-lg:overflow-x-auto',
@@ -166,9 +180,14 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        'ring-offset-background inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium whitespace-nowrap transition-all max-lg:min-h-11',
+        'ring-offset-background text-text-secondary hover:text-foreground inline-flex shrink-0 items-center justify-center gap-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-150',
         'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50',
-        'data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm',
+        // Subrayado: 14/500 secundario; activa 14/600 primario con barra de 2 px
+        'group-data-[variant=underline]/tabs:h-10 group-data-[variant=underline]/tabs:border-b-2 group-data-[variant=underline]/tabs:border-transparent group-data-[variant=underline]/tabs:px-0.5 max-lg:group-data-[variant=underline]/tabs:h-11',
+        'group-data-[variant=underline]/tabs:data-[state=active]:border-primary group-data-[variant=underline]/tabs:data-[state=active]:text-primary group-data-[variant=underline]/tabs:data-[state=active]:font-semibold',
+        // Segmentado: activa en blanco con borde
+        'group-data-[variant=segmented]/tabs:h-full group-data-[variant=segmented]/tabs:rounded-sm group-data-[variant=segmented]/tabs:border group-data-[variant=segmented]/tabs:border-transparent group-data-[variant=segmented]/tabs:px-3 group-data-[variant=segmented]/tabs:text-[13px] max-lg:group-data-[variant=segmented]/tabs:min-h-11',
+        'group-data-[variant=segmented]/tabs:data-[state=active]:bg-card group-data-[variant=segmented]/tabs:data-[state=active]:border-border group-data-[variant=segmented]/tabs:data-[state=active]:text-foreground',
         className
       )}
       {...props}
@@ -213,9 +232,9 @@ function PopoverContent({ className, align = 'center', sideOffset = 6, ...props 
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          'bg-popover text-popover-foreground z-50 w-72 rounded-xl border border-border p-4 shadow-xl outline-none',
+          'bg-popover text-popover-foreground z-50 w-72 rounded-md border border-border p-4 shadow-overlay outline-none',
           'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-          'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+          'data-[state=closed]:zoom-out-98 data-[state=open]:zoom-in-98 duration-150',
           className
         )}
         {...props}

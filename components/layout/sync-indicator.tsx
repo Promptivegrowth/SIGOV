@@ -43,11 +43,13 @@ export function SyncIndicator({ collapsed }: { collapsed?: boolean }) {
           : 'ok'
 
   const meta = {
-    offline: { icon: CloudOff, label: 'Sin conexión', color: 'text-white/50', dot: 'bg-muted-foreground' },
-    syncing: { icon: RefreshCw, label: 'Sincronizando…', color: 'text-info', dot: 'bg-info' },
-    error: { icon: CloudAlert, label: `${failed} con error`, color: 'text-destructive', dot: 'bg-destructive' },
-    pending: { icon: Cloud, label: `${pending} pendiente${pending === 1 ? '' : 's'}`, color: 'text-accent', dot: 'bg-accent' },
-    ok: { icon: CloudCheck, label: 'Todo sincronizado', color: 'text-success', dot: 'bg-success' },
+    // `barra`: el tono sobre el navy de la barra lateral (blanco/80 o lima, legible);
+    // `color`/`dot`: el tono dentro del panel, sobre la superficie clara
+    offline: { icon: CloudOff, label: 'Sin conexión', barra: 'text-white/80', color: 'text-muted-foreground', dot: 'bg-muted-foreground' },
+    syncing: { icon: RefreshCw, label: 'Sincronizando…', barra: 'text-white/80', color: 'text-primary', dot: 'bg-primary' },
+    error: { icon: CloudAlert, label: `${failed} con error`, barra: 'text-[#FFB4AB]', color: 'text-destructive', dot: 'bg-destructive' },
+    pending: { icon: Cloud, label: `${pending} pendiente${pending === 1 ? '' : 's'}`, barra: 'text-white/80', color: 'text-text-secondary', dot: 'bg-white/80' },
+    ok: { icon: CloudCheck, label: 'Todo sincronizado', barra: 'text-brand-lima', color: 'text-success', dot: 'bg-success' },
   }[status]
 
   const Icon = meta.icon
@@ -55,22 +57,22 @@ export function SyncIndicator({ collapsed }: { collapsed?: boolean }) {
   const trigger = (
     <button
       className={cn(
-        'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-colors hover:bg-white/[0.07]',
+        'flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left transition-colors duration-150 ease-out hover:bg-white/[0.06] lg:min-h-10',
         collapsed && 'lg:justify-center lg:px-0'
       )}
     >
       <span className="relative">
-        <Icon className={cn('size-4', meta.color, state.running && 'animate-spin')} />
+        <Icon className={cn('size-4', meta.barra, state.running && 'animate-spin motion-reduce:animate-none')} />
         {(pending > 0 || failed > 0) && !state.running && (
-          <span className={cn('absolute -top-0.5 -right-0.5 size-2 rounded-full ring-2 ring-sidebar', meta.dot)} />
+          <span className={cn('absolute -top-0.5 -right-0.5 size-2 rounded-full ring-2 ring-[#013266] dark:ring-[#0A1A30]', status === 'error' ? 'bg-[#F04438]' : 'bg-white/80')} />
         )}
       </span>
       {!collapsed && (
         <span className="min-w-0 flex-1">
-          <span className={cn('block truncate text-[11.5px] font-medium leading-tight', meta.color)}>
+          <span className={cn('block truncate text-[12px] leading-4 font-medium', meta.barra)}>
             {meta.label}
           </span>
-          <span className="block truncate text-[10px] leading-tight text-white/60">
+          <span className="block truncate text-[12px] leading-4 text-[#9FB3CC]">
             {state.lastSyncAt ? fmtRelative(new Date(state.lastSyncAt)) : 'sin sincronizar aún'}
           </span>
         </span>
@@ -86,7 +88,7 @@ export function SyncIndicator({ collapsed }: { collapsed?: boolean }) {
       <PopoverContent align="start" side="top" className="w-80">
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-semibold">Estado de sincronización</h4>
-          <span className={cn('flex items-center gap-1.5 text-[11px] font-medium', meta.color)}>
+          <span className={cn('flex items-center gap-1.5 text-[12px] font-medium', meta.color)}>
             <span className={cn('size-1.5 rounded-full', meta.dot)} />
             {state.online ? 'En línea' : 'Sin conexión'}
           </span>
@@ -94,19 +96,19 @@ export function SyncIndicator({ collapsed }: { collapsed?: boolean }) {
 
         <div className="mt-3 grid grid-cols-3 gap-2">
           {[
-            { label: 'Pendientes', value: counts.pendiente, cls: 'text-accent' },
-            { label: 'Enviados', value: counts.sincronizado, cls: 'text-success' },
-            { label: 'Con error', value: counts.error, cls: 'text-destructive' },
+            { label: 'Pendientes', value: counts.pendiente, cls: 'text-foreground' },
+            { label: 'Enviados', value: counts.sincronizado, cls: 'text-foreground' },
+            { label: 'Con error', value: counts.error, cls: counts.error > 0 ? 'text-destructive' : 'text-foreground' },
           ].map((s) => (
-            <div key={s.label} className="bg-muted/60 rounded-lg p-2.5 text-center">
-              <div className={cn('text-lg font-bold tabular-nums leading-none', s.cls)}>{s.value}</div>
-              <div className="text-muted-foreground mt-1 text-[10px]">{s.label}</div>
+            <div key={s.label} className="border-border rounded-md border p-2.5 text-center">
+              <div className={cn('text-[20px] leading-7 font-semibold tabular-nums', s.cls)}>{s.value}</div>
+              <div className="text-muted-foreground text-[12px] leading-4">{s.label}</div>
             </div>
           ))}
         </div>
 
         {state.lastResult && (
-          <p className="text-muted-foreground mt-3 text-[11px] leading-relaxed">
+          <p className="text-muted-foreground mt-3 text-[12px] leading-4">
             Última sincronización: {state.lastResult.pushed} enviados, {state.lastResult.pulled} recibidos
             {state.lastResult.blobs > 0 && `, ${state.lastResult.blobs} fotos`} en {state.lastResult.durationMs} ms.
           </p>
@@ -114,15 +116,15 @@ export function SyncIndicator({ collapsed }: { collapsed?: boolean }) {
 
         {storage && (
           <div className="mt-3">
-            <div className="text-muted-foreground flex justify-between text-[10.5px]">
+            <div className="text-muted-foreground flex justify-between text-[12px] leading-4">
               <span>Almacenamiento del dispositivo</span>
               <span className="tabular-nums">
                 {bytes(storage.usage)} / {bytes(storage.quota)}
               </span>
             </div>
-            <div className="bg-secondary mt-1 h-1.5 overflow-hidden rounded-full">
+            <div className="bg-muted mt-1 h-1 overflow-hidden rounded-[2px]">
               <div
-                className={cn('h-full rounded-full transition-all', storage.pct > 85 ? 'bg-destructive' : 'bg-primary')}
+                className={cn('h-full rounded-[2px]', storage.pct > 85 ? 'bg-destructive' : 'bg-primary')}
                 style={{ width: `${Math.min(storage.pct, 100)}%` }}
               />
             </div>
@@ -173,7 +175,7 @@ function FailedList() {
   return (
     <div className="border-border mt-3 space-y-1.5 border-t pt-3">
       {failed.map((f) => (
-        <div key={f.client_id} className="text-[10.5px] leading-tight">
+        <div key={f.client_id} className="text-[12px] leading-4">
           <div className="text-destructive font-medium">{f.label}</div>
           <div className="text-muted-foreground truncate">{mensajeAmigable(f.last_error)}</div>
         </div>

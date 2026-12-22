@@ -4,7 +4,6 @@ import * as React from 'react'
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { motion } from 'motion/react'
 import { useSession } from '@/lib/hooks/use-session'
 import { usePendingCounts } from '@/lib/hooks/use-pending-counts'
 import { NAV, rotuloDeNav, type NavItem } from '@/lib/constants'
@@ -40,8 +39,8 @@ export function BottomNav() {
   return (
     <nav
       // en-app:hidden evita que la barra web asome un instante antes de la hidratación
-      // Fondo casi sólido: el vidrio translúcido se lavaba al sol
-      className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/97 shadow-[0_-8px_24px_-16px_rgb(1_50_102/0.35)] backdrop-blur-md lg:hidden en-app:hidden"
+      // Fondo sólido con filete superior de 1 px: sin sombra ni vidrio (se lavaba al sol)
+      className="safe-bottom bg-card border-border fixed inset-x-0 bottom-0 z-40 border-t lg:hidden en-app:hidden"
       aria-label="Navegación de campo"
     >
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0,1fr))` }}>
@@ -55,27 +54,22 @@ export function BottomNav() {
                 prefetch
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex h-16 flex-col items-center justify-center gap-1 px-0.5 transition-colors',
-                  active ? 'text-primary' : 'text-foreground/70'
+                  'focus-visible:ring-ring relative flex h-16 flex-col items-center justify-center gap-1 px-0.5 transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
+                  active ? 'text-primary' : 'text-text-secondary'
                 )}
               >
-                {active && (
-                  <motion.span
-                    layoutId="bottom-active"
-                    className="bg-primary/10 ring-primary/15 absolute top-1.5 h-8 w-14 rounded-full ring-1"
-                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                  />
-                )}
+                {/* El activo: línea superior de 2 px, sin burbuja */}
+                {active && <span aria-hidden className="bg-primary absolute inset-x-3 top-0 h-0.5 rounded-b-[2px]" />}
                 <span className="relative grid h-8 place-items-center">
-                  <item.icon className={cn('size-[22px]', active && 'stroke-[2.3]')} />
+                  <item.icon aria-hidden className="size-[22px] stroke-[1.75]" />
                   {badge > 0 && (
-                    <span className="bg-accent ring-card absolute top-0 -right-3 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[12px] leading-none font-bold text-white ring-2">
+                    <span className="bg-primary text-primary-foreground ring-card absolute top-0 -right-3 flex h-5 min-w-5 items-center justify-center rounded-[4px] px-1 text-[12px] leading-none font-semibold tabular-nums ring-2">
                       {badge > 9 ? '9+' : badge}
                     </span>
                   )}
                 </span>
                 {/* El mismo nombre que en el menú del rol («Reporte Diario» para la cuadrilla) */}
-                <span className={cn('max-w-full truncate text-[12px] leading-none', active ? 'font-semibold' : 'font-medium')}>
+                <span className={cn('max-w-full truncate text-[12px] leading-4', active ? 'font-semibold' : 'font-medium')}>
                   {item.href === '/dashboard' ? 'Inicio' : rotuloDeNav(item, role)}
                 </span>
               </Link>

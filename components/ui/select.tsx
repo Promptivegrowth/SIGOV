@@ -20,10 +20,10 @@ function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        'border-input bg-card flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none',
-        'focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20',
+        'border-border-strong bg-card flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow] duration-150 outline-none',
+        'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         'disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 [&>span]:text-left',
-        'data-[placeholder]:text-muted-foreground/70',
+        'data-[placeholder]:text-text-tertiary',
         size === 'sm' ? 'h-8 text-xs max-lg:h-11 max-lg:text-[13px]' : 'h-9 max-lg:h-11',
         className
       )}
@@ -48,9 +48,9 @@ function SelectContent({
       <SelectPrimitive.Content
         position={position}
         className={cn(
-          'bg-popover text-popover-foreground relative z-50 max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[8rem] overflow-hidden rounded-xl border border-border shadow-xl',
+          'bg-popover text-popover-foreground relative z-50 max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[8rem] overflow-hidden rounded-md border border-border shadow-overlay',
           'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-          'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+          'data-[state=closed]:zoom-out-98 data-[state=open]:zoom-in-98 duration-150',
           position === 'popper' && 'data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1',
           className
         )}
@@ -80,7 +80,7 @@ function SelectItem({ className, children, ...props }: React.ComponentProps<type
   return (
     <SelectPrimitive.Item
       className={cn(
-        'focus:bg-secondary relative flex w-full cursor-default items-center gap-2 rounded-md py-1.5 pr-8 pl-2 text-sm outline-none select-none max-lg:min-h-11',
+        'focus:bg-surface-subtle relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-none select-none max-lg:min-h-11',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className
       )}
@@ -112,9 +112,9 @@ function DropdownMenuContent({ className, sideOffset = 6, ...props }: React.Comp
       <DropdownMenuPrimitive.Content
         sideOffset={sideOffset}
         className={cn(
-          'bg-popover text-popover-foreground z-50 min-w-[10rem] overflow-hidden rounded-xl border border-border p-1 shadow-xl',
+          'bg-popover text-popover-foreground z-50 min-w-[10rem] overflow-hidden rounded-md border border-border p-1 shadow-overlay',
           'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-          'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+          'data-[state=closed]:zoom-out-98 data-[state=open]:zoom-in-98 duration-150',
           className
         )}
         {...props}
@@ -131,9 +131,9 @@ function DropdownMenuItem({
   return (
     <DropdownMenuPrimitive.Item
       className={cn(
-        'focus:bg-secondary relative flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none transition-colors max-lg:min-h-11',
+        'focus:bg-surface-subtle relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none transition-colors max-lg:min-h-11',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
-        variant === 'destructive' && 'text-destructive focus:bg-destructive/10 focus:text-destructive',
+        variant === 'destructive' && 'text-danger-ink focus:bg-danger-bg focus:text-danger-ink',
         className
       )}
       {...props}
@@ -154,7 +154,7 @@ function DropdownMenuCheckboxItem({ className, children, checked, ...props }: Re
     <DropdownMenuPrimitive.CheckboxItem
       checked={checked}
       className={cn(
-        'focus:bg-secondary relative flex cursor-default items-center gap-2 rounded-md py-1.5 pr-2 pl-8 text-sm outline-none select-none max-lg:min-h-11',
+        'focus:bg-surface-subtle relative flex cursor-default items-center gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm outline-none select-none max-lg:min-h-11',
         className
       )}
       {...props}

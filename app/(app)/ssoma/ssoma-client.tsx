@@ -13,7 +13,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
 import { useCuadrillasDelAlcance } from '@/lib/hooks/use-cuadrillas-alcance'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
-import { StatCard } from '@/components/shared/stat-card'
+import { StatCard, StatStrip } from '@/components/shared/stat-card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -273,12 +273,12 @@ export function SsomaClient() {
           </div>
         ) : (
           /* Rediseño UX (22/12): dos por fila en el celular (antes ocupaban dos pantallas) */
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <StatStrip movil={2}>
             <StatCard index={0} label="Charlas (30 días)" value={Number(k?.charlas ?? 0)} icon={Megaphone} tone="primary" hint={`${fmtNumber(k?.asistentes ?? 0)} asistencias firmadas`} />
             <StatCard index={1} label="Checklists" value={Number(k?.checklists ?? 0)} icon={ClipboardCheck} tone="info" hint="EPP, vehículo, zona de trabajo" />
             <StatCard index={2} label="Con hallazgos" value={Number(k?.hallazgos ?? 0)} icon={TriangleAlert} tone={Number(k?.hallazgos ?? 0) ? 'warning' : 'success'} hint="requieren seguimiento" />
             <StatCard index={3} label="ATS / IPERC" value={Number(k?.ats ?? 0)} icon={HardHat} tone="success" hint="matrices de riesgo firmadas" />
-          </div>
+          </StatStrip>
         )}
 
         <Tabs value={tab} onValueChange={setTab}>

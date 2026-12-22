@@ -2,7 +2,6 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { motion } from 'motion/react'
 import { TrendingUp, TrendingDown, Minus, ArrowRight } from 'lucide-react'
 import { cn, fmtNumber } from '@/lib/utils'
 
@@ -11,126 +10,126 @@ export interface StatCardProps {
   value: number | string
   unit?: string
   hint?: string
+  /** Se acepta por compatibilidad; la celda ya no pinta ícono (DESIGN.md) */
   icon?: React.ComponentType<{ className?: string }>
   trend?: number | null
   trendLabel?: string
+  /** Solo `danger` colorea: el valor es un incumplimiento (vencidos, críticos) */
   tone?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info'
   href?: string
   decimals?: number
   sparkline?: number[]
+  /** Se acepta por compatibilidad; ya no hay entrada escalonada */
   index?: number
 }
 
-const TONES = {
-  default: { icon: 'bg-secondary text-secondary-foreground', value: 'text-foreground', accent: 'var(--muted-foreground)' },
-  primary: { icon: 'bg-primary/10 text-primary', value: 'text-foreground', accent: 'var(--primary)' },
-  success: { icon: 'bg-success/12 text-success-ink', value: 'text-foreground', accent: 'var(--success)' },
-  warning: { icon: 'bg-warning/15 text-warning-ink', value: 'text-foreground', accent: 'var(--warning)' },
-  danger: { icon: 'bg-destructive/12 text-danger-ink', value: 'text-danger-ink', accent: 'var(--destructive)' },
-  info: { icon: 'bg-info/12 text-info-ink', value: 'text-foreground', accent: 'var(--info)' },
-}
-
-/** Contador que anima desde 0 — hace que el dashboard se sienta vivo */
-function useCountUp(target: number, duration = 900) {
-  const [value, setValue] = React.useState(0)
-  React.useEffect(() => {
-    if (!Number.isFinite(target)) return
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setValue(target)
-      return
-    }
-    let raf = 0
-    const t0 = performance.now()
-    const tick = (t: number) => {
-      const p = Math.min((t - t0) / duration, 1)
-      const eased = 1 - Math.pow(1 - p, 3)
-      setValue(target * eased)
-      if (p < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [target, duration])
-  return value
-}
-
+/**
+ * Una celda de indicador (dirección sobria, 22/12).
+ *
+ * Etiqueta → valor → meta, sin burbuja de ícono, riel de color, count-up ni
+ * elevación. El color aparece solo cuando el valor es un incumplimiento
+ * (`tone="danger"`): el valor en rojo y un punto de 8 px junto a la
+ * etiqueta. Va dentro de un `StatStrip`, que pone el borde y los divisores.
+ */
 export function StatCard({
-  label, value, unit, hint, icon: Icon, trend, trendLabel,
-  tone = 'default', href, decimals = 0, sparkline, index = 0,
+  label, value, unit, hint, trend, trendLabel,
+  tone = 'default', href, decimals = 0, sparkline,
 }: StatCardProps) {
   const numeric = typeof value === 'number' ? value : null
-  const animated = useCountUp(numeric ?? 0)
-  const t = TONES[tone]
+  const alerta = tone === 'danger'
 
   const TrendIcon = trend == null ? Minus : trend > 0 ? TrendingUp : trend < 0 ? TrendingDown : Minus
-  const trendColor =
-    trend == null || trend === 0 ? 'text-muted-foreground' : trend > 0 ? 'text-success' : 'text-destructive'
+  const meta = trendLabel ?? hint
 
   const inner = (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: index * 0.05, ease: [0.22, 1, 0.36, 1] }}
+    <div
       className={cn(
-        'bg-card group relative overflow-hidden rounded-xl border border-border/80 p-5 shadow-[0_1px_2px_rgb(1_50_102/0.05)] transition-[border-color,box-shadow,transform] dark:shadow-none',
-        href && 'hover:border-primary/40 cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgb(1_50_102/0.35)]'
+        'bg-card group flex h-full flex-col px-4 py-4 transition-colors duration-150 ease-out lg:px-5',
+        href && 'hover:bg-surface-subtle cursor-pointer'
       )}
     >
-      {/* Riel del tono: el estado se lee antes que el número */}
-      <span aria-hidden className="absolute inset-y-4 left-0 w-[3px] rounded-r-full" style={{ background: t.accent }} />
-      <div className="flex items-start justify-between gap-3">
-        <span className="text-muted-foreground text-[13px] leading-snug font-medium">
-          {label}
-        </span>
-        {Icon && (
-          <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', t.icon)}>
-            <Icon className="size-4.5" />
-          </span>
-        )}
-      </div>
-
-      <div className="mt-3.5 flex items-baseline gap-1.5">
-        <span className={cn('font-marca text-[32px] font-bold leading-none tracking-tight tabular-nums', t.value)}>
-          {numeric != null ? fmtNumber(animated, decimals) : value}
-        </span>
-        {unit && <span className="text-muted-foreground text-sm font-medium">{unit}</span>}
-      </div>
-
-      <div className="mt-2.5 flex items-center gap-2">
-        {trend != null && (
-          <span className={cn('flex items-center gap-0.5 text-[11.5px] font-semibold tabular-nums', trendColor)}>
-            <TrendIcon className="size-3" />
-            {Math.abs(trend).toFixed(1)}%
-          </span>
-        )}
-        {(hint || trendLabel) && (
-          <span className="text-muted-foreground truncate text-[11.5px]">{trendLabel ?? hint}</span>
-        )}
+      <div className="flex items-center gap-2">
+        {alerta && <span aria-hidden className="bg-destructive size-2 shrink-0 rounded-full" />}
+        <span className="text-text-secondary min-w-0 flex-1 text-[13px] leading-4 font-medium">{label}</span>
         {href && (
-          <ArrowRight className="text-muted-foreground ml-auto size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+          <ArrowRight aria-hidden className="text-muted-foreground group-hover:text-primary size-3.5 shrink-0 transition-colors" />
         )}
       </div>
 
-      {sparkline && sparkline.length > 1 && <Sparkline data={sparkline} color={t.accent} />}
-    </motion.div>
+      <div className="mt-2 flex items-baseline gap-1">
+        <span className={cn('text-[28px] leading-8 font-semibold tracking-[-0.01em] tabular-nums', alerta ? 'text-destructive' : 'text-foreground')}>
+          {numeric != null ? fmtNumber(numeric, decimals) : value}
+        </span>
+        {unit && <span className="text-text-secondary text-sm leading-5">{unit}</span>}
+      </div>
+
+      {(trend != null || meta) && (
+        <div className="text-muted-foreground mt-1 flex min-w-0 items-center gap-2 text-[12px] leading-4">
+          {trend != null && (
+            <span className="text-text-secondary flex shrink-0 items-center gap-0.5 font-medium tabular-nums">
+              <TrendIcon aria-hidden className="size-3" />
+              {Math.abs(trend).toFixed(1)}%
+            </span>
+          )}
+          {meta && <span className="min-w-0">{meta}</span>}
+        </div>
+      )}
+
+      {sparkline && sparkline.length > 1 && <Sparkline data={sparkline} />}
+    </div>
   )
 
-  return href ? <Link href={href}>{inner}</Link> : inner
+  return href ? (
+    <Link href={href} className="focus-visible:ring-ring block h-full focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset">
+      {inner}
+    </Link>
+  ) : inner
 }
 
-function Sparkline({ data, color }: { data: number[]; color: string }) {
+/**
+ * La franja de indicadores: un solo panel con borde y celdas separadas por
+ * divisores de 1 px (4 → 2 → 1 columnas). Los divisores salen del hueco de
+ * 1 px de la grilla sobre el color del borde, así que también sirven para
+ * celdas envueltas en un botón.
+ */
+export function StatStrip({
+  children,
+  className,
+  movil = 1,
+  ...rest
+}: React.HTMLAttributes<HTMLDivElement> & {
+  children: React.ReactNode
+  className?: string
+  /** Columnas en el celular: 1 por defecto; 2 donde la pantalla lo pedía */
+  movil?: 1 | 2
+}) {
+  return (
+    <div {...rest} className={cn('border-border bg-card overflow-hidden rounded-md border', className)}>
+      <div
+        className={cn(
+          'bg-border grid gap-px xl:grid-cols-4 [&>*]:bg-card',
+          movil === 2 ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** Tendencia: trazo neutro de 1.5 px, sin relleno */
+function Sparkline({ data }: { data: number[] }) {
   const max = Math.max(...data, 1)
   const min = Math.min(...data, 0)
   const range = max - min || 1
   const w = 100
-  const h = 28
+  const h = 24
   const step = w / (data.length - 1)
   const points = data.map((d, i) => `${i * step},${h - ((d - min) / range) * h}`).join(' ')
-  const area = `0,${h} ${points} ${w},${h}`
 
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="mt-3 h-7 w-full" aria-hidden="true">
-      <polygon points={area} fill={color} opacity="0.1" />
-      <polyline points={points} fill="none" stroke={color} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="text-muted-foreground mt-3 h-6 w-full" aria-hidden="true">
+      <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   )
 }

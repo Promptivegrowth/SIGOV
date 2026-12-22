@@ -18,7 +18,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { SkeletonTable, SkeletonKpi } from '@/components/ui/skeleton'
 import { EmptyState, Progresiva } from '@/components/shared/misc'
-import { StatCard } from '@/components/shared/stat-card'
+import { StatCard, StatStrip } from '@/components/shared/stat-card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { ConfirmDialog } from '@/components/forms/form-dialog'
@@ -191,12 +191,12 @@ export function InventarioClient() {
             {Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <StatStrip>
             <StatCard index={0} label="Elementos registrados" value={stats.total} icon={Boxes} tone="primary" hint={`${types.data?.length ?? 0} tipos distintos`} />
             <StatCard index={1} label="En estado malo" value={stats.malo} icon={Wrench} tone="warning" hint="requieren intervención" />
             <StatCard index={2} label="En estado crítico" value={stats.critico} icon={TriangleAlert} tone={stats.critico ? 'danger' : 'success'} hint="atención prioritaria" />
             <StatCard index={3} label="Inspección vencida" value={stats.overdue} icon={Calendar} tone={stats.overdue ? 'warning' : 'default'} hint="pasó la fecha prevista" />
-          </div>
+          </StatStrip>
         )}
 
         {/* Distribución por estado */}

@@ -68,7 +68,7 @@ export function NotificationsBell() {
           <Bell className="size-4.5" />
           {unread > 0 && (
             // El número cabe entero (antes un punto de 16 px con texto de 12 px recortaba el «9+»)
-            <span aria-hidden className="bg-accent absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[12px] leading-none font-bold text-white ring-2 ring-background">
+            <span aria-hidden className="bg-primary text-primary-foreground ring-card absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-[4px] px-1 text-[12px] leading-none font-semibold tabular-nums ring-2">
               {unread > 9 ? '9+' : unread}
             </span>
           )}
@@ -78,12 +78,12 @@ export function NotificationsBell() {
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div>
             <h4 className="text-sm font-semibold">Notificaciones</h4>
-            <p className="text-muted-foreground text-[11px]">
+            <p className="text-muted-foreground text-[12px] leading-4">
               {unread > 0 ? `${unread} sin leer` : 'Todo al día'}
             </p>
           </div>
           {unread > 0 && (
-            <Button variant="ghost" size="sm" onClick={markAll} className="text-[11px]">
+            <Button variant="ghost" size="sm" onClick={markAll} className="text-[12px]">
               <CheckCheck className="size-3.5" />
               Marcar leídas
             </Button>
@@ -91,15 +91,15 @@ export function NotificationsBell() {
         </div>
 
         {pushState !== 'granted' && pushState !== 'unsupported' && (
-          <div className="border-b border-border bg-accent/10 px-4 py-3">
-            <p className="text-[11.5px] leading-snug">
+          <div className="bg-surface-subtle border-b border-border px-4 py-3">
+            <p className="text-text-secondary text-[12px] leading-4">
               Activa las notificaciones push para enterarte de PCIs por vencer y partes observados
               incluso con la app cerrada.
             </p>
             <Button
               size="sm"
-              variant="accent"
-              className="mt-2 h-7 text-[11px]"
+              variant="outline"
+              className="mt-2 text-[12px]"
               onClick={async () => {
                 const ok = await enablePush()
                 setPushState(pushPermission())
@@ -117,8 +117,8 @@ export function NotificationsBell() {
         <ScrollArea className="max-h-[400px]">
           {items.length === 0 ? (
             <div className="text-muted-foreground flex flex-col items-center gap-2 py-12">
-              <BellOff className="size-8 opacity-40" />
-              <p className="text-xs">Sin notificaciones</p>
+              <BellOff aria-hidden className="size-4" />
+              <p className="text-[13px]">Sin notificaciones</p>
             </div>
           ) : (
             <ul className="divide-y divide-border">
@@ -128,29 +128,29 @@ export function NotificationsBell() {
                   n.severity === 'danger' ? 'text-destructive'
                   : n.severity === 'warning' ? 'text-warning'
                   : n.severity === 'success' ? 'text-success'
-                  : 'text-info'
+                  : 'text-muted-foreground'
                 const body = (
                   <div className={cn('flex gap-3 px-4 py-3 transition-colors', !n.read_at && !n.resuelta_at && 'bg-primary/[0.04]', n.resuelta_at && 'opacity-75')}>
                     <Icon className={cn('mt-0.5 size-4 shrink-0', color)} />
                     <div className="min-w-0 flex-1">
-                      <p className={cn('text-[12.5px] leading-snug', !n.read_at && !n.resuelta_at && 'font-medium')}>
+                      <p className={cn('text-[13px] leading-5', !n.read_at && !n.resuelta_at && 'font-medium')}>
                         {n.title}
                       </p>
                       {n.resuelta_at && (
-                        <p className="text-success mt-0.5 text-[11px] font-medium">Atendido {fmtRelative(n.resuelta_at)}: {n.data?.resuelta_motivo ?? 'ya no quedan ítems pendientes de este aviso'}</p>
+                        <p className="text-success mt-0.5 text-[12px] leading-4 font-medium">Atendido {fmtRelative(n.resuelta_at)}: {n.data?.resuelta_motivo ?? 'ya no quedan ítems pendientes de este aviso'}</p>
                       )}
                       {n.body && (
-                        <p className="text-muted-foreground mt-0.5 line-clamp-2 text-[11px] leading-snug">
+                        <p className="text-muted-foreground mt-0.5 line-clamp-2 text-[12px] leading-4">
                           {n.body}
                         </p>
                       )}
-                      <p className="text-muted-foreground/70 mt-1 text-[10px]">{fmtRelative(n.actualizada_at ?? n.created_at)}{n.actualizada_at ? ' (cifra actualizada)' : ''}</p>
+                      <p className="text-muted-foreground mt-1 text-[12px] leading-4">{fmtRelative(n.actualizada_at ?? n.created_at)}{n.actualizada_at ? ' (cifra actualizada)' : ''}</p>
                     </div>
                     {!n.read_at && !n.resuelta_at && <span className="bg-primary mt-1.5 size-1.5 shrink-0 rounded-full" />}
                   </div>
                 )
                 return (
-                  <li key={n.id} className="hover:bg-secondary/40">
+                  <li key={n.id} className="hover:bg-surface-subtle">
                     {/* Resuelto: abre el PCI con todos sus estados, no el filtro que ya quedó vacío */}
                     {n.url ? <Link href={n.resuelta_at ? String(n.url).split('?')[0] : n.url} onClick={() => !n.read_at && marcarLeido(n.id)}>{body}</Link> : body}
                   </li>

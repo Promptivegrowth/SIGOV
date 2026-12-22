@@ -10,6 +10,9 @@ import { ROLES } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { Tip } from '@/components/ui/primitives'
 
+/** Las dos primeras letras del código («PRUEBA» → «PR»): el código entero no cabe en el cuadro */
+const sigla = (code: string) => code.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase()
+
 export function ServiceSwitcher({ collapsed }: { collapsed?: boolean }) {
   const { services, service, switchService, role } = useSession()
 
@@ -17,30 +20,30 @@ export function ServiceSwitcher({ collapsed }: { collapsed?: boolean }) {
     <button
       aria-label={`Contrato activo: ${service.name}. Cambiar de contrato`}
       className={cn(
-        'group flex w-full items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.05] p-2 text-left transition-colors hover:bg-white/[0.09]',
-        collapsed && 'lg:justify-center lg:p-2'
+        // Un campo plano sobre el navy: borde blanco al 16 %, sin relleno
+        'group flex min-h-11 w-full items-center gap-2.5 rounded-md border border-white/[0.16] px-2 py-1.5 text-left transition-colors duration-150 ease-out hover:bg-white/[0.06]',
+        collapsed && 'lg:justify-center lg:border-transparent lg:px-0'
       )}
     >
       <span
-        className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md text-[12px] font-bold text-white"
+        className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-[4px] text-[12px] leading-4 font-semibold text-white"
         style={{ background: service.color }}
         title={service.code}
       >
-        {/* El código completo («PRUEBA», «TAC-01»…) no cabe en el cuadro: van sus dos primeras letras */}
-        {service.code.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase()}
+        {sigla(service.code)}
       </span>
       {!collapsed && (
         <>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[12.5px] font-semibold leading-tight text-white">
+            <span className="block truncate text-[13px] leading-4 font-semibold text-white">
               {service.name}
             </span>
-            <span className="block truncate text-[12px] leading-tight text-white/55">
+            <span className="mt-0.5 block truncate text-[12px] leading-4 text-[#9FB3CC]">
               {ROLES[role].label}
               {service.contract_code ? ` · ${service.contract_code}` : ''}
             </span>
           </span>
-          <ChevronsUpDown className="size-3.5 shrink-0 text-white/40 transition-colors group-hover:text-white/70" />
+          <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-[#9FB3CC] transition-colors group-hover:text-white" />
         </>
       )}
     </button>
@@ -57,7 +60,7 @@ export function ServiceSwitcher({ collapsed }: { collapsed?: boolean }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72" sideOffset={8}>
         <DropdownMenuLabel className="flex items-center gap-1.5">
-          <Building2 className="size-3" />
+          <Building2 aria-hidden className="size-4" />
           Servicios / contratos
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -68,14 +71,15 @@ export function ServiceSwitcher({ collapsed }: { collapsed?: boolean }) {
             className="items-start gap-2.5 py-2.5"
           >
             <span
-              className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded text-[9px] font-bold text-white"
+              className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[4px] text-[12px] leading-4 font-semibold text-white"
               style={{ background: s.color }}
+              title={s.code}
             >
-              {s.code}
+              {sigla(s.code)}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-medium leading-tight">{s.name}</span>
-              <span className="text-muted-foreground block truncate text-[11px] leading-tight">
+              <span className="block truncate text-[13px] leading-5 font-medium">{s.name}</span>
+              <span className="text-muted-foreground block truncate text-[12px] leading-4">
                 {ROLES[s.role].label}
                 {s.client_name ? ` · ${s.client_name}` : ''}
               </span>
@@ -84,7 +88,7 @@ export function ServiceSwitcher({ collapsed }: { collapsed?: boolean }) {
                   .filter(([, v]) => v)
                   .slice(0, 4)
                   .map(([k]) => (
-                    <span key={k} className="bg-secondary text-secondary-foreground rounded px-1 py-px text-[9px] capitalize">
+                    <span key={k} className="border-border text-text-secondary rounded-[4px] border px-1 text-[12px] leading-4 capitalize">
                       {k}
                     </span>
                   ))}
@@ -94,7 +98,7 @@ export function ServiceSwitcher({ collapsed }: { collapsed?: boolean }) {
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <div className="text-muted-foreground px-2 py-1.5 text-[10.5px] leading-snug">
+        <div className="text-muted-foreground px-2 py-1.5 text-[12px] leading-4">
           Cada servicio mantiene su información completamente separada.
         </div>
       </DropdownMenuContent>

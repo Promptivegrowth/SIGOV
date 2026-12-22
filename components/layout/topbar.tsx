@@ -76,9 +76,8 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
 
   return (
     <>
-      <header className="glass sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border/70 px-2 sm:px-4 lg:h-16 lg:gap-3 lg:px-8">
-        {/* Hilo de la marca bajo la barra */}
-        <span aria-hidden className="pointer-events-none absolute inset-x-0 -bottom-px h-px bg-[linear-gradient(90deg,transparent,#014B97_20%,#0B8637_60%,#6BB43B_80%,transparent)] opacity-60" />
+      {/* Superficie sólida de 56 px con filete inferior de 1 px: sin vidrio ni hilo de color */}
+      <header className="bg-card border-border sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b px-2 sm:px-4 lg:gap-3 lg:px-8">
         <Button variant="ghost" size="icon" onClick={onMenuClick} className="lg:hidden" aria-label="Abrir menú">
           <Menu className="size-5" />
         </Button>
@@ -88,16 +87,16 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
         <div className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
           <ServiconMark size={24} />
           <div className="min-w-0">
-            <p className="font-marca truncate text-[16px] leading-tight font-semibold">{titulo}</p>
+            <p className="text-heading truncate text-[16px] leading-5 font-semibold">{titulo}</p>
             {subpaginas.length > 0 && (
-              <p className="text-muted-foreground truncate text-[12px] leading-tight">{subpaginas.join(' › ')}</p>
+              <p className="text-muted-foreground truncate text-[12px] leading-4">{subpaginas.join(' › ')}</p>
             )}
           </div>
         </div>
 
         {/* Escritorio: migas claras y el contrato siempre a la vista */}
         <div className="hidden min-w-0 lg:block">
-          <nav aria-label="Ubicación" className="text-muted-foreground flex min-w-0 items-center gap-1 text-[12px] leading-tight">
+          <nav aria-label="Ubicación" className="text-muted-foreground flex min-w-0 items-center gap-1 text-[12px] leading-4">
             {grupo && <span className="shrink-0">{grupo.label}</span>}
             {grupo && <ChevronRight className="size-3 shrink-0 opacity-60" aria-hidden />}
             {subpaginas.length > 0 && current ? (
@@ -112,10 +111,10 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
               </React.Fragment>
             ))}
           </nav>
-          <p className="text-muted-foreground mt-1 flex min-w-0 items-center gap-1.5 truncate text-[12px]">
+          <p className="text-muted-foreground mt-1 flex min-w-0 items-center gap-1.5 truncate text-[12px] leading-4">
             {/* El contrato, siempre a la vista: quien lleva dos servicios a
                 la vez necesita saber en cuál está antes de tocar nada */}
-            <span className="bg-primary/10 text-primary shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold tracking-wide">
+            <span className="border-border-strong text-text-secondary shrink-0 rounded-[4px] border px-1.5 font-mono text-[12px] leading-4 font-medium">
               {service.contract_code ?? service.code}
             </span>
             <span className="truncate">
@@ -129,12 +128,13 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
           <button
             onClick={() => setCmdOpen(true)}
             className={cn(
-              'text-muted-foreground hover:text-foreground hover:border-primary/30 hidden min-w-[220px] items-center gap-2 rounded-full border border-transparent bg-muted/80 px-3.5 py-2 text-[13px] transition-colors hover:bg-card md:flex'
+              // Buscador con borde, como un campo: sin píldora ni relleno gris
+              'text-muted-foreground hover:bg-surface-subtle border-border-strong bg-card hidden h-9 min-w-[240px] items-center gap-2 rounded-md border px-3 text-[13px] transition-colors duration-150 ease-out md:flex'
             )}
           >
-            <Search className="size-3.5" />
+            <Search aria-hidden className="size-4" />
             <span>Buscar…</span>
-            <kbd className="bg-card text-muted-foreground ml-auto rounded-md border border-border px-1.5 py-0.5 font-mono text-[10px]">
+            <kbd className="text-muted-foreground border-border ml-auto rounded-[4px] border px-1.5 font-mono text-[12px] leading-4">
               ⌘K
             </kbd>
           </button>
@@ -161,19 +161,19 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button aria-label="Mi cuenta" className="hover:bg-secondary ml-0.5 flex min-h-11 items-center gap-2 rounded-lg p-1 transition-colors lg:min-h-0 lg:pr-2">
+              <button aria-label="Mi cuenta" className="hover:bg-surface-subtle ml-0.5 flex min-h-11 items-center gap-2 rounded-md p-1 transition-colors lg:min-h-0 lg:pr-2">
                 <Avatar className="size-8">
                   {profile.avatar_url && <AvatarImage src={profile.avatar_url} alt={profile.full_name} />}
-                  {/* El ámbar de la cuadrilla es claro: sus iniciales van oscuras para leerse */}
-                  <AvatarFallback style={{ background: ROLES[role].color, color: role === 'jefe_cuadrilla' ? '#2A1A00' : 'white' }} className="font-semibold">
+                  {/* Iniciales navy sobre azul muy claro (en oscuro, claras sobre azul noche) */}
+                  <AvatarFallback className="bg-[#E6EDF5] font-semibold text-[#013266] dark:bg-[#1C2E47] dark:text-[#E6ECF3]">
                     {initials(profile.full_name)}
                   </AvatarFallback>
                 </Avatar>
                 <span className="hidden text-left lg:block">
-                  <span className="block max-w-[130px] truncate text-[12.5px] font-medium leading-tight">
+                  <span className="block max-w-[130px] truncate text-[13px] leading-4 font-medium">
                     {profile.full_name}
                   </span>
-                  <span className="text-muted-foreground block text-[12px] leading-tight">
+                  <span className="text-muted-foreground block text-[12px] leading-4">
                     {ROLES[role].label}
                   </span>
                 </span>
@@ -183,10 +183,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
               <DropdownMenuLabel>
                 <div className="text-foreground text-[13px] font-semibold">{profile.full_name}</div>
                 <div className="text-muted-foreground text-[12px] font-normal">{profile.email}</div>
-                <div
-                  className="mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold"
-                  style={{ background: ROLES[role].color, color: role === 'jefe_cuadrilla' ? '#2A1A00' : 'white' }}
-                >
+                <div className="border-border text-text-secondary mt-1.5 inline-flex rounded-[4px] border px-1.5 text-[12px] leading-5 font-medium">
                   {ROLES[role].label}
                 </div>
               </DropdownMenuLabel>
@@ -219,7 +216,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
                       mounted && theme === t.v ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary/60'
                     )}
                   >
-                    <t.icon className="size-3.5" />
+                    <t.icon aria-hidden className="size-4" />
                     {t.label}
                   </button>
                 ))}

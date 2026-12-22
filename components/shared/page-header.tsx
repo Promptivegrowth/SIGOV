@@ -1,18 +1,25 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
+import { NAV } from '@/lib/constants'
+import { grupoDeRuta } from '@/components/layout/menu-grupos'
 import { cn } from '@/lib/utils'
 
 /**
  * La cabecera de cada apartado.
  *
- * Rediseño 21/12 (solo presentación): la banda azul de la marca, la misma
- * noche del ingreso, con retícula, curvas de nivel, el filete azul-verde-lima
- * y el ícono del apartado en marca de agua. La banda trae su propio tema
- * (`.sigov-banda` en globals.css), así que las acciones, pestañas y filtros
- * que cada pantalla pone aquí se adaptan sin tocarlas. Mismas props.
+ * Dirección sobria (22/12, docs/DESIGN.md): sin banda, sin fondo, sobre el
+ * fondo de la página. Caption (el grupo del menú) → H1 → una línea de meta →
+ * acciones a la derecha → pestañas o filtros al pie, cerrados por un filete
+ * de 1 px. Sin sello, marca de agua ni filete de color. Mismas props: el
+ * ícono se acepta pero ya no se pinta.
+ *
+ * Un título «X · Y» se lee como caption «X» + H1 «Y» (el H1 no lleva «·»).
+ * Sin «·», el caption es el grupo del menú al que pertenece la ruta.
  */
 export function PageHeader({
   title,
   description,
-  icon: Icon,
   actions,
   className,
   children,
@@ -24,41 +31,39 @@ export function PageHeader({
   className?: string
   children?: React.ReactNode
 }) {
+  const pathname = usePathname()
+  const corte = title.indexOf(' · ')
+  const delTitulo = corte > 0 ? title.slice(0, corte) : undefined
+  const h1 = corte > 0 ? title.slice(corte + 3) : title
+  // El apartado activo es la ruta más específica (/ssoma/hallazgos gana a /ssoma)
+  const actual = NAV.filter((n) => pathname === n.href || pathname.startsWith(`${n.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]
+  const grupo = actual ? grupoDeRuta(actual.href)?.label : undefined
+  const caption = delTitulo ?? grupo
+
   return (
-    <div className={cn('sigov-banda', className)}>
-      {Icon && (
-        <span aria-hidden className="sigov-marca-agua pointer-events-none absolute top-1/2 right-6 -z-10 hidden -translate-y-1/2 text-white/[0.06] md:block lg:right-12">
-          <Icon className="size-40 stroke-[1.25]" />
-        </span>
-      )}
-      <div className="px-4 pt-5 pb-6 lg:px-8 lg:pt-7 lg:pb-8">
-        <div className="flex min-w-0 flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 items-start gap-4">
-            {Icon && (
-              <span className="sigov-sello hidden size-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,.18),0_10px_24px_-12px_rgba(0,0,0,.6)] ring-1 ring-white/20 backdrop-blur-sm sm:flex">
-                <Icon className="size-6" />
-              </span>
-            )}
-            <div className="sigov-titulo min-w-0">
-              <h1 className="font-marca truncate text-[24px] leading-tight font-bold tracking-tight lg:text-[30px]">{title}</h1>
-              <span aria-hidden className="sigov-filete mt-2 block h-[3px] w-16 rounded-full bg-[linear-gradient(90deg,#6BB43B_0%,#9BE15D_100%)] shadow-[0_0_12px_rgba(107,180,59,.6)]" />
-              {description && (
-                <p className="mt-2.5 max-w-2xl text-[13.5px] leading-snug text-white/75">
-                  {description}
-                </p>
-              )}
-            </div>
-          </div>
-          {/* max-w-full: con muchas acciones el grupo baja de línea y se
-              reparte en filas, en vez de salirse de la pantalla por la derecha */}
-          {actions && <div className="sigov-titulo flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:max-w-full sm:justify-end">{actions}</div>}
+    <header className={cn('px-4 pt-4 lg:px-8 lg:pt-6', children ? 'border-border border-b' : 'pb-3 lg:pb-4', className)}>
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1">
+          {/* En el celular la cabecera es compacta: solo el título y las acciones */}
+          {caption && (
+            <p className="text-text-secondary mb-1 hidden truncate text-[13px] leading-4 font-medium sm:block">{caption}</p>
+          )}
+          <h1 className="text-heading text-[20px] leading-7 font-semibold tracking-[-0.01em] text-balance sm:text-[24px] sm:leading-8">
+            {h1}
+          </h1>
+          {description && (
+            <p className="text-muted-foreground mt-1 hidden max-w-3xl text-[13px] leading-5 sm:block">{description}</p>
+          )}
         </div>
-        {children && <div className="mt-5">{children}</div>}
+        {/* max-w-full: con muchas acciones el grupo baja de línea y se
+            reparte en filas, en vez de salirse de la pantalla por la derecha */}
+        {actions && <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:max-w-full sm:justify-end">{actions}</div>}
       </div>
-    </div>
+      {children && <div className="mt-4">{children}</div>}
+    </header>
   )
 }
 
 export function PageBody({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cn('sigov-entrada px-4 py-5 lg:px-8 lg:py-6', className)}>{children}</div>
+  return <div className={cn('px-4 py-4 lg:px-8 lg:py-6', className)}>{children}</div>
 }

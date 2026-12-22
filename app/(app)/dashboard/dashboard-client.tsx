@@ -11,7 +11,7 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
-import { StatCard } from '@/components/shared/stat-card'
+import { StatCard, StatStrip } from '@/components/shared/stat-card'
 import {
   DateRangeTabs, rangeFromPreset, type DatePresetKey,
   EmptyState, SemaforoBadge, Progresiva, ProgressBar,
@@ -137,7 +137,7 @@ function PanelGeneral() {
               {Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <StatStrip>
               {/* Ronda 7 (R7-MR-06): el metrado no se suma entre unidades («76 und» mezclaba m³, m², m, jgo y und) */}
               <StatCard
                 index={0}
@@ -180,7 +180,7 @@ function PanelGeneral() {
                 hint={`${fmtNumber(k?.produccion?.partes ?? 0)} partes diarios`}
                 href="/campo"
               />
-            </div>
+            </StatStrip>
           )}
         </section>
 

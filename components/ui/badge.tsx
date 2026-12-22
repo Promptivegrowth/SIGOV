@@ -4,20 +4,26 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 const badgeVariants = cva(
-  // Rediseño 21/12: píldora con borde interior del mismo tono; el texto de
-  // cada estado usa su «tinta» (--*-ink), que sí pasa AA sobre el fondo tenue.
-  'inline-flex items-center justify-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 transition-colors',
+  // Rediseño sobrio (22/12/2026): rectángulo de 4 px con filete de 1 px,
+  // neutro por defecto. El tono solo para estados reales; el texto usa la
+  // «tinta» de cada estado, que pasa AA sobre su fondo tenue.
+  'inline-flex items-center justify-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs leading-4 font-medium w-fit whitespace-nowrap shrink-0 tabular-nums [&>svg]:size-3 transition-colors',
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-primary text-primary-foreground',
-        secondary: 'border-transparent bg-secondary text-secondary-foreground',
-        destructive: 'border-transparent bg-destructive text-destructive-foreground',
-        outline: 'text-foreground border-border',
-        success: 'border-success/25 bg-success/12 text-success-ink',
-        warning: 'border-warning/35 bg-warning/15 text-warning-ink',
-        info: 'border-info/25 bg-info/10 text-info-ink',
-        accent: 'border-accent/25 bg-accent/12 text-accent-ink',
+        default: 'border-neutral-border bg-neutral-bg text-neutral-ink',
+        neutral: 'border-neutral-border bg-neutral-bg text-neutral-ink',
+        secondary: 'border-neutral-border bg-neutral-bg text-neutral-ink',
+        outline: 'border-border-strong bg-transparent text-text-secondary',
+        success: 'border-success-border bg-success-bg text-success-ink',
+        warning: 'border-warning-border bg-warning-bg text-warning-ink',
+        danger: 'border-danger-border bg-danger-bg text-danger-ink',
+        destructive: 'border-danger-border bg-danger-bg text-danger-ink',
+        info: 'border-info-border bg-info-bg text-info-ink',
+        observado: 'border-observado-border bg-observado-bg text-observado-ink',
+        accent: 'border-observado-border bg-observado-bg text-observado-ink',
+        // El único estado con relleno sólido
+        vencido: 'border-transparent bg-sem-vencido text-sem-vencido-foreground',
       },
     },
     defaultVariants: { variant: 'default' },

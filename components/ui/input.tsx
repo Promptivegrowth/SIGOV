@@ -11,11 +11,12 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
       type={type}
       data-slot="input"
       className={cn(
-        'border-input bg-card flex h-9 w-full min-w-0 rounded-lg border px-3 py-1 text-sm shadow-xs max-lg:h-11 max-lg:text-base transition-[color,box-shadow,border-color] outline-none',
+        'border-border-strong bg-card flex h-9 w-full min-w-0 rounded-md border px-3 py-1 text-sm max-lg:h-11 max-lg:text-base transition-[color,box-shadow,border-color] duration-150 outline-none',
         'file:text-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium',
-        'placeholder:text-muted-foreground/70',
-        'focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20',
-        'aria-invalid:border-destructive aria-invalid:ring-destructive/20',
+        'placeholder:text-text-tertiary',
+        // Foco: anillo de 2 px en el token --ring, con separación
+        'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+        'aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive',
         'disabled:cursor-not-allowed disabled:opacity-50',
         className
       )}
@@ -31,9 +32,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<'tex
       ref={ref}
       data-slot="textarea"
       className={cn(
-        'border-input bg-card flex min-h-16 w-full rounded-lg border px-3 py-2 text-sm shadow-xs max-lg:text-base transition-[color,box-shadow] outline-none',
-        'placeholder:text-muted-foreground/70',
-        'focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20',
+        'border-border-strong bg-card flex min-h-16 w-full rounded-md border px-3 py-2 text-sm max-lg:text-base transition-[color,box-shadow] duration-150 outline-none',
+        'placeholder:text-text-tertiary',
+        // Foco: anillo de 2 px en el token --ring, con separación
+        'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         'disabled:cursor-not-allowed disabled:opacity-50',
         className
       )}
