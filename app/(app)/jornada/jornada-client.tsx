@@ -98,7 +98,7 @@ export function JornadaClient() {
   if (!crew) {
     return (
       <>
-        <PageHeader icon={ClipboardList} title="Mi Jornada"
+        <PageHeader icon={ClipboardList} title="Mi jornada"
           description="El resumen del día de tu cuadrilla." />
         <PageBody>
           <Card><CardContent className="p-0">
@@ -150,7 +150,7 @@ export function JornadaClient() {
     <>
       <PageHeader
         icon={ClipboardList}
-        title="Mi Jornada"
+        title="Mi jornada"
         description={`${profile.full_name.split(' ')[0]} · ${crew.name}. Consulta y gestiona tu jornada de trabajo.`}
       />
 
@@ -228,7 +228,7 @@ export function JornadaClient() {
                                 {a.section_name} · {a.prog_start_txt}
                               </span>
                             </span>
-                            <Badge variant="outline" className={cn('shrink-0', st?.className)}>
+                            <Badge variant={st?.variant ?? 'neutral'} className={cn('shrink-0', a.status === 'cancelado' && 'line-through')}>
                               {st?.label ?? a.status}
                             </Badge>
                           </li>

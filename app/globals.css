@@ -240,6 +240,8 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  /* Alias de estado: borde izquierdo de los avisos (border-l-danger), punto, etc. */
+  --color-danger: var(--destructive);
   --color-destructive: var(--destructive);
   --color-destructive-hover: var(--destructive-hover);
   --color-destructive-foreground: var(--destructive-foreground);
@@ -355,23 +357,9 @@
 }
 
 @layer utilities {
-  /* ── Superficies de marca ─────────────────────────────────────────── */
-  /* Sin degradados: navy plano (aún usado en campo-client) */
-  .bg-brand-gradient { background-color: var(--brand-deep); }
-
   /* La barra lateral es navy plano; el foco va en blanco sobre el azul */
   .sigov-sidebar { background: var(--sidebar); }
   .sigov-sidebar :focus-visible { outline-color: #FFFFFF; }
-  /* Sobre el azul del menú, los estados van en sus tonos claros */
-  .sigov-sidebar .text-success { color: #8FD16A; }
-  .sigov-sidebar .text-warning { color: #F7C948; }
-  .sigov-sidebar .text-info { color: #8EC5FF; }
-
-  /* Sin efecto: siguen referenciadas en pantallas; el barrido quita los usos */
-  .bg-mesh { background: none; }
-  .hazard-stripe { background: none; }
-  /* Antes vidrio esmerilado; ahora superficie sólida */
-  .glass { background-color: var(--card); }
 
   /* ── Texto numérico tabular para tablas de metrados ───────────────── */
   .tnum { font-variant-numeric: tabular-nums; }
@@ -384,12 +372,6 @@
 
   .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
   .safe-top { padding-top: env(safe-area-inset-top, 0px); }
-
-  /* Sin entrada escalonada: la clase queda inerte mientras haya usos */
-  .stagger { }
-
-  /* Sin pulso: inerte mientras haya usos */
-  .pulse-ring { }
 }
 
 /* MapLibre: adaptar controles al tema */
@@ -477,14 +459,6 @@
   .sigov-orbita, .sigov-pieza, .sigov-barra::after { animation: none; }
   .sigov-pieza { opacity: 1; }
 }
-
-/* ═══ Clases decorativas retiradas (22/12/2026) ═════════════════════════
-   Retícula, carril, foto que se acerca, tarjetas que flotan, halo que late
-   y brillo del botón: fuera por DESIGN.md. Quedan inertes mientras alguna
-   pantalla aún las nombre; el barrido elimina los usos. */
-.sigov-reticula, .sigov-carril, .sigov-pulso { background: none; }
-.sigov-carril { overflow: hidden; }
-.sigov-acercar, .sigov-flotar, .sigov-brillo { }
 
 /* Rediseño 21/12: los textos de estado que las pantallas pintan con el tono
    vivo (text-warning en «Por validar», «Subsanado», etc.) pasan a su tinta

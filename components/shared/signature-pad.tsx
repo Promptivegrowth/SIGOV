@@ -120,7 +120,7 @@ export function SignaturePadDialog({
         </DialogHeader>
 
         {signerName && (
-          <p className="text-[12.5px]">
+          <p className="text-[13px]">
             Firma de <span className="font-semibold">{signerName}</span>
           </p>
         )}
@@ -134,7 +134,7 @@ export function SignaturePadDialog({
             )}
           />
           {empty && (
-            <span className="text-muted-foreground pointer-events-none absolute inset-0 flex items-center justify-center text-[12.5px]">
+            <span className="text-muted-foreground pointer-events-none absolute inset-0 flex items-center justify-center text-[13px]">
               Traza tu firma aquí
             </span>
           )}

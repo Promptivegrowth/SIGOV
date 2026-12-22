@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { SkeletonList, SkeletonKpi } from '@/components/ui/skeleton'
+import { SkeletonList, SkeletonStatStrip } from '@/components/ui/skeleton'
 import { BandejaPartes } from '@/components/campo/bandeja-partes'
 import { EmptyState, rangeFromPreset, DATE_PRESETS, type DatePresetKey } from '@/components/shared/misc'
 import { useEstadoDeSesion, usePosicionDeSesion } from '@/lib/hooks/use-estado-sesion'
@@ -202,9 +202,7 @@ export function CampoClient() {
 
         {/* KPIs: lo que espera revisión primero (rediseño 22/12) */}
         {stats.isLoading ? (
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}
-          </div>
+          <SkeletonStatStrip cells={3} columnas={3} />
         ) : (() => {
           const pu = stats.data?.porUnidad ?? []
           const u = totalUnico(pu)
@@ -223,7 +221,7 @@ export function CampoClient() {
             <Cifra key="ev" etiqueta="Evidencias (30 días)" icono={Camera} tono="azul" valor={fmtNumber(stats.data?.evidencias ?? 0)} />,
           ]
           return (
-            <StatStrip aria-label="Cifras del periodo" movil={2}>
+            <StatStrip aria-label="Cifras del periodo" movil={2} columnas={3}>
               {esBandeja ? [kpiValidar, ...resto] : [...resto, kpiValidar]}
             </StatStrip>
           )
@@ -345,7 +343,7 @@ export function CampoClient() {
                     </div>
 
                     <div className="flex shrink-0 flex-col items-end gap-1">
-                      <Badge className={st.className}>{st.label}</Badge>
+                      <Badge variant={st.variant}>{st.label}</Badge>
                       {o.reviewed_at && (
                         <span className="text-muted-foreground hidden text-[12px] sm:inline">
                           revisado {fmtRelative(o.reviewed_at)}

@@ -38,8 +38,8 @@ export function DialogoConflicto({ abierto, campos, version, actor, alRecargar, 
           </DialogDescription>
         </DialogHeader>
         <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full text-[12.5px]">
-            <thead className="bg-secondary/60 text-muted-foreground text-[11.5px]"><tr>
+          <table className="w-full text-[13px]">
+            <thead className="bg-secondary/60 text-muted-foreground text-xs"><tr>
               <th className="px-3 py-2 text-left font-medium">Campo</th>
               <th className="px-3 py-2 text-left font-medium">Guardado por el otro usuario</th>
               <th className="px-3 py-2 text-left font-medium">Tu borrador</th>

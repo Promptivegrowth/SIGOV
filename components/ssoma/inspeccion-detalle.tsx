@@ -72,7 +72,7 @@ export function InspeccionDetalle({ id }: { id: string }) {
 
   return (
     <>
-      <PageHeader title={`Detalle de inspección · ${i.codigo}`} description={`${tipo.t}${i.objeto ? ' · ' + i.objeto : ''} · ${i.crew_name ?? 'Sin cuadrilla'}`}
+      <PageHeader mono title={`Detalle de inspección · ${i.codigo}`} description={`${tipo.t}${i.objeto ? ' · ' + i.objeto : ''} · ${i.crew_name ?? 'Sin cuadrilla'}`}
         actions={puedeRevisar && (
           <>
             <Button variant="outline" onClick={() => window.dispatchEvent(new CustomEvent('ssoma-revision', { detail: 'borrador' }))}><Save className="size-4" />Guardar borrador</Button>

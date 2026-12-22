@@ -379,6 +379,7 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
   return (
     <>
       <PageHeader
+        mono={!!p}
         title={p ? `PCI · ${p.code}` : 'PCI'}
         description={p?.title && p.title !== p.code ? p.title : undefined}
         actions={
@@ -807,7 +808,7 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
                         <span className="mt-1 flex flex-wrap items-center gap-1.5">
                           {(() => {
                             const est = estadoPci(r)
-                            return <span className={cn('rounded-md px-1.5 py-px text-xs font-medium', est.className)}>{est.label}</span>
+                            return <Badge variant={est.variant}>{est.label}</Badge>
                           })()}
                           {(r.requires_evidence || r.evidence_count > 0) && (
                             <span className="sm:hidden">

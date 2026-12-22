@@ -387,7 +387,7 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
           <div className="space-y-5">
             {p.reason && <p className="text-[13px]">«{p.reason}»</p>}
             {p.status === 'observado' && p.review_note && (
-              <p className="bg-danger-bg text-danger-ink rounded-md px-3 py-2 text-[13px] border-l-[3px] border-l-destructive">
+              <p className="bg-danger-bg text-danger-ink rounded-md px-3 py-2 text-[13px] border-l-[3px] border-l-danger">
                 <AlertTriangle className="mr-1 inline size-3.5" />
                 Observación de COVINCA: «{p.review_note}»
               </p>
@@ -490,7 +490,7 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
             )}
 
             {errorAccion && (
-              <p role="alert" className="bg-danger-bg text-danger-ink rounded-md px-3 py-2 text-[13px] border-l-[3px] border-l-destructive">
+              <p role="alert" className="bg-danger-bg text-danger-ink rounded-md px-3 py-2 text-[13px] border-l-[3px] border-l-danger">
                 <AlertTriangle className="mr-1 inline size-3.5" />{errorAccion}
               </p>
             )}

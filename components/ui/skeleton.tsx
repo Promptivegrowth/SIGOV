@@ -1,20 +1,40 @@
 import { cn } from '@/lib/utils'
+import { StatStrip } from '@/components/shared/stat-card'
 
 function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
   return <div data-slot="skeleton" className={cn('skeleton rounded-sm', className)} {...props} />
 }
 
-/** Skeleton con la FORMA REAL de una tarjeta de KPI */
-function SkeletonKpi() {
+/**
+ * Una celda de indicador en carga, con la forma de `StatCard`: etiqueta →
+ * valor → meta, sin borde propio ni ícono (el borde lo pone la franja).
+ */
+function SkeletonKpi({ className }: { className?: string }) {
   return (
-    <div className="bg-card rounded-lg border border-border p-5">
-      <div className="flex items-start justify-between">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="size-9 rounded-lg" />
-      </div>
-      <Skeleton className="mt-4 h-8 w-32" />
-      <Skeleton className="mt-2 h-3 w-40" />
+    <div aria-hidden className={cn('bg-card px-4 py-4 lg:px-5', className)}>
+      <Skeleton className="h-3 w-24" />
+      <Skeleton className="mt-3 h-6 w-20 sm:h-7 sm:w-28" />
+      <Skeleton className="mt-2 h-3 w-32 max-w-full" />
     </div>
+  )
+}
+
+/** La franja de indicadores en carga: mismas columnas que la `StatStrip` real */
+function SkeletonStatStrip({
+  cells = 4,
+  columnas,
+  movil = 2,
+  className,
+}: {
+  cells?: number
+  columnas?: 2 | 3 | 4 | 5 | 6
+  movil?: 1 | 2
+  className?: string
+}) {
+  return (
+    <StatStrip aria-busy="true" aria-label="Cargando indicadores" movil={movil} columnas={columnas ?? (Math.min(Math.max(cells, 2), 6) as 2 | 3 | 4 | 5 | 6)} className={className}>
+      {Array.from({ length: cells }).map((_, i) => <SkeletonKpi key={i} />)}
+    </StatStrip>
   )
 }
 
@@ -88,4 +108,4 @@ function SkeletonList({ rows = 5 }: { rows?: number }) {
   )
 }
 
-export { Skeleton, SkeletonKpi, SkeletonTable, SkeletonChart, SkeletonMap, SkeletonList }
+export { Skeleton, SkeletonKpi, SkeletonStatStrip, SkeletonTable, SkeletonChart, SkeletonMap, SkeletonList }

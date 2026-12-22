@@ -742,7 +742,7 @@ export function CentroReportes() {
           {previa?.estado === 'cargando' ? <div className="grid h-40 place-items-center" role="status"><span className="text-muted-foreground flex items-center gap-2 text-[13px]"><Loader2 className="text-primary size-5 animate-spin" />Armando la vista previa…</span></div>
             : previa?.estado === 'vacia' ? <div className="text-muted-foreground grid h-40 place-items-center text-center text-[13px]"><span><strong className="text-foreground block text-sm">0 registros</strong>Sin registros con estos filtros: no hay nada que previsualizar.</span></div>
             : previa?.estado === 'error' ? (
-              <div role="alert" className="bg-danger-bg text-danger-ink space-y-2 rounded-md border-l-[3px] border-l-destructive p-4 text-[13px]">
+              <div role="alert" className="bg-danger-bg text-danger-ink space-y-2 rounded-md border-l-[3px] border-l-danger p-4 text-[13px]">
                 <p className="font-semibold">No se pudo mostrar la vista previa.</p><p>{previa.error}</p>
                 <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => void abrirPrevia()}>Reintentar</Button>
                   <Button size="sm" variant="outline" onClick={() => { cerrarPrevia(); exportar('pdf') }}>Descargar el PDF</Button></div>

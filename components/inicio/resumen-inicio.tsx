@@ -7,7 +7,7 @@ import {
   FileStack, RefreshCw, ChevronRight, ArrowRight, type LucideIcon,
 } from 'lucide-react'
 import { usePendingCounts } from '@/lib/hooks/use-pending-counts'
-import { SkeletonKpi, SkeletonList } from '@/components/ui/skeleton'
+import { SkeletonStatStrip, SkeletonList } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { StatStrip } from '@/components/shared/stat-card'
@@ -154,7 +154,7 @@ export function ResumenInicio({
   if (cargando) {
     return (
       <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}</div>
+        <SkeletonStatStrip cells={4} />
         <div className="grid gap-4 xl:grid-cols-[1.45fr_1fr]">
           <div className="bg-card rounded-lg border border-border p-4"><SkeletonList rows={5} /></div>
           <div className="bg-card rounded-lg border border-border p-4"><SkeletonList rows={4} /></div>
@@ -169,7 +169,7 @@ export function ResumenInicio({
   return (
     <div className="space-y-6">
       {!!error && (
-        <div className="border-l-destructive bg-danger-bg rounded-md border-l-[3px] px-4 py-3 text-[13px]">
+        <div className="border-l-danger bg-danger-bg rounded-md border-l-[3px] px-4 py-3 text-[13px]">
           No se pudo cargar el Inicio: {mensajeAmigable(error)}. Usa Actualizar para reintentar.
         </div>
       )}
@@ -325,7 +325,7 @@ function Kpi({ etiqueta, valor, de, pie, barra, href, onClick, alerta }: {
         )}
       </span>
       <span className="mt-2 flex items-baseline gap-1">
-        <span className={cn('text-[28px] leading-8 font-semibold tracking-[-0.01em] tabular-nums', alerta ? 'text-destructive' : 'text-foreground')}>{valor}</span>
+        <span className={cn('text-xl leading-7 font-semibold tracking-[-0.01em] tabular-nums sm:text-[28px] sm:leading-8', alerta ? 'text-destructive' : 'text-foreground')}>{valor}</span>
         {de && <span className="text-text-secondary text-sm leading-5 tabular-nums">/ {de}</span>}
       </span>
       {barra != null && (

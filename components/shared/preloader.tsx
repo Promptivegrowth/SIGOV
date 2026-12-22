@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ServiconMark } from '@/components/shared/logo'
 
@@ -99,7 +100,10 @@ export function PantallaDeCarga({
   )
 }
 
-/** El mismo giro, en tamaño de botón: para esperas dentro de una pantalla. */
+/**
+ * Espera dentro de una pantalla (sobrio, DESIGN.md): un indicador pequeño y
+ * neutro, sin el isotipo en órbita. Con «reducir movimiento» queda quieto.
+ */
 export function CargandoEnLinea({
   mensaje,
   className,
@@ -108,9 +112,9 @@ export function CargandoEnLinea({
   className?: string
 }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center gap-3 py-12', className)}>
-      <LogoEnMovimiento size={56} />
-      {mensaje && <p className="text-muted-foreground text-xs">{mensaje}</p>}
+    <div role="status" className={cn('flex flex-col items-center justify-center gap-3 py-12', className)}>
+      <Loader2 aria-hidden className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none" />
+      <p className={cn('text-muted-foreground text-xs', !mensaje && 'sr-only')}>{mensaje ?? 'Cargando…'}</p>
     </div>
   )
 }

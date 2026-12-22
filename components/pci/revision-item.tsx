@@ -28,6 +28,7 @@ import { carpetaPci, carpetaPlazo } from '@/lib/covinca'
 import { mensajeAmigable } from '@/lib/errores'
 import { DocumentosItem } from './documentos-item'
 import { useVolver } from '@/lib/hooks/use-volver'
+import { SegmentedControl } from '@/components/ui/primitives'
 
 /**
  * «Revisión del ítem» (maquetas V02/V06, V11/V12, V13/V14; guía 3.6 y 9.3–9.7).
@@ -215,16 +216,21 @@ export function RevisionItem({ pciId, itemId }: { pciId: string; itemId: string 
         {/* Escritorio: fotos a la izquierda y decisión a la derecha. Celular: fotos → decisión → historial. */}
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-4 xl:col-start-1">
-            <div className="bg-surface-subtle border-border flex max-w-full gap-0.5 overflow-x-auto rounded-md border p-0.5 sm:inline-flex">
-              {([['evidencia', 'Evidencia', ImageIcon], ['observaciones', 'Observaciones', MessageSquare], ['historial', 'Historial', History], ['documentos', 'Documentos', FileText]] as const).map(([k, t, Icono]) => (
-                <button key={k} onClick={() => irA(k)} aria-current={tab === k ? 'page' : undefined}
-                  className={cn('flex h-11 shrink-0 items-center gap-1.5 rounded-sm border px-3 text-[13px] font-medium whitespace-nowrap transition-colors lg:h-8',
-                    tab === k ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary hover:text-foreground border-transparent')}>
-                  <Icono className="size-3.5" />{t}
-                  {k === 'observaciones' && (obs.data ?? []).some((o) => o.estado !== 'cerrada') && <span className="bg-observado size-1.5 rounded-full" />}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              ariaLabel="Secciones del ítem"
+              mode="tabs"
+              value={tab}
+              onChange={irA}
+              options={[
+                { value: 'evidencia', label: 'Evidencia', icon: ImageIcon },
+                {
+                  value: 'observaciones', label: 'Observaciones', icon: MessageSquare,
+                  extra: (obs.data ?? []).some((o) => o.estado !== 'cerrada') ? <span aria-label="con observaciones abiertas" className="bg-observado size-1.5 rounded-full" /> : undefined,
+                },
+                { value: 'historial', label: 'Historial', icon: History },
+                { value: 'documentos', label: 'Documentos', icon: FileText },
+              ]}
+            />
 
             {tab === 'evidencia' && (
               <TabEvidencia item={i} fotos={autorizadas} pendientes={pendientes} cargando={fotos.isLoading} marcas={marcas}

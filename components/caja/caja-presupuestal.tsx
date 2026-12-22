@@ -206,7 +206,7 @@ function DetalleRendicion({ r, puedeRevisar, cerrar, alCambiar }: { r: any; pued
           <div className="min-w-0 rounded-md border border-border p-2"><p className="text-muted-foreground text-[12px]">Aprobado</p><p className="truncate font-semibold tabular-nums">{soles(r.aprobadoMonto)}</p></div>
           <div className="min-w-0 rounded-md border border-border p-2"><p className="text-muted-foreground text-[12px]">Ejecutado</p><p className="truncate font-semibold tabular-nums">{soles(r.rendido)}</p></div>
         </div>
-        {r.estado === 'observada' && r.motivo && <p className="bg-danger-bg text-danger-ink border-l-destructive rounded-md border-l-[3px] p-2"><strong>Observación:</strong> {r.motivo}</p>}
+        {r.estado === 'observada' && r.motivo && <p className="bg-danger-bg text-danger-ink border-l-danger rounded-md border-l-[3px] p-2"><strong>Observación:</strong> {r.motivo}</p>}
         <p className="font-semibold">Adjuntos ({r.gastos.filter((g: any) => g.storage_path).length})</p>
         {r.gastos.filter((g: any) => g.storage_path).map((g: any, i: number) => (
           <button key={`a${i}`} type="button" onClick={() => ver(g.storage_path)} className="hover:bg-surface-subtle flex min-h-11 w-full items-center gap-2 rounded-md border border-border p-2 text-left lg:min-h-0"><Eye className="size-3.5" /><span className="flex-1 truncate">{String(g.storage_path).split('/').pop()}</span><Download className="text-info-ink size-3.5" /></button>

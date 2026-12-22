@@ -39,7 +39,7 @@ export function SemaforoDonut({ data, total }: { data: Record<string, any>; tota
         <div className="relative h-[168px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
-              <Pie
+              <Pie isAnimationActive={false}
                 data={rows}
                 dataKey="value"
                 nameKey="label"

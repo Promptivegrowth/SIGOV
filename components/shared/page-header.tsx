@@ -1,5 +1,6 @@
 'use client'
 
+import * as React from 'react'
 import { usePathname } from 'next/navigation'
 import { NAV } from '@/lib/constants'
 import { grupoDeRuta } from '@/components/layout/menu-grupos'
@@ -16,6 +17,18 @@ import { cn } from '@/lib/utils'
  *
  * Un título «X · Y» se lee como caption «X» + H1 «Y» (el H1 no lleva «·»).
  * Sin «·», el caption es el grupo del menú al que pertenece la ruta.
+ *
+ * Ranuras:
+ * - `actions`: a la derecha del título. Con 3 o más acciones, por debajo de
+ *   xl bajan bajo el título (no estrujan el H1); el título además pide un
+ *   ancho mínimo antes de compartir la fila.
+ * - `tabs`: las pestañas de la página, al ras del filete inferior (`-mb-px`:
+ *   el subrayado de 2 px de la activa pisa el filete). No hacen falta
+ *   márgenes negativos en el que llama. Junto a ellas puede ir `tabsExtra`
+ *   (una fecha, un filtro corto), alineado a la derecha.
+ * - `children`: lo que va al pie (filtros, un «volver»), como siempre.
+ * - `mono`: el H1 es un código (p. ej. «Detalle de inspección · INS-005» →
+ *   caption «Detalle de inspección», H1 «INS-005» en Geist Mono).
  */
 export function PageHeader({
   title,
@@ -23,6 +36,9 @@ export function PageHeader({
   actions,
   className,
   children,
+  tabs,
+  tabsExtra,
+  mono = false,
 }: {
   title: string
   description?: string
@@ -30,6 +46,12 @@ export function PageHeader({
   actions?: React.ReactNode
   className?: string
   children?: React.ReactNode
+  /** Pestañas de la página, al ras del filete inferior */
+  tabs?: React.ReactNode
+  /** Algo corto a la derecha de las pestañas (fecha, filtro) */
+  tabsExtra?: React.ReactNode
+  /** El H1 es un código: va en mono */
+  mono?: boolean
 }) {
   const pathname = usePathname()
   const corte = title.indexOf(' · ')
@@ -39,16 +61,18 @@ export function PageHeader({
   const actual = NAV.filter((n) => pathname === n.href || pathname.startsWith(`${n.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]
   const grupo = actual ? grupoDeRuta(actual.href)?.label : undefined
   const caption = delTitulo ?? grupo
+  const apilar = contarAcciones(actions) >= 3
+  const conPie = Boolean(children || tabs)
 
   return (
-    <header className={cn('px-4 pt-4 lg:px-8 lg:pt-6', children ? 'border-border border-b' : 'pb-3 lg:pb-4', className)}>
-      <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0 flex-1">
+    <header className={cn('px-4 pt-4 lg:px-8 lg:pt-6', conPie ? 'border-border border-b' : 'pb-3 lg:pb-4', className)}>
+      <div className={cn('flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-3', apilar && 'max-xl:flex-col max-xl:items-stretch')}>
+        <div className="min-w-0 flex-1 basis-72">
           {/* En el celular la cabecera es compacta: solo el título y las acciones */}
           {caption && (
             <p className="text-text-secondary mb-1 hidden truncate text-[13px] leading-4 font-medium sm:block">{caption}</p>
           )}
-          <h1 className="text-heading text-[20px] leading-7 font-semibold tracking-[-0.01em] text-balance sm:text-[24px] sm:leading-8">
+          <h1 className={cn('text-heading text-[20px] leading-7 font-semibold tracking-[-0.01em] text-balance sm:text-[24px] sm:leading-8', mono && 'font-mono tracking-normal')}>
             {h1}
           </h1>
           {description && (
@@ -57,11 +81,33 @@ export function PageHeader({
         </div>
         {/* max-w-full: con muchas acciones el grupo baja de línea y se
             reparte en filas, en vez de salirse de la pantalla por la derecha */}
-        {actions && <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:max-w-full sm:justify-end">{actions}</div>}
+        {actions && (
+          <div className={cn('flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:max-w-full sm:justify-end', apilar && 'max-xl:sm:w-full max-xl:sm:justify-start')}>
+            {actions}
+          </div>
+        )}
       </div>
       {children && <div className="mt-4">{children}</div>}
+      {tabs && (
+        <div className="-mb-px mt-4 flex min-w-0 items-end justify-between gap-3">
+          <div className="min-w-0 flex-1">{tabs}</div>
+          {tabsExtra && <div className="text-muted-foreground hidden shrink-0 pb-3 text-xs sm:block">{tabsExtra}</div>}
+        </div>
+      )}
     </header>
   )
+}
+
+/** Cuántas acciones hay (mira dentro de un fragmento o de un div envoltorio) */
+function contarAcciones(nodo: React.ReactNode): number {
+  let n = 0
+  React.Children.forEach(nodo, (c) => {
+    if (!c && c !== 0) return
+    if (React.isValidElement(c) && (c.type === React.Fragment || c.type === 'div')) {
+      n += contarAcciones((c.props as { children?: React.ReactNode }).children)
+    } else n += 1
+  })
+  return n
 }
 
 export function PageBody({ className, children }: { className?: string; children: React.ReactNode }) {

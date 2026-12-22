@@ -305,7 +305,7 @@ function DetalleRendicion({ m, cerrar, onRevisar, verComprobante }: { m: any | n
           <div className="min-w-0 rounded-md border border-border p-2"><p className="text-muted-foreground text-[12px]">Aprobado</p><p className="truncate font-semibold tabular-nums">{m.aprobado == null ? '—' : soles(m.aprobado)}</p></div>
           <div className="min-w-0 rounded-md border border-border p-2"><p className="text-muted-foreground text-[12px]">Ejecutado</p><p className="truncate font-semibold tabular-nums">{soles(m.ejecutado)}</p></div>
         </div>
-        {m.nota && <div className="bg-danger-bg rounded-md p-2.5 border-l-[3px] border-l-destructive"><p className="text-danger-ink flex items-center gap-1 font-semibold"><AlertTriangle className="size-4" />Observación</p><p>{m.nota}</p></div>}
+        {m.nota && <div className="bg-danger-bg rounded-md p-2.5 border-l-[3px] border-l-danger"><p className="text-danger-ink flex items-center gap-1 font-semibold"><AlertTriangle className="size-4" />Observación</p><p>{m.nota}</p></div>}
         {m.justificacion && !m.archivo && <p className="bg-warning-bg rounded-md p-2 border-l-[3px] border-l-warning"><strong>Sin comprobante:</strong> {m.justificacion}</p>}
         <div>
           <p className="mb-1 flex items-center gap-1 font-semibold"><Paperclip className="size-3.5" />Adjuntos ({m.archivo ? 1 : 0})</p>
@@ -657,7 +657,7 @@ export function ConciliacionCaja({ cajas }: { cajas: any[] }) {
             </CardContent>
           </Card>
           {Math.abs(pendiente) > 0.004 && (
-            <div className="bg-danger-bg text-danger-ink rounded-md p-3 text-[13px] border-l-[3px] border-l-destructive">
+            <div className="bg-danger-bg text-danger-ink rounded-md p-3 text-[13px] border-l-[3px] border-l-danger">
               <p><AlertTriangle className="mr-1 inline size-4" /><strong>Discrepancia detectada:</strong> el saldo declarado ({soles(declarado)}) es {soles(Math.abs(diferencia))} {diferencia < 0 ? 'menor' : 'mayor'} que el saldo esperado ({soles(esperado)}).</p>
               <p>La diferencia de {soles(Math.abs(pendiente))} está pendiente de aclaración. No se forzará el saldo ni se borrarán movimientos.</p>
             </div>
@@ -690,7 +690,7 @@ export function ConciliacionCaja({ cajas }: { cajas: any[] }) {
                 <div className={cn('min-w-0 rounded-md p-2', Math.abs(diferencia) > 0.004 ? 'bg-danger-bg text-danger-ink' : 'bg-success-bg text-success-ink')}><p className="text-[12px]">Diferencia</p><p className="truncate font-semibold tabular-nums">{soles(diferencia)}</p></div>
               </div>
               {estado.data?.cerrado ? <p className="bg-success-bg text-success-ink rounded-md p-2.5 border-l-[3px] border-l-success"><CheckCircle2 className="mr-1 inline size-4" /><strong>Período cerrado</strong> · {fmtDateTime(estado.data.cerrado_at)}</p>
-                : estado.data?.bloqueado ? <div className="bg-danger-bg rounded-md p-2.5 border-l-[3px] border-l-destructive"><p className="text-danger-ink flex items-center gap-1 font-semibold"><Lock className="size-4" />Cierre bloqueado</p><p>{estado.data.motivo_bloqueo}</p></div>
+                : estado.data?.bloqueado ? <div className="bg-danger-bg rounded-md p-2.5 border-l-[3px] border-l-danger"><p className="text-danger-ink flex items-center gap-1 font-semibold"><Lock className="size-4" />Cierre bloqueado</p><p>{estado.data.motivo_bloqueo}</p></div>
                 : <p className="bg-success-bg text-success-ink rounded-md p-2.5 border-l-[3px] border-l-success"><Check className="mr-1 inline size-4" />Sin diferencia pendiente: el período se puede cerrar.</p>}
               <div>
                 <p className="mb-1 flex items-center gap-1 font-semibold"><Paperclip className="size-3.5" />Adjuntos ({(c.aclaraciones ?? []).filter((a: any) => a.adjunto).length})</p>
@@ -733,7 +733,7 @@ export function ConciliacionCaja({ cajas }: { cajas: any[] }) {
             <DialogHeader><DialogTitle>Revisar cierre del período</DialogTitle><DialogDescription>{nombreCaja} · {fmtDate(f.desde)} – {fmtDate(f.hasta)}</DialogDescription></DialogHeader>
             <div className="space-y-2 text-[13px]">
               {estado.data?.cerrado ? <p className="text-success-ink font-semibold">El período ya está cerrado ({fmtDateTime(estado.data.cerrado_at)}).</p>
-                : estado.data?.bloqueado ? <p className="bg-danger-bg text-danger-ink rounded-md p-2.5 border-l-[3px] border-l-destructive"><Lock className="mr-1 inline size-4" /><strong>Cierre bloqueado.</strong> {estado.data.motivo_bloqueo}</p>
+                : estado.data?.bloqueado ? <p className="bg-danger-bg text-danger-ink rounded-md p-2.5 border-l-[3px] border-l-danger"><Lock className="mr-1 inline size-4" /><strong>Cierre bloqueado.</strong> {estado.data.motivo_bloqueo}</p>
                 : <p className="bg-success-bg text-success-ink rounded-md p-2.5 border-l-[3px] border-l-success">Sin diferencia pendiente de aclaración. Puedes cerrar el período.</p>}
               <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setDlg('')}>Cancelar</Button><Button onClick={cerrar} disabled={!!estado.data?.bloqueado || !!estado.data?.cerrado}><Clock className="size-4" />Cerrar período</Button></div>
             </div>

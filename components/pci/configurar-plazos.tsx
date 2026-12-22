@@ -13,6 +13,7 @@ import { etiquetaPlazo } from '@/lib/hooks/use-plazos-pci'
 import { cn, fmtDate, fmtDateTime, fmtNumber } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { leerPlazosDelOficio, numeroDePci, pciDelNombre, type PlazosDelOficio } from '@/lib/oficio-plazos'
+import { SegmentedControl } from '@/components/ui/primitives'
 
 /**
  * «Configuración de plazos» (maquetas 06/07 IMPORTACION_PLAZOS; guía 3.2).
@@ -199,14 +200,16 @@ export function PlazosDelPci({ pciId, editable, alGuardar }: { pciId: string; ed
               : `Fecha base ${fmtDate(d.fecha_base)} + N días.`}
           </CardDescription>
         </div>
-        <div className="bg-surface-subtle border-border inline-flex gap-0.5 rounded-md border p-0.5">
-          {([['vigente', 'Vigente'], ['historial', `Historial (${(d.versiones ?? []).length})`]] as const).map(([k, t]) => (
-            <button key={k} onClick={() => setVista(k)} className={cn('rounded-sm border px-3 py-1 text-[13px] font-medium',
-              vista === k ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary border-transparent')}>{t}</button>
-          ))}
-          {editable && <button onClick={editar} className={cn('rounded-sm border px-3 py-1 text-[13px] font-medium',
-            vista === 'editar' ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary border-transparent')}>Cambiar plazos</button>}
-        </div>
+        <SegmentedControl
+          ariaLabel="Vista de los plazos"
+          value={vista}
+          onChange={(k) => (k === 'editar' ? editar() : setVista(k))}
+          options={[
+            { value: 'vigente', label: 'Vigente' },
+            { value: 'historial', label: `Historial (${(d.versiones ?? []).length})` },
+            ...(editable ? [{ value: 'editar' as const, label: 'Cambiar plazos' }] : []),
+          ]}
+        />
       </CardHeader>
       <CardContent className="space-y-3">
         {vista === 'vigente' && (

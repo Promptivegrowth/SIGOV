@@ -243,7 +243,89 @@ function PopoverContent({ className, align = 'center', sideOffset = 6, ...props 
   )
 }
 
+// ─── Control segmentado ───────────────────────────────────────────────────
+export interface SegmentedOption<T extends string> {
+  value: T
+  label: React.ReactNode
+  icon?: React.ComponentType<{ className?: string }>
+  /** Cifra al lado del texto (tabular, terciaria) */
+  count?: React.ReactNode
+  /** Algo más tras el texto (p. ej. un punto de estado) */
+  extra?: React.ReactNode
+  disabled?: boolean
+  title?: string
+}
+
+/**
+ * Selector de vista o filtro (DESIGN.md · Tabs): grupo con borde, 32 px en
+ * escritorio y 44 en el celular; la opción activa en blanco con borde. Nunca
+ * parte el texto («30 días» va en una línea): si no cabe, el grupo se desliza.
+ *
+ * - `mode="pressed"` (por defecto): botones con `aria-pressed` (filtros).
+ * - `mode="tabs"`: `role="tablist"` + `aria-selected` (cambia de sección).
+ * - `fill`: en el celular ocupa todo el ancho con opciones iguales.
+ * - `size="sm"`: 32 px también en el celular (barras densas, paneles).
+ * - `value={null}` deja todas sin marcar; `onChange` recibe la opción tocada.
+ */
+function SegmentedControl<T extends string>({
+  options, value, onChange, ariaLabel, size = 'md', mode = 'pressed', fill = false, className, optionClassName,
+}: {
+  options: readonly SegmentedOption<T>[]
+  value: T | null
+  onChange: (v: T) => void
+  ariaLabel: string
+  size?: 'sm' | 'md'
+  mode?: 'pressed' | 'tabs'
+  fill?: boolean
+  className?: string
+  optionClassName?: string
+}) {
+  const tabs = mode === 'tabs'
+  return (
+    <div
+      role={tabs ? 'tablist' : 'group'}
+      aria-label={ariaLabel}
+      className={cn(
+        'border-border bg-surface-subtle no-scrollbar max-w-full items-stretch gap-0.5 overflow-x-auto rounded-md border p-0.5',
+        size === 'md' ? 'h-11 lg:h-8' : 'h-8',
+        fill ? 'flex w-full sm:inline-flex sm:w-auto' : 'inline-flex',
+        className
+      )}
+    >
+      {options.map((o) => {
+        const on = value === o.value
+        const Icono = o.icon
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role={tabs ? 'tab' : undefined}
+            aria-selected={tabs ? on : undefined}
+            aria-pressed={tabs ? undefined : on}
+            disabled={o.disabled}
+            title={o.title}
+            onClick={() => onChange(o.value)}
+            className={cn(
+              'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-sm border px-3 text-[13px] leading-4 font-medium whitespace-nowrap transition-colors duration-150 ease-out',
+              'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50',
+              fill && 'flex-1 sm:flex-none',
+              on ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary hover:text-foreground border-transparent',
+              optionClassName
+            )}
+          >
+            {Icono && <Icono className="size-3.5 shrink-0" />}
+            {o.label}
+            {o.count != null && <span className="text-muted-foreground tabular-nums">{o.count}</span>}
+            {o.extra}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 export {
+  SegmentedControl,
   Avatar, AvatarImage, AvatarFallback,
   Separator, Progress, Switch, Checkbox,
   TooltipProvider, TooltipRoot, TooltipTrigger, TooltipContent, Tip,

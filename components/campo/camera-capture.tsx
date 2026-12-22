@@ -225,7 +225,6 @@ export function CameraCapture({
             {/* Guías de encuadre */}
             <div className="pointer-events-none absolute inset-0">
               <div className="absolute inset-6 rounded-lg border-2 border-white/15" />
-              <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/70 to-transparent" />
             </div>
 
             {/* Previsualización de lo que se quemará en la foto */}

@@ -259,7 +259,7 @@ function FichaVehiculo({ v, a, c, tab, setTab, cerrar, onAsignar }: { v: any; a:
         ) : <p className="text-muted-foreground">Sin asignación vigente.</p>}
         {!ap.apto && (<>
           <p className="bg-warning-bg text-warning-ink flex items-center gap-1.5 rounded-md p-2 border-l-[3px] border-l-warning"><AlertTriangle className="size-4" />Pendiente de habilitación documental</p>
-          <p className="bg-danger-bg text-danger-ink flex items-center gap-1.5 rounded-md p-2 border-l-[3px] border-l-destructive"><Ban className="size-4" />No permite circular mientras {ap.motivo?.toLowerCase()}.</p>
+          <p className="bg-danger-bg text-danger-ink flex items-center gap-1.5 rounded-md p-2 border-l-[3px] border-l-danger"><Ban className="size-4" />No permite circular mientras {ap.motivo?.toLowerCase()}.</p>
         </>)}
         <div className="flex flex-wrap gap-2"><Button onClick={() => onAsignar({ vehicle_id: v.id })}>Revisar asignación</Button><Button variant="outline" onClick={() => setTab('historial')}><History className="size-4" />Ver historial</Button></div>
       </>)}
@@ -407,7 +407,7 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
               <p className="col-span-2"><span className="text-muted-foreground block text-[12px]">Motivo</span><strong>{sel.motivo ?? '—'}</strong></p>
               {sel.tipo === 'equipo' && <p><span className="text-muted-foreground block text-[12px]">Horas de uso</span><strong>{fmtNumber(sel.horas, 1)} h</strong></p>}
             </div>
-            {sel.estado === 'conflicto' && <p className="bg-danger-bg text-danger-ink rounded-md p-2 border-l-[3px] border-l-destructive"><strong>Conflicto de horario: revisar disponibilidad.</strong> El recurso tiene otra asignación en el mismo rango.</p>}
+            {sel.estado === 'conflicto' && <p className="bg-danger-bg text-danger-ink rounded-md p-2 border-l-[3px] border-l-danger"><strong>Conflicto de horario: revisar disponibilidad.</strong> El recurso tiene otra asignación en el mismo rango.</p>}
             {(!sel.hasta || sel.hasta >= hoy()) && <FinalizarAsignacion sel={sel} />}
             <p className="text-muted-foreground">Las asignaciones registradas no se editan: se finalizan con fecha y motivo, o se registra una nueva (queda en el historial).</p>
             <p className="font-semibold">Historial</p>

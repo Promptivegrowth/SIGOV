@@ -68,7 +68,7 @@ export function BottomNav() {
                     </span>
                   )}
                 </span>
-                {/* El mismo nombre que en el menú del rol («Reporte Diario» para la cuadrilla) */}
+                {/* El mismo nombre que en el menú del rol («Reporte diario» para la cuadrilla) */}
                 <span className={cn('max-w-full truncate text-[12px] leading-4', active ? 'font-semibold' : 'font-medium')}>
                   {item.href === '/dashboard' ? 'Inicio' : rotuloDeNav(item, role)}
                 </span>

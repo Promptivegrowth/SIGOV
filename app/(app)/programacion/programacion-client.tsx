@@ -10,7 +10,7 @@ import {
   CalendarRange, ChevronLeft, ChevronRight, Plus, Upload, Send,
   Zap, CircleCheck, Users, LayoutGrid, List, TriangleAlert,
   Pencil, Trash2, Search, X, CalendarDays, CopyPlus, Undo2, FileSpreadsheet,
-  Image as ImageIcon, MessageSquareReply, Hourglass, ChevronDown,
+  Image as ImageIcon, MessageSquareReply, Hourglass,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
@@ -26,7 +26,7 @@ import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState, Progresiva, ProgressBar } from '@/components/shared/misc'
 import { Tip, Tabs, TabsList, TabsTrigger } from '@/components/ui/primitives'
 import { StatCard, StatStrip } from '@/components/shared/stat-card'
-import * as Menu from '@radix-ui/react-dropdown-menu'
+import { MenuFila } from '@/components/shared/menu-fila'
 import { Input } from '@/components/ui/input'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -487,7 +487,8 @@ export function ProgramacionClient() {
             <>
               {view !== 'grilla' && <ObservacionesPorProgramar lunes={toISODate(monday)} />}
               {/* Una primaria + «Guardar borrador»; lo demás en «Más acciones» */}
-              <MasAcciones
+              <MenuFila
+                rotulo="Más acciones"
                 opciones={[
                   { t: 'Importar', icono: Upload, href: '/importar?kind=programacion' },
                   { t: 'Formato COVINCA', icono: FileSpreadsheet, onClick: () => setFormato(true), disabled: !rows.length },
@@ -1023,11 +1024,8 @@ function PlanChip({ item, canEdit, onEdit }: { item: any; canEdit?: boolean; onE
 // ═══════════════════════════════════════════════════════════════════════════
 const POR_PAGINA = 50
 
-/** Estado de la partida → tono del Badge (solo estados reales llevan color) */
-const VARIANTE_PLAN: Record<string, 'neutral' | 'info' | 'success' | 'warning' | 'danger'> = {
-  programado: 'neutral', en_curso: 'info', por_validar: 'info', ejecutado: 'success',
-  suspendido: 'danger', reprogramado: 'warning', cancelado: 'neutral',
-}
+/** Estado de la partida → tono del Badge (lib/constants: PLAN_ITEM_STATUS.variant) */
+const variantePlan = (s: string) => PLAN_ITEM_STATUS[s as keyof typeof PLAN_ITEM_STATUS]?.variant ?? 'neutral'
 
 function ListView({
   rows, pagina, onPagina, canEdit, onEdit, onDelete, onValidar,
@@ -1060,7 +1058,7 @@ function ListView({
                   <p className="font-semibold leading-snug">{r.activity_name}</p>
                   <p className="text-muted-foreground text-xs">{fmtDate(r.scheduled_on)} · {r.crew_name ? r.crew_name.replace(/^Cuadrilla /, '') : 'Sin asignar'}</p>
                 </div>
-                <Badge variant={VARIANTE_PLAN[r.status] ?? 'neutral'} className={cn('shrink-0', r.status === 'cancelado' && 'line-through')}>
+                <Badge variant={variantePlan(r.status)} className={cn('shrink-0', r.status === 'cancelado' && 'line-through')}>
                   {r.status === 'suspendido' && <Zap />}
                   {st.label}
                 </Badge>
@@ -1143,7 +1141,7 @@ function ListView({
                     <ProgressBar value={Number(r.progress_pct ?? 0)} showValue />
                   </TableCell>
                   <TableCell>
-                    <Badge variant={VARIANTE_PLAN[r.status] ?? 'neutral'} className={cn(r.status === 'cancelado' && 'line-through')}>
+                    <Badge variant={variantePlan(r.status)} className={cn(r.status === 'cancelado' && 'line-through')}>
                       {r.status === 'suspendido' && <Zap />}
                       {st.label}
                     </Badge>
@@ -1355,33 +1353,3 @@ function AvanceDiario({ itemId, unidad, meta }: { itemId: string; unidad?: strin
   )
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-/** «Más acciones»: las acciones secundarias de la cabecera en un menú */
-function MasAcciones({ opciones }: {
-  opciones: { t: string; icono?: React.ComponentType<{ className?: string }>; href?: string; onClick?: () => void; disabled?: boolean }[]
-}) {
-  return (
-    <Menu.Root>
-      <Menu.Trigger asChild>
-        <Button variant="outline">
-          Más acciones
-          <ChevronDown className="size-4" />
-        </Button>
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content align="end" sideOffset={4} className="bg-popover text-popover-foreground shadow-overlay border-border z-50 min-w-52 rounded-md border p-1 text-sm">
-          {opciones.map((o) => {
-            const I = o.icono
-            const contenido = <>{I && <I className="text-muted-foreground size-4" />}{o.t}</>
-            return (
-              <Menu.Item key={o.t} asChild={!!o.href && !o.disabled} disabled={o.disabled} onSelect={o.onClick}
-                className="data-[highlighted]:bg-surface-subtle flex min-h-9 cursor-pointer items-center gap-2 rounded-sm px-2.5 outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 max-lg:min-h-11">
-                {o.href && !o.disabled ? <Link href={o.href}>{contenido}</Link> : <span className="flex items-center gap-2">{contenido}</span>}
-              </Menu.Item>
-            )
-          })}
-        </Menu.Content>
-      </Menu.Portal>
-    </Menu.Root>
-  )
-}

@@ -18,7 +18,7 @@ import { ProgramarObservacion } from './programar-observacion'
  * 26/10): el supervisor las ve con todo lo registrado y las jala a la
  * semana que está armando.
  */
-export function ObservacionesPorProgramar({ lunes }: { lunes: string }) {
+export function ObservacionesPorProgramar({ lunes, size = 'default' }: { lunes: string; size?: 'default' | 'sm' }) {
   const { service } = useSession()
   const sb = React.useMemo(() => createClient(), [])
   const [abierto, setAbierto] = React.useState(false)
@@ -42,7 +42,7 @@ export function ObservacionesPorProgramar({ lunes }: { lunes: string }) {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setAbierto(true)}>
+      <Button variant="outline" size={size} onClick={() => setAbierto(true)}>
         <MessageSquareWarning className="size-4" />
         Observaciones de campo
         {n > 0 && <Badge variant="neutral" className="ml-1">{n}</Badge>}

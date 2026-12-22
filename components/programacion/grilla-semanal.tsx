@@ -185,7 +185,7 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
   return (
     <div className="space-y-4">
       {/* Tres cifras en una franja (sin riel, burbuja ni tinte) */}
-      <StatStrip className="sm:[&>div]:grid-cols-3 xl:[&>div]:grid-cols-3">
+      <StatStrip columnas={3}>
         <StatCard label="Filas de actividad" value={lineas.length}
           hint={`Una fila por partida (agrupa ${rows.filter((r) => r.status !== 'cancelado').length - domingo} actividades de lun. a sáb.)${domingo ? ` · ${domingo} del domingo fuera del formato` : ''}`} />
         <StatCard label="Vinculadas" value={vinculadas} hint="Desde el banco de observaciones" />
@@ -204,7 +204,7 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
             <SiPuede modulo="programacion" accion="exportar"><Button size="sm" variant="outline" onClick={() => tablaPdf(nombre, [tabla()])} disabled={!lineas.length}><FileDown className="size-4" />PDF</Button></SiPuede>
             <SiPuede modulo="programacion" accion="exportar"><Button size="sm" variant="outline" onClick={() => tablaXlsx(nombre, [{ ...tabla(), hoja: 'Programación semanal' }])} disabled={!lineas.length}><FileSpreadsheet className="size-4" />Excel</Button></SiPuede>
             <Button size="sm" variant="outline" onClick={() => setHistorial(true)} disabled={!plan}><History className="size-4" />Historial</Button>
-            {canEdit && <ObservacionesPorProgramar lunes={toISODate(monday)} />}
+            {canEdit && <ObservacionesPorProgramar lunes={toISODate(monday)} size="sm" />}
             {canEdit && <Button size="sm" onClick={onAgregar}><Plus className="size-4" />Agregar actividad</Button>}
           </div>
         </CardHeader>

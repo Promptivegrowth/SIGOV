@@ -40,4 +40,7 @@ function Badge({
   return <Comp data-slot="badge" className={cn(badgeVariants({ variant }), className)} {...props} />
 }
 
-export { Badge, badgeVariants }
+/** Las variantes de `<Badge>`; los mapas de estado de lib/constants.ts usan las tonales */
+type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>['variant']>
+
+export { Badge, badgeVariants, type BadgeVariant }

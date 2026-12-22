@@ -103,7 +103,7 @@ export function SelectorDeSemana({
         // que la gente intenta primero cuando se pierde navegando
         title={actual ? 'Semana en curso' : 'Volver a la semana en curso'}
       >
-        <span className="block text-[12.5px] font-semibold leading-tight">{semana.etiqueta}</span>
+        <span className="block text-[13px] font-semibold leading-tight">{semana.etiqueta}</span>
         <span className="text-muted-foreground block text-[10.5px] leading-tight">
           {actual ? `Semana en curso · ${String(semana.numero).padStart(2, '0')}` : `Semana ${String(semana.numero).padStart(2, '0')}`}
         </span>

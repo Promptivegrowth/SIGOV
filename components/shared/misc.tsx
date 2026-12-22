@@ -166,7 +166,7 @@ export function DateRangeTabs({
 }) {
   // Grupo segmentado con borde: 32 px en escritorio, 44 en el celular (dedo)
   return (
-    <div role="group" aria-label="Periodo" className="border-border bg-surface-subtle inline-flex h-11 items-stretch rounded-md border p-0.5 lg:h-8">
+    <div role="group" aria-label="Periodo" className="border-border bg-surface-subtle no-scrollbar inline-flex h-11 max-w-full items-stretch overflow-x-auto rounded-md border p-0.5 lg:h-8">
       {DATE_PRESETS.map((p) => (
         <button
           key={p.key}
@@ -174,7 +174,7 @@ export function DateRangeTabs({
           aria-pressed={value === p.key}
           onClick={() => onChange(p.key)}
           className={cn(
-            'focus-visible:ring-ring rounded-[4px] border px-3 text-[13px] leading-4 font-medium transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:outline-none',
+            'focus-visible:ring-ring shrink-0 rounded-[4px] border px-3 text-[13px] leading-4 font-medium whitespace-nowrap transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:outline-none',
             value === p.key
               ? 'bg-card text-foreground border-border-strong'
               : 'text-text-secondary hover:text-foreground border-transparent'

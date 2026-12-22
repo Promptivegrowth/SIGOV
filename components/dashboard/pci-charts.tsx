@@ -38,9 +38,9 @@ export function PciPorPlazo({ data }: { data: any[] }) {
           <YAxis tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} stroke="var(--border-strong)" />
           <Tooltip contentStyle={CAJA} />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          <Bar dataKey="Atendidos" stackId="a" fill="var(--success)" />
-          <Bar dataKey="Abiertos" stackId="a" fill="var(--warning)" />
-          <Bar dataKey="Vencidos" stackId="a" fill="var(--destructive)" radius={[2, 2, 0, 0]} />
+          <Bar isAnimationActive={false} dataKey="Atendidos" stackId="a" fill="var(--success)" />
+          <Bar isAnimationActive={false} dataKey="Abiertos" stackId="a" fill="var(--warning)" />
+          <Bar isAnimationActive={false} dataKey="Vencidos" stackId="a" fill="var(--destructive)" radius={[2, 2, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -57,8 +57,8 @@ export function PciTendencia({ data }: { data: any[] }) {
           <YAxis tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} stroke="var(--border-strong)" />
           <Tooltip contentStyle={CAJA} />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          <Line type="monotone" dataKey="Agregados" stroke="var(--primary)" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="Levantados" stroke="var(--text-tertiary)" strokeWidth={2} dot={false} />
+          <Line isAnimationActive={false} type="monotone" dataKey="Agregados" stroke="var(--primary)" strokeWidth={2} dot={false} />
+          <Line isAnimationActive={false} type="monotone" dataKey="Levantados" stroke="var(--text-tertiary)" strokeWidth={2} dot={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>

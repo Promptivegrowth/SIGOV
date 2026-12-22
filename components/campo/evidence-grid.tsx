@@ -265,7 +265,7 @@ export function EvidenceGrid({
                     'absolute inset-x-0 bottom-0 bg-black/60 px-1 py-0.5 text-center text-[12px] leading-tight font-medium text-white'
                   )}
                 >
-                  {EVIDENCE_PHASE[e.phase as keyof typeof EVIDENCE_PHASE].label.toUpperCase()}
+                  {EVIDENCE_PHASE[e.phase as keyof typeof EVIDENCE_PHASE].label}
                 </span>
               </button>
             ))}
@@ -403,7 +403,7 @@ export function EvidenceGrid({
               </div>
               <div className="p-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge className={EVIDENCE_PHASE[zoom.phase as keyof typeof EVIDENCE_PHASE].className}>
+                  <Badge variant={EVIDENCE_PHASE[zoom.phase as keyof typeof EVIDENCE_PHASE].variant}>
                     {EVIDENCE_PHASE[zoom.phase as keyof typeof EVIDENCE_PHASE].label}
                   </Badge>
                   <Badge variant="success" className="gap-1">

@@ -498,7 +498,7 @@ export function MapaDeInventario() {
                   </div>
                 </div>
                 {elegido.observado && (
-                  <div className="bg-danger-bg border-destructive/25 rounded-md border px-3 py-2 border-l-[3px] border-l-destructive">
+                  <div className="bg-danger-bg border-destructive/25 rounded-md border px-3 py-2 border-l-[3px] border-l-danger">
                     <p className="text-destructive text-[12px] font-semibold">Observado en campo</p>
                     <p className="text-muted-foreground text-[12px]">{elegido.observacion}</p>
                   </div>

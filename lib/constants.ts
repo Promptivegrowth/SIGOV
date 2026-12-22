@@ -84,7 +84,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { href: '/dashboard',    label: 'Dashboard',     labelPorRol: { jefe_cuadrilla: 'Inicio' },
     icon: LayoutDashboard, roles: ['admin','supervisor','residente','ing_seguridad','visor','jefe_cuadrilla'] },
-  { href: '/jornada',      label: 'Mi Jornada',    icon: ClipboardList,
+  { href: '/jornada',      label: 'Mi jornada',    icon: ClipboardList,
     roles: ['jefe_cuadrilla'], module: 'campo' },
   // Matriz de funciones (Elvis, 14/11): SSOMA consulta la programación y el reporte diario
   { href: '/programacion', label: 'Programación',  icon: CalendarRange,
@@ -92,9 +92,9 @@ export const NAV: NavItem[] = [
   { href: '/pci',          label: 'PCIs',          icon: TriangleAlert,
     roles: ['admin','supervisor','residente','jefe_cuadrilla','visor'], module: 'pci', field: true, badge: 'pci' },
   { href: '/campo',        label: 'Campo',
-    labelPorRol: { jefe_cuadrilla: 'Reporte Diario', visor: 'Ejecución / Campo', admin: 'Reportes Diarios' },
+    labelPorRol: { jefe_cuadrilla: 'Reporte diario', visor: 'Ejecución / Campo', admin: 'Reportes diarios' },
     icon: HardHat, roles: ['admin','supervisor','residente','jefe_cuadrilla','visor','ing_seguridad'], module: 'campo', field: true, badge: 'sync' },
-  { href: '/caja',         label: 'Caja chica',    labelPorRol: { jefe_cuadrilla: 'Registro de Gastos / Mi Caja' },
+  { href: '/caja',         label: 'Caja chica',    labelPorRol: { jefe_cuadrilla: 'Registro de gastos / Mi caja' },
     icon: Wallet, roles: ['admin','supervisor','residente','jefe_cuadrilla'], module: 'caja' },
   // Regla 1.2: pedir materiales no es tarea del Jefe de Cuadrilla, así que
   // el apartado no figura en su menú (la base tampoco le deja crear pedidos).
@@ -105,7 +105,7 @@ export const NAV: NavItem[] = [
   { href: '/evidencias',   label: 'Fotos / Evidencias',
     labelPorRol: { visor: 'Fotografías', ing_seguridad: 'Evidencias SSOMA' },
     icon: Camera, roles: ['admin','supervisor','residente','ing_seguridad','jefe_cuadrilla','visor'], module: 'campo' },
-  { href: '/avance',       label: 'Mi Avance',     icon: BarChart3,
+  { href: '/avance',       label: 'Mi avance',     icon: BarChart3,
     roles: ['jefe_cuadrilla'], module: 'campo' },
   { href: '/sincronizacion', label: 'Sincronización', icon: RefreshCw,
     roles: ['jefe_cuadrilla', 'supervisor', 'residente', 'admin', 'ing_seguridad'], badge: 'sync' },
@@ -233,11 +233,32 @@ export const SEMAFORO = {
 
 export type Semaforo = keyof typeof SEMAFORO
 
+/**
+ * Variantes de `<Badge>` (components/ui/badge.tsx) para los mapas de estado.
+ * Cada mapa trae `variant` (lo preferido: `<Badge variant={x.variant}>`) y
+ * `className` con las mismas clases de token, para los que aún la pasan.
+ */
+export type TonoEstado = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'observado' | 'vencido'
+
+export const TONO_CLASE: Record<TonoEstado, string> = {
+  neutral:   'border-neutral-border bg-neutral-bg text-neutral-ink',
+  success:   'border-success-border bg-success-bg text-success-ink',
+  warning:   'border-warning-border bg-warning-bg text-warning-ink',
+  danger:    'border-danger-border bg-danger-bg text-danger-ink',
+  info:      'border-info-border bg-info-bg text-info-ink',
+  observado: 'border-observado-border bg-observado-bg text-observado-ink',
+  vencido:   'border-transparent bg-sem-vencido text-sem-vencido-foreground',
+}
+
+/**
+ * Prioridad: siempre neutra (DESIGN.md). Alta y Crítica llevan `punto`: quien
+ * la pinte suma un punto rojo de 6 px delante del texto.
+ */
 export const PCI_PRIORITY = {
-  baja:    { label: 'Baja',    className: 'bg-muted text-muted-foreground' },
-  media:   { label: 'Media',   className: 'bg-info/15 text-info' },
-  alta:    { label: 'Alta',    className: 'bg-warning/20 text-warning' },
-  critica: { label: 'Crítica', className: 'bg-destructive/15 text-destructive' },
+  baja:    { label: 'Baja',    variant: 'neutral', punto: false, className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
+  media:   { label: 'Media',   variant: 'neutral', punto: false, className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
+  alta:    { label: 'Alta',    variant: 'neutral', punto: true,  className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
+  critica: { label: 'Crítica', variant: 'neutral', punto: true,  className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
 } as const
 
 /**
@@ -253,13 +274,13 @@ export const PCI_ABIERTO: readonly string[] = ['abierto', 'en_atencion', 'vencid
  * revisarse. «rechazado» queda solo por compatibilidad: ya no se usa.
  */
 export const PCI_ITEM_STATUS = {
-  pendiente:   { label: 'Por atender',            className: 'bg-muted text-muted-foreground' },
-  en_atencion: { label: 'En ejecución',           className: 'bg-info/15 text-info' },
+  pendiente:   { label: 'Por atender',            variant: 'neutral', className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
+  en_atencion: { label: 'En ejecución',           variant: 'info', className: 'border-info-border bg-info-bg text-info-ink' },
   // REV3-OBS-03: con sus tres fotos queda «Por validar»; «Conforme» es lo que aprobó COVINCA
-  levantado:   { label: 'Por validar',            className: 'bg-warning/20 text-warning' },
-  observado:   { label: 'Observado',              className: 'bg-destructive/15 text-destructive' },
-  subsanado:   { label: 'Subsanado · por validar', className: 'bg-warning/20 text-warning' },
-  validado:    { label: 'Conforme',               className: 'bg-success/20 text-success' },
+  levantado:   { label: 'Por validar',            variant: 'info', className: 'border-info-border bg-info-bg text-info-ink' },
+  observado:   { label: 'Observado',              variant: 'observado', className: 'border-observado-border bg-observado-bg text-observado-ink' },
+  subsanado:   { label: 'Subsanado · por validar', variant: 'info', className: 'border-info-border bg-info-bg text-info-ink' },
+  validado:    { label: 'Conforme',               variant: 'success', className: 'border-success-border bg-success-bg text-success-ink' },
 } as const
 
 /**
@@ -270,15 +291,15 @@ export const PCI_ITEM_STATUS = {
 export function estadoPci(i: { status: string; validado_servicon_at?: string | null; observado_entidad?: string | null; publicacion_version?: number | null; publicacion_pendiente?: boolean | null }) {
   if (['levantado', 'subsanado'].includes(i.status) && i.validado_servicon_at) {
     // Ronda 6 (PCI-03): validado sin publicar ≠ publicado (vN) esperando la decisión de COVINCA
-    if (publicadoPci(i)) return { clave: 'validado_servicon', label: `Publicado v${i.publicacion_version} · pendiente de decisión COVINCA`, className: 'bg-info/15 text-info' }
-    return { clave: 'validado_servicon', label: 'Validado SERVICON · sin publicar', className: 'bg-info/15 text-info' }
+    if (publicadoPci(i)) return { clave: 'validado_servicon', label: `Publicado v${i.publicacion_version} · pendiente de decisión COVINCA`, variant: 'info' as TonoEstado, className: TONO_CLASE.info }
+    return { clave: 'validado_servicon', label: 'Validado SERVICON · sin publicar', variant: 'info' as TonoEstado, className: TONO_CLASE.info }
   }
-  if (i.status === 'validado') return { clave: 'validado', label: 'Conforme COVINCA', className: PCI_ITEM_STATUS.validado.className }
+  if (i.status === 'validado') return { clave: 'validado', label: 'Conforme COVINCA', variant: PCI_ITEM_STATUS.validado.variant as TonoEstado, className: PCI_ITEM_STATUS.validado.className }
   if (i.status === 'observado' && i.observado_entidad) {
-    return { clave: 'observado', label: `Observado por ${i.observado_entidad === 'COVINCA' ? 'COVINCA' : 'SERVICON'}`, className: PCI_ITEM_STATUS.observado.className }
+    return { clave: 'observado', label: `Observado por ${i.observado_entidad === 'COVINCA' ? 'COVINCA' : 'SERVICON'}`, variant: PCI_ITEM_STATUS.observado.variant as TonoEstado, className: PCI_ITEM_STATUS.observado.className }
   }
   const st = PCI_ITEM_STATUS[i.status as keyof typeof PCI_ITEM_STATUS] ?? PCI_ITEM_STATUS.pendiente
-  return { clave: i.status, label: st.label, className: st.className }
+  return { clave: i.status, label: st.label, variant: st.variant as TonoEstado, className: st.className }
 }
 
 /** Ronda 6 (PCI-03): publicado a COVINCA y sin una nueva versión pendiente. */
@@ -302,36 +323,37 @@ export const PCI_ITEM_LEVANTADO: readonly string[] = ['levantado', 'subsanado', 
  * sola a ejecutada al alcanzar el metrado, sin que nadie la mirara.
  */
 export const PLAN_ITEM_STATUS = {
-  programado:   { label: 'Pendiente',    className: 'bg-muted text-muted-foreground' },
-  en_curso:     { label: 'En ejecución', className: 'bg-info/15 text-info' },
-  por_validar:  { label: 'Por validar',  className: 'bg-warning/20 text-warning' },
-  ejecutado:    { label: 'Culminada',    className: 'bg-success/15 text-success' },
+  programado:   { label: 'Pendiente',    variant: 'neutral', className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
+  en_curso:     { label: 'En ejecución', variant: 'info', className: 'border-info-border bg-info-bg text-info-ink' },
+  por_validar:  { label: 'Por validar',  variant: 'info', className: 'border-info-border bg-info-bg text-info-ink' },
+  ejecutado:    { label: 'Culminada',    variant: 'success', className: 'border-success-border bg-success-bg text-success-ink' },
   // REV3-OBS-11: la reprograma el supervisor (al cambiarle la fecha vuelve a programada)
-  suspendido:   { label: 'No ejecutada · por reprogramar', className: 'bg-destructive/15 text-destructive' },
-  reprogramado: { label: 'Reprogramada', className: 'bg-warning/20 text-warning' },
-  cancelado:    { label: 'Anulada',      className: 'bg-muted text-muted-foreground line-through' },
+  suspendido:   { label: 'No ejecutada · por reprogramar', variant: 'danger', className: 'border-danger-border bg-danger-bg text-danger-ink' },
+  reprogramado: { label: 'Reprogramada', variant: 'warning', className: 'border-warning-border bg-warning-bg text-warning-ink' },
+  cancelado:    { label: 'Anulada',      variant: 'neutral', className: 'border-neutral-border bg-neutral-bg text-neutral-ink line-through' },
 } as const
 
 export const WORK_ORDER_STATUS = {
-  borrador:  { label: 'Borrador',  className: 'bg-muted text-muted-foreground' },
-  enviado:   { label: 'Por validar', className: 'bg-warning/20 text-warning' },
-  validado:  { label: 'Validado',  className: 'bg-success/15 text-success' },
-  observado: { label: 'Observado', className: 'bg-destructive/15 text-destructive' },
+  borrador:  { label: 'Borrador',  variant: 'neutral', className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
+  enviado:   { label: 'Por validar', variant: 'info', className: 'border-info-border bg-info-bg text-info-ink' },
+  validado:  { label: 'Validado',  variant: 'success', className: 'border-success-border bg-success-bg text-success-ink' },
+  observado: { label: 'Observado', variant: 'observado', className: 'border-observado-border bg-observado-bg text-observado-ink' },
 } as const
 
 export const ASSET_CONDITION = {
-  bueno:       { label: 'Bueno',        className: 'bg-success/15 text-success',        dot: 'oklch(0.62 0.16 150)' },
-  regular:     { label: 'Regular',      className: 'bg-warning/20 text-warning',        dot: 'oklch(0.79 0.16 76)' },
-  malo:        { label: 'Malo',         className: 'bg-destructive/15 text-destructive',dot: 'oklch(0.6 0.22 27)' },
-  critico:     { label: 'Crítico',      className: 'bg-destructive/25 text-destructive',dot: 'oklch(0.45 0.2 22)' },
-  no_evaluado: { label: 'No evaluado',  className: 'bg-muted text-muted-foreground',    dot: 'oklch(0.6 0.02 258)' },
+  bueno:       { label: 'Bueno',        variant: 'success', className: 'border-success-border bg-success-bg text-success-ink', dot: 'oklch(0.62 0.16 150)' },
+  regular:     { label: 'Regular',      variant: 'warning', className: 'border-warning-border bg-warning-bg text-warning-ink', dot: 'oklch(0.79 0.16 76)' },
+  malo:        { label: 'Malo',         variant: 'danger', className: 'border-danger-border bg-danger-bg text-danger-ink',dot: 'oklch(0.6 0.22 27)' },
+  critico:     { label: 'Crítico',      variant: 'danger', className: 'border-danger-border bg-danger-bg text-danger-ink',dot: 'oklch(0.45 0.2 22)' },
+  no_evaluado: { label: 'No evaluado',  variant: 'neutral', className: 'border-neutral-border bg-neutral-bg text-neutral-ink', dot: 'oklch(0.6 0.02 258)' },
 } as const
 
 export const EVIDENCE_PHASE = {
-  antes:   { label: 'Antes',   className: 'bg-info/15 text-info' },
-  durante: { label: 'Durante', className: 'bg-warning/20 text-warning' },
-  despues: { label: 'Después', className: 'bg-success/15 text-success' },
-  general: { label: 'General', className: 'bg-muted text-muted-foreground' },
+  // La fase es una categoría, no un estado: neutra (el texto la distingue)
+  antes:   { label: 'Antes',   variant: 'neutral', className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
+  durante: { label: 'Durante', variant: 'neutral', className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
+  despues: { label: 'Después', variant: 'neutral', className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
+  general: { label: 'General', variant: 'neutral', className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
 } as const
 
 /** Usuarios demo del acceso rápido en login */

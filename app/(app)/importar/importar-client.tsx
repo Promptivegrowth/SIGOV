@@ -1040,7 +1040,7 @@ export function ImportarClient() {
 
           {step === 'validacion' && (schema?.key !== 'pci' || subpaso === 'vista') && (
             <motion.div key="validacion" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-4">
-              <StatStrip className="[&>div]:grid-cols-3 [&>div]:sm:grid-cols-3 [&>div]:xl:grid-cols-3">
+              <StatStrip columnas={3}>
                 {[
                   { label: 'Filas leídas', value: rows.length, tone: 'default' },
                   { label: filasPorRevisar ? `Entran (${fmtNumber(filasPorRevisar)} por revisar)` : 'Válidas para importar', value: valid.length, tone: 'success' },

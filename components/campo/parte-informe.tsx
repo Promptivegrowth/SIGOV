@@ -346,7 +346,7 @@ export function ParteInforme({
               />
               <div className="space-y-2 p-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge className={EVIDENCE_PHASE[zoom.phase as keyof typeof EVIDENCE_PHASE].className}>
+                  <Badge variant={EVIDENCE_PHASE[zoom.phase as keyof typeof EVIDENCE_PHASE].variant}>
                     {EVIDENCE_PHASE[zoom.phase as keyof typeof EVIDENCE_PHASE].label}
                   </Badge>
                   <Badge variant="success" className="gap-1">

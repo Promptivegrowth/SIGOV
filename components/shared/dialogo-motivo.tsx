@@ -30,11 +30,11 @@ export function DialogoMotivo({ abierto, titulo, descripcion, accion = 'Eliminar
           <DialogTitle className="flex items-center gap-2"><Trash2 className="text-destructive size-5" />{titulo}</DialogTitle>
           <DialogDescription asChild><div className="space-y-1.5 text-[13px]">{descripcion}</div></DialogDescription>
         </DialogHeader>
-        <label className="block space-y-1 text-[12.5px]">
+        <label className="block space-y-1 text-[13px]">
           <span className="font-medium">Motivo *</span>
           <Textarea rows={3} maxLength={250} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej.: se importó por error, ítem duplicado…" />
         </label>
-        <p className="text-muted-foreground text-[11.5px]">Queda en la auditoría con tu usuario, la fecha y el motivo.</p>
+        <p className="text-muted-foreground text-xs">Queda en la auditoría con tu usuario, la fecha y el motivo.</p>
         <DialogFooter className="gap-2">
           <Button variant="outline" disabled={enviando} onClick={alCerrar}>Cancelar</Button>
           <Button variant="destructive" loading={enviando} disabled={!motivo.trim()} onClick={async () => {

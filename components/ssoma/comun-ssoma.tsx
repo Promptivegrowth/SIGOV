@@ -155,7 +155,7 @@ export function NotaSsoma({ children, tono = 'info' }: { children: React.ReactNo
   return (
     // Aviso: fondo tenue del estado y filete izquierdo de 3 px, sin ícono
     <p className={cn('text-foreground rounded-md border-l-[3px] px-3 py-2 text-[13px] leading-5',
-      tono === 'info' ? 'bg-info-bg border-l-info' : tono === 'ambar' ? 'bg-warning-bg border-l-warning' : 'bg-danger-bg border-l-destructive font-medium')}>
+      tono === 'info' ? 'bg-info-bg border-l-info' : tono === 'ambar' ? 'bg-warning-bg border-l-warning' : 'bg-danger-bg border-l-danger font-medium')}>
       {children}
     </p>
   )

@@ -122,7 +122,7 @@ export function RolesPermisos() {
       <PageHeader title="Roles y permisos" description="Define y gestiona los permisos por rol, módulos y acciones del sistema." />
       <PageBody className="space-y-4">
         <GestionNav activo="/gestion/roles" />
-        <StatStrip movil={2} className="[&>div]:sm:grid-cols-3 [&>div]:xl:grid-cols-3">
+        <StatStrip movil={2} columnas={3}>
           <Kpi icono={ShieldCheck} valor={6} etiqueta="Roles" tono="azul" />
           <Kpi icono={Users} valor={d?.miembros.length} etiqueta="Cuentas" tono="verde" />
           <Kpi icono={HardHat} valor={d?.crews.length} etiqueta="Cuadrillas" tono="ambar" />

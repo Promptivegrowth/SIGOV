@@ -49,7 +49,7 @@ export function SyncIndicator({ collapsed }: { collapsed?: boolean }) {
     syncing: { icon: RefreshCw, label: 'Sincronizando…', barra: 'text-white/80', color: 'text-primary', dot: 'bg-primary' },
     error: { icon: CloudAlert, label: `${failed} con error`, barra: 'text-[#FFB4AB]', color: 'text-destructive', dot: 'bg-destructive' },
     pending: { icon: Cloud, label: `${pending} pendiente${pending === 1 ? '' : 's'}`, barra: 'text-white/80', color: 'text-text-secondary', dot: 'bg-white/80' },
-    ok: { icon: CloudCheck, label: 'Todo sincronizado', barra: 'text-brand-lima', color: 'text-success', dot: 'bg-success' },
+    ok: { icon: CloudCheck, label: 'Todo sincronizado', barra: 'text-white/80', color: 'text-success', dot: 'bg-success' },
   }[status]
 
   const Icon = meta.icon
@@ -63,8 +63,9 @@ export function SyncIndicator({ collapsed }: { collapsed?: boolean }) {
     >
       <span className="relative">
         <Icon className={cn('size-4', meta.barra, state.running && 'animate-spin motion-reduce:animate-none')} />
-        {(pending > 0 || failed > 0) && !state.running && (
-          <span className={cn('absolute -top-0.5 -right-0.5 size-2 rounded-full ring-2 ring-[#013266] dark:ring-[#0A1A30]', status === 'error' ? 'bg-[#F04438]' : 'bg-white/80')} />
+        {/* El punto dice el estado: lima = al día (solo sobre navy), rojo = error */}
+        {(pending > 0 || failed > 0 || status === 'ok') && !state.running && (
+          <span className={cn('absolute -top-0.5 -right-0.5 size-2 rounded-full ring-2 ring-[#013266] dark:ring-[#0A1A30]', status === 'error' ? 'bg-[#F04438]' : status === 'ok' ? 'bg-brand-lima' : 'bg-white/80')} />
         )}
       </span>
       {!collapsed && (

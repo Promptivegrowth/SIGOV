@@ -18,7 +18,7 @@ import {
 } from '@/components/shared/misc'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardAction } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { SkeletonKpi, SkeletonChart, SkeletonList } from '@/components/ui/skeleton'
+import { SkeletonStatStrip, SkeletonChart, SkeletonList } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { fmtNumber, fmtDate, fmtRelative, truncate, cn, fmtMetrado } from '@/lib/utils'
 import { PCI_PRIORITY, WORK_ORDER_STATUS } from '@/lib/constants'
@@ -133,9 +133,7 @@ function PanelGeneral() {
         {/* ═══ KPIs principales ═════════════════════════════════════════ */}
         <section aria-label="Indicadores principales">
           {kpis.isLoading ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}
-            </div>
+            <SkeletonStatStrip cells={4} movil={1} />
           ) : (
             <StatStrip>
               {/* Ronda 7 (R7-MR-06): el metrado no se suma entre unidades («76 und» mezclaba m³, m², m, jgo y und) */}
@@ -299,7 +297,7 @@ function AlertStrip({ kpis }: { kpis: any }) {
 
   // Aviso sobrio (DESIGN.md): fondo tenue del estado + borde izquierdo de 3 px
   const tones = {
-    danger: 'bg-danger-bg border-l-destructive',
+    danger: 'bg-danger-bg border-l-danger',
     warning: 'bg-warning-bg border-l-warning',
     info: 'bg-info-bg border-l-primary',
   }

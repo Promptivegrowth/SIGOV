@@ -281,7 +281,7 @@ function FichaEquipo({ e, pestana, cuadrillas, personas, cerrar, alGuardar }: { 
           <D i={Network} t="Cuadrilla" v={e.crew_code ?? 'Sin asignar'} /><D i={User} t="Responsable" v={e.responsable_nombre ?? '—'} />
           <D i={Box} t="Cantidad física" v="1" /><D i={Clock} t="Uso" v={horas.length ? `${horas.map((h) => `${fmtNumber(h, h % 1 ? 1 : 0)} h`).join(' + ')} = ${fmtNumber(e.uso_horas, Number(e.uso_horas) % 1 ? 1 : 0)} h` : '0 h'} />
         </div>
-        {e.asignaciones > 1 && <p className="bg-danger-bg text-danger-ink flex items-center gap-1.5 rounded-md p-2 border-l-[3px] border-l-destructive"><AlertTriangle className="size-4" />Cantidad física no suma {e.asignaciones}: es 1 equipo con {e.asignaciones} asignaciones.</p>}
+        {e.asignaciones > 1 && <p className="bg-danger-bg text-danger-ink flex items-center gap-1.5 rounded-md p-2 border-l-[3px] border-l-danger"><AlertTriangle className="size-4" />Cantidad física no suma {e.asignaciones}: es 1 equipo con {e.asignaciones} asignaciones.</p>}
         <p className="font-semibold">Datos del equipo (editar)</p>
         <div className="grid grid-cols-3 gap-2">
           <L t="Serie *"><Input value={ed.serie} onChange={(x) => setEd({ ...ed, serie: x.target.value })} className="h-9" /></L>

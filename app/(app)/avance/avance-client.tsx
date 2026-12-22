@@ -73,7 +73,7 @@ export function AvanceClient() {
   if (!crew) {
     return (
       <>
-        <PageHeader icon={BarChart3} title="Mi Avance" description="Cumplimiento de tu cuadrilla." />
+        <PageHeader icon={BarChart3} title="Mi avance" description="Cumplimiento de tu cuadrilla." />
         <PageBody>
           <Card><CardContent className="p-0">
             <EmptyState icon={Users} title="No diriges ninguna cuadrilla"
@@ -231,7 +231,7 @@ export function AvanceClient() {
                                 <ProgressBar value={Number(a.progress_pct ?? 0)} className="min-w-[100px]" />
                               </td>
                               <td className="px-4 py-2.5">
-                                <Badge variant="outline" className={st?.className}>{st?.label ?? a.status}</Badge>
+                                <Badge variant={st?.variant ?? 'neutral'} className={cn(a.status === 'cancelado' && 'line-through')}>{st?.label ?? a.status}</Badge>
                               </td>
                             </tr>
                           )

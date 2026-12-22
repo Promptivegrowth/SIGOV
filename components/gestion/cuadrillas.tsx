@@ -72,7 +72,7 @@ export function GestionCuadrillas() {
       <PageHeader title="Cuadrillas" description="Administración de cuadrillas, sus jefes, supervisores y sectores" />
       <PageBody className="space-y-4">
         <GestionNav activo="/gestion/cuadrillas" />
-        <StatStrip movil={2} className="[&>div]:sm:grid-cols-3 [&>div]:xl:grid-cols-3">
+        <StatStrip movil={2} columnas={3}>
           <Kpi icono={Users} valor={d?.crews.length} etiqueta="Cuadrillas registradas" tono="azul" />
           <Kpi icono={HardHat} valor={d?.crews.filter((x) => x.leader_id).length} etiqueta="Jefes asignados" tono="verde" />
           <Kpi icono={UserCog} valor={d?.personas.filter((p) => p.rol === 'supervisor').length} etiqueta="Cuentas de supervisor" tono="ambar" />

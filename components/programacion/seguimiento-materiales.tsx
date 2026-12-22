@@ -161,7 +161,7 @@ export function SeguimientoMateriales({ serviceId, crewId, crewNombre, desde, ha
           <SiPuede modulo="materiales" accion="exportar"><Button size="sm" variant="outline" disabled={!insumos.length} onClick={() => tablaXlsx(nombre, [{ ...tabla(), hoja: HOJA_RES }, { ...kardex(), hoja: HOJA_KAR }])}><FileSpreadsheet className="size-4" />Excel</Button></SiPuede>
         </div>
       </div>
-      <StatStrip className="sm:[&>div]:grid-cols-3 xl:[&>div]:grid-cols-3">
+      <StatStrip columnas={3}>
         <StatCard label="Corte del periodo" value={corte} hint="Saldo al cierre de los movimientos confirmados" />
         <StatCard label={`Movimientos${s ? ` de ${String(s.nombre).split(' ').slice(0, 2).join(' ').toLowerCase()}` : ''}`} value={`${confirmados} confirmados`} hint="Ingresos y consumos de partes validados" />
         <StatCard label="Diferencia de conteo" value={s?.conteo ? `${num(s.conteo.diferencia)} ${s.unidad}` : '—'}

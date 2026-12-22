@@ -4,6 +4,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { ChevronDown, type LucideIcon } from 'lucide-react'
 import { badgeVariants } from '@/components/ui/badge'
+import { SegmentedControl } from '@/components/ui/primitives'
 import { cn } from '@/lib/utils'
 
 /**
@@ -71,7 +72,7 @@ export function Kpi({
         <span className="text-text-secondary min-w-0 text-[13px] leading-4 font-medium">{etiqueta}</span>
       </span>
       <span className="mt-2 flex items-baseline gap-1">
-        <span className={cn('text-2xl leading-8 font-semibold tracking-[-0.01em] tabular-nums sm:text-[28px]', alerta ? 'text-destructive' : 'text-foreground')}>{valor}</span>
+        <span className={cn('text-xl leading-7 font-semibold tracking-[-0.01em] tabular-nums sm:text-[28px] sm:leading-8', alerta ? 'text-destructive' : 'text-foreground')}>{valor}</span>
         {de && <span className="text-text-secondary text-sm tabular-nums">/ {de}</span>}
       </span>
       {barra != null && (
@@ -135,24 +136,15 @@ export function Segmentado<T extends string>({
   etiqueta: string
   className?: string
 }) {
+  // Envoltura en español del control compartido (components/ui/primitives)
   return (
-    <div role="group" aria-label={etiqueta} className={cn('bg-surface-subtle border-border inline-flex max-w-full gap-0.5 overflow-x-auto rounded-md border p-0.5', className)}>
-      {opciones.map(({ v, t, icono: I }) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={valor === v}
-          onClick={() => cambiar(v)}
-          className={cn(
-            'flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-sm border px-3 text-[13px] font-medium whitespace-nowrap transition-colors sm:min-h-7',
-            valor === v ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary hover:text-foreground border-transparent',
-          )}
-        >
-          {I && <I className="size-4" />}
-          {t}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      ariaLabel={etiqueta}
+      value={valor}
+      onChange={cambiar}
+      className={className}
+      options={opciones.map(({ v, t, icono }) => ({ value: v, label: t, icon: icono }))}
+    />
   )
 }
 

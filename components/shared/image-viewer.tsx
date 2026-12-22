@@ -159,7 +159,7 @@ export function ImageViewer({
         </div>
       )}
       {carga === 'error' && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-[12.5px] text-white/90">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-[13px] text-white/90">
           <ImageOff className="size-7 opacity-80" />
           <p>No se pudo cargar la foto. Revisa la conexión; el enlace puede haber caducado.</p>
           <Button size="sm" variant="secondary" onClick={() => { setCarga('cargando'); setIntento((n) => n + 1) }}><RotateCw className="size-3.5" />Reintentar</Button>
@@ -175,7 +175,7 @@ export function ImageViewer({
             <ZoomOut className="size-4" />
           </Button>
         </Tip>
-        <span className="min-w-10 text-center text-[11px] font-semibold text-white tabular-nums">
+        <span className="min-w-10 text-center text-xs font-semibold text-white tabular-nums">
           {Math.round(escala * 100)}%
         </span>
         <Tip label="Acercar">

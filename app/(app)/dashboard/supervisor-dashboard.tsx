@@ -19,8 +19,9 @@ import { Button } from '@/components/ui/button'
 import { useEstadoDeSesion } from '@/lib/hooks/use-estado-sesion'
 import { usePendingCounts } from '@/lib/hooks/use-pending-counts'
 import { FichaDeCuadrilla } from '@/components/dashboard/ficha-cuadrilla'
-import { Badge } from '@/components/ui/badge'
-import { SkeletonKpi, SkeletonChart, SkeletonList } from '@/components/ui/skeleton'
+import { Badge, type BadgeVariant } from '@/components/ui/badge'
+import { StatCard, StatStrip } from '@/components/shared/stat-card'
+import { SkeletonStatStrip, SkeletonChart, SkeletonList } from '@/components/ui/skeleton'
 import { fmtNumber, fmtRelative, cn, fmtMetrado } from '@/lib/utils'
 import { totalesPorUnidad, type FilaAvanceUnidad } from '@/lib/avance-unidad'
 
@@ -28,11 +29,11 @@ import { totalesPorUnidad, type FilaAvanceUnidad } from '@/lib/avance-unidad'
  * Ronda 7 (R7-MR-03): el estado del parte junto a cada metrado. Un borrador
  * aún no se envió y lo enviado no está validado: ninguno cuenta como validado.
  */
-const ESTADO_PARTE: Record<string, { label: string; className: string }> = {
-  borrador:  { label: 'Borrador · sin enviar', className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
-  enviado:   { label: 'Enviado · por validar', className: 'border-info-border bg-info-bg text-info-ink' },
-  observado: { label: 'Observado · por corregir', className: 'border-observado-border bg-observado-bg text-observado-ink' },
-  validado:  { label: 'Validado', className: 'border-success-border bg-success-bg text-success-ink' },
+const ESTADO_PARTE: Record<string, { label: string; variant: BadgeVariant }> = {
+  borrador:  { label: 'Borrador · sin enviar', variant: 'neutral' },
+  enviado:   { label: 'Enviado · por validar', variant: 'info' },
+  observado: { label: 'Observado · por corregir', variant: 'observado' },
+  validado:  { label: 'Validado', variant: 'success' },
 }
 
 const MiniMap = dynamic(() => import('@/components/dashboard/mini-map').then((m) => m.MiniMap), {
@@ -52,12 +53,12 @@ const MiniMap = dynamic(() => import('@/components/dashboard/mini-map').then((m)
  */
 
 // ── Cómo se dice cada estado de cuadrilla en la tabla ─────────────────────
-const ESTADO_CUADRILLA: Record<string, { label: string; className: string }> = {
-  culminada:    { label: 'Culminada',    className: 'border-success-border bg-success-bg text-success-ink' },
-  en_ejecucion: { label: 'En ejecución', className: 'border-info-border bg-info-bg text-info-ink' },
-  con_retraso:  { label: 'Con retraso',  className: 'border-warning-border bg-warning-bg text-warning-ink' },
-  normal:       { label: 'En plazo',     className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
-  sin_programa: { label: 'Sin programa', className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
+const ESTADO_CUADRILLA: Record<string, { label: string; variant: BadgeVariant }> = {
+  culminada:    { label: 'Culminada',    variant: 'success' },
+  en_ejecucion: { label: 'En ejecución', variant: 'info' },
+  con_retraso:  { label: 'Con retraso',  variant: 'warning' },
+  normal:       { label: 'En plazo',     variant: 'neutral' },
+  sin_programa: { label: 'Sin programa', variant: 'neutral' },
 }
 
 interface FilaCuadrilla {
@@ -217,12 +218,9 @@ export function SupervisorDashboard() {
         {/* ═══ Los seis contadores de la semana (compactos) ═════════════ */}
         <section aria-label="Resumen de la semana">
           {resumen.isLoading ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
-              {Array.from({ length: 6 }).map((_, i) => <SkeletonKpi key={i} />)}
-            </div>
+            <SkeletonStatStrip cells={6} columnas={6} />
           ) : (
-            <div className="border-border overflow-hidden rounded-md border">
-            <div className="bg-border grid grid-cols-2 gap-px sm:grid-cols-3 2xl:grid-cols-6 [&>*]:bg-card">
+            <StatStrip movil={2} columnas={6}>
               <Cifra etiqueta="Cuadrillas" icono={Users} tono="azul" valor={Number(r?.cuadrillas ?? 0)} pie={elegida ? `elegida: ${elegida.code}` : 'a tu cargo'} />
               <Cifra etiqueta="Actividades asignadas" icono={CalendarRange} tono="azul" valor={Number(r?.asignadas ?? 0)} pie="en la semana" href="/programacion" />
               <Cifra etiqueta="En ejecución" icono={Hammer} tono="azul" valor={Number(r?.en_ejecucion ?? 0)} pie="empezadas y sin cerrar" />
@@ -241,8 +239,7 @@ export function SupervisorDashboard() {
                 pie={`${fmtNumber(materiales.pendientes ?? 0)} sin aprobar`}
                 href="/materiales"
               />
-            </div>
-            </div>
+            </StatStrip>
           )}
         </section>
 
@@ -443,7 +440,7 @@ export function SupervisorDashboard() {
                         </span>
                         <span className="text-muted-foreground block text-xs">{e.unidad ?? ''}</span>
                         {e.estado && (
-                          <Badge variant="outline" className={cn('mt-0.5 h-auto px-1.5 py-0 text-xs whitespace-nowrap', ESTADO_PARTE[e.estado]?.className)}>
+                          <Badge variant={ESTADO_PARTE[e.estado]?.variant ?? 'neutral'} className="mt-0.5">
                             {ESTADO_PARTE[e.estado]?.label ?? e.estado}
                           </Badge>
                         )}
@@ -534,7 +531,7 @@ function TablaCuadrillas({
                       <p className="truncate text-sm font-semibold">{c.code} <span className="text-muted-foreground font-normal">· {c.name}</span></p>
                       <p className="text-muted-foreground truncate text-xs">{c.leader_name ?? 'Sin jefe asignado'}</p>
                     </div>
-                    <Badge variant="outline" className={cn('shrink-0 text-xs', estado.className)}>{estado.label}</Badge>
+                    <Badge variant={estado.variant} className="shrink-0">{estado.label}</Badge>
                   </div>
                   <div className="mt-2.5 flex items-center gap-3">
                     <ProgressBar value={Number(c.avance)} className="min-w-0 flex-1" />
@@ -593,7 +590,7 @@ function TablaCuadrillas({
                         )}
                       </td>
                       <td className="px-4 py-2.5">
-                        <Badge variant="outline" className={estado.className}>{estado.label}</Badge>
+                        <Badge variant={estado.variant}>{estado.label}</Badge>
                       </td>
                     </tr>
                   )
@@ -678,7 +675,7 @@ function AlertasDelSupervisor({
   }
 
   const tonos = {
-    danger: 'bg-danger-bg border-l-destructive',
+    danger: 'bg-danger-bg border-l-danger',
     warning: 'bg-warning-bg border-l-warning',
     info: 'bg-info-bg border-l-primary',
   }
@@ -715,23 +712,9 @@ function AlertasDelSupervisor({
 // ═══════════════════════════════════════════════════════════════════════════
 type TonoCifra = 'azul' | 'verde' | 'ambar' | 'rojo' | 'gris'
 /** Cifra compacta (mismo estilo que el Resumen del Inicio): dos por fila en el celular */
-function Cifra({ etiqueta, icono: Icono, tono, valor, pie, href }: {
+function Cifra({ etiqueta, tono, valor, pie, href }: {
   etiqueta: string; icono: React.ComponentType<{ className?: string }>; tono: TonoCifra; valor: number; pie?: string; href?: string
 }) {
-  // Celda de la franja (mismo estilo que StatCard): sin burbuja; solo el rojo es dato
-  const alerta = tono === 'rojo'
-  const clase = cn('bg-card group flex h-full flex-col px-4 py-4 transition-colors duration-150 ease-out',
-    href && 'hover:bg-surface-subtle focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-inset')
-  const contenido = (
-    <>
-      <span className="flex items-center gap-2">
-        {alerta && <span aria-hidden className="bg-destructive size-2 shrink-0 rounded-full" />}
-        <span className="text-text-secondary min-w-0 flex-1 text-[13px] leading-4 font-medium">{etiqueta}</span>
-        {href && <ArrowRight aria-hidden className="text-muted-foreground group-hover:text-primary size-3.5 shrink-0 transition-colors" />}
-      </span>
-      <span className={cn('mt-2 text-[28px] leading-8 font-semibold tracking-[-0.01em] tabular-nums', alerta ? 'text-destructive' : 'text-foreground')}>{fmtNumber(valor)}</span>
-      {pie && <span className="text-muted-foreground mt-1 line-clamp-2 text-xs leading-4">{pie}</span>}
-    </>
-  )
-  return href ? <Link href={href} className={clase}>{contenido}</Link> : <div className={clase}>{contenido}</div>
+  // Celda de la franja: la misma StatCard; solo el rojo es dato
+  return <StatCard label={etiqueta} value={valor} hint={pie} href={href} tone={tono === 'rojo' ? 'danger' : 'default'} />
 }

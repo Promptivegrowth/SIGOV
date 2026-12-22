@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { JornadaClient } from './jornada-client'
 
 export const metadata: Metadata = {
-  title: 'Mi Jornada',
+  title: 'Mi jornada',
   description: 'El resumen del día de la cuadrilla',
 }
 

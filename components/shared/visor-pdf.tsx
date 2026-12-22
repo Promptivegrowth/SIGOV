@@ -32,7 +32,7 @@ export function VisorPdf({ url, nombre, className }: { url: string; nombre: stri
       <div className="max-w-sm space-y-3">
         <FileText className="text-primary mx-auto size-10" />
         <p className="text-[14px] font-semibold">{archivo}</p>
-        <p className="text-muted-foreground text-[12.5px]">En la app el PDF se abre con el visor del teléfono. También puedes guardarlo en Descargas/SIGOV.</p>
+        <p className="text-muted-foreground text-[13px]">En la app el PDF se abre con el visor del teléfono. También puedes guardarlo en Descargas/SIGOV.</p>
         <div className="flex flex-wrap justify-center gap-2">
           <Button onClick={() => void entregar('abrir')}><ExternalLink className="size-4" />Abrir el PDF</Button>
           <Button variant="outline" onClick={() => void entregar('guardar')}><Download className="size-4" />Guardar</Button>

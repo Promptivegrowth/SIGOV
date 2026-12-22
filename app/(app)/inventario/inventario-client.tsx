@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { SkeletonTable, SkeletonKpi } from '@/components/ui/skeleton'
+import { SkeletonTable, SkeletonStatStrip } from '@/components/ui/skeleton'
 import { EmptyState, Progresiva } from '@/components/shared/misc'
 import { StatCard, StatStrip } from '@/components/shared/stat-card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -187,9 +187,7 @@ export function InventarioClient() {
         ) : (
         <>
         {assets.isLoading ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}
-          </div>
+          <SkeletonStatStrip cells={4} movil={1} />
         ) : (
           <StatStrip>
             <StatCard index={0} label="Elementos registrados" value={stats.total} icon={Boxes} hint={`${types.data?.length ?? 0} tipos distintos`} />
@@ -323,7 +321,7 @@ export function InventarioClient() {
                       </span>
                       <span className="text-muted-foreground hidden w-20 lg:block">{codigoDeLado(r.side)}</span>
                       <span className="w-24">
-                        <Badge className={cond.className}>{cond.label}</Badge>
+                        <Badge variant={cond.variant}>{cond.label}</Badge>
                       </span>
                       <span className={cn('hidden w-24 text-[12px] tabular-nums xl:block', overdue && 'text-destructive font-semibold')}>
                         {r.next_inspection_on ? fmtDate(r.next_inspection_on) : '—'}
@@ -426,7 +424,7 @@ export function InventarioClient() {
                           )}
                         </span>
                         {h.condition_after && (
-                          <Badge className={cn('shrink-0', ASSET_CONDITION[h.condition_after as keyof typeof ASSET_CONDITION]?.className)}>
+                          <Badge variant={ASSET_CONDITION[h.condition_after as keyof typeof ASSET_CONDITION]?.variant ?? 'neutral'} className="shrink-0">
                             {ASSET_CONDITION[h.condition_after as keyof typeof ASSET_CONDITION]?.label}
                           </Badge>
                         )}

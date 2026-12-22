@@ -167,7 +167,7 @@ export function CommandPalette({
             />
             {isFetching && <Loader2 className="text-muted-foreground size-3.5 animate-spin" />}
             {/* Salida clara también en el celular, donde no hay tecla Esc (ronda 5, VIS-04) */}
-            <button type="button" onClick={() => onOpenChange(false)} className="bg-muted text-muted-foreground hover:text-foreground shrink-0 rounded px-2 py-1 text-[11px] font-medium">
+            <button type="button" onClick={() => onOpenChange(false)} className="bg-muted text-muted-foreground hover:text-foreground shrink-0 rounded px-2 py-1 text-xs font-medium">
               <span className="hidden sm:inline">ESC</span><span className="sm:hidden">Cerrar</span></button>
           </div>
 
@@ -203,7 +203,7 @@ export function CommandPalette({
                       <g.icon className="text-muted-foreground size-4 shrink-0" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px]">{v.title}</span>
-                        <span className="text-muted-foreground block truncate text-[11px]">{v.subtitle}</span>
+                        <span className="text-muted-foreground block truncate text-xs">{v.subtitle}</span>
                       </span>
                       {v.badge}
                     </Item>
@@ -230,7 +230,7 @@ function Group({ heading, children }: { heading: string; children: React.ReactNo
   return (
     <Command.Group
       heading={heading}
-      className="[&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium"
+      className="[&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium"
     >
       {children}
     </Command.Group>

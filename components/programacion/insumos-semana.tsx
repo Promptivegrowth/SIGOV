@@ -191,7 +191,7 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
           {canEdit && <Button size="sm" onClick={guardar} loading={guardando} disabled={!lineas.length || faltaMotivo}><Save className="size-4" />Guardar requerimiento</Button>}
         </div>
       </div>
-      <StatStrip className="sm:[&>div]:grid-cols-3 xl:[&>div]:grid-cols-3">
+      <StatStrip columnas={3}>
         <StatCard label="Actividad origen" value={primera ? `${num(primera.metrado)} ${primera.unidad_partida ?? ''}` : '—'} hint={primera?.partida ?? 'Sin partidas con rendimiento'} />
         <StatCard label="Catálogo base" value={`${d?.catalogo?.rendimientos ?? 0} rendimientos`} hint={`Administración · vigente al cálculo${d?.catalogo?.actualizado ? ` (${fmtDate(d.catalogo.actualizado)})` : ''}`} />
         <StatCard label="Estado" value={d?.guardado ? `Guardado v${version}` : 'Borrador'} hint="Aún no modifica existencias" />

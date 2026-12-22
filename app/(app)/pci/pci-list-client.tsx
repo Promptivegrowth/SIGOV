@@ -16,7 +16,7 @@ import { Kpi, Plegable } from '@/components/pci/ux-pci'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { SkeletonKpi, SkeletonList } from '@/components/ui/skeleton'
+import { SkeletonStatStrip, SkeletonList } from '@/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { FormDialog, type FormField } from '@/components/forms/form-dialog'
 import { NuevoPci } from '@/components/pci/nuevo-pci'
@@ -196,9 +196,7 @@ export function PciListClient() {
       <PageBody className="space-y-4 lg:space-y-5">
         {/* Cifras: dos por fila en el celular */}
         {isLoading ? (
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}
-          </div>
+          <SkeletonStatStrip cells={4} />
         ) : (
           <StatStrip aria-label="Cifras de los PCI" movil={2}>
             <Kpi etiqueta="PCI abiertos (publicados)" tono="gris" valor={fmtNumber(totals.abiertos)}
@@ -217,7 +215,7 @@ export function PciListClient() {
         {pendienteSuspension && can.manage && (
           <div
             role="status"
-            className="bg-danger-bg border-danger-border border-l-destructive flex flex-col gap-3 rounded-md border border-l-[3px] px-4 py-3 sm:flex-row sm:items-center"
+            className="bg-danger-bg border-danger-border border-l-danger flex flex-col gap-3 rounded-md border border-l-[3px] px-4 py-3 sm:flex-row sm:items-center"
           >
             <div className="min-w-0 flex-1">
               <p className="text-sm leading-5 font-semibold">

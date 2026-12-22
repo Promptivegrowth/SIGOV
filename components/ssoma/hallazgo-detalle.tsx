@@ -72,7 +72,7 @@ export function HallazgoDetalle({ id }: { id: string }) {
 
   return (
     <>
-      <PageHeader title={`Hallazgo ${h.codigo}`} description="Seguimiento y verificación de subsanación">{volver}</PageHeader>
+      <PageHeader mono title={`Hallazgo · ${h.codigo}`} description="Seguimiento y verificación de subsanación">{volver}</PageHeader>
       <PageBody className="space-y-4">
         <Card>
           <CardContent className="space-y-4 p-4 text-[13px]">

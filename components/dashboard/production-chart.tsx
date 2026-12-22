@@ -115,11 +115,11 @@ export function ProductionChart({ data, desde, hasta }: { data: FilaAvanceUnidad
                     <Tooltip cursor={{ stroke: 'var(--muted-foreground)', strokeWidth: 1, strokeDasharray: '3 3' }}
                       content={<ChartTooltip unidad={unidad} />} />
                     {/* Serie principal en el primario; el resto en neutros, sin rellenos */}
-                    <Line type="monotone" dataKey="validado" name="Validado" stroke="var(--primary)" strokeWidth={2}
+                    <Line isAnimationActive={false} type="monotone" dataKey="validado" name="Validado" stroke="var(--primary)" strokeWidth={2}
                       dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />
-                    <Line type="monotone" dataKey="registrado" name="Registrado (todos los estados)" stroke="var(--text-tertiary)" strokeWidth={1.5}
+                    <Line isAnimationActive={false} type="monotone" dataKey="registrado" name="Registrado (todos los estados)" stroke="var(--text-tertiary)" strokeWidth={1.5}
                       dot={false} activeDot={{ r: 3 }} />
-                    <Line type="monotone" dataKey="meta" name="Meta programada" stroke="var(--text-secondary)" strokeWidth={1.5}
+                    <Line isAnimationActive={false} type="monotone" dataKey="meta" name="Meta programada" stroke="var(--text-secondary)" strokeWidth={1.5}
                       strokeDasharray="5 4" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />
                   </ComposedChart>
                 </ResponsiveContainer>

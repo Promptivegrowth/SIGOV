@@ -15,6 +15,7 @@ import { cn, fmtDate, fmtDateTime, fmtNumber } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { GestionNav, SubPestanas } from './gestion-nav'
 import { LoadError } from '@/components/shared/misc'
+import { MenuFila } from '@/components/shared/menu-fila'
 import { ChevronRight } from 'lucide-react'
 import { Elegir } from '@/components/ssoma/control-ssoma'
 import { ReglasEvidenciaPorModulo } from './reglas-evidencia-modulos'
@@ -144,11 +145,14 @@ function Actividades({ d, ir }: { d: any; ir: (t: Tab) => void }) {
                     <td className="px-3 py-1.5 font-mono text-[13px] font-medium whitespace-nowrap">{a.code}{a.oficial && <Lock className="text-muted-foreground ml-1 inline size-3" />}</td>
                     <td className="px-3">{a.name}</td><td className="px-3">{unidad(a.unit_id)}</td>
                     <td className="px-3"><span className={cn('rounded-sm border px-1.5 py-0.5 text-xs font-medium', a.is_active ? 'border-success-border bg-success-bg text-success-ink' : 'border-neutral-border bg-neutral-bg text-neutral-ink')}>{a.is_active ? 'Activo' : 'Inactivo'}</span></td>
-                    <td className="px-3"><span className="flex flex-wrap gap-1">
-                      <Button size="sm" variant="outline" onClick={() => abrir(a, 'ver')}><Eye className="size-3.5" />Ver</Button>
+                    {/* Una acción visible (la más usada) y el resto en el menú: la fila no se parte en dos */}
+                    <td className="px-3"><span className="flex items-center gap-1 whitespace-nowrap">
                       <Button size="sm" variant="outline" onClick={() => abrir(a, 'editar')}><Pencil className="size-3.5" />Editar</Button>
-                      <Button size="sm" variant="outline" onClick={() => abrir(a, 'asociaciones')}><Link2 className="size-3.5" />Asociaciones</Button>
-                      <Button size="sm" variant="outline" onClick={() => abrir(a, 'historial')}><Clock className="size-3.5" />Historial</Button>
+                      <MenuFila etiqueta={`Más acciones para ${a.code}`} opciones={[
+                        { t: 'Ver ficha', icono: Eye, onClick: () => abrir(a, 'ver') },
+                        { t: 'Asociaciones', icono: Link2, onClick: () => abrir(a, 'asociaciones') },
+                        { t: 'Historial', icono: Clock, onClick: () => abrir(a, 'historial') },
+                      ]} />
                     </span></td>
                   </tr>
                 ))}

@@ -160,7 +160,12 @@ export function ObservacionesClient() {
         id: 'l-obs', type: 'circle', source: 'src-obs',
         paint: {
           'circle-color': ['get', 'color'],
-          'circle-radius': ['+', ['interpolate', ['linear'], ['zoom'], 7, 5, 12, 9, 16, 13], ['*', 2, ['-', ['get', 'n'], 1]]],
+          // «zoom» solo puede ir en un interpolate de primer nivel (MapLibre):
+          // el extra por cantidad se suma en cada parada
+          'circle-radius': ['interpolate', ['linear'], ['zoom'],
+            7, ['+', 5, ['*', 2, ['-', ['get', 'n'], 1]]],
+            12, ['+', 9, ['*', 2, ['-', ['get', 'n'], 1]]],
+            16, ['+', 13, ['*', 2, ['-', ['get', 'n'], 1]]]],
           'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff',
         },
       })

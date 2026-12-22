@@ -18,6 +18,7 @@ import { SkeletonList } from '@/components/ui/skeleton'
 import { RevisionRapida } from '@/components/pci/revision-item'
 import { cn, fmtNumber, fmtProgresiva, fmtRelative } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
+import { SegmentedControl } from '@/components/ui/primitives'
 
 /**
  * «Revisión de reportes» (Supervisor, sus cuadrillas) y «Revisión del
@@ -211,22 +212,18 @@ export function BandejaClient() {
 
         {/* ═══ Pestañas + filtros ═══════════════════════════════════════ */}
         <div className="flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label="Pestañas de la bandeja" className="bg-surface-subtle border-border grid w-full grid-cols-3 gap-0.5 rounded-md border p-0.5 sm:inline-flex sm:w-auto">
-            {pestanas.map((p) => {
+          <SegmentedControl
+            ariaLabel="Pestañas de la bandeja"
+            mode="tabs"
+            fill
+            value={f.tab}
+            onChange={(k) => fijar({ tab: k, item: '' })}
+            optionClassName="px-2 sm:px-3.5 [&>svg]:hidden sm:[&>svg]:block"
+            options={pestanas.map((p) => {
               const n = c[p.k] as number | undefined
-              const on = f.tab === p.k
-              return (
-                <button key={p.k} role="tab" aria-selected={on} onClick={() => fijar({ tab: p.k, item: '' })}
-                  className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-sm border px-3 text-[13px] font-medium transition-colors sm:min-h-8 sm:px-3.5',
-                    on ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary hover:text-foreground border-transparent')}>
-                  <p.i className="hidden size-3.5 sm:block" />{p.t}
-                  {n != null && Number(n) > 0 && (
-                    <span className="text-muted-foreground text-xs font-semibold tabular-nums">{fmtNumber(n)}</span>
-                  )}
-                </button>
-              )
+              return { value: p.k, label: p.t, icon: p.i, count: n != null && Number(n) > 0 ? fmtNumber(n) : undefined }
             })}
-          </div>
+          />
           <Button variant="outline" className="min-h-11 lg:hidden" onClick={() => setVerFiltros((v) => !v)} aria-expanded={verFiltros}>
             <SlidersHorizontal className="size-4" />Filtros{filtrosActivos ? ` · ${filtrosActivos}` : ''}
             <ChevronDown className={cn('size-4 transition-transform', verFiltros && 'rotate-180')} />

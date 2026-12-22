@@ -89,7 +89,7 @@ export function CrewChart({
               />
               <Tooltip cursor={{ fill: 'var(--muted)', opacity: 0.4 }} content={<CrewTooltip />} />
               {/* Una sola serie: el primario; la cuadrilla se nombra en el eje y en la lista */}
-              <Bar dataKey="metrado" name="Metrado" fill="var(--primary)" radius={[2, 2, 0, 0]} maxBarSize={48} />
+              <Bar isAnimationActive={false} dataKey="metrado" name="Metrado" fill="var(--primary)" radius={[2, 2, 0, 0]} maxBarSize={48} />
             </BarChart>
           </ResponsiveContainer>
         </div>

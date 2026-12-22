@@ -128,12 +128,5 @@ function Resumen({ titulo, valor, tono, onClick }: {
   destacado?: boolean
 }) {
   // Dirección sobria (22/12): celda de StatStrip; el rojo solo para lo que incumple
-  const celda = <StatCard label={titulo} value={valor} tone={tono === 'alerta' ? 'danger' : 'default'} />
-  if (!onClick) return celda
-  return (
-    <button type='button' onClick={onClick}
-      className='focus-visible:ring-ring block h-full w-full text-left focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&>div]:hover:bg-surface-subtle [&>div]:cursor-pointer'>
-      {celda}
-    </button>
-  )
+  return <StatCard label={titulo} value={valor} tone={tono === 'alerta' ? 'danger' : 'default'} onClick={onClick} />
 }

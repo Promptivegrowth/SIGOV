@@ -182,7 +182,7 @@ export function PciItemSheet({
           <div className="border-b border-border p-5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-text-secondary font-mono text-[13px] font-medium">{item.pci_code}</span>
-              <Badge className={st.className}>{st.label}</Badge>
+              <Badge variant={st.variant}>{st.label}</Badge>
               <SemaforoBadge value={item.semaforo} days={item.days_left} />
             </div>
             <h2 className="mt-2 text-base leading-6 font-semibold">

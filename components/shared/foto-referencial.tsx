@@ -127,7 +127,7 @@ export function FotoReferencial({
       <div className="flex items-center gap-2">
         <ImageIcon className="text-muted-foreground size-4" />
         <span className="text-[13px] font-semibold">Foto referencial</span>
-        <span className="text-muted-foreground text-[11px]">dónde queda exactamente</span>
+        <span className="text-muted-foreground text-xs">dónde queda exactamente</span>
       </div>
       {actual ? (
         <button

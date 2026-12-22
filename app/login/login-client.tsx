@@ -212,7 +212,7 @@ export function LoginClient() {
             </div>
 
             {error && (
-              <div role="alert" className="border-l-destructive bg-danger-bg text-foreground rounded-md border-l-[3px] px-3 py-2.5 text-[13px]">
+              <div role="alert" className="border-l-danger bg-danger-bg text-foreground rounded-md border-l-[3px] px-3 py-2.5 text-[13px]">
                 {error}
               </div>
             )}

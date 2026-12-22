@@ -19,13 +19,14 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { SkeletonKpi, SkeletonChart } from '@/components/ui/skeleton'
+import { SkeletonStatStrip, SkeletonChart } from '@/components/ui/skeleton'
 import { cn, fmtDate, fmtNumber, fmtProgresiva, toISODate, addDays, fmtMetrado } from '@/lib/utils'
 import { descargarExcel, descargarPdf, nombreCliente, type ReportMeta } from '@/lib/reports'
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
 import { PCI_ITEM_STATUS } from '@/lib/constants'
 import { ResumenInicio } from './resumen-inicio'
+import { SegmentedControl } from '@/components/ui/primitives'
 
 /**
  * Inicio único PCI / MR (guía de roles 3.1; modelo compartido de dashboard).
@@ -370,9 +371,8 @@ export function InicioUnico({
             </Button></SiPuede>
           </div>
         }
-      >
-        {conResumen && (
-          <div className="-mb-4 flex items-end justify-between gap-3 lg:-mb-6">
+        tabsExtra={conResumen ? <span className="block first-letter:uppercase" suppressHydrationWarning>{fechaHoy}</span> : undefined}
+        tabs={conResumen ? (
             <div role="tablist" aria-label="Vista del Inicio" className="flex gap-6">
               {([['resumen', 'Resumen'], ['detalle', 'Detalle']] as const).map(([v, t]) => (
                 <button
@@ -384,7 +384,7 @@ export function InicioUnico({
                   className={cn(
                     'relative min-h-11 px-1 text-sm transition-colors',
                     vista === v
-                      ? 'text-primary after:bg-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5'
+                      ? 'text-primary font-semibold after:bg-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5'
                       : 'text-text-secondary font-medium hover:text-foreground',
                   )}
                 >
@@ -392,12 +392,8 @@ export function InicioUnico({
                 </button>
               ))}
             </div>
-            <span className="text-muted-foreground hidden pb-3 text-xs first-letter:uppercase sm:block" suppressHydrationWarning>
-              {fechaHoy}
-            </span>
-          </div>
-        )}
-      </PageHeader>
+        ) : undefined}
+      />
       <PageBody className="space-y-4">
         {enResumen ? (
           <ResumenInicio
@@ -408,18 +404,12 @@ export function InicioUnico({
           <>
             {/* Pestañas PCI | MR y búsqueda */}
             <div className="flex flex-wrap items-center gap-3">
-              <div className="border-border-strong bg-muted inline-flex rounded-md border p-0.5">
-                {([['pci', 'PCI', Layers], ['mr', 'MR', Wrench]] as const).map(([k, t, Icono]) => (
-                  <button
-                    key={k}
-                    onClick={() => fijar({ tab: k })}
-                    className={cn('flex min-h-8 items-center gap-1.5 rounded-sm border px-3 text-[13px] font-medium transition-colors',
-                      f.tab === k ? 'border-border-strong bg-card text-foreground font-semibold' : 'border-transparent text-text-secondary hover:text-foreground')}
-                  >
-                    <Icono className="size-3.5" />{t}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl
+                ariaLabel="PCI o MR"
+                value={f.tab}
+                onChange={(k) => fijar({ tab: k })}
+                options={[{ value: 'pci', label: 'PCI', icon: Layers }, { value: 'mr', label: 'MR', icon: Wrench }]}
+              />
               {f.tab === 'pci' ? (
                 <div className="relative min-w-60 flex-1">
                   <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
@@ -523,7 +513,7 @@ function SelectSimple({ valor, alCambiar, opciones, todos }: {
 function Errores({ error }: { error: unknown }) {
   if (!error) return null
   return (
-    <div className="border-l-destructive bg-danger-bg text-foreground rounded-md border-l-[3px] px-4 py-3 text-[13px]">
+    <div className="border-l-danger bg-danger-bg text-foreground rounded-md border-l-[3px] px-4 py-3 text-[13px]">
       No se pudo cargar el Inicio: {mensajeAmigable(error)}. Usa Actualizar para reintentar.
     </div>
   )
@@ -638,7 +628,7 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
       <Errores error={error} />
 
       {cargando ? (
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}</div>
+        <SkeletonStatStrip cells={4} />
       ) : d && (
         <>
           {borrador && (
@@ -669,26 +659,22 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
             <StatStrip movil={2} data-kpis-visor>
               <StatCard index={0} label={filtrado ? 'Universo de la selección' : 'Universo del PCI'} value={Number(d.total)} icon={Layers} tone="primary"
                 hint={filtrado && u ? `de ${fmtNumber(Number(u.total))} ítems ${nomU}` : 'cifra agregada, sin detalle'} />
-              <button onClick={() => abrir({ cifra: 'atendidos', titulo: 'Publicados al corte' })} className="text-left" disabled={Number(d.atendidos) === 0}>
-                <StatCard index={1} label="Publicados al corte" value={Number(d.atendidos)} icon={CheckCircle2} tone="success" href={Number(d.atendidos) > 0 ? '#' : undefined}
-                  hint={Number(d.atendidos) === 0 ? 'Sin ítems publicados' : 'abre el detalle'} />
-              </button>
+              <StatCard index={1} label="Publicados al corte" value={Number(d.atendidos)} icon={CheckCircle2} tone="success"
+                onClick={Number(d.atendidos) > 0 ? () => abrir({ cifra: 'atendidos', titulo: 'Publicados al corte' }) : undefined}
+                hint={Number(d.atendidos) === 0 ? 'Sin ítems publicados' : 'abre el detalle'} />
               <StatCard index={2} label="Sin publicar" value={Number(d.sin_atencion)} icon={Clock} tone="warning" hint="SERVICON aún no los publica" />
               <StatCard index={3} label="Vencidos al corte" value={Number(d.vencidos)} icon={CalendarClock} tone={Number(d.vencidos) > 0 ? 'danger' : 'success'} hint="sin publicar y con plazo vencido" />
             </StatStrip>
           ) : (
           <StatStrip movil={2}>
-            <button onClick={() => abrir({ cifra: 'total', titulo: 'Total de ítems' })} className="text-left">
-              <StatCard index={0} label={borrador ? 'Ítems en borrador' : filtrado ? 'Total de la selección' : 'Total'} value={Number(d.total)} icon={Layers} tone="primary" href="#"
-                hint={borrador ? 'PCI sin publicar' : filtrado && u ? `de ${fmtNumber(Number(u.total))} ítems ${nomU}` : f.pci ? undefined : 'PCI publicados'} />
-            </button>
-            <button onClick={() => abrir({ cifra: 'atendidos', titulo: 'Atendidos al corte' })} className="text-left">
-              <StatCard index={1} label="Atendidos" value={Number(d.atendidos)} icon={CheckCircle2} tone="success" href="#" />
-            </button>
-            <button onClick={() => abrir({ cifra: 'sin_atencion', titulo: 'Sin atención registrada' })} className="text-left">
-              <StatCard index={2} label={borrador ? 'Sin publicar a cuadrilla' : 'Sin atención'} value={Number(d.sin_atencion)} icon={Clock} tone="warning" href="#"
-                hint={borrador ? 'no es atención pendiente' : undefined} />
-            </button>
+            <StatCard index={0} label={borrador ? 'Ítems en borrador' : filtrado ? 'Total de la selección' : 'Total'} value={Number(d.total)} icon={Layers} tone="primary"
+              onClick={() => abrir({ cifra: 'total', titulo: 'Total de ítems' })}
+              hint={borrador ? 'PCI sin publicar' : filtrado && u ? `de ${fmtNumber(Number(u.total))} ítems ${nomU}` : f.pci ? undefined : 'PCI publicados'} />
+            <StatCard index={1} label="Atendidos" value={Number(d.atendidos)} icon={CheckCircle2} tone="success"
+              onClick={() => abrir({ cifra: 'atendidos', titulo: 'Atendidos al corte' })} />
+            <StatCard index={2} label={borrador ? 'Sin publicar a cuadrilla' : 'Sin atención'} value={Number(d.sin_atencion)} icon={Clock} tone="warning"
+              onClick={() => abrir({ cifra: 'sin_atencion', titulo: 'Sin atención registrada' })}
+              hint={borrador ? 'no es atención pendiente' : undefined} />
             {/* R7-ADM-01: con filtro es el avance de la selección; el del PCI va aparte, con numerador y denominador */}
             <StatCard index={3} label={borrador ? 'Avance' : filtrado ? 'Avance de la selección' : f.pci ? 'Avance del PCI' : 'Avance'}
               value={borrador ? 'No aplica' : d.avance == null ? 'Sin registros' : `${fmtNumber(Number(d.avance), 1)} %`} icon={Target} tone="info"
@@ -916,7 +902,7 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
       <Errores error={error} />
 
       {cargando ? (
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}</div>
+        <SkeletonStatStrip cells={4} />
       ) : d && (homogeneo ? (
         <>
           <StatStrip movil={2}>

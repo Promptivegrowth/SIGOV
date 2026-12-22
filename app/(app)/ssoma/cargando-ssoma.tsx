@@ -1,4 +1,4 @@
-import { Skeleton, SkeletonList } from '@/components/ui/skeleton'
+import { Skeleton, SkeletonList, SkeletonStatStrip } from '@/components/ui/skeleton'
 
 /**
  * Rediseño UX (22/12): lo que se ve mientras carga una bandeja SSOMA.
@@ -19,9 +19,7 @@ export function CargandoSsoma({ titulo, conKpis = true }: { titulo: string; conK
       <div className="space-y-4 px-4 py-4 lg:px-8 lg:py-6">
         <Skeleton className="h-11 w-full rounded-lg sm:w-96" />
         {conKpis && (
-          <div className="border-border bg-border grid grid-cols-2 gap-px overflow-hidden rounded-md border xl:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[92px] rounded-none" />)}
-          </div>
+          <SkeletonStatStrip cells={4} />
         )}
         <SkeletonList rows={5} />
         <span className="sr-only">Cargando…</span>

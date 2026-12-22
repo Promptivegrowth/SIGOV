@@ -16,6 +16,7 @@ import { SkeletonList } from '@/components/ui/skeleton'
 import { cn, fmtDate } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { usePuede } from '@/lib/permisos'
+import { WORK_ORDER_STATUS } from '@/lib/constants'
 
 /**
  * «Reporte Diario» del Supervisor y del Residente (lámina ROL02): contexto
@@ -26,9 +27,8 @@ import { usePuede } from '@/lib/permisos'
  */
 type Pestana = 'enviado' | 'observado' | 'validado'
 const PESTANAS: [Pestana, string][] = [['enviado', 'Por validar'], ['observado', 'Observados'], ['validado', 'Revisados']]
-const CHIP: Record<string, 'warning' | 'observado' | 'success' | 'neutral'> = {
-  enviado: 'warning', observado: 'observado', validado: 'success', borrador: 'neutral',
-}
+/** El tono del estado sale de WORK_ORDER_STATUS (lib/constants) */
+const chip = (s: string) => WORK_ORDER_STATUS[s as keyof typeof WORK_ORDER_STATUS]?.variant ?? 'neutral'
 const ESTADO: Record<string, string> = { enviado: 'Por validar', observado: 'Observado', validado: 'Revisado', borrador: 'Borrador' }
 
 export function BandejaPartes({ desde, hasta, crewFilter, crews, q = '' }: { desde: string; hasta: string; crewFilter: string; crews: any[]; q?: string }) {
@@ -160,7 +160,7 @@ export function BandejaPartes({ desde, hasta, crewFilter, crews, q = '' }: { des
                       <TableCell><span className="font-mono text-[13px] font-medium whitespace-nowrap">{codigo(x)}</span><span className="text-muted-foreground block text-xs tabular-nums">{fmtDate(x.work_date)}</span></TableCell>
                       <TableCell>{x.crews?.name}{x.crews?.sectores?.length ? ` · ${x.crews.sectores.join(', ')}` : ''}</TableCell>
                       <TableCell>{origen(x)} · {actividades(x)}</TableCell>
-                      <TableCell><Badge variant={CHIP[x.status]}>{ESTADO[x.status]}</Badge></TableCell>
+                      <TableCell><Badge variant={chip(x.status)}>{ESTADO[x.status]}</Badge></TableCell>
                       <TableCell><Link href={`/campo/${x.id}`} onClick={(e) => e.stopPropagation()} className="text-primary inline-flex items-center gap-0.5 font-medium whitespace-nowrap hover:underline">Abrir parte <ChevronRight className="size-3.5" /></Link></TableCell>
                     </TableRow>
                   ))}
@@ -182,7 +182,7 @@ export function BandejaPartes({ desde, hasta, crewFilter, crews, q = '' }: { des
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[14px] font-semibold">{x.crews?.name}</span>
                           <span className="text-muted-foreground block text-[12px]">{codigo(x)} · {origen(x)} · {actividades(x)}</span>
-                          <Badge variant={CHIP[x.status]} className="mt-1">{ESTADO[x.status]}</Badge>
+                          <Badge variant={chip(x.status)} className="mt-1">{ESTADO[x.status]}</Badge>
                         </span>
                       </button>
                       <Link href={`/campo/${x.id}`} aria-label={`Abrir parte ${codigo(x)}`}
@@ -206,7 +206,7 @@ export function BandejaPartes({ desde, hasta, crewFilter, crews, q = '' }: { des
                     <h3 className="font-mono text-[14px] font-semibold">{codigo(p)}</h3>
                     <p className="text-muted-foreground text-[12px]">{p.crews?.name} · {fmtDate(p.work_date)}</p>
                   </div>
-                  <Badge variant={CHIP[p.status]}>{ESTADO[p.status]}</Badge>
+                  <Badge variant={chip(p.status)}>{ESTADO[p.status]}</Badge>
                 </header>
                 <div className="space-y-1 px-4 py-3 text-[13px]">
                   <p className="text-text-secondary text-xs font-semibold">Actividades y evidencias</p>

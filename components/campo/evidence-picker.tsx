@@ -293,7 +293,7 @@ export function EvidencePicker({
                           ? <p className="text-warning text-[12px] font-semibold">Otro frente: {dif.join(', ')}</p>
                           : <p className="text-success text-[12px] font-semibold">Coincide con el registro</p>}
                       <div className="mt-1 flex items-center justify-between gap-1">
-                        <Badge className={cn('h-auto px-1.5 py-0 text-[12px]', phase.className)}>
+                        <Badge variant={phase.variant}>
                           {phase.label}
                         </Badge>
                         <span className="text-muted-foreground text-[12px] tabular-nums">

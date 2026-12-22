@@ -229,13 +229,13 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
             </Button>
           </>
         }
-      >
+        tabs={<>
         {/* Celular: resumen corto, lámina e ítems. Escritorio: la lámina ya es el resumen */}
         <Pestanas
           etiqueta="Secciones del estado situacional"
           valor={vista}
           cambiar={setVista}
-          className="-mb-px border-b-0 lg:hidden"
+          className="border-b-0 lg:hidden"
           opciones={[
             { v: 'resumen', t: 'Resumen' },
             { v: 'lamina', t: 'Lámina' },
@@ -246,13 +246,14 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
           etiqueta="Secciones del estado situacional"
           valor={vista === 'items' ? 'items' : 'lamina'}
           cambiar={setVista}
-          className="-mb-px hidden border-b-0 lg:flex"
+          className="hidden border-b-0 lg:flex"
           opciones={[
             { v: 'lamina', t: 'Lámina' },
             { v: 'items', t: 'Detalle de ítems', n: estado ? estado.filas.length : null },
           ]}
         />
-      </PageHeader>
+        </>}
+      />
 
       <PageBody className="space-y-5">
         {error ? (

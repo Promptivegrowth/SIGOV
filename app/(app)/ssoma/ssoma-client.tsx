@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/primitives'
-import { Skeleton, SkeletonList } from '@/components/ui/skeleton'
+import { Skeleton, SkeletonList, SkeletonStatStrip } from '@/components/ui/skeleton'
 import { EmptyState, ProgressBar } from '@/components/shared/misc'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -278,15 +278,7 @@ export function SsomaClient() {
       <PageBody className="space-y-6">
         {kpis.isLoading ? (
           /* El esqueleto con la misma forma de la franja: sin tarjetas sueltas */
-          <StatStrip movil={2} aria-busy="true">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="space-y-2 px-4 py-4 lg:px-5">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-8 w-12" />
-                <Skeleton className="h-3 w-32" />
-              </div>
-            ))}
-          </StatStrip>
+          <SkeletonStatStrip cells={4} />
         ) : (
           /* Rediseño UX (22/12): dos por fila en el celular (antes ocupaban dos pantallas) */
           <StatStrip movil={2}>

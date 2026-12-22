@@ -30,7 +30,7 @@ const PciTendencia = dynamic(() => import('@/components/dashboard/pci-charts').t
 })
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { SkeletonKpi, SkeletonChart, SkeletonList } from '@/components/ui/skeleton'
+import { SkeletonStatStrip, SkeletonChart, SkeletonList } from '@/components/ui/skeleton'
 import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
 } from '@/components/ui/select'
@@ -186,19 +186,20 @@ export function PciTableroClient() {
             </Link>
           </Button>
         }
-      >
+        tabs={<>
         <Pestanas
           etiqueta="Secciones del tablero"
           valor={vista}
           cambiar={setVista}
-          className="-mb-px border-b-0"
+          className="border-b-0"
           opciones={[
             { v: 'resumen', t: 'Resumen' },
             { v: 'desglose', t: 'Responsables y zonas' },
             { v: 'ultimos', t: 'Últimos ítems', n: tablero.isLoading ? null : ultimos.length },
           ]}
         />
-      </PageHeader>
+        </>}
+      />
 
       <PageBody className="space-y-4 lg:space-y-5">
         {/* ═══ Filtros: estrechan todo el tablero; plegados en el celular ═══ */}
@@ -291,9 +292,7 @@ export function PciTableroClient() {
         {vista === 'resumen' && (
           <>
             {tablero.isLoading ? (
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                {Array.from({ length: 8 }).map((_, i) => <SkeletonKpi key={i} />)}
-              </div>
+              <SkeletonStatStrip cells={8} columnas={4} />
             ) : (
               <StatStrip aria-label="Cifras del periodo" movil={2}>
                 <Kpi
@@ -459,7 +458,7 @@ export function PciTableroClient() {
                           <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                             <span className="text-muted-foreground flex items-center gap-1"><Users className="size-3.5" />{i.crew_name ?? 'Sin asignar'}</span>
                             <span className="text-muted-foreground flex items-center gap-1"><Route className="size-3.5" />{i.section_name ?? '—'}{i.prog_start_txt ? ` · ${i.prog_start_txt}` : ''}</span>
-                            <Badge variant="outline" className={cn('ml-auto text-xs', st?.className)}>{st?.label ?? i.status}</Badge>
+                            <Badge variant={st?.variant ?? 'neutral'} className="ml-auto">{st?.label ?? i.status}</Badge>
                           </span>
                         </Link>
                       </li>
@@ -505,10 +504,7 @@ export function PciTableroClient() {
                             <SemaforoBadge value={i.semaforo} days={i.days_left} />
                           </td>
                           <td className="px-5 py-2.5">
-                            <Badge
-                              variant="outline"
-                              className={PCI_ITEM_STATUS[i.status as keyof typeof PCI_ITEM_STATUS]?.className}
-                            >
+                            <Badge variant={PCI_ITEM_STATUS[i.status as keyof typeof PCI_ITEM_STATUS]?.variant ?? 'neutral'}>
                               {PCI_ITEM_STATUS[i.status as keyof typeof PCI_ITEM_STATUS]?.label ?? i.status}
                             </Badge>
                           </td>

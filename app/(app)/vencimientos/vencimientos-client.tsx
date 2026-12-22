@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input, Field } from '@/components/ui/input'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/primitives'
+import { Tabs, TabsList, TabsTrigger, TabsContent, SegmentedControl } from '@/components/ui/primitives'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
@@ -257,28 +257,18 @@ export function VencimientosClient() {
           <TabsContent value="agenda" className="mt-4 space-y-2">
             {/* De qué tipo: sin esto los PCI vencidos tapan los equipos,
                 que son justamente lo que esta pantalla vigila. */}
-            <div role="group" aria-label="Filtrar por tipo" className="bg-surface-subtle border-border mb-1 inline-flex max-w-full gap-0.5 overflow-x-auto rounded-md border p-0.5">
-              {([null, ...(Object.keys(ORIGEN) as (keyof typeof ORIGEN)[])] as const).map((k) => {
-                const n = k === null ? filtradosTotal(vencimientos.data, escalon) : porOrigen[k] ?? 0
-                if (k !== null && !n) return null
-                const activo = origen === k
-                return (
-                  <button
-                    key={k ?? 'todo'}
-                    type="button"
-                    aria-pressed={activo}
-                    onClick={() => setOrigen(k === null || activo ? null : k)}
-                    className={cn(
-                      'flex min-h-10 shrink-0 items-center gap-1.5 rounded-sm border px-3 text-[13px] font-medium whitespace-nowrap transition-colors sm:min-h-7',
-                      activo ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary hover:text-foreground border-transparent'
-                    )}
-                  >
-                    {k === null ? 'Todo' : ORIGEN[k].label}
-                    <span className="text-muted-foreground tabular-nums">{n}</span>
-                  </button>
-                )
-              })}
-            </div>
+            <SegmentedControl
+              ariaLabel="Filtrar por tipo"
+              className="mb-1"
+              value={origen ?? 'todo'}
+              onChange={(k) => setOrigen(k === 'todo' || origen === k ? null : (k as keyof typeof ORIGEN))}
+              options={[
+                { value: 'todo', label: 'Todo', count: filtradosTotal(vencimientos.data, escalon) },
+                ...(Object.keys(ORIGEN) as (keyof typeof ORIGEN)[])
+                  .filter((k) => (porOrigen[k] ?? 0) > 0)
+                  .map((k) => ({ value: k, label: ORIGEN[k].label, count: porOrigen[k] ?? 0 })),
+              ]}
+            />
 
             {vencimientos.isLoading && <SkeletonList rows={6} />}
 

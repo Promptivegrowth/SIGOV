@@ -9,7 +9,7 @@ import { useSession } from '@/lib/hooks/use-session'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Checkbox, Progress } from '@/components/ui/primitives'
+import { Checkbox, Progress, SegmentedControl } from '@/components/ui/primitives'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { armarEstructuraCovinca, estimarFotos, type AvanceCovinca, type RamasCovinca } from '@/lib/estructura-covinca'
 import { RAIZ, carpetaCuadrilla, codigoCuadrilla, carpetaPci, carpetaPlazo } from '@/lib/covinca'
@@ -247,15 +247,8 @@ export function EntregaCovinca() {
               <Chip activo={mes === hoyMes && periodo === 'mes'} onClick={() => { setMes(hoyMes); setPeriodo('mes') }}>Este mes</Chip>
               <Chip activo={mes === mesAnterior(hoyMes) && periodo === 'mes'} onClick={() => { setMes(mesAnterior(hoyMes)); setPeriodo('mes') }}>Mes pasado</Chip>
             </div>
-            <div className="bg-surface-subtle border-border mt-2 inline-flex flex-wrap gap-0.5 rounded-md border p-0.5" role="group" aria-label="Período">
-              {PERIODOS.map((p) => (
-                <button key={p.v} type="button" aria-pressed={periodo === p.v} onClick={() => setPeriodo(p.v)}
-                  className={cn('h-7 rounded-sm border px-3 text-[13px] font-medium max-lg:h-11',
-                    periodo === p.v ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary hover:text-foreground border-transparent')}>
-                  {p.t}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl ariaLabel="Período" className="mt-2" value={periodo} onChange={setPeriodo}
+              options={PERIODOS.map((p) => ({ value: p.v, label: p.t }))} />
           </div>
 
           <div>

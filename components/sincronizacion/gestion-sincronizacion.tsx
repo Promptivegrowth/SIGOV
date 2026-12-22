@@ -364,7 +364,7 @@ function DetalleEquipo({ equipo: x, conflictos, d, cerrar, comparar }: { equipo:
             </div>
           </div>
         ))}
-        {x.ultimo_error && <p className="bg-danger-bg text-danger-ink rounded-md border-l-[3px] border-l-destructive p-2">Último error: {x.ultimo_error}</p>}
+        {x.ultimo_error && <p className="bg-danger-bg text-danger-ink rounded-md border-l-[3px] border-l-danger p-2">Último error: {x.ultimo_error}</p>}
         <div className="bg-warning-bg rounded-md border-l-[3px] border-l-warning p-2.5">
           <p className="flex items-center gap-1.5 font-semibold"><AlertTriangle className="text-warning size-4" />Antes de actuar</p>
           <p className="text-destructive">● <strong>No borrar pendientes;</strong> podrían contener registros no sincronizados.</p>
