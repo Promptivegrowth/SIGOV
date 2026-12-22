@@ -136,9 +136,9 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
               <EmptyState title="Sin material en la cuadrilla" description="Aparece al entregarle un pedido o registrar su saldo inicial." />
             ) : (
               <div className="w-0 min-w-full overflow-x-auto">
-              <table className="w-full text-[12.5px]">
-                <thead className="text-muted-foreground text-left text-[12px]">
-                  <tr><th className="px-4 py-2">Insumo</th><th className="px-2 py-2 text-right">Entró</th><th className="px-2 py-2 text-right">Salió</th><th className="px-2 py-2 text-right">Stock oficial</th><th className="px-4 py-2 text-right">Por validar</th></tr>
+              <table className="w-full text-[13px]">
+                <thead className="bg-surface-subtle text-text-secondary text-xs text-left">
+                  <tr><th className="h-10 px-4 font-semibold">Insumo</th><th className="h-10 px-2 text-right font-semibold">Entró</th><th className="h-10 px-2 text-right font-semibold">Salió</th><th className="h-10 px-2 text-right font-semibold">Stock oficial</th><th className="h-10 px-4 text-right font-semibold">Por validar</th></tr>
                 </thead>
                 <tbody>
                   {stock.data!.map((s) => (
@@ -148,7 +148,7 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
                       <td className="px-2 py-2 text-right tabular-nums">{tres(s.salidas)}</td>
                       <td className={`px-2 py-2 text-right font-semibold tabular-nums ${Number(s.stock) < 0 ? 'text-destructive' : ''}`}>{tres(s.stock)}</td>
                       <td className="px-4 py-2 text-right tabular-nums">
-                        {Number(s.por_validar) ? <span className="text-warning" title={`Saldo operativo si se validan: ${tres(s.stock_operativo)}`}>−{tres(s.por_validar)}</span> : ''}
+                        {Number(s.por_validar) ? <span className="text-warning-ink" title={`Saldo operativo si se validan: ${tres(s.stock_operativo)}`}>−{tres(s.por_validar)}</span> : ''}
                       </td>
                     </tr>
                   ))}
@@ -158,7 +158,7 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
             )}
             {/* Ronda 6 (KARDEX-01): política de stock negativo = aviso, nunca se oculta el asiento */}
             {(stock.data ?? []).some((s) => Number(s.stock) < 0) && (
-              <div role="alert" className="bg-destructive/10 border-t border-border px-4 py-2.5 text-[12px]">
+              <div role="alert" className="bg-danger-bg border-t border-border px-4 py-2.5 text-[12px]">
                 <p className="text-destructive font-semibold">Stock negativo: se registró más salida que entrada.</p>
                 <p className="text-muted-foreground">
                   {(stock.data ?? []).filter((s) => Number(s.stock) < 0).map((s) => `${s.supply_name}: entró ${tres(s.entradas)}, salió ${tres(s.salidas)} → ${tres(s.stock)} ${s.unit_symbol ?? ''}`).join(' · ')}.
@@ -176,9 +176,9 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
               <EmptyState title="Sin movimientos este mes" />
             ) : (
               <div className="w-0 min-w-full overflow-x-auto">
-              <table className="w-full text-[12.5px]">
-                <thead className="text-muted-foreground text-left text-[12px]">
-                  <tr><th className="px-4 py-2">Fecha</th><th className="px-2 py-2">Movimiento</th><th className="px-2 py-2">Insumo</th><th className="px-2 py-2 text-right">Entrada</th><th className="px-2 py-2 text-right">Salida</th><th /></tr>
+              <table className="w-full text-[13px]">
+                <thead className="bg-surface-subtle text-text-secondary text-xs text-left">
+                  <tr><th className="h-10 px-4 font-semibold">Fecha</th><th className="h-10 px-2 font-semibold">Movimiento</th><th className="h-10 px-2 font-semibold">Insumo</th><th className="h-10 px-2 text-right font-semibold">Entrada</th><th className="h-10 px-2 text-right font-semibold">Salida</th><th /></tr>
                 </thead>
                 <tbody>
                   {kardex.data!.map((k, i) => (
@@ -189,7 +189,7 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
                         {k.documento && <span className="text-muted-foreground"> · {k.documento}</span>}
                         {k.notes && <span className="text-muted-foreground block text-[12px]">{k.notes}</span>}
                         {k.work_order_id && (
-                          <span className={`block text-[12px] ${k.confirmado ? 'text-success' : 'text-warning'}`}>
+                          <span className={`block text-[12px] ${k.confirmado ? 'text-success-ink' : 'text-warning-ink'}`}>
                             {k.confirmado
                               ? `Validado${k.validado_por ? ` por ${k.validado_por}` : ''}${k.validado_at ? ` el ${fmtDateTime(k.validado_at)}` : ''}`
                               : `Por validar · parte ${k.parte_estado === 'borrador' ? 'en borrador' : k.parte_estado ?? ''}: no descuenta del stock oficial`}
@@ -197,7 +197,7 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
                         )}
                       </td>
                       <td className="px-2 py-2">{k.supply_name}</td>
-                      <td className="px-2 py-2 text-right tabular-nums text-success">{Number(k.entrada) ? tres(k.entrada) : ''}</td>
+                      <td className="px-2 py-2 text-right tabular-nums text-success-ink">{Number(k.entrada) ? tres(k.entrada) : ''}</td>
                       <td className="px-2 py-2 text-right tabular-nums text-destructive">{Number(k.salida) ? tres(k.salida) : ''}</td>
                       <td className="px-2 py-2 text-right">
                         {can.manage && propios.has(k.tipo) && (
@@ -314,8 +314,8 @@ function MovimientoCuadrillaDialog({ serviceId, crewId, cuadrillas, stock, onClo
             <Input value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Actividad, progresiva, documento…" />
           </Field>
           {quedaria != null && quedaria < 0 && (
-            <div role="alert" className="bg-warning/10 space-y-1.5 rounded-md px-3 py-2 text-[12px]">
-              <p className="text-warning font-semibold">La cuadrilla tiene {tres(stockActual)} {insumo?.unit_symbol ?? ''}: quedaría en {tres(quedaria)}.</p>
+            <div role="alert" className="bg-warning-bg space-y-1.5 rounded-md px-3 py-2 text-[12px] border-l-[3px] border-l-warning">
+              <p className="text-warning-ink font-semibold">La cuadrilla tiene {tres(stockActual)} {insumo?.unit_symbol ?? ''}: quedaría en {tres(quedaria)}.</p>
               <p className="text-muted-foreground">Se puede registrar (el consumo real no se oculta), pero el stock quedará negativo hasta que se registre la entrega o el saldo inicial que falta.</p>
               <label className="flex items-center gap-2"><input type="checkbox" className="size-4" checked={aceptaNegativo} onChange={(e) => setAceptaNegativo(e.target.checked)} />Registrar igual, con stock negativo</label>
             </div>

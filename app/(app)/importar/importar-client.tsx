@@ -15,6 +15,7 @@ import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { StatCard, StatStrip } from '@/components/shared/stat-card'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
@@ -636,8 +637,8 @@ export function ImportarClient() {
     queryFn: async () => (await sb.from('pci_items').select('id', { count: 'exact', head: true }).eq('pci_id', pciUnico.id).is('deleted_at', null)).count ?? 0,
   })
   const AvisoDiscrepancia = () => (
-    <div role="alert" className="bg-warning/10 basis-full space-y-1.5 rounded-lg px-3 py-2 text-[12.5px]">
-      <p className="text-warning flex items-center gap-1.5 font-semibold"><TriangleAlert className="size-4" />El archivo «{file?.name}» indica el PCI N° {numeroDelArchivo!.padStart(3, '0')}, pero el destino es {codigoDestino}.</p>
+    <div role="alert" className="bg-warning-bg basis-full space-y-1.5 rounded-md px-3 py-2 text-[13px] border-l-[3px] border-l-warning">
+      <p className="text-warning-ink flex items-center gap-1.5 font-semibold"><TriangleAlert className="size-4" />El archivo «{file?.name}» indica el PCI N° {numeroDelArchivo!.padStart(3, '0')}, pero el destino es {codigoDestino}.</p>
       <label className="flex items-center gap-2"><input type="checkbox" className="size-4" checked={discrepanciaOk} onChange={(e) => setDiscrepanciaOk(e.target.checked)} />
         Confirmo que estos ítems van a {codigoDestino} aunque el archivo diga otro número.</label>
     </div>
@@ -645,7 +646,7 @@ export function ImportarClient() {
   const bloqueoDestino = discrepancia && !discrepanciaOk ? `Confirma el destino ${codigoDestino} (el archivo dice PCI ${numeroDelArchivo})` : null
   /** Junto al botón final: número definitivo y si se crea o se agrega */
   const ResumenDestino = () => schema?.key !== 'pci' ? null : (
-    <div className="bg-primary/[0.06] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-primary/25 px-3 py-2 text-[12.5px]">
+    <div className="bg-info-bg flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-info-border px-3 py-2 text-[13px]">
       <span className="text-muted-foreground">Destino:</span>
       {codigosPci.length === 0 && <span>—</span>}
       {codigosPci.map((c) => {
@@ -737,21 +738,19 @@ export function ImportarClient() {
                     disabled={!importable(k.key)}
                     title={importable(k.key) ? undefined : 'Tu rol no tiene habilitado «Importar» en este módulo (Roles y permisos)'}
                     onClick={() => { setKind(k.key); setStep('archivo') }}
-                    className="bg-card group flex items-start gap-3.5 rounded-xl border border-border p-4 text-left transition-all hover:border-primary/40 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                    className="bg-card group flex items-start gap-3.5 rounded-lg border border-border p-4 text-left transition-colors hover:border-border-strong hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
-                      <FileSpreadsheet className="size-5" />
-                    </span>
+                    <FileSpreadsheet className="text-muted-foreground mt-0.5 size-4 shrink-0" />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-semibold">{k.label}</span>
-                      <span className="text-muted-foreground mt-0.5 block text-[12.5px] leading-snug">
+                      <span className="block text-sm font-semibold">{k.label}</span>
+                      <span className="text-muted-foreground mt-0.5 block text-[13px] leading-snug">
                         {k.description}
                       </span>
                       <span className="text-muted-foreground mt-1.5 block text-[12px]">
                         {k.fields.filter((f) => f.required).length} campos obligatorios
                       </span>
                     </span>
-                    <ArrowRight className="text-muted-foreground mt-1 size-4 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    <ArrowRight className="text-muted-foreground mt-1 size-4 shrink-0 transition-colors group-hover:text-primary" />
                   </button>
                 ))}
               </div>
@@ -794,7 +793,7 @@ export function ImportarClient() {
                       </SelectContent>
                     </Select>
                     {pciId === PCI_NUEVO && (
-                      <label className="mt-2 block max-w-md space-y-1 text-[12.5px]">
+                      <label className="mt-2 block max-w-md space-y-1 text-[13px]">
                         <span className="font-medium">Número del PCI nuevo *</span>
                         <Input value={codigoNuevo} onChange={(e) => { setCodigoNuevo(e.target.value); setCodigoEditado(true); setDiscrepanciaOk(false) }} placeholder="PCI-2026-065" className="h-9" />
                         <span className="text-muted-foreground block">Se toma del nombre del archivo si lo trae («PCI 65.xlsx» → PCI-{new Date().getFullYear()}-065); corrígelo si hace falta. Si ya existe un PCI con ese número, los ítems van a ese PCI.</span>
@@ -803,8 +802,8 @@ export function ImportarClient() {
                     <div className="mt-3 border-t border-border pt-3">
                       <p className="mb-1 text-[13px] font-semibold">Oficio de notificación (PDF, opcional)</p>
                       <p className="text-muted-foreground mb-2 text-[12px]">Se guarda con el PCI para contrastar las fechas y queda en los Documentos de cada ítem.</p>
-                      <input type="file" accept="application/pdf" onChange={(e) => setOficio(e.target.files?.[0] ?? null)} className="text-[12.5px]" />
-                      {oficio && <span className="text-success ml-2 text-[12px]">✓ {oficio.name}</span>}
+                      <input type="file" accept="application/pdf" onChange={(e) => setOficio(e.target.files?.[0] ?? null)} className="text-[13px]" />
+                      {oficio && <span className="text-success-ink ml-2 text-[12px]">✓ {oficio.name}</span>}
                     </div>
                   </CardContent>
                 </Card>
@@ -812,8 +811,8 @@ export function ImportarClient() {
 
               <label
                 className={cn(
-                  'flex min-h-44 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border bg-card px-5 py-8 text-center transition-colors sm:min-h-56 sm:px-6 sm:py-10',
-                  'hover:border-primary hover:bg-primary/[0.03]',
+                  'flex min-h-44 cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border-strong bg-card px-5 py-8 text-center transition-colors sm:min-h-56 sm:px-6 sm:py-10',
+                  'hover:border-primary hover:bg-surface-subtle',
                   kind === 'pci' && !pciId && 'pointer-events-none opacity-50'
                 )}
                 onDragOver={(e) => e.preventDefault()}
@@ -829,30 +828,28 @@ export function ImportarClient() {
                   className="hidden"
                   onChange={(e) => e.target.files?.[0] && readFile(e.target.files[0])}
                 />
-                <span className="bg-primary/10 text-primary flex size-14 items-center justify-center rounded-2xl">
-                  <FileSpreadsheet className="size-6" />
-                </span>
-                <span className="text-[15px] font-semibold"><span className="sm:hidden">Toca para elegir el archivo</span><span className="hidden sm:inline">Arrastra el archivo o haz clic para elegirlo</span></span>
-                <span className="text-muted-foreground text-[12.5px]">
+                <FileSpreadsheet className="text-muted-foreground size-6" />
+                <span className="text-sm font-semibold"><span className="sm:hidden">Toca para elegir el archivo</span><span className="hidden sm:inline">Arrastra el archivo o haz clic para elegirlo</span></span>
+                <span className="text-muted-foreground text-[13px]">
                   Formatos .xlsx, .xls y .csv · se lee la primera hoja
                 </span>
               </label>
               {kind === 'pci' && !pciId && (
-                <p className="text-warning -mt-2 text-center text-[12.5px]">Primero elige arriba a qué PCI pertenecen los ítems; luego podrás seleccionar el Excel.</p>
+                <p className="text-warning-ink -mt-2 text-center text-[13px]">Primero elige arriba a qué PCI pertenecen los ítems; luego podrás seleccionar el Excel.</p>
               )}
 
               {history.data && history.data.length > 0 && (
                 <Card>
                   <CardContent className="p-4">
-                    <p className="text-muted-foreground mb-3 flex items-center gap-1.5 text-[12px] font-semibold tracking-wide uppercase">
+                    <p className="text-muted-foreground mb-3 flex items-center gap-1.5 text-[12px] font-semibold">
                       <History className="size-3.5" />
                       Importaciones recientes
                     </p>
                     <ul className="space-y-1.5">
                       {history.data.map((h: any) => (
-                        <li key={h.id} className="flex items-center gap-3 text-[12.5px]">
+                        <li key={h.id} className="flex items-center gap-3 text-[13px]">
                           {h.status === 'completado' ? (
-                            <CircleCheck className="text-success size-3.5 shrink-0" />
+                            <CircleCheck className="text-success-ink size-3.5 shrink-0" />
                           ) : (
                             <CircleX className="text-destructive size-3.5 shrink-0" />
                           )}
@@ -878,9 +875,9 @@ export function ImportarClient() {
           {/* ── 3. Mapeo ──────────────────────────────────────────────── */}
           {step === 'mapeo' && schema && (
             <motion.div key="mapeo" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-4">
-              <div className="bg-info/8 border-info/25 flex items-start gap-3 rounded-xl border px-4 py-3">
-                <Sparkles className="text-info mt-0.5 size-4 shrink-0" />
-                <p className="text-[12.5px] leading-snug">
+              <div className="bg-info-bg border-info-border flex items-start gap-3 rounded-md border px-4 py-3 border-l-[3px] border-l-primary">
+                <Sparkles className="text-info-ink mt-0.5 size-4 shrink-0" />
+                <p className="text-[13px] leading-snug">
                   Se detectaron <strong>{headers.length} columnas</strong> y{' '}
                   <strong>{fmtNumber(rows.length)} filas</strong> en <em>{file?.name}</em>. El sistema
                   mapeó automáticamente lo que reconoció; corrige lo que haga falta.
@@ -889,7 +886,7 @@ export function ImportarClient() {
               {kind === 'pci' && pciId === PCI_NUEVO && (
                 <Card>
                   <CardContent className="flex flex-wrap items-end gap-3 p-4">
-                    <label className="space-y-1 text-[12.5px]">
+                    <label className="space-y-1 text-[13px]">
                       <span className="block font-semibold">Número del PCI nuevo *</span>
                       <Input value={codigoNuevo} onChange={(e) => { setCodigoNuevo(e.target.value); setCodigoEditado(true); setDiscrepanciaOk(false) }} placeholder="PCI-2026-065" className="h-9 w-full max-sm:h-11 sm:w-56" />
                     </label>
@@ -955,7 +952,7 @@ export function ImportarClient() {
                 </Button>
               </div>
               {requiredMissing.length > 0 && (
-                <p className="text-destructive text-[12.5px] sm:text-right">
+                <p className="text-destructive text-[13px] sm:text-right">
                   Falta asignar: {requiredMissing.map((f) => f.label).join(', ')}
                 </p>
               )}
@@ -968,9 +965,9 @@ export function ImportarClient() {
               <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
                 <div className="space-y-4">
                   <Card><CardContent className="space-y-2 p-4">
-                    <p className="flex items-center gap-2 text-[13.5px] font-semibold"><FileText className="size-4" />Archivo de origen</p>
-                    <div className="bg-success/[0.08] flex flex-wrap items-center gap-3 rounded-lg px-3 py-2.5">
-                      <FileSpreadsheet className="text-success size-7" />
+                    <p className="flex items-center gap-2 text-sm font-semibold"><FileText className="size-4" />Archivo de origen</p>
+                    <div className="bg-success-bg flex flex-wrap items-center gap-3 rounded-md px-3 py-2.5 border-l-[3px] border-l-success">
+                      <FileSpreadsheet className="text-success-ink size-5" />
                       <div className="min-w-0 flex-1"><p className="truncate font-semibold">{file?.name ?? 'Archivo'}</p>
                         <p className="text-muted-foreground text-[12px]">PCI: {codigosPci.join(', ') || '—'} | {fmtNumber(valid.length)} ítems</p></div>
                     </div>
@@ -981,13 +978,13 @@ export function ImportarClient() {
                     </div>
                   </CardContent></Card>
                   <Card><CardContent className="space-y-3 p-4">
-                    <p className="flex items-center gap-2 text-[13.5px] font-semibold"><CalendarClock className="size-4" />Configuración de plazos</p>
+                    <p className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4" />Configuración de plazos</p>
                     {codigosPci.length !== 1 ? (
-                      <p className="text-muted-foreground text-[12.5px]">El Excel trae {codigosPci.length} PCI. Los plazos van por oficio: configúralos en la ficha de cada PCI después de importar.</p>
+                      <p className="text-muted-foreground text-[13px]">El Excel trae {codigosPci.length} PCI. Los plazos van por oficio: configúralos en la ficha de cada PCI después de importar.</p>
                     ) : (
                       <>
                         {pciExistente && (
-                          <label className="flex items-center gap-2 text-[12.5px]">
+                          <label className="flex items-center gap-2 text-[13px]">
                             <input type="checkbox" className="size-4" checked={cambiarPlazos} onChange={(e) => setCambiarPlazos(e.target.checked)} />
                             Cambiar los plazos de {pciUnico.code} con esta importación (si no, conserva la versión vigente v{pciUnico.plazos_version ?? 1})
                           </label>
@@ -998,14 +995,14 @@ export function ImportarClient() {
                   </CardContent></Card>
                 </div>
                 <Card className="h-fit"><CardContent className="space-y-3 p-4">
-                  <p className="flex items-center gap-2 text-[13.5px] font-semibold"><ListChecks className="size-4" />Vista previa de importación</p>
+                  <p className="flex items-center gap-2 text-sm font-semibold"><ListChecks className="size-4" />Vista previa de importación</p>
                   {/* Ronda 7 (R7-PCI-04): leídos = válidos + con error; «por revisar» son filas que sí entran; los avisos se cuentan aparte */}
-                  <p className={cn('flex items-center gap-2 rounded-lg px-3 py-2.5 text-[13px]', rows.length - valid.length ? 'bg-warning/10' : 'bg-success/10')}>
-                    <CircleCheck className="text-success size-5" /><span>{fmtNumber(rows.length)} leídas · <strong>{fmtNumber(valid.length)} entran</strong>
-                      {filasPorRevisar > 0 && <> (de ellas {fmtNumber(filasPorRevisar)} por revisar)</>} · <strong className={rows.length - valid.length ? 'text-destructive' : 'text-success'}>{fmtNumber(rows.length - valid.length)} con error</strong>
+                  <p className={cn('flex items-center gap-2 rounded-md border-l-[3px] px-3 py-2.5 text-[13px]', rows.length - valid.length ? 'bg-warning-bg border-l-warning' : 'bg-success-bg border-l-success')}>
+                    <CircleCheck className="text-success-ink size-5" /><span>{fmtNumber(rows.length)} leídas · <strong>{fmtNumber(valid.length)} entran</strong>
+                      {filasPorRevisar > 0 && <> (de ellas {fmtNumber(filasPorRevisar)} por revisar)</>} · <strong className={rows.length - valid.length ? 'text-destructive' : 'text-success-ink'}>{fmtNumber(rows.length - valid.length)} con error</strong>
                       {avisos.length > 0 && <span className="text-muted-foreground"> · {fmtNumber(avisos.length)} avisos</span>}</span>
                   </p>
-                  <div className="text-muted-foreground space-y-1 text-[12.5px]">
+                  <div className="text-muted-foreground space-y-1 text-[13px]">
                     {plazosImport.map((p) => {
                       const leidos = leidosPorPlazo.get(p.plazo)
                       return <p key={p.plazo} className="flex justify-between"><span>{p.plazo} {p.plazo === 1 ? 'día' : 'días'}</span><span>{fmtNumber(p.items)} ítems{leidos != null && leidos !== p.items ? <span className="text-destructive"> de {fmtNumber(leidos)} en el Excel</span> : ''}</span></p>
@@ -1020,7 +1017,7 @@ export function ImportarClient() {
               {discrepancia && <AvisoDiscrepancia />}
               <ResumenDestino />
               <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center [&>button]:max-sm:min-h-11">
-                <span className="text-warning flex items-start gap-1.5 text-[12.5px] leading-snug"><TriangleAlert className="mt-0.5 size-4 shrink-0" />No sobrescribir ítems existentes sin revisar diferencias.</span>
+                <span className="text-warning-ink flex items-start gap-1.5 text-[13px] leading-snug"><TriangleAlert className="mt-0.5 size-4 shrink-0" />No sobrescribir ítems existentes sin revisar diferencias.</span>
                 {(bloqueoDestino ?? faltaPlazos) && <span className="text-muted-foreground text-[12px]">{bloqueoDestino ?? faltaPlazos}</span>}
                 <Button variant="outline" className="max-sm:order-last sm:ml-auto" onClick={reset}>Cancelar</Button>
                 <Button onClick={() => void prepararImportacion()} loading={importing} disabled={!valid.length || !!faltaPlazos || !!bloqueoDestino}>
@@ -1033,7 +1030,7 @@ export function ImportarClient() {
                   <ul className="max-h-[calc(var(--vh)_*_60)] divide-y divide-border overflow-y-auto text-[12px]">
                     {[...issues.map((i) => ({ ...i, t: 'error' })), ...avisos.map((i) => ({ ...i, t: 'aviso' }))].slice(0, 300).map((i, k) => (
                       <li key={k} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1.5 sm:flex-nowrap sm:items-center"><span className="text-muted-foreground w-16 shrink-0 font-mono">fila {i.row}</span>
-                        <span className="w-32 shrink-0 truncate font-medium">{i.field}</span><span className={cn('w-full min-w-0 sm:w-auto sm:flex-1', i.t === 'error' ? 'text-destructive' : 'text-warning')}>{i.message}</span></li>
+                        <span className="w-32 shrink-0 truncate font-medium">{i.field}</span><span className={cn('w-full min-w-0 sm:w-auto sm:flex-1', i.t === 'error' ? 'text-destructive' : 'text-warning-ink')}>{i.message}</span></li>
                     ))}
                   </ul>
                 </DialogContent>
@@ -1043,24 +1040,15 @@ export function ImportarClient() {
 
           {step === 'validacion' && (schema?.key !== 'pci' || subpaso === 'vista') && (
             <motion.div key="validacion" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-4">
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <StatStrip className="[&>div]:grid-cols-3 [&>div]:sm:grid-cols-3 [&>div]:xl:grid-cols-3">
                 {[
                   { label: 'Filas leídas', value: rows.length, tone: 'default' },
                   { label: filasPorRevisar ? `Entran (${fmtNumber(filasPorRevisar)} por revisar)` : 'Válidas para importar', value: valid.length, tone: 'success' },
                   { label: 'Con errores (se omiten)', value: rows.length - valid.length, tone: 'danger' },
                 ].map((s) => (
-                  <div key={s.label} className="bg-card rounded-xl border border-border p-3 sm:p-4">
-                    <p className="text-muted-foreground text-[12px] leading-snug">{s.label}</p>
-                    <p className={cn(
-                      'mt-1 text-2xl font-bold tabular-nums',
-                      s.tone === 'success' && 'text-success',
-                      s.tone === 'danger' && s.value > 0 && 'text-destructive'
-                    )}>
-                      {fmtNumber(s.value)}
-                    </p>
-                  </div>
+                  <StatCard key={s.label} label={s.label} value={s.value} tone={s.tone === 'danger' && s.value > 0 ? 'danger' : 'default'} />
                 ))}
-              </div>
+              </StatStrip>
 
               {issues.length > 0 && (
                 <Card>
@@ -1077,7 +1065,7 @@ export function ImportarClient() {
                     <div className="max-h-72 overflow-y-auto">
                       <ul className="divide-y divide-border">
                         {issues.slice(0, 200).map((i, idx) => (
-                          <li key={idx} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2 text-[12.5px] sm:flex-nowrap sm:items-center">
+                          <li key={idx} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2 text-[13px] sm:flex-nowrap sm:items-center">
                             <span className="text-muted-foreground w-16 shrink-0 font-mono text-[12px]">
                               fila {i.row}
                             </span>
@@ -1096,7 +1084,7 @@ export function ImportarClient() {
                   <CardContent className="p-0">
                     <div className="border-b border-border px-4 py-3">
                       <p className="flex items-center gap-2 text-[13px] font-semibold">
-                        <TriangleAlert className="text-warning size-4" />
+                        <TriangleAlert className="text-warning-ink size-4" />
                         {filasConAviso} {filasConAviso === 1 ? 'fila entra' : 'filas entran'} con un dato por revisar ({avisos.length} {avisos.length === 1 ? 'aviso' : 'avisos'})
                       </p>
                       <p className="text-muted-foreground text-[12px]">
@@ -1106,7 +1094,7 @@ export function ImportarClient() {
                     <div className="max-h-56 overflow-y-auto">
                       <ul className="divide-y divide-border">
                         {avisos.slice(0, 200).map((i, idx) => (
-                          <li key={idx} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2 text-[12.5px] sm:flex-nowrap sm:items-center">
+                          <li key={idx} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2 text-[13px] sm:flex-nowrap sm:items-center">
                             <span className="text-muted-foreground w-16 shrink-0 font-mono text-[12px]">fila {i.row}</span>
                             <span className="w-32 shrink-0 truncate font-medium">{i.field}</span>
                             <span className="w-full min-w-0 sm:w-auto sm:flex-1 sm:truncate">{i.message}</span>
@@ -1122,15 +1110,15 @@ export function ImportarClient() {
               {schema?.key === 'pci' && valid.length > 0 && subpaso !== 'vista' && (
                 <Card>
                   <CardContent className="space-y-3 p-4">
-                    <p className="text-[13.5px] font-semibold">Configuración de plazos</p>
+                    <p className="text-sm font-semibold">Configuración de plazos</p>
                     {codigosPci.length !== 1 ? (
-                      <p className="text-muted-foreground text-[12.5px]">
+                      <p className="text-muted-foreground text-[13px]">
                         El Excel trae {codigosPci.length} PCI. Los plazos van por oficio: configúralos en la ficha de cada PCI después de importar.
                       </p>
                     ) : (
                       <>
                         {pciExistente && (
-                          <label className="flex items-center gap-2 text-[12.5px]">
+                          <label className="flex items-center gap-2 text-[13px]">
                             <input type="checkbox" className="size-4" checked={cambiarPlazos} onChange={(e) => setCambiarPlazos(e.target.checked)} />
                             Cambiar los plazos de {pciUnico.code} con esta importación (si no, conserva la versión vigente v{pciUnico.plazos_version ?? 1})
                           </label>
@@ -1153,10 +1141,10 @@ export function ImportarClient() {
                     </p>
                     <div className={cn('overflow-x-auto', schema?.key === 'pci' && 'max-h-[calc(var(--vh)_*_60)] overflow-y-auto')}>
                       <table className="w-full text-[12px]">
-                        <thead className="bg-muted sticky top-0 z-[1]">
+                        <thead className="bg-surface-subtle text-text-secondary text-xs sticky top-0 z-[1]">
                           <tr>
                             {schema!.fields.map((f) => (
-                              <th key={f.key} className="text-muted-foreground px-3 py-2 text-left font-semibold whitespace-nowrap">
+                              <th key={f.key} className="h-10 px-3 text-left whitespace-nowrap font-semibold">
                                 {f.label}
                               </th>
                             ))}
@@ -1195,7 +1183,7 @@ export function ImportarClient() {
                   </Button>
                 )}
                 {schema?.key === 'pci' && (
-                  <span className="text-warning flex items-start gap-1.5 text-[12.5px] leading-snug sm:ml-auto sm:items-center">
+                  <span className="text-warning-ink flex items-start gap-1.5 text-[13px] leading-snug sm:ml-auto sm:items-center">
                     <TriangleAlert className="mt-0.5 size-3.5 shrink-0 sm:mt-0" />No sobrescribir ítems existentes sin revisar diferencias.
                   </span>
                 )}
@@ -1214,11 +1202,11 @@ export function ImportarClient() {
           {analisisPci && (
             <Card className="border-warning/40">
               <CardContent className="space-y-3 p-4">
-                <p className="flex items-center gap-2 text-[13.5px] font-semibold">
-                  <TriangleAlert className="text-warning size-4" />
+                <p className="flex items-center gap-2 text-sm font-semibold">
+                  <TriangleAlert className="text-warning-ink size-4" />
                   Este PCI ya existe en SIGOV
                 </p>
-                <ul className="space-y-1 text-[12.5px]">
+                <ul className="space-y-1 text-[13px]">
                   {analisisPci.pcis.map((x) => (
                     <li key={x.code}>
                       <strong>{x.code}</strong>: {x.existe ? `${fmtNumber(x.repetidos)} ítems ya existen · ${fmtNumber(x.nuevos)} ítems nuevos` : `nuevo · ${fmtNumber(x.nuevos)} ítems`}
@@ -1248,12 +1236,12 @@ export function ImportarClient() {
               <Card>
                 <CardContent className="flex flex-col items-center py-12 text-center">
                   <span className={cn(
-                    'flex size-16 items-center justify-center rounded-2xl',
-                    result.failed ? 'bg-destructive/12 text-destructive' : 'bg-success/12 text-success'
+                    'flex items-center justify-center',
+                    result.failed ? 'text-danger-ink' : 'text-success-ink'
                   )}>
-                    {result.failed ? <CircleX className="size-7" /> : <CircleCheck className="size-7" />}
+                    {result.failed ? <CircleX className="size-6" /> : <CircleCheck className="size-6" />}
                   </span>
-                  <h3 className="mt-4 text-lg font-bold">
+                  <h3 className="mt-3 text-base font-semibold">
                     {result.failed ? 'Importación con errores' : 'Importación completada'}
                   </h3>
                   <p className="text-muted-foreground mt-1.5 max-w-md text-[13px]">
@@ -1335,7 +1323,7 @@ function Steps({ step, pci, subpaso }: { step: Step; pci?: boolean; subpaso?: 'p
       </p>
       <div className="mt-2 grid gap-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
         {steps.map((s, i) => (
-          <span key={s.key} className={cn('h-1.5 rounded-full', i < idx ? 'bg-success' : i === idx ? 'bg-primary' : 'bg-secondary')} />
+          <span key={s.key} className={cn('h-1 rounded-sm', i <= idx ? 'bg-primary' : 'bg-border')} />
         ))}
       </div>
     </div>
@@ -1344,17 +1332,17 @@ function Steps({ step, pci, subpaso }: { step: Step; pci?: boolean; subpaso?: 'p
         <li key={s.key} className="flex items-center gap-2">
           <span
             className={cn(
-              'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium transition-colors',
-              i < idx && 'text-success',
-              i === idx && 'bg-primary text-primary-foreground',
+              'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors',
+              i < idx && 'text-text-secondary',
+              i === idx && 'text-primary font-semibold',
               i > idx && 'text-muted-foreground'
             )}
           >
             <span className={cn(
-              'flex size-5 items-center justify-center rounded-full text-[12px] font-bold',
-              i < idx && 'bg-success/15',
-              i === idx && 'bg-white/20',
-              i > idx && 'bg-muted'
+              'flex size-5 items-center justify-center rounded-full text-[12px] font-semibold',
+              i < idx && 'border border-border-strong',
+              i === idx && 'bg-primary text-primary-foreground',
+              i > idx && 'border border-border'
             )}>
               {i < idx ? <CircleCheck className="size-3" /> : i + 1}
             </span>
@@ -1506,14 +1494,14 @@ function HistorialDeImportaciones({ serviceId }: { serviceId: string }) {
   return (
     <Card className="mt-4">
       <CardContent className="p-0">
-        <p className="border-b border-border px-4 py-3 text-[14px] font-semibold">Últimas importaciones</p>
+        <p className="border-b border-border px-4 py-3 text-sm font-semibold">Últimas importaciones</p>
         {/* Celular y tableta: una tarjeta por importación */}
         <ul className="divide-y divide-border lg:hidden">
           {q.data.map((b: any) => (
             <li key={b.id} className="space-y-1 px-4 py-3">
               <div className="flex items-start justify-between gap-2">
-                <span className="min-w-0 text-[13.5px] leading-snug font-semibold break-words">{b.file_name ?? '—'}</span>
-                <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold', b.status === 'completado' ? 'bg-success/12 text-success' : 'bg-secondary text-muted-foreground')}>{b.status}</span>
+                <span className="min-w-0 text-sm leading-snug font-semibold break-words">{b.file_name ?? '—'}</span>
+                <Badge variant={b.status === 'completado' ? 'success' : 'default'}>{b.status}</Badge>
               </div>
               <p className="text-muted-foreground text-[12px]">
                 {IMPORT_KINDS[b.kind as ImportKind['key']]?.label ?? b.kind} · {new Date(b.created_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}
@@ -1521,9 +1509,9 @@ function HistorialDeImportaciones({ serviceId }: { serviceId: string }) {
               </p>
               <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] tabular-nums">
                 <span>{fmtNumber(b.total_rows ?? 0)} filas</span>
-                <span className="text-success">{b.valid_rows != null ? fmtNumber(b.valid_rows) : '—'} válidas</span>
+                <span className="text-success-ink">{b.valid_rows != null ? fmtNumber(b.valid_rows) : '—'} válidas</span>
                 {Number(b.error_rows ?? 0) > 0 && <span className="text-destructive">{fmtNumber(b.error_rows)} rechazadas</span>}
-                {Number(b.warning_rows ?? 0) > 0 && <span className="text-warning">{fmtNumber(b.warning_rows)} advertencias</span>}
+                {Number(b.warning_rows ?? 0) > 0 && <span className="text-warning-ink">{fmtNumber(b.warning_rows)} advertencias</span>}
                 {b.nuevos != null && <span>{fmtNumber(b.nuevos)} nuevos</span>}
                 {b.duplicados != null && <span>{fmtNumber(b.duplicados)} repetidos</span>}
                 {b.accion && <span className="text-muted-foreground">Acción: {ACCION[b.accion] ?? b.accion}</span>}
@@ -1533,11 +1521,11 @@ function HistorialDeImportaciones({ serviceId }: { serviceId: string }) {
         </ul>
         {/* Escritorio: tabla */}
         <div className="hidden overflow-x-auto lg:block">
-          <table className="w-full text-[12.5px]">
-            <thead className="text-muted-foreground text-left">
+          <table className="w-full text-[13px]">
+            <thead className="bg-surface-subtle text-text-secondary text-xs text-left">
               <tr>
                 {['Fecha', 'Tipo', 'Archivo', 'Importó', 'Filas', 'Válidas', 'Rechazadas', 'Advertencias', 'Nuevos', 'Repetidos', 'Acción', 'Estado'].map((h) => (
-                  <th key={h} className="px-3 py-2 font-medium">{h}</th>
+                  <th key={h} className="h-10 px-3 font-semibold">{h}</th>
                 ))}
               </tr>
             </thead>

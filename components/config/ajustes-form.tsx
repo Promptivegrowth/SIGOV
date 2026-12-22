@@ -97,7 +97,7 @@ export function AjustesDelServicio() {
       {/* ═══ El sello de la fotografía ══════════════════════════════════ */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-[15px]">
+          <CardTitle className="flex items-center gap-2 text-sm">
             <Camera className="size-4" />
             Sello fotográfico
           </CardTitle>
@@ -109,10 +109,10 @@ export function AjustesDelServicio() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <label className="bg-secondary/50 flex items-center justify-between gap-4 rounded-lg px-3.5 py-3">
+          <label className="bg-surface-subtle flex items-center justify-between gap-4 rounded-lg px-3.5 py-3">
             <span className="min-w-0">
               <span className="block text-[13px] font-semibold">Imprimir el sello</span>
-              <span className="text-muted-foreground block text-[11.5px]">
+              <span className="text-muted-foreground block text-[12px]">
                 Apagado, la foto se entrega limpia. Sigue llevando GPS y huella.
               </span>
             </span>
@@ -130,8 +130,8 @@ export function AjustesDelServicio() {
                 className="flex items-center justify-between gap-3 rounded-lg border border-border px-3.5 py-2.5"
               >
                 <span className="min-w-0">
-                  <span className="block text-[12.5px] font-medium">{c.label}</span>
-                  <span className="text-muted-foreground block text-[11px] leading-snug">{c.detalle}</span>
+                  <span className="block text-[13px] font-medium">{c.label}</span>
+                  <span className="text-muted-foreground block text-[12px] leading-snug">{c.detalle}</span>
                 </span>
                 <Switch
                   checked={c.fija ? true : sello[c.clave] === true}
@@ -149,7 +149,7 @@ export function AjustesDelServicio() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-[15px]">
+            <CardTitle className="flex items-center gap-2 text-sm">
               <BellRing className="size-4" />
               Plazos de aviso
             </CardTitle>
@@ -159,7 +159,7 @@ export function AjustesDelServicio() {
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="text-muted-foreground mb-1.5 block text-[11.5px] font-medium uppercase tracking-wide">
+              <span className="text-foreground mb-1.5 block text-[13px] font-medium">
                 Documentos (días)
               </span>
               <Input
@@ -171,7 +171,7 @@ export function AjustesDelServicio() {
               />
             </label>
             <label className="block">
-              <span className="text-muted-foreground mb-1.5 block text-[11.5px] font-medium uppercase tracking-wide">
+              <span className="text-foreground mb-1.5 block text-[13px] font-medium">
                 PCI (días)
               </span>
               <Input
@@ -185,7 +185,7 @@ export function AjustesDelServicio() {
             {/* Los plazos que admite el contrato (OBS-08) y la tolerancia antes
                 de la alerta crítica «PCI fuera de plazo» (OBS-11) */}
             <label className="block">
-              <span className="text-muted-foreground mb-1.5 block text-[11.5px] font-medium uppercase tracking-wide">
+              <span className="text-foreground mb-1.5 block text-[13px] font-medium">
                 Plazos de PCI (días, separados por coma)
               </span>
               <Input
@@ -195,7 +195,7 @@ export function AjustesDelServicio() {
               />
             </label>
             <label className="block">
-              <span className="text-muted-foreground mb-1.5 block text-[11.5px] font-medium uppercase tracking-wide">
+              <span className="text-foreground mb-1.5 block text-[13px] font-medium">
                 Tolerancia antes de la alerta crítica (días)
               </span>
               <Input
@@ -214,7 +214,7 @@ export function AjustesDelServicio() {
             estas distancias pueden ser de decenas de metros. */}
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-[15px]">
+            <CardTitle className="flex items-center gap-2 text-sm">
               <MapPin className="size-4" />
               Precisión de la ubicación
             </CardTitle>
@@ -231,7 +231,7 @@ export function AjustesDelServicio() {
               ['reubicar_avance_m', 'Avance a la vía (m)', 50, 'Más lejos, va a su progresiva'],
             ] as const).map(([clave, label, omision, detalle]) => (
               <label key={clave} className="block">
-                <span className="text-muted-foreground mb-1.5 block text-[11.5px] font-medium uppercase tracking-wide">
+                <span className="text-foreground mb-1.5 block text-[13px] font-medium">
                   {label}
                 </span>
                 <Input
@@ -241,7 +241,7 @@ export function AjustesDelServicio() {
                   onChange={(e) => cambiar('ubicacion', clave, Math.max(5, Number(e.target.value)))}
                   disabled={!can.admin}
                 />
-                <span className="text-muted-foreground mt-1 block text-[11px]">{detalle}</span>
+                <span className="text-muted-foreground mt-1 block text-[12px]">{detalle}</span>
               </label>
             ))}
           </CardContent>

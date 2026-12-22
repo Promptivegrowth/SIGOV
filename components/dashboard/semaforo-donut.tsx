@@ -29,8 +29,8 @@ export function SemaforoDonut({ data, total }: { data: Record<string, any>; tota
   return (
     <Card className="flex h-full flex-col">
       <CardHeader className="pb-1">
-        <CardTitle className="text-[15px]">Semáforo de ítems PCI</CardTitle>
-        <CardDescription className="text-[12px]">
+        <CardTitle className="text-sm">Semáforo de ítems PCI</CardTitle>
+        <CardDescription className="text-xs">
           {fmtNumber(total)} ítems · {fmtNumber(pendientes)} sin levantar
         </CardDescription>
       </CardHeader>
@@ -61,8 +61,8 @@ export function SemaforoDonut({ data, total }: { data: Record<string, any>; tota
 
           {/* Cifra protagonista al centro */}
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-[26px] font-bold leading-none tabular-nums">{fmtNumber(total)}</span>
-            <span className="text-muted-foreground mt-1 text-[10.5px] tracking-wide uppercase">ítems</span>
+            <span className="text-2xl font-semibold leading-none tabular-nums">{fmtNumber(total)}</span>
+            <span className="text-muted-foreground mt-1 text-xs">ítems</span>
           </div>
         </div>
 
@@ -71,11 +71,11 @@ export function SemaforoDonut({ data, total }: { data: Record<string, any>; tota
           {SLICES.map((s) => {
             const value = Number(data?.[s.key] ?? 0)
             return (
-              <li key={s.key} className="flex items-center gap-2 text-[12px]">
+              <li key={s.key} className="flex items-center gap-2 text-xs">
                 <span className="size-2.5 shrink-0 rounded-sm" style={{ background: s.color }} />
                 <span className="flex-1 truncate">{s.label}</span>
                 <span className="font-semibold tabular-nums">{fmtNumber(value)}</span>
-                <span className="text-muted-foreground w-10 text-right text-[10.5px] tabular-nums">
+                <span className="text-muted-foreground w-10 text-right text-xs tabular-nums">
                   {sum ? ((value / sum) * 100).toFixed(0) : 0}%
                 </span>
               </li>
@@ -98,16 +98,16 @@ function DonutTooltip({ active, payload, total }: any) {
   if (!active || !payload?.length) return null
   const p = payload[0].payload
   return (
-    <div className="bg-popover rounded-lg border border-border px-3 py-2 shadow-xl">
-      <p className="flex items-center gap-1.5 text-[12px] font-semibold">
+    <div className="bg-popover shadow-overlay rounded-md border border-border px-3 py-2">
+      <p className="flex items-center gap-1.5 text-xs font-semibold">
         <span className="size-2 rounded-full" style={{ background: p.color }} />
         {p.label}
       </p>
-      <p className="mt-0.5 text-[11px]">
-        <span className="font-bold tabular-nums">{fmtNumber(p.value)}</span>
+      <p className="mt-0.5 text-xs">
+        <span className="font-semibold tabular-nums">{fmtNumber(p.value)}</span>
         <span className="text-muted-foreground"> ítems · {((p.value / total) * 100).toFixed(1)}%</span>
       </p>
-      <p className="text-muted-foreground mt-1 max-w-[180px] text-[10.5px] leading-snug">{p.hint}</p>
+      <p className="text-muted-foreground mt-1 max-w-[180px] text-xs leading-snug">{p.hint}</p>
     </div>
   )
 }

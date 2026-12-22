@@ -3,7 +3,8 @@
 import { SiPuede } from '@/components/shared/si-puede'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileDown, FileSpreadsheet, List, ClipboardCheck, Info, CheckCircle2, XCircle } from 'lucide-react'
+import { FileDown, FileSpreadsheet, List, ClipboardCheck, CheckCircle2, XCircle } from 'lucide-react'
+import { StatCard, StatStrip } from '@/components/shared/stat-card'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
@@ -154,38 +155,32 @@ export function SeguimientoMateriales({ serviceId, crewId, crewNombre, desde, ha
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-muted-foreground text-[12.5px]">Seguimiento de materiales · Semana {semana} · {crewNombre} · Corte {corte}</p>
-        <div className="flex gap-2">
+        <p className="text-muted-foreground text-xs">Seguimiento de materiales · Semana {semana} · {crewNombre} · Corte {corte}</p>
+        <div className="flex flex-wrap gap-2">
           <SiPuede modulo="materiales" accion="exportar"><Button size="sm" variant="outline" disabled={!insumos.length} onClick={() => tablaPdf(nombre, [tabla(), kardex()])}><FileDown className="size-4" />PDF</Button></SiPuede>
           <SiPuede modulo="materiales" accion="exportar"><Button size="sm" variant="outline" disabled={!insumos.length} onClick={() => tablaXlsx(nombre, [{ ...tabla(), hoja: HOJA_RES }, { ...kardex(), hoja: HOJA_KAR }])}><FileSpreadsheet className="size-4" />Excel</Button></SiPuede>
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          ['CORTE DEL PERIODO', corte, 'Saldo al cierre de los movimientos confirmados'],
-          [`MOVIMIENTOS${s ? ` DE ${String(s.nombre).split(' ').slice(0, 2).join(' ').toUpperCase()}` : ''}`, `${confirmados} confirmados`, 'Ingresos y consumos de partes validados'],
-          ['DIFERENCIA DE CONTEO', s?.conteo ? `${num(s.conteo.diferencia)} ${s.unidad}` : '—', s?.conteo ? (s.conteo.estado === 'registrado' ? 'Requiere conciliación' : s.conteo.estado === 'ajustado' ? 'Ajuste autorizado' : 'Diferencia descartada') : 'Sin conteo en el periodo'],
-        ].map(([e, v, t]) => (
-          <div key={e} className="bg-card min-w-0 rounded-xl border border-border px-3.5 py-2.5 sm:px-4 sm:py-3">
-            <p className="text-muted-foreground truncate text-[12px] font-semibold tracking-wide">{e}</p>
-            <p className="text-primary mt-1 text-[18px] leading-tight font-bold sm:text-xl">{v}</p><p className="text-muted-foreground text-[12px]">{t}</p>
-          </div>
-        ))}
-      </div>
+      <StatStrip className="sm:[&>div]:grid-cols-3 xl:[&>div]:grid-cols-3">
+        <StatCard label="Corte del periodo" value={corte} hint="Saldo al cierre de los movimientos confirmados" />
+        <StatCard label={`Movimientos${s ? ` de ${String(s.nombre).split(' ').slice(0, 2).join(' ').toLowerCase()}` : ''}`} value={`${confirmados} confirmados`} hint="Ingresos y consumos de partes validados" />
+        <StatCard label="Diferencia de conteo" value={s?.conteo ? `${num(s.conteo.diferencia)} ${s.unidad}` : '—'}
+          hint={s?.conteo ? (s.conteo.estado === 'registrado' ? 'Requiere conciliación' : s.conteo.estado === 'ajustado' ? 'Ajuste autorizado' : 'Diferencia descartada') : 'Sin conteo en el periodo'} />
+      </StatStrip>
 
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-          <CardTitle className="text-[14px]">Resumen de insumos por periodo</CardTitle>
-          <div className="flex gap-2">
+          <CardTitle className="text-sm">Resumen de insumos por periodo</CardTitle>
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => setMovs(true)}><List className="size-4" />Ver movimientos</Button>
             {canEdit && <Button size="sm" onClick={() => setConteo({ supply: s?.supply_id ?? '', cantidad: '', nota: '' })} disabled={!insumos.length}><ClipboardCheck className="size-4" />Registrar conteo físico</Button>}
           </div>
         </CardHeader>
         <CardContent className="overflow-x-auto p-0">
-          <table className="w-full border-collapse text-[12px]">
-            <thead className="bg-[#17365D] text-white"><tr>
+          <table className="w-full min-w-[760px] border-collapse text-xs">
+            <thead className="bg-surface-subtle text-text-secondary"><tr>
               {['Ítem', 'Descripción del material', 'Unidad', 'Entradas', 'Salidas', 'Stock teórico', 'Stock real insitu', 'Por validar', ''].map((t, i) => (
-                <th key={i} className={cn('border border-[#9FB4CD] px-2 py-1.5 font-bold', t === 'Stock teórico' && 'bg-[#FFF0A6] text-[#9C5700]', t === 'Stock real insitu' && 'bg-[#DDE5EE] text-[#17365D]')}>{t}</th>
+                <th key={i} className={cn('border-border h-10 border px-2 py-1.5 font-semibold', ['Entradas', 'Salidas', 'Stock teórico', 'Stock real insitu', 'Por validar'].includes(t) ? 'text-right' : 'text-left')}>{t}</th>
               ))}
             </tr></thead>
             <tbody>
@@ -193,22 +188,22 @@ export function SeguimientoMateriales({ serviceId, crewId, crewNombre, desde, ha
               {insumos.map((x, i) => (
                 <React.Fragment key={x.supply_id}>
                   {(i === 0 || insumos[i - 1].familia !== x.familia) && (
-                    <tr><td colSpan={9} className="bg-[#17365D] px-2 py-0.5 text-[12px] font-bold text-white">{String(x.familia ?? 'OTROS').toUpperCase()}</td></tr>
+                    <tr><td colSpan={9} className="border-border bg-surface-subtle text-text-secondary border px-2 py-1.5 text-xs font-semibold">{String(x.familia ?? 'OTROS').toUpperCase()}</td></tr>
                   )}
-                  <tr onClick={() => setSel(x.supply_id)} className={cn('cursor-pointer text-center', s?.supply_id === x.supply_id ? 'bg-[#DCE6F1]/70' : 'hover:bg-secondary/60')}>
-                    <td className="border border-[#C9D6E5] px-2">{String(i + 1).padStart(2, '0')}</td>
-                    <td className="border border-[#C9D6E5] px-2 text-left">{x.nombre}</td>
-                    <td className="border border-[#C9D6E5] px-2">{x.unidad}</td>
-                    <td className="border border-[#C9D6E5] px-2 tabular-nums">{x.entradas ? num(x.entradas) : '—'}</td>
-                    <td className="border border-[#C9D6E5] px-2 tabular-nums">{x.salidas ? num(x.salidas) : '—'}</td>
-                    <td className="border border-[#C9D6E5] bg-[#FFF0A6]/70 px-2 font-semibold text-[#9C5700] tabular-nums">{num(x.teorico)}</td>
-                    <td className="border border-[#C9D6E5] bg-[#DDE5EE]/70 px-2 tabular-nums">{x.conteo ? num(x.conteo.contado) : '—'}</td>
-                    <td className="border border-[#C9D6E5] px-2 tabular-nums">{Number(x.por_validar) ? <Badge variant="warning">{num(x.por_validar)}</Badge> : ''}</td>
-                    <td className="border border-[#C9D6E5] px-1">
+                  <tr onClick={() => setSel(x.supply_id)} className={cn('h-10 cursor-pointer', s?.supply_id === x.supply_id ? 'bg-info-bg' : 'hover:bg-surface-subtle')}>
+                    <td className="text-muted-foreground border border-border px-2 tabular-nums">{String(i + 1).padStart(2, '0')}</td>
+                    <td className="border border-border px-2 text-left">{x.nombre}</td>
+                    <td className="border border-border px-2">{x.unidad}</td>
+                    <td className="border border-border px-2 text-right tabular-nums">{x.entradas ? num(x.entradas) : '—'}</td>
+                    <td className="border border-border px-2 text-right tabular-nums">{x.salidas ? num(x.salidas) : '—'}</td>
+                    <td className="border border-border px-2 text-right font-medium tabular-nums">{num(x.teorico)}</td>
+                    <td className="border border-border px-2 text-right tabular-nums">{x.conteo ? num(x.conteo.contado) : '—'}</td>
+                    <td className="border border-border px-2 text-right tabular-nums">{Number(x.por_validar) ? <Badge variant="info">{num(x.por_validar)}</Badge> : ''}</td>
+                    <td className="border border-border px-1">
                       {canEdit && puedeDecidir && x.conteo?.estado === 'registrado' && (
                         <span className="flex justify-center gap-1" onClick={(e) => e.stopPropagation()}>
-                          <Button size="sm" className="h-6 px-2 text-[12px]" onClick={() => decidir(x.conteo.id, true)}><CheckCircle2 className="size-3" />Ajustar</Button>
-                          <Button size="sm" variant="outline" className="h-6 px-2 text-[12px]" onClick={() => decidir(x.conteo.id, false)}><XCircle className="size-3" />Descartar</Button>
+                          <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => decidir(x.conteo.id, true)}><CheckCircle2 className="size-3" />Ajustar</Button>
+                          <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => decidir(x.conteo.id, false)}><XCircle className="size-3" />Descartar</Button>
                         </span>
                       )}
                     </td>
@@ -217,34 +212,34 @@ export function SeguimientoMateriales({ serviceId, crewId, crewNombre, desde, ha
               ))}
             </tbody>
           </table>
-          <p className="text-muted-foreground px-3 py-2 text-[12px]">El PDF mantiene las familias y posiciones de columnas del formato. Excel conserva filtros. «Por validar»: consumos de partes que el Supervisor aún no valida (no entran al saldo).</p>
+          <p className="text-muted-foreground border-border border-t px-4 py-2.5 text-xs">El PDF mantiene las familias y posiciones de columnas del formato. Excel conserva filtros. «Por validar»: consumos de partes que el Supervisor aún no valida (no entran al saldo).</p>
         </CardContent>
       </Card>
 
       {s && (
         <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-[14px]">Saldo de {s.nombre}</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-[12.5px]">
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {[['SALDO DE APERTURA', num(s.apertura)], ['ENTRADA', `+${num(s.entradas)}`], ['CONSUMO REAL', `−${num(s.salidas)}`], ['STOCK AL CIERRE', num(s.teorico)]].map(([e, v], k) => (
-                  <div key={e}><p className="text-muted-foreground text-[12px] font-semibold">{e}</p>
-                    <p className={cn('bg-secondary/60 mt-0.5 rounded-md px-2 py-1.5 font-semibold tabular-nums', k === 3 && 'border-primary border-2')}>{v} {s.unidad}</p></div>
+            <CardHeader className="pb-2"><CardTitle className="text-sm">Saldo de {s.nombre}</CardTitle></CardHeader>
+            <CardContent className="space-y-3 text-[13px]">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[['Saldo de apertura', num(s.apertura)], ['Entrada', `+${num(s.entradas)}`], ['Consumo real', `−${num(s.salidas)}`], ['Stock al cierre', num(s.teorico)]].map(([e, v], k) => (
+                  <div key={e}><p className="text-muted-foreground text-xs">{e}</p>
+                    <p className={cn('mt-0.5 tabular-nums', k === 3 ? 'font-semibold' : 'font-medium')}>{v} {s.unidad}</p></div>
                 ))}
               </div>
               <p className="text-muted-foreground">Los movimientos de reportes confirmados aparecen aquí una sola vez.</p>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-[14px]">Conteo físico</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-[12.5px]">
+            <CardHeader className="pb-2"><CardTitle className="text-sm">Conteo físico</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-[13px]">
               {s.conteo ? <p>Contado {num(s.conteo.contado)} {s.unidad} el {fmtDateTime(s.conteo.cuando)} · diferencia <strong>{num(s.conteo.diferencia)}</strong> · {s.conteo.estado}</p> : <p className="text-muted-foreground">Sin conteo en el periodo.</p>}
               <p>La diferencia no sobrescribe el saldo. Un ajuste autorizado crea un movimiento con motivo, autor y fecha.</p>
             </CardContent>
           </Card>
         </div>
       )}
-      <p className="bg-info/[0.08] text-info flex items-center gap-2 rounded-md px-3 py-2 text-[12.5px]"><Info className="size-4" />
+      <p className="border-info-border bg-info-bg text-info-ink rounded-md border border-l-[3px] border-l-primary px-4 py-2.5 text-xs">
         El requerimiento de material no modifica el stock. Solo se registran ingresos, salidas y ajustes efectivos confirmados.</p>
 
       <Dialog open={movs} onOpenChange={setMovs}>
@@ -252,15 +247,15 @@ export function SeguimientoMateriales({ serviceId, crewId, crewNombre, desde, ha
           <DialogHeader><DialogTitle>Movimientos del periodo</DialogTitle>
             <DialogDescription>{crewNombre} · {fmtDate(desde)} – {fmtDate(hasta)}. Los consumos de partes sin validar no cuentan todavía.</DialogDescription></DialogHeader>
           <div className="max-h-[calc(var(--vh)_*_60)] overflow-auto">
-            <table className="w-full text-[12px]">
-              <thead className="text-muted-foreground"><tr><th className="py-1 text-left">Fecha</th><th className="text-left">Insumo</th><th className="text-left">Tipo</th><th className="text-right">Entrada</th><th className="text-right">Salida</th><th className="text-left pl-2">Documento</th><th className="text-left">Estado</th></tr></thead>
+            <table className="w-full text-xs">
+              <thead className="bg-surface-subtle text-text-secondary [&_th]:h-9 [&_th]:px-2 [&_th]:font-semibold"><tr><th className="text-left">Fecha</th><th className="text-left">Insumo</th><th className="text-left">Tipo</th><th className="text-right">Entrada</th><th className="text-right">Salida</th><th className="text-left">Documento</th><th className="text-left">Estado</th></tr></thead>
               <tbody>
                 {movsDe.map((m) => (
-                  <tr key={m.id + m.tipo} className="border-t border-border">
-                    <td className="py-1">{fmtDate(m.fecha)}</td><td>{m.insumo}</td><td>{TIPO[m.tipo] ?? m.tipo}</td>
+                  <tr key={m.id + m.tipo} className="border-t border-border [&_td]:h-9 [&_td]:px-2">
+                    <td>{fmtDate(m.fecha)}</td><td>{m.insumo}</td><td>{TIPO[m.tipo] ?? m.tipo}</td>
                     <td className="text-right tabular-nums">{m.entrada ? num(m.entrada) : ''}</td><td className="text-right tabular-nums">{m.salida ? num(m.salida) : ''}</td>
-                    <td className="pl-2">{m.documento ?? ''}{m.notas ? ` · ${m.notas}` : ''}</td>
-                    <td>{m.confirmado ? <Badge variant="success">Confirmado</Badge> : <Badge variant="warning">Por validar</Badge>}</td>
+                    <td>{m.documento ?? ''}{m.notas ? ` · ${m.notas}` : ''}</td>
+                    <td>{m.confirmado ? <Badge variant="success">Confirmado</Badge> : <Badge variant="info">Por validar</Badge>}</td>
                   </tr>
                 ))}
                 {movsDe.length === 0 && <tr><td colSpan={7} className="text-muted-foreground py-4 text-center">Sin movimientos en el periodo.</td></tr>}

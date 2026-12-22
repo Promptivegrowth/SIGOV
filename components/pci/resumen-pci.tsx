@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { ArrowUpDown, CalendarRange, CircleCheck } from 'lucide-react'
 import { observadoPor } from '@/lib/constants'
 import { cn, fmtDate, fmtNumber, fmtProgresiva, fmtRelative, truncate } from '@/lib/utils'
+import { Badge } from '@/components/ui/badge'
+import { buttonVariants } from '@/components/ui/button'
 
 /**
  * Pestaña «Resumen» del detalle del PCI (rediseño UX 22/12, maqueta W4).
@@ -86,8 +88,8 @@ export function ResumenPci({
     <div className="space-y-4">
       <div className="grid gap-4 xl:grid-cols-2">
         {/* ═══ Avance por estado ═══════════════════════════════════ */}
-        <section className="bg-card rounded-xl border border-border p-4 sm:p-5" aria-labelledby="pci-avance">
-          <h2 id="pci-avance" className="text-[15px] font-semibold">Avance</h2>
+        <section className="bg-card rounded-lg border border-border p-4 sm:p-5" aria-labelledby="pci-avance">
+          <h2 id="pci-avance" className="text-sm leading-5 font-semibold">Avance</h2>
           <div className="mt-3 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
             <Dona segmentos={segmentos} total={total} centro={fmtNumber(done)} pie={`de ${fmtNumber(total)} ${plural(total, 'ítem atendido', 'ítems atendidos')}`} />
             <ul className="w-full min-w-0 flex-1 space-y-0.5">
@@ -97,7 +99,7 @@ export function ResumenPci({
                     type="button"
                     onClick={() => alFiltrarEstado(s.clave)}
                     disabled={s.n === 0}
-                    className="hover:bg-secondary/60 flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left text-[13px] disabled:cursor-default disabled:hover:bg-transparent sm:min-h-9"
+                    className="hover:bg-surface-subtle flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left text-[13px] disabled:cursor-default disabled:hover:bg-transparent sm:min-h-9"
                     title={s.n > 0 ? `Ver los ${s.n} en «Ítems»` : undefined}
                   >
                     <span className="size-2.5 shrink-0 rounded-sm" style={{ background: s.color }} />
@@ -108,16 +110,16 @@ export function ResumenPci({
               ))}
             </ul>
           </div>
-          <p className="text-muted-foreground mt-3 border-t border-border pt-3 text-[12.5px]">
-            <CircleCheck className="text-success mr-1.5 inline size-4 align-[-3px]" />
+          <p className="text-muted-foreground mt-3 border-t border-border pt-3 text-[13px]">
+            <CircleCheck className="text-success-ink mr-1.5 inline size-4 align-[-3px]" />
             {fmtNumber(datos.conTresFotos)} de {fmtNumber(total)} con sus 3 fotos (Antes, Durante y Después)
           </p>
         </section>
 
         {/* ═══ Observados ══════════════════════════════════════════ */}
-        <section className="bg-card rounded-xl border border-border p-4 sm:p-5" aria-labelledby="pci-observados">
+        <section className="bg-card rounded-lg border border-border p-4 sm:p-5" aria-labelledby="pci-observados">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="pci-observados" className="text-[15px] font-semibold">Observados · {fmtNumber(datos.observados.length)}</h2>
+            <h2 id="pci-observados" className="text-sm leading-5 font-semibold">Observados <span className="text-muted-foreground font-normal tabular-nums">{fmtNumber(datos.observados.length)}</span></h2>
             {datos.observados.length > 0 && (
               <button type="button" onClick={() => alFiltrarEstado('observado')} className="text-primary min-h-11 text-[13px] font-semibold hover:underline sm:min-h-0">
                 Ver en Ítems
@@ -130,33 +132,33 @@ export function ResumenPci({
             <ul className="mt-2 divide-y divide-border">
               {datos.observados.slice(0, 4).map((r) => (
                 <li key={r.id}>
-                  <button type="button" onClick={() => alAbrirItem(r)} className="hover:bg-secondary/50 -mx-2 flex w-[calc(100%+1rem)] items-start gap-3 rounded-lg px-2 py-3 text-left">
+                  <button type="button" onClick={() => alAbrirItem(r)} className="hover:bg-surface-subtle -mx-2 flex w-[calc(100%+1rem)] items-start gap-3 rounded-lg px-2 py-3 text-left">
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-semibold">Ítem {r.item_number}<span className="text-muted-foreground font-normal"> · {truncate(r.description ?? '', 70)}</span></span>
-                      {r.observacion && <span className="block text-[13px] leading-snug">«{truncate(r.observacion, 140)}»</span>}
-                      <span className="text-muted-foreground block text-[12px]">
+                      <span className="block text-sm font-semibold">Ítem {r.item_number}<span className="text-muted-foreground font-normal"> · {truncate(r.description ?? '', 70)}</span></span>
+                      {r.observacion && <span className="block text-[13px] leading-5">«{truncate(r.observacion, 140)}»</span>}
+                      <span className="text-muted-foreground block text-xs">
                         {r.observado_por_nombre
                           ? `${r.observado_por_nombre}${r.observado_entidad ? ` (${r.observado_entidad})` : ''}`
                           : observadoPor(r.observado_entidad)}
                         {r.observado_at ? ` · ${fmtRelative(r.observado_at)}` : ''}
                       </span>
                     </span>
-                    <span className="bg-observado/12 text-observado shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold">Por corregir</span>
+                    <Badge variant="observado">Por corregir</Badge>
                   </button>
                 </li>
               ))}
             </ul>
           )}
           {datos.observados.length > 4 && (
-            <p className="text-muted-foreground pt-2 text-[12px]">y {fmtNumber(datos.observados.length - 4)} más en «Ítems».</p>
+            <p className="text-muted-foreground pt-2 text-xs">y {fmtNumber(datos.observados.length - 4)} más en «Ítems».</p>
           )}
         </section>
 
         {/* ═══ Por plazo ═══════════════════════════════════════════ */}
-        <section className="bg-card rounded-xl border border-border p-4 sm:p-5" aria-labelledby="pci-plazo">
+        <section className="bg-card rounded-lg border border-border p-4 sm:p-5" aria-labelledby="pci-plazo">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="pci-plazo" className="text-[15px] font-semibold">Por plazo</h2>
-            <span className="text-muted-foreground flex items-center gap-3 text-[12px]">
+            <h2 id="pci-plazo" className="text-sm leading-5 font-semibold">Por plazo</h2>
+            <span className="text-muted-foreground flex items-center gap-3 text-xs">
               <span className="flex items-center gap-1.5"><span className="bg-success size-2.5 rounded-sm" />Atendidos</span>
               <span className="flex items-center gap-1.5"><span className="bg-secondary size-2.5 rounded-sm border border-border" />Pendientes</span>
             </span>
@@ -168,8 +170,8 @@ export function ResumenPci({
               {datos.plazos.map(([plazo, g]) => (
                 <li key={plazo} className="flex items-center gap-3 text-[13px]">
                   <span className="w-16 shrink-0">{plazo} {plazo === 1 ? 'día' : 'días'}</span>
-                  <span className="bg-secondary h-2.5 flex-1 overflow-hidden rounded-full" role="img" aria-label={`${g.hechos} de ${g.total} atendidos`}>
-                    <span className="bg-success block h-full rounded-full" style={{ width: `${g.total ? (100 * g.hechos) / g.total : 0}%` }} />
+                  <span className="bg-muted h-1.5 flex-1 overflow-hidden rounded-[2px]" role="img" aria-label={`${g.hechos} de ${g.total} atendidos`}>
+                    <span className="bg-success block h-full" style={{ width: `${g.total ? (100 * g.hechos) / g.total : 0}%` }} />
                   </span>
                   <span className="w-16 shrink-0 text-right font-semibold tabular-nums">{fmtNumber(g.hechos)} / {fmtNumber(g.total)}</span>
                 </li>
@@ -179,8 +181,8 @@ export function ResumenPci({
         </section>
 
         {/* ═══ Datos del PCI ═══════════════════════════════════════ */}
-        <section className="bg-card rounded-xl border border-border p-4 sm:p-5" aria-labelledby="pci-datos">
-          <h2 id="pci-datos" className="text-[15px] font-semibold">Datos del PCI</h2>
+        <section className="bg-card rounded-lg border border-border p-4 sm:p-5" aria-labelledby="pci-datos">
+          <h2 id="pci-datos" className="text-sm leading-5 font-semibold">Datos del PCI</h2>
           <dl className="mt-2 divide-y divide-border text-[13px]">
             {([
               ['Estado', p.published_at ? `Publicado el ${fmtDate(p.published_at)}` : 'Borrador · sin publicar'],
@@ -202,36 +204,41 @@ export function ResumenPci({
       </div>
 
       {/* ═══ Próximos vencimientos ═══════════════════════════════════ */}
-      <section className="bg-card flex flex-col gap-3 rounded-xl border border-border p-4 sm:p-5 lg:flex-row lg:items-center" aria-labelledby="pci-vence">
-        <div className="shrink-0 lg:w-52">
-          <h2 id="pci-vence" className="text-[15px] font-semibold">Próximos vencimientos</h2>
-          <p className="text-muted-foreground text-[12.5px]">Ítems aún sin atender</p>
+      <section className="bg-card overflow-hidden rounded-lg border border-border" aria-labelledby="pci-vence">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-5">
+          <div className="min-w-0">
+            <h2 id="pci-vence" className="text-sm leading-5 font-semibold">Próximos vencimientos</h2>
+            <p className="text-muted-foreground text-xs leading-4">Ítems aún sin atender</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={alOrdenarPorVencimiento}
+              className={buttonVariants({ variant: 'outline', size: 'sm', className: 'max-sm:min-h-11' })}>
+              <ArrowUpDown className="size-4" />Ver por vencimiento
+            </button>
+            {mostrarProgramacion && (
+              <Link href="/programacion" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'max-sm:min-h-11' })}>
+                <CalendarRange className="size-4" />Ir a Programación
+              </Link>
+            )}
+          </div>
         </div>
-        <ul className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        <ul className="bg-border flex flex-wrap gap-px border-t border-border [&>*]:bg-card">
           {[
-            { k: 'vencidos', n: datos.vencidos, t: 'Vencidos', c: 'text-destructive' },
-            { k: 'hoy', n: datos.hoy, t: 'Hoy', c: 'text-destructive' },
-            ...datos.visibles.map(([f, n]) => ({ k: f, n, t: etiquetaFecha(f), c: 'text-warning' })),
-            ...(datos.restoSemana ? [{ k: 'resto', n: datos.restoSemana, t: 'Resto de la semana', c: 'text-foreground' }] : []),
-            { k: 'despues', n: datos.despues, t: 'Después de 7 días', c: 'text-foreground' },
+            { k: 'vencidos', n: datos.vencidos, t: 'Vencidos', alerta: true },
+            { k: 'hoy', n: datos.hoy, t: 'Hoy', alerta: true },
+            ...datos.visibles.map(([f, n]) => ({ k: f, n, t: etiquetaFecha(f), alerta: false })),
+            ...(datos.restoSemana ? [{ k: 'resto', n: datos.restoSemana, t: 'Resto de la semana', alerta: false }] : []),
+            { k: 'despues', n: datos.despues, t: 'Después de 7 días', alerta: false },
           ].map((x) => (
-            <li key={x.k} className="flex min-h-12 items-center gap-2 rounded-lg border border-border px-3 py-2">
-              <span className={cn('text-[20px] leading-none font-bold tabular-nums', x.n > 0 ? x.c : 'text-muted-foreground')}>{fmtNumber(x.n)}</span>
-              <span className="text-muted-foreground min-w-0 text-[12.5px] leading-tight first-letter:uppercase">{x.t}</span>
+            <li key={x.k} className="min-w-[calc(50%-1px)] flex-1 px-4 py-3 sm:min-w-[calc(33.333%-1px)] sm:px-5 xl:min-w-0">
+              <span className="text-text-secondary flex items-center gap-2 text-[13px] leading-4 font-medium">
+                {x.alerta && x.n > 0 && <span aria-hidden className="bg-destructive size-2 shrink-0 rounded-full" />}
+                <span className="inline-block first-letter:uppercase">{x.t}</span>
+              </span>
+              <span className={cn('mt-1 block text-xl leading-7 font-semibold tabular-nums', x.alerta && x.n > 0 ? 'text-destructive' : x.n > 0 ? 'text-foreground' : 'text-muted-foreground')}>{fmtNumber(x.n)}</span>
             </li>
           ))}
         </ul>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <button type="button" onClick={alOrdenarPorVencimiento}
-            className="hover:border-primary/40 text-primary inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-[13px] font-semibold">
-            <ArrowUpDown className="size-4" />Ver por vencimiento
-          </button>
-          {mostrarProgramacion && (
-            <Link href="/programacion" className="hover:border-primary/40 text-primary inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-[13px] font-semibold">
-              <CalendarRange className="size-4" />Ir a Programación
-            </Link>
-          )}
-        </div>
       </section>
     </div>
   )
@@ -258,8 +265,8 @@ function Dona({ segmentos, total, centro, pie }: { segmentos: { clave: string; c
         })}
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-[30px] leading-none font-bold tabular-nums">{centro}</span>
-        <span className="text-muted-foreground mt-1 max-w-24 text-[12px] leading-tight">{pie}</span>
+        <span className="text-[28px] leading-none font-semibold tabular-nums">{centro}</span>
+        <span className="text-muted-foreground mt-1 max-w-24 text-xs leading-tight">{pie}</span>
       </span>
     </div>
   )
@@ -275,8 +282,8 @@ export function FasesFoto({ antes, durante, despues }: { antes: number; durante:
           key={k}
           title={`${t}: ${n} ${n === 1 ? 'foto' : 'fotos'}`}
           className={cn(
-            'inline-flex h-6 min-w-6 items-center justify-center rounded-md border px-1 text-[12px] font-bold',
-            n > 0 ? 'border-success/30 bg-success/12 text-success' : 'text-muted-foreground/70 border-dashed border-border',
+            'inline-flex h-6 min-w-6 items-center justify-center rounded-sm border px-1 text-xs font-medium',
+            n > 0 ? 'border-success-border bg-success-bg text-success-ink' : 'text-muted-foreground/70 border-dashed border-border',
           )}
         >
           {k}

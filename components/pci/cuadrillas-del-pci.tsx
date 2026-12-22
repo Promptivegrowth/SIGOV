@@ -74,7 +74,7 @@ export function CuadrillasDelPci({ pciId, items }: { pciId: string; items: any[]
         <div className="flex items-center gap-2">
           <Users className="text-muted-foreground size-4" />
           <h3 className="text-[13px] font-semibold">Visible para las cuadrillas</h3>
-          <span className="text-muted-foreground text-[11.5px]">
+          <span className="text-muted-foreground text-xs">
             Apaga el PCI para la cuadrilla que no debe trabajarlo todavía.
           </span>
         </div>
@@ -88,8 +88,8 @@ export function CuadrillasDelPci({ pciId, items }: { pciId: string; items: any[]
               >
                 <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color ?? 'var(--primary)' }} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12.5px] font-medium">{c.nombre}</span>
-                  <span className="text-muted-foreground block text-[11px]">
+                  <span className="block truncate text-[13px] font-medium">{c.nombre}</span>
+                  <span className="text-muted-foreground block text-xs">
                     {c.total} {c.total === 1 ? 'ítem' : 'ítems'} · {c.abiertos} {c.abiertos === 1 ? 'pendiente' : 'pendientes'}{c.vencidos ? ` (${c.vencidos} ${c.vencidos === 1 ? 'vencido' : 'vencidos'})` : ''} · {activo ? 'visible para la cuadrilla' : 'pausado'}
                   </span>
                 </span>

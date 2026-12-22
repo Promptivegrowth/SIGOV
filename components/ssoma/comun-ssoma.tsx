@@ -5,6 +5,8 @@ import { Truck, FileText, Cross, FireExtinguisher, HardHat, Users, ClipboardChec
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { StatCard } from '@/components/shared/stat-card'
 
 /**
  * Piezas comunes del módulo SSOMA (maquetas SSOMA_01–14): chips de estado con
@@ -14,24 +16,29 @@ import { Button } from '@/components/ui/button'
  */
 const TONO: Record<string, { t: string; c: string }> = {
   vigente: { t: 'Vigente', c: 'verde' }, conforme: { t: 'Conforme', c: 'verde' }, cerrado: { t: 'Cerrado', c: 'verde' },
-  apto: { t: 'APTO', c: 'verde' }, operativo: { t: 'OPERATIVO', c: 'verde' }, confirmada: { t: 'Confirmada', c: 'verde' },
-  observado: { t: 'Observado', c: 'ambar' }, pendiente: { t: 'Pendiente', c: 'ambar' }, por_verificar: { t: 'Por verificar', c: 'ambar' },
+  apto: { t: 'Apto', c: 'verde' }, operativo: { t: 'Operativo', c: 'verde' }, confirmada: { t: 'Confirmada', c: 'verde' },
+  observado: { t: 'Observado', c: 'observado' }, pendiente: { t: 'Pendiente', c: 'ambar' }, por_verificar: { t: 'Por verificar', c: 'ambar' },
   subsanacion_enviada: { t: 'Subsanación enviada', c: 'azul' }, programado: { t: 'Programado', c: 'azul' },
-  vencido: { t: 'Vencido', c: 'rojo' }, no_apto: { t: 'NO APTO', c: 'rojo' }, abierto: { t: 'Abierto', c: 'rojo' },
+  vencido: { t: 'Vencido', c: 'vencido' }, no_apto: { t: 'No apto', c: 'rojo' }, abierto: { t: 'Abierto', c: 'rojo' },
   no_aplica: { t: 'No aplica', c: 'gris' }, sin_dato: { t: 'Sin fecha', c: 'gris' },
 }
-const COLOR: Record<string, string> = {
-  verde: 'bg-success/12 text-success', ambar: 'bg-warning/15 text-warning', rojo: 'bg-destructive/12 text-destructive',
-  gris: 'bg-secondary text-muted-foreground', azul: 'bg-info/12 text-info',
-}
+// Cada tono es una variante de Badge (DESIGN.md): rectángulo de 4 px con
+// filete y punto de 6 px; «Vencido» es el único relleno sólido y el naranja
+// queda solo para «Observado».
+const VARIANTE = {
+  verde: 'success', ambar: 'warning', rojo: 'danger', gris: 'neutral', azul: 'info', observado: 'observado', vencido: 'vencido',
+} as const
 
-export function ChipSsoma({ estado, texto, mayus, className }: { estado?: string | null; texto?: string; mayus?: boolean; className?: string }) {
+export function ChipSsoma({ estado, texto, className }: { estado?: string | null; texto?: string; mayus?: boolean; className?: string }) {
   const k = String(estado ?? 'no_aplica').toLowerCase().replace(/\s+/g, '_')
-  const d = TONO[k] ?? { t: estado ?? '—', c: k.includes('observ') || k.includes('fuera') ? 'ambar' : 'gris' }
+  const d = TONO[k] ?? { t: estado ?? '—', c: k.includes('observ') ? 'observado' : k.includes('fuera') ? 'ambar' : 'gris' }
+  const v = VARIANTE[d.c as keyof typeof VARIANTE] ?? 'neutral'
+  // `mayus` se acepta por compatibilidad: la guía no admite estados en mayúsculas
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap', COLOR[d.c], className)}>
-      <span className="size-1.5 rounded-full bg-current" />{texto ?? (mayus ? d.t.toUpperCase() : d.t)}
-    </span>
+    <Badge variant={v} className={className}>
+      {v !== 'neutral' && v !== 'vencido' && <span aria-hidden className="size-1.5 rounded-full bg-current" />}
+      {texto ?? d.t}
+    </Badge>
   )
 }
 
@@ -104,7 +111,7 @@ export function Paginador({ p }: { p: { pagina: number; setPagina: (n: number) =
   if (p.paginas <= 1) return null
   // Rediseño UX (22/12): botones de tamaño táctil en el celular (≥44 px)
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 text-[12.5px] sm:justify-end">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 text-[13px] sm:justify-end">
       <span className="text-muted-foreground">{p.pagina * p.tam + 1}–{Math.min(p.total, (p.pagina + 1) * p.tam)} de {p.total}</span>
       <span className="flex items-center gap-2">
         <Button size="sm" variant="outline" disabled={p.pagina === 0} onClick={() => p.setPagina(p.pagina - 1)}>‹ Anterior</Button>
@@ -120,20 +127,18 @@ export function Paginador({ p }: { p: { pagina: number; setPagina: (n: number) =
  * el color del estado en el borde izquierdo. Si el número aún no llega se
  * muestra «—», nunca un cero que no es.
  */
-export function KpiSsoma({ icono: I, valor, texto, tono, cargando }: {
+export function KpiSsoma({ valor, texto, tono, cargando }: {
   icono?: React.ComponentType<{ className?: string }>; valor: unknown; texto: string; tono: 'info' | 'ambar' | 'rojo' | 'verde'; cargando?: boolean
 }) {
-  const c = { info: 'border-l-info text-info', ambar: 'border-l-warning text-warning', rojo: 'border-l-destructive text-destructive', verde: 'border-l-success text-success' }[tono]
+  // Una celda de la franja de indicadores (va dentro de un StatStrip). El
+  // color solo cuando el valor es un incumplimiento que existe (rojo y > 0).
+  const n = valor == null ? null : Number(valor)
   return (
-    <div className={cn('bg-card flex min-w-0 items-center gap-3 rounded-xl border border-l-4 border-border px-3.5 py-3', c)}>
-      {I && <I className="size-5 shrink-0" />}
-      <div className="min-w-0">
-        <p className="text-2xl leading-tight font-bold tabular-nums">
-          {cargando ? <span className="bg-muted inline-block h-7 w-8 animate-pulse rounded" /> : valor == null ? '—' : Number(valor).toLocaleString('es-PE')}
-        </p>
-        <p className="text-foreground truncate text-[12.5px] leading-snug">{texto}</p>
-      </div>
-    </div>
+    <StatCard
+      label={texto}
+      value={cargando || n == null || Number.isNaN(n) ? '—' : n}
+      tone={tono === 'rojo' && !cargando && (n ?? 0) > 0 ? 'danger' : 'default'}
+    />
   )
 }
 
@@ -148,9 +153,10 @@ export const pesoArchivo = (b?: number | null) => (b == null ? '' : b > 1048576 
 
 export function NotaSsoma({ children, tono = 'info' }: { children: React.ReactNode; tono?: 'info' | 'ambar' | 'rojo' }) {
   return (
-    <p className={cn('flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px] leading-snug',
-      tono === 'info' ? 'bg-info/[0.08] text-info' : tono === 'ambar' ? 'bg-warning/12 text-warning' : 'bg-destructive/10 text-destructive font-semibold')}>
-      <span className="mt-px">{tono === 'rojo' ? '⚠' : 'ⓘ'}</span><span>{children}</span>
+    // Aviso: fondo tenue del estado y filete izquierdo de 3 px, sin ícono
+    <p className={cn('text-foreground rounded-md border-l-[3px] px-3 py-2 text-[13px] leading-5',
+      tono === 'info' ? 'bg-info-bg border-l-info' : tono === 'ambar' ? 'bg-warning-bg border-l-warning' : 'bg-danger-bg border-l-destructive font-medium')}>
+      {children}
     </p>
   )
 }
@@ -170,7 +176,7 @@ export function PanelFiltros({ activos = 0, children, className }: { activos?: n
         aria-expanded={ver}
         className="bg-card flex min-h-11 w-full items-center justify-between rounded-lg border border-border px-4 text-[14px] font-medium lg:hidden"
       >
-        <span>Filtros{activos > 0 && <span className="bg-primary text-primary-foreground ml-2 rounded-full px-2 py-0.5 text-[12px]">{activos}</span>}</span>
+        <span>Filtros{activos > 0 && <span className="bg-primary text-primary-foreground ml-2 rounded-sm px-1.5 py-0.5 text-[12px] font-semibold tabular-nums">{activos}</span>}</span>
         <span className="text-muted-foreground text-[13px]">{ver ? 'Ocultar' : 'Mostrar'}</span>
       </button>
       <div className={cn(!ver && 'max-lg:hidden', className)}>{children}</div>

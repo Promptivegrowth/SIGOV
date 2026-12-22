@@ -181,22 +181,22 @@ export function PciItemSheet({
           {/* Cabecera */}
           <div className="border-b border-border p-5">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline" className="font-mono">{item.pci_code}</Badge>
+              <span className="text-text-secondary font-mono text-[13px] font-medium">{item.pci_code}</span>
               <Badge className={st.className}>{st.label}</Badge>
               <SemaforoBadge value={item.semaforo} days={item.days_left} />
             </div>
-            <h2 className="mt-2.5 text-[15px] font-semibold leading-snug">
+            <h2 className="mt-2 text-base leading-6 font-semibold">
               Ítem {item.item_number}
               {item.activity_code && <span className="text-muted-foreground font-normal"> · {item.activity_code}</span>}
             </h2>
-            <p className="text-muted-foreground mt-1 text-[13px] leading-relaxed">
+            <p className="text-muted-foreground mt-1 text-[13px] leading-5">
               {item.description}
             </p>
           </div>
 
           <div className="flex-1 space-y-5 overflow-y-auto p-5">
             {/* Datos */}
-            <dl className="grid grid-cols-2 gap-x-5 gap-y-3 text-[12.5px]">
+            <dl className="grid grid-cols-2 gap-x-5 gap-y-3 text-[13px]">
               {[
                 { icon: MapPin, k: 'Tramo', v: item.section_name ?? '—' },
                 // Ronda 6 (PCI-04): inicio y fin del tramo, y la longitud del expediente
@@ -220,7 +220,7 @@ export function PciItemSheet({
                 <div key={r.k} className="flex items-start gap-2">
                   <r.icon className="text-muted-foreground mt-0.5 size-3.5 shrink-0" />
                   <div className="min-w-0">
-                    <dt className="text-muted-foreground text-[11px]">{r.k}</dt>
+                    <dt className="text-muted-foreground text-xs">{r.k}</dt>
                     <dd className="truncate font-medium">{r.v}</dd>
                   </div>
                 </div>
@@ -236,18 +236,18 @@ export function PciItemSheet({
             />
 
             {['observado', 'subsanado'].includes(item.status) && item.observacion && (
-              <div className="bg-destructive/8 border-destructive/25 flex items-start gap-2.5 rounded-lg border px-3 py-2.5">
-                <TriangleAlert className="text-destructive mt-0.5 size-4 shrink-0" />
+              <div className="bg-observado-bg border-observado-border border-l-observado flex items-start gap-2.5 rounded-md border border-l-[3px] px-3 py-2.5">
+                <TriangleAlert className="text-observado-ink mt-0.5 size-4 shrink-0" />
                 <div>
                   {/* CASO 40: de dónde viene la observación */}
-                  <p className="text-[12.5px] font-semibold">
+                  <p className="text-[13px] font-semibold">
                     Observado por: {observadoPor(item.observado_entidad)}
                     {item.status === 'subsanado' && ' · subsanado, por validar'}
                   </p>
-                  <p className="text-muted-foreground text-[11.5px]">
+                  <p className="text-muted-foreground text-xs">
                     {[item.observado_por_nombre, item.observado_at && fmtDateTime(item.observado_at)].filter(Boolean).join(' · ')}
                   </p>
-                  <p className="text-[12px]">{item.observacion}</p>
+                  <p className="text-xs">{item.observacion}</p>
                 </div>
               </div>
             )}
@@ -258,10 +258,10 @@ export function PciItemSheet({
                 <Camera className="size-4" />
                 Evidencia del levantamiento
                 {item.requires_evidence && (
-                  <Badge variant="warning" className="text-[10px]">obligatoria</Badge>
+                  <Badge variant="warning" className="text-xs">obligatoria</Badge>
                 )}
               </h3>
-              <p className="text-muted-foreground mt-0.5 text-[11.5px]">
+              <p className="text-muted-foreground mt-0.5 text-xs">
                 Antes {item.fotos_antes ?? 0} · durante {item.fotos_durante ?? 0} · después {item.fotos_despues ?? 0}
                 {item.requires_evidence && ' — con las tres el ítem pasa solo a «Por validar»: lo valida SERVICON y da la conformidad COVINCA.'}
               </p>
@@ -327,16 +327,16 @@ export function PciItemSheet({
             )}
 
             {isClosed && (
-              <div className="bg-success/8 border-success/25 flex items-start gap-2.5 rounded-lg border px-3 py-2.5">
-                <ShieldCheck className="text-success mt-0.5 size-4 shrink-0" />
+              <div className="bg-success-bg border-success-border border-l-success flex items-start gap-2.5 rounded-md border border-l-[3px] px-3 py-2.5">
+                <ShieldCheck className="text-success-ink mt-0.5 size-4 shrink-0" />
                 <div>
-                  <p className="text-[12.5px] font-semibold">
+                  <p className="text-[13px] font-semibold">
                     {item.status === 'validado' ? 'Conforme COVINCA'
                       : yaValidoServicon ? 'Validado SERVICON, pendiente de la conformidad COVINCA'
                       : item.status === 'subsanado' ? 'Subsanado, pendiente de validación'
                       : 'Culminado por la cuadrilla, pendiente de validación'}
                   </p>
-                  <p className="text-muted-foreground text-[12px]">
+                  <p className="text-muted-foreground text-xs">
                     {item.closed_at ? `Culminado el ${fmtDate(item.closed_at)}` : ''}
                     {yaValidoServicon ? ` · Validado SERVICON el ${fmtDate(item.validado_servicon_at)}${item.validado_servicon_por ? ' por ' + item.validado_servicon_por : ''}` : ''}
                     {item.validated_at ? ` · Conforme COVINCA el ${fmtDate(item.validated_at)}${item.conforme_por ? ' por ' + item.conforme_por : ''}` : ''}
@@ -362,7 +362,7 @@ export function PciItemSheet({
                 </h3>
                 <ol className="mt-2 space-y-2 border-l border-border pl-3">
                   {historial.data!.map((e: any, i: number) => (
-                    <li key={i} className="text-[12px] leading-snug">
+                    <li key={i} className="text-xs leading-4">
                       <span className="font-medium">{e.detalle}</span>
                       <span className="text-muted-foreground">
                         {' · '}{fmtDateTime(e.cuando)}{e.quien ? ` · ${e.quien}` : ''}

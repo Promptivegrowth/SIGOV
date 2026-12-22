@@ -14,6 +14,7 @@ import { cn, fmtDate, fmtDateTime, fmtNumber, toISODate, addDays } from '@/lib/u
 import { descargarExcel } from '@/lib/reports'
 import { usuarioDeCorreo } from '@/lib/usuario'
 import { GestionNav, Kpi } from './gestion-nav'
+import { StatStrip } from '@/components/shared/stat-card'
 import { LoadError } from '@/components/shared/misc'
 import { nombreRol } from './usuarios'
 import { Elegir } from '@/components/ssoma/control-ssoma'
@@ -24,13 +25,13 @@ import { Elegir } from '@/components/ssoma/control-ssoma'
  * y plataforma. Lo anota el servidor; nadie lo edita.
  */
 const EVENTO: Record<string, { t: string; i: any; c: string }> = {
-  ingreso: { t: 'Ingreso', i: LogIn, c: 'text-success bg-success/10' }, salida: { t: 'Salida', i: LogOut, c: 'text-muted-foreground bg-secondary' },
-  fallido: { t: 'Intento fallido', i: XCircle, c: 'text-destructive bg-destructive/10' }, bloqueado: { t: 'Bloqueo', i: ShieldAlert, c: 'text-warning bg-warning/12' },
-  desbloqueo: { t: 'Desbloqueo', i: Unlock, c: 'text-info bg-info/10' }, restablecimiento: { t: 'Restablecimiento de contraseña', i: KeyRound, c: 'text-violet-600 bg-violet-500/10' },
-  cambio_dispositivo: { t: 'Cambio de dispositivo', i: Smartphone, c: 'text-info bg-info/10' },
-  denegado: { t: 'Acceso denegado (ruta sin permiso)', i: ShieldAlert, c: 'text-destructive bg-destructive/10' },
+  ingreso: { t: 'Ingreso', i: LogIn, c: 'border-success-border bg-success-bg text-success-ink' }, salida: { t: 'Salida', i: LogOut, c: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
+  fallido: { t: 'Intento fallido', i: XCircle, c: 'border-danger-border bg-danger-bg text-danger-ink' }, bloqueado: { t: 'Bloqueo', i: ShieldAlert, c: 'border-warning-border bg-warning-bg text-warning-ink' },
+  desbloqueo: { t: 'Desbloqueo', i: Unlock, c: 'border-info-border bg-info-bg text-info-ink' }, restablecimiento: { t: 'Restablecimiento de contraseña', i: KeyRound, c: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
+  cambio_dispositivo: { t: 'Cambio de dispositivo', i: Smartphone, c: 'border-info-border bg-info-bg text-info-ink' },
+  denegado: { t: 'Acceso denegado (ruta sin permiso)', i: ShieldAlert, c: 'border-danger-border bg-danger-bg text-danger-ink' },
 }
-const RES: Record<string, string> = { exitoso: 'bg-success/12 text-success', fallido: 'bg-destructive/12 text-destructive', bloqueado: 'bg-warning/15 text-warning' }
+const RES: Record<string, string> = { exitoso: 'border-success-border bg-success-bg text-success-ink', fallido: 'border-danger-border bg-danger-bg text-danger-ink', bloqueado: 'border-warning-border bg-warning-bg text-warning-ink' }
 
 export function HistorialAccesos() {
   const { service, profile } = useSession()
@@ -76,18 +77,18 @@ export function HistorialAccesos() {
       <PageHeader title="Usuarios" description="Gestión de usuarios y roles del sistema" />
       <PageBody className="space-y-4">
         <GestionNav activo="/gestion/accesos" />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatStrip movil={2}>
           <Kpi icono={Users} valor={fmtNumber(todos.length)} etiqueta="Total de accesos" tono="azul" />
           <Kpi icono={CheckCircle2} valor={fmtNumber(todos.filter((a) => a.resultado === 'exitoso').length)} etiqueta="Exitosos" tono="verde" />
           <Kpi icono={XCircle} valor={fmtNumber(todos.filter((a) => a.resultado === 'fallido').length)} etiqueta="Fallidos" tono="rojo" />
           <Kpi icono={ShieldAlert} valor={fmtNumber(todos.filter((a) => a.resultado === 'bloqueado').length)} etiqueta="Bloqueados" tono="ambar" />
-        </div>
+        </StatStrip>
         <Card>
           <CardContent className="grid grid-cols-2 items-end gap-3 p-4 lg:flex lg:flex-wrap">
             <div className="relative col-span-2 min-w-0 flex-1 lg:min-w-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
               <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar en el historial (usuario, IP, dispositivo...)" className="pl-8" /></div>
-            <label className="min-w-0 text-[12px]"><span className="text-muted-foreground block">Desde</span><Input type="date" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} className="h-9" /></label>
-            <label className="min-w-0 text-[12px]"><span className="text-muted-foreground block">Hasta</span><Input type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} className="h-9" /></label>
+            <label className="min-w-0 text-[12px]"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Desde</span><Input type="date" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} className="h-9" /></label>
+            <label className="min-w-0 text-[12px]"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Hasta</span><Input type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} className="h-9" /></label>
             <Elegir etiqueta="Usuario" valor={f.usuario} cambiar={(v) => setF({ ...f, usuario: v })} todos="Todos" opciones={usuarios as any} />
             <Elegir etiqueta="Rol" valor={f.rol} cambiar={(v) => setF({ ...f, rol: v })} todos="Todos" opciones={['admin', 'supervisor', 'residente', 'jefe_cuadrilla', 'ing_seguridad', 'visor'].map((r) => [r, nombreRol(r)])} />
             <Elegir etiqueta="Dispositivo" valor={f.dispositivo} cambiar={(v) => setF({ ...f, dispositivo: v })} todos="Todos" opciones={[...new Set(todos.map((a) => a.dispositivo).filter(Boolean))].map((d) => [d, d])} />
@@ -97,10 +98,10 @@ export function HistorialAccesos() {
         </Card>
         <div className={cn('grid gap-4', sel && 'xl:grid-cols-[minmax(0,1fr)_340px]')}>
         <Card className="min-w-0">
-          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-[14px]">Registros de accesos (recientes)</CardTitle>
+          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm">Registros de accesos (recientes)</CardTitle>
             <span className="text-muted-foreground text-[12px]">{q.isFetching && !q.isLoading ? 'Actualizando… · ' : ''}Mostrando {fmtNumber(Math.min(filas.length, 200))} de {fmtNumber(filas.length)} registros · hora de Perú</span></CardHeader>
           <CardContent className="p-0">
-            {q.isLoading || miembros.isLoading ? <div className="p-4"><p className="text-muted-foreground pb-2 text-[12.5px]">Consultando el historial…</p><SkeletonList rows={6} /></div>
+            {q.isLoading || miembros.isLoading ? <div className="p-4"><p className="text-muted-foreground pb-2 text-[13px]">Consultando el historial…</p><SkeletonList rows={6} /></div>
             : q.isError ? (
               <LoadError message="No se pudo consultar el historial." onRetry={() => q.refetch()} />
             ) : filas.length === 0 ? (
@@ -111,14 +112,14 @@ export function HistorialAccesos() {
                   const e = EVENTO[a.evento] ?? EVENTO.ingreso
                   const D = /android|bluestacks/i.test(a.dispositivo ?? '') ? (/bluestacks/i.test(a.dispositivo) ? Layers : Smartphone) : Laptop
                   return (
-                    <li key={a.id} onClick={() => setSel(a)} className={cn('grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-3 text-[13px] lg:flex lg:flex-wrap lg:gap-3 lg:py-2.5', sel?.id === a.id ? 'bg-primary/[0.06]' : 'hover:bg-secondary/40')}>
-                      <span className={cn('grid size-9 place-items-center rounded-lg max-lg:row-span-2 max-lg:self-start lg:size-8', e.c)}><e.i className="size-4" /></span>
+                    <li key={a.id} onClick={() => setSel(a)} className={cn('grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-3 text-[13px] lg:flex lg:flex-wrap lg:gap-3 lg:py-2.5', sel?.id === a.id ? 'bg-primary/[0.06]' : 'hover:bg-surface-subtle')}>
+                      <span className="text-muted-foreground grid size-5 place-items-center max-lg:row-span-2 max-lg:self-start"><e.i className="size-4" /></span>
                       <p className="font-semibold lg:min-w-36">{fmtDateTime(a.cuando)}</p>
                       <div className="min-w-0 max-lg:col-start-2 lg:min-w-48 lg:flex-1"><p className="font-semibold">{a.profiles?.full_name ?? a.usuario ?? '—'}</p>
                         <p className="text-muted-foreground">{a.profile_id ? nombreRol(rolDe.get(a.profile_id) ?? '') : 'Usuario no registrado'} · {e.t}</p></div>
-                      <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-[12.5px] max-lg:col-start-2 lg:min-w-32"><D className="size-3.5 shrink-0" /><span className="truncate">{a.dispositivo ?? '—'}</span></p>
-                      <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-[12.5px] max-lg:col-start-2 lg:min-w-32"><MapPin className="size-3.5 shrink-0" /><span className="truncate">{a.ciudad ?? a.ip ?? '—'}</span></p>
-                      <span className={cn('w-fit rounded-full px-2 py-0.5 text-[12px] font-semibold max-lg:col-start-2', RES[a.resultado])}>● {a.resultado === 'exitoso' ? 'Exitoso' : a.resultado === 'fallido' ? 'Fallido' : 'Bloqueado'}
+                      <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-[13px] max-lg:col-start-2 lg:min-w-32"><D className="size-3.5 shrink-0" /><span className="truncate">{a.dispositivo ?? '—'}</span></p>
+                      <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-[13px] max-lg:col-start-2 lg:min-w-32"><MapPin className="size-3.5 shrink-0" /><span className="truncate">{a.ciudad ?? a.ip ?? '—'}</span></p>
+                      <span className={cn('w-fit rounded-sm border px-1.5 py-0.5 text-xs font-medium max-lg:col-start-2', RES[a.resultado])}>{a.resultado === 'exitoso' ? 'Exitoso' : a.resultado === 'fallido' ? 'Fallido' : 'Bloqueado'}
                         {a.detalle && <span className="text-muted-foreground ml-1 font-normal">— {a.detalle}</span>}</span>
                     </li>
                   )
@@ -129,9 +130,9 @@ export function HistorialAccesos() {
         </Card>
         {sel && (
           <Card ref={refDetalle} className="h-fit scroll-mt-20 max-xl:order-first">
-            <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-[14px]">Detalle del acceso</CardTitle>
-              <button onClick={() => setSel(null)} aria-label="Cerrar" className="text-muted-foreground hover:bg-secondary flex size-9 items-center justify-center rounded-md text-[20px] max-lg:size-11">×</button></CardHeader>
-            <CardContent className="space-y-1 text-[12.5px]">
+            <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm">Detalle del acceso</CardTitle>
+              <button onClick={() => setSel(null)} aria-label="Cerrar" className="text-muted-foreground hover:bg-secondary flex size-9 items-center justify-center rounded-md text-xl max-lg:size-11">×</button></CardHeader>
+            <CardContent className="space-y-1 text-[13px]">
               {[['Fecha y hora', fmtDateTime(sel.cuando)], ['Usuario', sel.profiles?.full_name ?? sel.usuario ?? '—'], ['Cuenta', sel.profiles?.email ?? sel.usuario ?? '—'],
                 ['Rol', sel.profile_id ? nombreRol(rolDe.get(sel.profile_id) ?? '') : 'No registrado'], ['Evento', EVENTO[sel.evento]?.t ?? sel.evento],
                 ['Resultado', sel.resultado === 'exitoso' ? 'Exitoso' : sel.resultado === 'fallido' ? 'Fallido' : 'Bloqueado'], ['Detalle', sel.detalle ?? '—'],

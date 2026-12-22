@@ -129,7 +129,7 @@ export function NivelesClient() {
             {/* En el celular, Sector y Actividad lado a lado y con alto acotado: antes ocupaban dos pantallas antes de la lista */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-1 xl:content-start">
               <Card>
-                <CardHeader><CardTitle className="text-[14px]">Sector</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-sm">Sector</CardTitle></CardHeader>
                 <CardContent className="max-h-64 space-y-1 overflow-y-auto p-3 pt-0 xl:max-h-none">
                   <Opcion activa={!f.sector} onClick={() => fijar({ sector: '' })} texto="Todos" n={null} />
                   {(d.sectores as any[]).map((s) => (
@@ -138,7 +138,7 @@ export function NivelesClient() {
                   ))}
                   {/* VIS-02: el sector sale del subtramo y la progresiva (catálogo aprobado); lo que no encaja se explica, no se asigna */}
                   {((d as any).sin_sector ?? []).length > 0 && (
-                    <div className="text-muted-foreground border-t border-border pt-2 text-[11.5px]">
+                    <div className="text-muted-foreground border-t border-border pt-2 text-[12px]">
                       <p className="font-medium">Por qué hay «Sin sector»:</p>
                       {((d as any).sin_sector as any[]).map((z) => <p key={z.motivo}>· {z.motivo}: {fmtNumber(z.intervenciones)}</p>)}
                       <p className="mt-1">No se asignan por suposición: corrige la progresiva o el subtramo en el parte de origen.</p>
@@ -147,7 +147,7 @@ export function NivelesClient() {
                 </CardContent>
               </Card>
               <Card>
-                <CardHeader><CardTitle className="text-[14px]">Actividad</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-sm">Actividad</CardTitle></CardHeader>
                 <CardContent className="max-h-64 space-y-1 overflow-y-auto p-3 pt-0 xl:max-h-none">
                   <Opcion activa={!f.act} onClick={() => fijar({ act: '' })} texto="Todas" n={null} />
                   {(d.actividades as any[]).map((a) => (
@@ -159,7 +159,7 @@ export function NivelesClient() {
             </div>
             <Card>
               <CardHeader>
-                <CardTitle className="text-[14px]">Intervenciones</CardTitle>
+                <CardTitle className="text-sm">Intervenciones</CardTitle>
                 <CardDescription className="flex flex-wrap items-center justify-between gap-2">{fmtNumber((d.intervenciones as any[]).length)} en el filtro (hasta 300 más recientes).
                   <Button size="sm" variant="outline" onClick={descargarSeleccion} loading={bajando} disabled={!sel.size}><Download className="size-3.5" />Descargar selección{sel.size ? ` (${sel.size})` : ''}</Button></CardDescription>
               </CardHeader>
@@ -179,12 +179,12 @@ export function NivelesClient() {
                             <p className="min-w-0"><strong>{x.codigo}</strong> · {x.actividad}{x.pci_item_id && <Badge variant="info" className="ml-1">PCI</Badge>}</p>
                             <Badge variant={estadoTono(x) as any} className="shrink-0">{estadoTxt(x)}</Badge>
                           </div>
-                          <p className="text-muted-foreground mt-1 text-[12.5px]">
+                          <p className="text-muted-foreground mt-1 text-[13px]">
                             {fmtDate(x.fecha)} · {x.sector ? `Sector ${x.sector}` : <span className="text-warning" title={x.sector_motivo ?? 'Sin sector'}>Sin sector</span>} · <MapPin className="inline size-3" />{fmtProgresiva(x.prog_inicio)}{x.prog_fin && x.prog_fin !== x.prog_inicio ? ` – ${fmtProgresiva(x.prog_fin)}` : ''}
                           </p>
                           {/* Metrado y cuadrilla comparten fila con las dos acciones: una fila menos por intervención */}
                           <div className="flex items-center gap-1">
-                            <p className="text-muted-foreground min-w-0 flex-1 text-[12.5px]">{fmtNumber(Number(x.metrado), 2)} {x.unidad} · {x.cuadrilla}</p>
+                            <p className="text-muted-foreground min-w-0 flex-1 text-[13px]">{fmtNumber(Number(x.metrado), 2)} {x.unidad} · {x.cuadrilla}</p>
                             <Button size="sm" variant="ghost" className="px-2" disabled={!x.fotos} onClick={() => setFotosDe(x)} aria-label={`${x.fotos} fotos`}><Camera className="size-4" />{x.fotos}</Button>
                             <Button size="sm" variant="ghost" className="px-2 text-primary" asChild><Link href={`/campo/${x.work_order_id}`}>Reporte<ArrowRight className="size-4" /></Link></Button>
                           </div>
@@ -192,22 +192,22 @@ export function NivelesClient() {
                       </li>
                     ))}
                   </ul>
-                  <table className="hidden w-full text-[12.5px] md:table">
-                    <thead className="bg-secondary/50 text-muted-foreground text-[11.5px]"><tr>
+                  <table className="hidden w-full text-[13px] md:table [&_td]:h-10 [&_td]:px-3 [&_td]:py-2 [&_th]:h-10 [&_th]:px-3">
+                    <thead className="bg-surface-subtle text-text-secondary text-xs"><tr>
                       <th className="w-8 pl-3"><input type="checkbox" aria-label="Seleccionar todas" checked={sel.size > 0 && sel.size === (d.intervenciones as any[]).length}
                         onChange={(e) => setSel(e.target.checked ? new Set((d.intervenciones as any[]).map((x) => x.id)) : new Set())} /></th>
-                      <th className="px-3 py-2 text-left font-medium">Fecha</th><th className="text-left font-medium">Sector</th>
-                      <th className="text-left font-medium">Actividad</th><th className="text-left font-medium">Progresiva</th>
-                      <th className="text-right font-medium">Metrado</th><th className="text-left font-medium">Cuadrilla</th>
-                      <th className="text-center font-medium">Fotos</th><th className="text-left font-medium">Estado de revisión</th><th />
+                      <th className="px-3 py-2 text-left font-semibold">Fecha</th><th className="text-left font-semibold">Sector</th>
+                      <th className="text-left font-semibold">Actividad</th><th className="text-left font-semibold">Progresiva</th>
+                      <th className="text-right font-semibold">Metrado</th><th className="text-left font-semibold">Cuadrilla</th>
+                      <th className="text-center font-semibold">Fotos</th><th className="text-left font-semibold">Estado de revisión</th><th />
                     </tr></thead>
                     <tbody>
                       {(d.intervenciones as any[]).map((x) => (
                         <tr key={x.id} className="border-t border-border">
                           <td className="pl-3"><input type="checkbox" aria-label="Seleccionar intervención" checked={sel.has(x.id)} onChange={(e) => setSel((s0) => { const n = new Set(s0); if (e.target.checked) n.add(x.id); else n.delete(x.id); return n })} /></td>
                           <td className="px-3 py-2 whitespace-nowrap">{fmtDate(x.fecha)}</td>
-                          <td>{x.sector ?? <span className="text-warning cursor-help" title={x.sector_motivo ?? 'Sin sector'}>Sin sector</span>}{!x.sector && x.sector_motivo && <span className="text-muted-foreground block max-w-48 text-[10.5px] leading-tight">{x.sector_motivo}</span>}</td>
-                          <td><strong>{x.codigo}</strong> · {x.actividad}{x.pci_item_id && <Badge variant="info" className="ml-1">PCI</Badge>}</td>
+                          <td>{x.sector ?? <span className="text-warning cursor-help" title={x.sector_motivo ?? 'Sin sector'}>Sin sector</span>}{!x.sector && x.sector_motivo && <span className="text-muted-foreground block max-w-48 text-[12px] leading-tight">{x.sector_motivo}</span>}</td>
+                          <td><span className="font-mono text-[13px] font-medium">{x.codigo}</span> · {x.actividad}{x.pci_item_id && <Badge variant="info" className="ml-1">PCI</Badge>}</td>
                           <td className="whitespace-nowrap"><MapPin className="mr-1 inline size-3" />{fmtProgresiva(x.prog_inicio)}{x.prog_fin && x.prog_fin !== x.prog_inicio ? ` – ${fmtProgresiva(x.prog_fin)}` : ''}</td>
                           <td className="text-right tabular-nums">{fmtNumber(Number(x.metrado), 2)} {x.unidad}</td>
                           <td>{x.cuadrilla}</td>
@@ -231,7 +231,7 @@ export function NivelesClient() {
             {fotos.isLoading ? <SkeletonList rows={2} /> : (
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {(fotos.data ?? []).map((x: any) => (
-                  <a key={x.id} href={x.original} target="_blank" rel="noopener" className="space-y-1 text-[11.5px]">
+                  <a key={x.id} href={x.original} target="_blank" rel="noopener" className="space-y-1 text-[12px]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={x.mini} alt="" className="bg-muted aspect-square w-full rounded-md object-cover" />
                     <span className="block capitalize">{x.phase ?? 'general'}{x.taken_at ? ` · ${fmtDate(x.taken_at)}` : ''}</span>
@@ -248,8 +248,8 @@ export function NivelesClient() {
 
 function Opcion({ activa, onClick, texto, n, detalle }: { activa: boolean; onClick: () => void; texto: string; n: number | null; detalle?: string }) {
   return (
-    <button onClick={onClick} className={cn('flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[12.5px] max-lg:min-h-11', activa ? 'bg-primary/[0.09] text-primary font-semibold' : 'hover:bg-secondary')}>
-      <span className="min-w-0 flex-1 truncate"><Layers className="mr-1 inline size-3" />{texto}{detalle && <span className="text-muted-foreground block pl-4 text-[11px] font-normal">{detalle}</span>}</span>
+    <button onClick={onClick} className={cn('flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] max-lg:min-h-11', activa ? 'bg-surface-subtle text-primary font-semibold' : 'hover:bg-surface-subtle')}>
+      <span className="min-w-0 flex-1 truncate"><Layers className="mr-1 inline size-3" />{texto}{detalle && <span className="text-muted-foreground block pl-4 text-[12px] font-normal">{detalle}</span>}</span>
       {n != null && <span className="text-muted-foreground tabular-nums">{n}</span>}
     </button>
   )

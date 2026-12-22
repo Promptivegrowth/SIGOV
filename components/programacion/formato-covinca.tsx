@@ -173,7 +173,7 @@ export function FormatoCovinca({
           <DialogTitle className="flex items-center gap-2"><FileSpreadsheet className="size-4" />Programación en formato COVINCA</DialogTitle>
           <DialogDescription>«PROGRAMACION SEMANAL» (PS-ST04), una cuadrilla por archivo, con el nombre de la estructura documental.</DialogDescription>
           {contrato.noOperativo && (
-            <p role="note" className="bg-destructive/10 text-destructive rounded-md px-2.5 py-1.5 text-[12px] font-semibold">
+            <p role="note" className="border-warning-border bg-warning-bg text-warning-ink rounded-md border px-2.5 py-1.5 text-xs">
               Contrato de prueba: los archivos salen rotulados «{contrato.marca}».
             </p>
           )}

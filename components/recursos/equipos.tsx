@@ -15,9 +15,16 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Kpi } from '@/components/gestion/gestion-nav'
+import { StatStrip } from '@/components/shared/stat-card'
 import { cn, fmtDate, fmtDateTime, fmtNumber, toISODate } from '@/lib/utils'
+import { Badge } from '@/components/ui/badge'
 import { descargarExcel } from '@/lib/reports'
 import { mensajeAmigable } from '@/lib/errores'
+
+/** Dirección sobria (22/12): el tinte del estado → la variante del Badge */
+const tonoBadge = (c?: string): 'default' | 'success' | 'warning' | 'danger' | 'info' | 'observado' =>
+  !c ? 'default' : c.includes('success') ? 'success' : c.includes('warning') ? 'warning' : c.includes('danger') || c.includes('destructive') ? 'danger'
+    : c.includes('observado') ? 'observado' : c.includes('info') || c.includes('primary') ? 'info' : 'default'
 
 /**
  * Recursos operativos › Equipos (ADMIN_SUB_Recursos_Equipos_WEB / MOVIL):
@@ -27,10 +34,10 @@ import { mensajeAmigable } from '@/lib/errores'
  * historial. Uso interno, solo gestión operativa: sin control SOAT.
  */
 const ESTADO: Record<string, [string, string]> = {
-  operativo: ['Operativo', 'bg-success/12 text-success'], no_operativo: ['No operativo', 'bg-destructive/10 text-destructive'], mantenimiento: ['En mantenimiento', 'bg-warning/15 text-warning'],
+  operativo: ['Operativo', 'bg-success-bg text-success-ink'], no_operativo: ['No operativo', 'bg-danger-bg text-danger-ink'], mantenimiento: ['En mantenimiento', 'bg-warning-bg text-warning-ink'],
 }
 const MANT: Record<string, [string, string]> = {
-  vigente: ['Vigente', 'text-success'], proximo: ['Próx. mantenimiento', 'text-warning'], vencido: ['Vencido', 'text-destructive'], sin_fecha: ['Sin fecha', 'text-muted-foreground'],
+  vigente: ['Vigente', 'text-success-ink'], proximo: ['Próx. mantenimiento', 'text-warning-ink'], vencido: ['Vencido', 'text-destructive'], sin_fecha: ['Sin fecha', 'text-muted-foreground'],
 }
 
 export function EquiposOperativos() {
@@ -80,19 +87,19 @@ export function EquiposOperativos() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatStrip movil={2}>
         <Kpi icono={Wrench} valor={fmtNumber(todos.length)} etiqueta="Equipos (total)" tono="azul" />
         <Kpi icono={CheckCircle2} valor={fmtNumber(todos.filter((x) => x.estado === 'operativo').length)} etiqueta="Operativos" tono="verde" />
         <Kpi icono={XCircle} valor={fmtNumber(todos.filter((x) => x.estado === 'no_operativo').length)} etiqueta="No operativos" tono="rojo" />
         <Kpi icono={Settings2} valor={fmtNumber(todos.filter((x) => x.estado === 'mantenimiento').length)} etiqueta="En mantenimiento" tono="ambar" />
-      </div>
+      </StatStrip>
       <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <div className="relative col-span-2 min-w-0 sm:min-w-64 sm:flex-1"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar equipo (ej. EQ-DEMO01, hidrolavadora, serie...)" className="pl-9" /></div>
         <Button onClick={() => { setNuevo(true); setAbierto(null) }}><Plus className="size-4" />Registrar equipo</Button>
         <Button variant="outline" onClick={exportar} disabled={!filas.length}><Download className="size-4" />Exportar</Button>
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <button type="button" aria-expanded={verFiltros} onClick={() => setVerFiltros((v) => !v)}
           className="bg-card flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 font-semibold max-lg:min-h-11 lg:pointer-events-none">
           <SlidersHorizontal className="size-4 lg:hidden" />Filtros ({nFiltros})<ChevronDown className={cn('size-4 transition-transform lg:hidden', verFiltros && 'rotate-180')} />
@@ -113,14 +120,14 @@ export function EquiposOperativos() {
             {/* Celular y tableta: una tarjeta por equipo con sus acciones a la vista */}
             <ul className="divide-y divide-border lg:hidden">
               {visibles.map((x) => (
-                <li key={x.id} className={cn('space-y-2 px-4 py-3 text-[13px]', abierto?.startsWith(x.id) && 'bg-primary/5', x.estado === 'no_operativo' && 'border-l-destructive border-l-4')}>
+                <li key={x.id} className={cn('space-y-2 px-4 py-3 text-[13px]', abierto?.startsWith(x.id) && 'bg-surface-subtle')}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate"><strong>{x.codigo}</strong> <span className="text-muted-foreground">· {x.nombre}</span></p>
                       <p className="text-muted-foreground truncate text-[12px]">{[x.tipo, x.modelo, x.serie && `Serie ${x.serie}`].filter(Boolean).join(' · ')}</p>
                       <p className="text-muted-foreground truncate text-[12px]"><User className="mr-1 inline size-3" />{x.responsable_usuario ?? x.responsable_nombre ?? 'Sin responsable'}</p>
                     </div>
-                    <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap', ESTADO[x.estado]?.[1])}>● {ESTADO[x.estado]?.[0]}</span>
+                    <Badge variant={tonoBadge(ESTADO[x.estado]?.[1])} className="shrink-0">{ESTADO[x.estado]?.[0]}</Badge>
                   </div>
                   <p className={cn('text-[12px]', MANT[x.mantenimiento_estado]?.[1])}><CalendarDays className="mr-1 inline size-3.5" />Mantenimiento: {MANT[x.mantenimiento_estado]?.[0]}{x.mantenimiento_on ? ` (${fmtDate(x.mantenimiento_on)})` : ''}</p>
                   <div className="grid grid-cols-3 gap-2">
@@ -131,16 +138,16 @@ export function EquiposOperativos() {
                 </li>
               ))}
             </ul>
-            <div className="hidden overflow-x-auto lg:block"><table className="w-full text-[12.5px]">
-              <thead className="bg-secondary/50 text-left"><tr>{['Equipo', 'Tipo', 'Serie', 'Modelo', 'Responsable', 'Estado', 'Mantenimiento', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 font-semibold">{t}</th>)}</tr></thead>
+            <div className="hidden overflow-x-auto lg:block"><table className="w-full text-[13px]">
+              <thead className="bg-surface-subtle text-text-secondary text-xs text-left"><tr>{['Equipo', 'Tipo', 'Serie', 'Modelo', 'Responsable', 'Estado', 'Mantenimiento', 'Acciones'].map((t) => <th key={t} className="h-10 px-3 font-semibold">{t}</th>)}</tr></thead>
               <tbody className="divide-y divide-border">
                 {visibles.map((x) => (
-                  <tr key={x.id} className={cn('hover:bg-secondary/30', abierto === x.id && 'bg-primary/5')}>
+                  <tr key={x.id} className={cn('hover:bg-surface-subtle', abierto === x.id && 'bg-surface-subtle')}>
                     <td className="px-3 py-2"><p className="font-semibold">{x.codigo}</p><p className="text-muted-foreground">{x.nombre}</p></td>
-                    <td className="px-3 py-2"><span className="bg-secondary rounded-md px-2 py-0.5">{x.tipo}</span></td>
+                    <td className="px-3 py-2"><Badge>{x.tipo}</Badge></td>
                     <td className="px-3 py-2">{x.serie ?? '—'}</td><td className="px-3 py-2">{x.modelo ?? '—'}</td>
                     <td className="px-3 py-2"><User className="mr-1 inline size-3.5" />{x.responsable_usuario ?? x.responsable_nombre ?? '—'}</td>
-                    <td className="px-3 py-2"><span className={cn('rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap', ESTADO[x.estado]?.[1])}>● {ESTADO[x.estado]?.[0]}</span></td>
+                    <td className="px-3 py-2"><Badge variant={tonoBadge(ESTADO[x.estado]?.[1])}>{ESTADO[x.estado]?.[0]}</Badge></td>
                     <td className={cn('px-3 py-2 whitespace-nowrap', MANT[x.mantenimiento_estado]?.[1])}><CalendarDays className="mr-1 inline size-3.5" />{MANT[x.mantenimiento_estado]?.[0]}{x.mantenimiento_on ? ` (${fmtDate(x.mantenimiento_on)})` : ''}</td>
                     <td className="px-3 py-2"><div className="flex gap-1">
                       <Button size="sm" variant="outline" onClick={() => { setAbierto(x.id); setNuevo(false) }}><Eye className="size-3.5" />Ver ficha</Button>
@@ -154,7 +161,7 @@ export function EquiposOperativos() {
             </>
           )}
           {filas.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 text-[12.5px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 text-[13px]">
               <span>Mostrando {visibles.length} de {filas.length} equipos</span>
               <span className="flex flex-wrap items-center gap-2">Filas por página: <select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} className="bg-card rounded-md border border-border px-2 py-0.5 max-lg:min-h-11">{[10, 25, 50].map((n) => <option key={n}>{n}</option>)}</select>
                 <span className="flex items-center">
@@ -168,7 +175,7 @@ export function EquiposOperativos() {
         {nuevo ? <NuevoEquipo cuadrillas={d.data?.c ?? []} personas={personas} cerrar={() => setNuevo(false)} alGuardar={(id) => { setNuevo(false); refrescar(); setAbierto(id) }} />
           : elegido || abierto ? <FichaEquipo key={abierto} e={elegido ?? todos.find((x) => abierto?.startsWith(x.id))} pestana={(abierto?.split('|')[1] as any) ?? 'detalle'}
               cuadrillas={d.data?.c ?? []} personas={personas} cerrar={() => setAbierto(null)} alGuardar={refrescar} />
-          : <Card className="h-fit max-xl:hidden"><CardContent className="text-muted-foreground p-8 text-center text-[12.5px]">Elige «Ver ficha» para ver el uso acumulado, editar o asignar un equipo.</CardContent></Card>}
+          : <Card className="h-fit max-xl:hidden"><CardContent className="text-muted-foreground p-8 text-center text-[13px]">Elige «Ver ficha» para ver el uso acumulado, editar o asignar un equipo.</CardContent></Card>}
         </div>
       </div>
       <p className="text-muted-foreground text-[12px]"><Info className="mr-1 inline size-3.5" />Uso interno. Solo para gestión operativa (sin control SOAT). Los extintores, botiquines y demás equipos de seguridad se gestionan en <Link href="/vencimientos" className="text-primary underline"><ExternalLink className="mr-0.5 inline size-3" />SSOMA › Vencimientos</Link>.</p>
@@ -194,8 +201,8 @@ function NuevoEquipo({ cuadrillas, personas, cerrar, alGuardar }: { cuadrillas: 
     toast.success('Equipo registrado'); alGuardar((data as any).id)
   }
   return (
-    <Card className="h-fit"><CardContent className="space-y-2.5 p-4 text-[12.5px]">
-      <p className="flex items-center justify-between text-[15px] font-semibold">Registrar equipo<button onClick={cerrar} aria-label="Cerrar" className="hover:bg-secondary rounded-md p-1"><X className="size-4" /></button></p>
+    <Card className="h-fit"><CardContent className="space-y-2.5 p-4 text-[13px]">
+      <p className="flex items-center justify-between text-sm font-semibold">Registrar equipo<button onClick={cerrar} aria-label="Cerrar" className="hover:bg-secondary rounded-md p-1"><X className="size-4" /></button></p>
       <div className="grid grid-cols-2 gap-2">
         <L t="Código *"><Input value={x.codigo} onChange={(e) => setX({ ...x, codigo: e.target.value })} placeholder="EQ-01" className="h-9" /></L>
         <L t="Nombre *"><Input value={x.nombre} onChange={(e) => setX({ ...x, nombre: e.target.value })} placeholder="Hidrolavadora" className="h-9" /></L>
@@ -206,7 +213,7 @@ function NuevoEquipo({ cuadrillas, personas, cerrar, alGuardar }: { cuadrillas: 
         <L t="Cuadrilla"><select value={x.crew_id} onChange={(e) => setX({ ...x, crew_id: e.target.value })} className="bg-card h-9 w-full rounded-md border border-border px-2"><option value="">Sin asignar</option>{cuadrillas.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></L>
         <L t="Responsable"><select value={x.responsable_id} onChange={(e) => setX({ ...x, responsable_id: e.target.value })} className="bg-card h-9 w-full rounded-md border border-border px-2"><option value="">—</option>{personas.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></L>
       </div>
-      <p className="bg-info/8 text-info rounded-lg p-2"><Info className="mr-1 inline size-3.5" />Uso interno. Solo para gestión operativa (sin control SOAT).</p>
+      <p className="bg-info-bg text-info-ink rounded-md p-2 border-l-[3px] border-l-primary"><Info className="mr-1 inline size-3.5" />Uso interno. Solo para gestión operativa (sin control SOAT).</p>
       <div className="flex justify-end gap-2"><Button variant="outline" onClick={cerrar}>Cancelar</Button>
         <Button onClick={guardar} loading={g} disabled={!x.codigo.trim() || !x.nombre.trim() || !x.serie.trim() || !x.modelo.trim() || !x.mantenimiento_on}><Save className="size-4" />Guardar</Button></div>
     </CardContent></Card>
@@ -255,16 +262,16 @@ function FichaEquipo({ e, pestana, cuadrillas, personas, cerrar, alGuardar }: { 
     setAs({ ...as, horas: '', motivo: '' }); alGuardar(); extra.refetch()
   }
   return (
-    <Card className="h-fit"><CardContent className="space-y-3 p-4 text-[12.5px]">
+    <Card className="h-fit"><CardContent className="space-y-3 p-4 text-[13px]">
       <div className="flex items-start gap-2">
-        <span className="bg-info/10 text-info grid size-10 place-items-center rounded-lg"><Wrench className="size-5" /></span>
-        <div className="flex-1"><p className="text-[15px] font-bold">{e.codigo}</p><p className="text-muted-foreground">{e.nombre}</p></div>
-        <span className={cn('rounded-full px-2.5 py-0.5 text-[12px] font-semibold', ESTADO[e.estado]?.[1])}>● {ESTADO[e.estado]?.[0]}</span>
+        <span className="text-muted-foreground grid shrink-0 place-items-center"><Wrench className="size-4" /></span>
+        <div className="flex-1"><p className="text-sm font-semibold">{e.codigo}</p><p className="text-muted-foreground">{e.nombre}</p></div>
+        <Badge variant={tonoBadge(ESTADO[e.estado]?.[1])}>{ESTADO[e.estado]?.[0]}</Badge>
         <button onClick={cerrar} aria-label="Cerrar" className="hover:bg-secondary rounded-md p-1"><X className="size-4" /></button>
       </div>
-      <div className="bg-secondary flex gap-1 rounded-lg p-1">
+      <div className="bg-surface-subtle flex gap-0.5 rounded-md border border-border p-0.5">
         {([['detalle', 'Detalle'], ['asignacion', 'Asignación'], ['historial', 'Historial']] as const).map(([k, t]) => (
-          <button key={k} onClick={() => setTab(k)} className={cn('flex-1 rounded-md py-1.5 font-semibold', tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}>{t}</button>
+          <button key={k} onClick={() => setTab(k)} className={cn('flex-1 rounded-sm border py-1 font-medium', tab === k ? 'bg-card text-foreground border-border-strong' : 'text-text-secondary hover:text-foreground border-transparent')}>{t}</button>
         ))}
       </div>
       {tab === 'detalle' && (<>
@@ -274,7 +281,7 @@ function FichaEquipo({ e, pestana, cuadrillas, personas, cerrar, alGuardar }: { 
           <D i={Network} t="Cuadrilla" v={e.crew_code ?? 'Sin asignar'} /><D i={User} t="Responsable" v={e.responsable_nombre ?? '—'} />
           <D i={Box} t="Cantidad física" v="1" /><D i={Clock} t="Uso" v={horas.length ? `${horas.map((h) => `${fmtNumber(h, h % 1 ? 1 : 0)} h`).join(' + ')} = ${fmtNumber(e.uso_horas, Number(e.uso_horas) % 1 ? 1 : 0)} h` : '0 h'} />
         </div>
-        {e.asignaciones > 1 && <p className="bg-destructive/8 text-destructive flex items-center gap-1.5 rounded-lg p-2"><AlertTriangle className="size-4" />Cantidad física no suma {e.asignaciones}: es 1 equipo con {e.asignaciones} asignaciones.</p>}
+        {e.asignaciones > 1 && <p className="bg-danger-bg text-danger-ink flex items-center gap-1.5 rounded-md p-2 border-l-[3px] border-l-destructive"><AlertTriangle className="size-4" />Cantidad física no suma {e.asignaciones}: es 1 equipo con {e.asignaciones} asignaciones.</p>}
         <p className="font-semibold">Datos del equipo (editar)</p>
         <div className="grid grid-cols-3 gap-2">
           <L t="Serie *"><Input value={ed.serie} onChange={(x) => setEd({ ...ed, serie: x.target.value })} className="h-9" /></L>
@@ -282,7 +289,7 @@ function FichaEquipo({ e, pestana, cuadrillas, personas, cerrar, alGuardar }: { 
           <L t="Mantenimiento *"><Input type="date" value={ed.mantenimiento_on} onChange={(x) => setEd({ ...ed, mantenimiento_on: x.target.value })} className="h-9" /></L>
         </div>
         <L t="Estado"><select value={ed.estado} onChange={(x) => setEd({ ...ed, estado: x.target.value })} className="bg-card h-9 w-full rounded-md border border-border px-2">{Object.entries(ESTADO).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select></L>
-        <p className="bg-info/8 text-info rounded-lg p-2"><Info className="mr-1 inline size-3.5" />Uso interno. Solo para gestión operativa (sin control SOAT).</p>
+        <p className="bg-info-bg text-info-ink rounded-md p-2 border-l-[3px] border-l-primary"><Info className="mr-1 inline size-3.5" />Uso interno. Solo para gestión operativa (sin control SOAT).</p>
         <div className="flex gap-2"><Button onClick={guardar} loading={g} disabled={!ed.serie.trim() || !ed.modelo.trim() || !ed.mantenimiento_on}><Save className="size-4" />Guardar</Button>
           <Button variant="outline" onClick={() => setEd({ serie: e.serie ?? '', modelo: e.modelo ?? '', mantenimiento_on: e.mantenimiento_on ?? '', estado: e.estado })}><X className="size-4" />Cancelar</Button></div>
       </>)}

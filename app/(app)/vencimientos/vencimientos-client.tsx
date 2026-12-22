@@ -23,6 +23,7 @@ import {
 import { SkeletonList } from '@/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EmptyState } from '@/components/shared/misc'
+import { StatStrip } from '@/components/shared/stat-card'
 import { cn, fmtDate } from '@/lib/utils'
 import { toast } from 'sonner'
 import { mensajeAmigable } from '@/lib/errores'
@@ -89,10 +90,10 @@ function plazo(dias: number | null) {
 
 function tonoDe(semaforo: string) {
   return {
-    vencido: 'text-sem-vencido',
-    rojo: 'text-sem-rojo',
-    ambar: 'text-sem-ambar',
-    verde: 'text-sem-verde',
+    vencido: 'text-sem-vencido-ink',
+    rojo: 'text-sem-rojo-ink',
+    ambar: 'text-sem-ambar-ink',
+    verde: 'text-sem-verde-ink',
   }[semaforo] ?? 'text-muted-foreground'
 }
 
@@ -213,30 +214,31 @@ export function VencimientosClient() {
 
       <PageBody>
         {/* Los escalones de aviso, que son también el filtro */}
-        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+        <StatStrip movil={2} aria-label="Escalones de aviso">
           {ESCALONES.map((e) => {
             const cuantos = conteos[e.key] ?? 0
             const elegido = escalon === e.key
+            const alerta = e.key === 'vencido' && cuantos > 0
             return (
-              <Card
+              <button
                 key={e.key}
+                type="button"
+                aria-pressed={elegido}
                 onClick={() => setEscalon(elegido ? null : e.key)}
                 className={cn(
-                  'cursor-pointer transition-all hover:shadow-sm',
-                  elegido && 'ring-primary/40 ring-2'
+                  'focus-visible:ring-ring relative flex flex-col px-4 py-4 text-left transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset lg:px-5',
+                  elegido ? '!bg-surface-subtle after:bg-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5' : 'hover:!bg-surface-subtle'
                 )}
               >
-                <CardContent className="flex items-center gap-3 p-3 sm:p-4">
-                  <span className={cn('h-10 w-1.5 shrink-0 rounded-full', e.fondo)} />
-                  <div>
-                    <p className={cn('text-2xl font-bold', cuantos > 0 && e.tono)}>{cuantos}</p>
-                    <p className="text-muted-foreground text-[12px]">{e.label}</p>
-                  </div>
-                </CardContent>
-              </Card>
+                <span className="flex items-center gap-2">
+                  <span aria-hidden className={cn('size-2 shrink-0 rounded-full', e.fondo)} />
+                  <span className="text-text-secondary text-[13px] leading-4 font-medium">{e.label}</span>
+                </span>
+                <span className={cn('mt-2 text-2xl leading-8 font-semibold tabular-nums sm:text-[28px]', alerta ? 'text-destructive' : 'text-foreground')}>{cuantos}</span>
+              </button>
             )
           })}
-        </div>
+        </StatStrip>
 
         <Tabs defaultValue="agenda" className="mt-6">
           <TabsList>
@@ -255,26 +257,25 @@ export function VencimientosClient() {
           <TabsContent value="agenda" className="mt-4 space-y-2">
             {/* De qué tipo: sin esto los PCI vencidos tapan los equipos,
                 que son justamente lo que esta pantalla vigila. */}
-            <div className="flex flex-wrap gap-2 pb-1">
-              <Button
-                size="sm"
-                variant={origen === null ? 'default' : 'outline'}
-                onClick={() => setOrigen(null)}
-              >
-                Todo · {filtradosTotal(vencimientos.data, escalon)}
-              </Button>
-              {(Object.keys(ORIGEN) as (keyof typeof ORIGEN)[]).map((k) => {
-                const n = porOrigen[k] ?? 0
-                if (!n) return null
+            <div role="group" aria-label="Filtrar por tipo" className="bg-surface-subtle border-border mb-1 inline-flex max-w-full gap-0.5 overflow-x-auto rounded-md border p-0.5">
+              {([null, ...(Object.keys(ORIGEN) as (keyof typeof ORIGEN)[])] as const).map((k) => {
+                const n = k === null ? filtradosTotal(vencimientos.data, escalon) : porOrigen[k] ?? 0
+                if (k !== null && !n) return null
+                const activo = origen === k
                 return (
-                  <Button
-                    key={k}
-                    size="sm"
-                    variant={origen === k ? 'default' : 'outline'}
-                    onClick={() => setOrigen(origen === k ? null : k)}
+                  <button
+                    key={k ?? 'todo'}
+                    type="button"
+                    aria-pressed={activo}
+                    onClick={() => setOrigen(k === null || activo ? null : k)}
+                    className={cn(
+                      'flex min-h-10 shrink-0 items-center gap-1.5 rounded-sm border px-3 text-[13px] font-medium whitespace-nowrap transition-colors sm:min-h-7',
+                      activo ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary hover:text-foreground border-transparent'
+                    )}
                   >
-                    {ORIGEN[k].label} · {n}
-                  </Button>
+                    {k === null ? 'Todo' : ORIGEN[k].label}
+                    <span className="text-muted-foreground tabular-nums">{n}</span>
+                  </button>
                 )
               })}
             </div>
@@ -300,12 +301,12 @@ export function VencimientosClient() {
                     const Icono = origen?.icon ?? ShieldAlert
                     const contenido = (
                       <>
-                        <Icono className={cn('size-5 shrink-0', tonoDe(v.semaforo))} />
+                        <Icono className="text-muted-foreground size-4 shrink-0" aria-hidden />
                         <div className="min-w-0 flex-1">
-                          <p className="line-clamp-2 text-[14px] leading-snug font-medium">
+                          <p className="line-clamp-2 text-sm leading-5 font-medium">
                             {v.titulo} <span className="text-muted-foreground font-normal">· {v.referencia}</span>
                           </p>
-                          <p className="text-muted-foreground truncate text-[12.5px]">
+                          <p className="text-muted-foreground truncate text-[13px]">
                             {[v.detalle, v.crew_name, fmtDate(v.due_date)].filter(Boolean).join(' · ')}
                           </p>
                         </div>
@@ -320,7 +321,7 @@ export function VencimientosClient() {
                       // cada fila.
                       <li key={`${v.origen}-${v.id}-${v.detalle}-${v.due_date}`}>
                         {v.origen === 'pci' ? (
-                          <Link href="/pci" className="hover:bg-secondary/50 flex min-h-14 items-center gap-3 px-4 py-2.5" title="Ver PCI">
+                          <Link href="/pci" className="hover:bg-surface-subtle flex min-h-14 items-center gap-3 px-4 py-2.5" title="Ver PCI">
                             {contenido}
                             <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-label="Ver PCI" />
                           </Link>
@@ -362,7 +363,7 @@ export function VencimientosClient() {
                     .map(([id, nombre]) => <SelectItem key={id as string} value={id as string}>{nombre as string}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <span className="text-muted-foreground ml-auto text-[12px]">{equiposVisibles.length} equipos</span>
+              <span className="text-muted-foreground ml-auto text-xs">{equiposVisibles.length} equipos</span>
               {puedeEquipos && (
                 <Button size="sm" onClick={() => setEditando({ equipo: null })}>
                   <Plus className="size-4" /> Nuevo equipo
@@ -377,7 +378,7 @@ export function VencimientosClient() {
               return (
                 <Card key={e.id}>
                   <CardContent className="flex flex-wrap items-center gap-3 p-4">
-                    <Icono className={cn('size-5 shrink-0', tonoDe(e.semaforo))} />
+                    <Icono className="text-muted-foreground size-4 shrink-0" aria-hidden />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-medium">
@@ -401,7 +402,7 @@ export function VencimientosClient() {
                       <p className={cn('text-sm font-semibold', tonoDe(e.semaforo))}>
                         {plazo(e.days_left)}
                       </p>
-                      <p className="text-muted-foreground text-[12px]">
+                      <p className="text-muted-foreground text-xs">
                         Inspección: {plazo(e.check_days_left).toLowerCase()}
                       </p>
                     </div>
@@ -411,7 +412,7 @@ export function VencimientosClient() {
                       {puedeEquipos && (
                         <>
                           <Button size="sm" variant="outline" onClick={() => setEditando({ equipo: e })}>Editar</Button>
-                          <Button size="sm" onClick={() => setRenovando(e)}>Renovar</Button>
+                          <Button size="sm" variant="outline" onClick={() => setRenovando(e)}>Renovar</Button>
                         </>
                       )}
                     </div>
@@ -438,10 +439,10 @@ export function VencimientosClient() {
               return (
                 <Card key={v.id}>
                   <CardContent className="flex flex-wrap items-start gap-4 p-4">
-                    <Truck className={cn('mt-0.5 size-5 shrink-0', tonoDe(v.semaforo))} />
+                    <Truck className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold tracking-tight">{v.plate}</p>
+                        <p className="font-mono text-[13px] font-medium">{v.plate}</p>
                         {revisadoHoy && (
                           <Badge variant="success">
                             <CircleCheck /> Revisado hoy
@@ -469,7 +470,7 @@ export function VencimientosClient() {
                       {v.km_to_service != null && (
                         <div className="flex justify-between gap-4">
                           <span className="text-muted-foreground">Servicio</span>
-                          <span className={cn(v.km_to_service <= 1000 && 'text-sem-ambar')}>
+                          <span className={cn(v.km_to_service <= 1000 && 'text-sem-ambar-ink')}>
                             {v.km_to_service <= 0
                               ? 'Vencido por kilometraje'
                               : `Faltan ${new Intl.NumberFormat('es-PE').format(v.km_to_service)} km`}

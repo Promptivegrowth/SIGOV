@@ -34,10 +34,10 @@ import { etiquetaDeLado } from '@/lib/lados'
  */
 
 const SEMAFOROS = {
-  al_dia: { label: 'Intervenido', color: '#16a34a', ayuda: 'Intervenido dentro de su frecuencia' },
-  por_vencer: { label: 'Por vencer', color: '#f59e0b', ayuda: 'Se acerca el plazo de intervención' },
-  critico: { label: 'Crítico', color: '#dc2626', ayuda: 'Pasó su plazo de intervención' },
-  sin_intervenir: { label: 'Sin intervenir', color: '#64748b', ayuda: 'Nunca se registró una intervención' },
+  al_dia: { label: 'Intervenido', color: '#0B8637', ayuda: 'Intervenido dentro de su frecuencia' },
+  por_vencer: { label: 'Por vencer', color: '#C98A00', ayuda: 'Se acerca el plazo de intervención' },
+  critico: { label: 'Crítico', color: '#D92D20', ayuda: 'Pasó su plazo de intervención' },
+  sin_intervenir: { label: 'Sin intervenir', color: '#5E6B7E', ayuda: 'Nunca se registró una intervención' },
 } as const
 
 type ClaveSemaforo = keyof typeof SEMAFOROS
@@ -227,11 +227,11 @@ export function MapaDeInventario() {
         paint: {
           // El relleno, el componente (Elvis: «distintos colores al filtrar»);
           // el borde, el estado: observado en campo, crítico, por vencer…
-          'circle-color': ['coalesce', ['get', 'color'], '#64748b'],
+          'circle-color': ['coalesce', ['get', 'color'], '#5E6B7E'],
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 3.5, 12, 7, 16, 11],
           'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 7, 1, 12, 2.2, 16, 3],
           'circle-stroke-color': [
-            'case', ['==', ['get', 'observado'], true], '#b91c1c',
+            'case', ['==', ['get', 'observado'], true], '#E8590C',
             ['match', ['get', 'semaforo'],
               'al_dia', SEMAFOROS.al_dia.color,
               'por_vencer', SEMAFOROS.por_vencer.color,
@@ -282,7 +282,7 @@ export function MapaDeInventario() {
   const visibles = datos?.features?.length ?? 0
 
   return (
-    <div className="relative h-[calc(var(--vh)_*_100_-_13rem)] min-h-[520px] overflow-hidden rounded-xl border border-border">
+    <div className="relative h-[calc(var(--vh)_*_100_-_13rem)] min-h-[520px] overflow-hidden rounded-lg border border-border">
       <MapCanvas
         ref={mapaRef}
         onReady={setMapa}
@@ -295,13 +295,13 @@ export function MapaDeInventario() {
 
       {/* ═══ El panel de filtros ═══════════════════════════════════════ */}
       <div className="absolute top-3 left-3 z-10 w-[286px] max-w-[calc(100%-1.5rem)]">
-        <Card className="bg-card/97 shadow-lg backdrop-blur">
+        <Card className="bg-card shadow-overlay border border-border">
           <button
             onClick={() => setPanel((v) => !v)}
             aria-expanded={panel}
             className="flex min-h-11 w-full items-center gap-2 px-3.5 py-2.5 text-left"
           >
-            <Filter className="text-primary size-4" />
+            <Filter className="text-muted-foreground size-4" />
             <span className="flex-1 text-[13px] font-semibold">Filtros del inventario</span>
             <ChevronDown className={cn('text-muted-foreground size-4 transition-transform', !panel && '-rotate-90')} />
           </button>
@@ -310,11 +310,11 @@ export function MapaDeInventario() {
             <CardContent className="max-h-[calc(var(--vh)_*_100_-_20rem)] space-y-3.5 overflow-y-auto px-3.5 pt-0 pb-3.5">
               {/* El tramo: «mi tramo» es la pregunta del supervisor */}
               <div className="space-y-1.5">
-                <p className="text-muted-foreground text-[10.5px] font-semibold tracking-wide uppercase">
+                <p className="text-text-secondary text-[12px] font-semibold">
                   Tramo
                 </p>
                 <Select value={tramo} onValueChange={setTramo}>
-                  <SelectTrigger className="h-8 text-[12.5px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-8 text-[13px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value={TODOS}>Todo el contrato</SelectItem>
                     {(tramos.data ?? []).map((t: any) => (
@@ -326,7 +326,7 @@ export function MapaDeInventario() {
 
               {/* El semáforo de intervención */}
               <div className="space-y-1.5">
-                <p className="text-muted-foreground text-[10.5px] font-semibold tracking-wide uppercase">
+                <p className="text-text-secondary text-[12px] font-semibold">
                   Tiempo sin intervenir
                 </p>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -340,14 +340,14 @@ export function MapaDeInventario() {
                         onClick={() => alternar(semaforos, k, setSemaforos)}
                         title={s.ayuda}
                         className={cn(
-                          'flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left transition-all',
-                          activo ? 'border-primary bg-primary/8' : 'border-border hover:border-primary/30'
+                          'flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left transition-colors',
+                          activo ? 'border-primary bg-info-bg' : 'border-border hover:border-border-strong'
                         )}
                       >
                         <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[11px] font-medium leading-tight">{s.label}</span>
-                          <span className="text-muted-foreground block text-[10.5px] leading-tight tabular-nums">
+                          <span className="block truncate text-[12px] font-medium leading-tight">{s.label}</span>
+                          <span className="text-muted-foreground block text-[12px] leading-tight tabular-nums">
                             {fmtNumber(n)}
                           </span>
                         </span>
@@ -358,27 +358,27 @@ export function MapaDeInventario() {
                 <button
                   onClick={() => setSoloObservados((v) => !v)}
                   className={cn(
-                    'flex w-full items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left transition-all',
-                    soloObservados ? 'border-destructive bg-destructive/8' : 'border-border hover:border-destructive/30'
+                    'flex w-full items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left transition-colors',
+                    soloObservados ? 'border-observado bg-observado-bg' : 'border-border hover:border-border-strong'
                   )}
                   title="La última foto de campo lo dejó observado"
                 >
-                  <span className="size-2.5 shrink-0 rounded-[3px] bg-[#b91c1c]" />
-                  <span className="flex-1 text-[11px] font-medium">Observados en campo</span>
-                  <span className="text-muted-foreground text-[10.5px] tabular-nums">{fmtNumber(observados)}</span>
+                  <span className="size-2.5 shrink-0 rounded-[3px] bg-observado" />
+                  <span className="flex-1 text-[12px] font-medium">Observados en campo</span>
+                  <span className="text-muted-foreground text-[12px] tabular-nums">{fmtNumber(observados)}</span>
                 </button>
               </div>
 
               {/* Los componentes del inventario */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <p className="text-muted-foreground text-[10.5px] font-semibold tracking-wide uppercase">
+                  <p className="text-text-secondary text-[12px] font-semibold">
                     Componente
                   </p>
                   {tipos.size > 0 && (
                     <button
                       onClick={() => setTipos(new Set())}
-                      className="text-muted-foreground hover:text-foreground text-[10.5px]"
+                      className="text-muted-foreground hover:text-foreground text-[12px]"
                     >
                       Ver todos
                     </button>
@@ -397,8 +397,8 @@ export function MapaDeInventario() {
                           key={t.type_code}
                           onClick={() => alternar(tipos, t.type_code, setTipos)}
                           className={cn(
-                            'flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition-all',
-                            activo ? 'border-primary bg-primary/8' : 'border-border hover:border-primary/30'
+                            'flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors',
+                            activo ? 'border-primary bg-info-bg' : 'border-border hover:border-border-strong'
                           )}
                         >
                           <span
@@ -409,16 +409,16 @@ export function MapaDeInventario() {
                             <span className="block truncate text-[12px] font-medium leading-tight">
                               {t.type_name}
                             </span>
-                            <span className="text-muted-foreground block text-[10.5px] leading-tight">
+                            <span className="text-muted-foreground block text-[12px] leading-tight">
                               {t.category}
                             </span>
                           </span>
                           <span className="shrink-0 text-right">
-                            <span className="block text-[11.5px] font-semibold tabular-nums">
+                            <span className="block text-[12px] font-semibold tabular-nums">
                               {fmtNumber(Number(t.total))}
                             </span>
                             {criticos > 0 && (
-                              <span className="block text-[10px] font-medium tabular-nums text-[#dc2626]">
+                              <span className="block text-[12px] font-medium tabular-nums text-destructive">
                                 {fmtNumber(criticos)} por atender
                               </span>
                             )}
@@ -430,7 +430,7 @@ export function MapaDeInventario() {
                 )}
               </div>
 
-              <p className="text-muted-foreground border-t border-border pt-2.5 text-[11px]">
+              <p className="text-muted-foreground border-t border-border pt-2.5 text-[12px]">
                 Se ven <strong className="text-foreground">{fmtNumber(visibles)}</strong> de{' '}
                 {fmtNumber(totales.total)} elementos.
               </p>
@@ -449,12 +449,12 @@ export function MapaDeInventario() {
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="absolute top-3 right-3 bottom-3 z-10 w-[330px] max-w-[calc(100%-1.5rem)]"
           >
-            <Card className="bg-card/97 flex h-full flex-col overflow-hidden shadow-xl backdrop-blur">
+            <Card className="bg-card shadow-overlay flex h-full flex-col overflow-hidden border border-border">
               {/* Cabecera */}
               <div className="flex items-start gap-2 border-b border-border px-3.5 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-semibold">{elegido.name || elegido.type_name}</p>
-                  <p className="text-muted-foreground truncate text-[11.5px]">
+                  <p className="truncate text-sm font-semibold">{elegido.name || elegido.type_name}</p>
+                  <p className="text-muted-foreground truncate text-[12px]">
                     {elegido.code} · {elegido.type_name}
                   </p>
                 </div>
@@ -477,19 +477,19 @@ export function MapaDeInventario() {
                   />
                   <div className="min-w-0">
                     <p
-                      className="text-[12.5px] font-semibold leading-tight"
+                      className="text-[13px] font-semibold leading-tight"
                       style={{ color: SEMAFOROS[(elegido.semaforo as ClaveSemaforo) ?? 'sin_intervenir'].color }}
                     >
                       {SEMAFOROS[(elegido.semaforo as ClaveSemaforo) ?? 'sin_intervenir'].label}
                     </p>
-                    <p className="text-muted-foreground text-[11.5px] leading-tight">
+                    <p className="text-muted-foreground text-[12px] leading-tight">
                       {(fotos.data?.ultima_intervencion ?? elegido.ultima_intervencion)
                         ? `Última intervención el ${fmtDate(fotos.data?.ultima_intervencion ?? elegido.ultima_intervencion)} · hace ${fotos.data?.dias_sin_intervenir ?? elegido.dias} días`
                         : 'Nunca se registró una intervención'}
                     </p>
                     {/* La última visita, con hora, estado, comentario y quién (OBS 11) */}
                     {fotos.data?.ultima_visita_at && (
-                      <p className="text-muted-foreground mt-0.5 text-[11.5px] leading-tight">
+                      <p className="text-muted-foreground mt-0.5 text-[12px] leading-tight">
                         Última visita: {fotos.data.ultima_visita_con_hora ? fmtDateTime(fotos.data.ultima_visita_at) : fmtDate(fotos.data.ultima_visita_at)} · {fotos.data.ultima_visita_estado === 'observado' ? 'Observado' : 'Conforme'}
                         {fotos.data.ultima_visita_por ? ` · ${fotos.data.ultima_visita_por}` : ''}
                         {fotos.data.ultima_visita_comentario ? ` · «${fotos.data.ultima_visita_comentario}»` : ''}
@@ -498,9 +498,9 @@ export function MapaDeInventario() {
                   </div>
                 </div>
                 {elegido.observado && (
-                  <div className="bg-destructive/8 border-destructive/25 rounded-lg border px-3 py-2">
+                  <div className="bg-danger-bg border-destructive/25 rounded-md border px-3 py-2 border-l-[3px] border-l-destructive">
                     <p className="text-destructive text-[12px] font-semibold">Observado en campo</p>
-                    <p className="text-muted-foreground text-[11.5px]">{elegido.observacion}</p>
+                    <p className="text-muted-foreground text-[12px]">{elegido.observacion}</p>
                   </div>
                 )}
 
@@ -527,7 +527,7 @@ export function MapaDeInventario() {
                 {/* Lo que el inventario oficial registra de este tipo de elemento */}
                 {fotos.data && fotos.data.campos.some((c) => valorDe(c, fotos.data!.atributos[c.key]) != null) && (
                   <div>
-                    <p className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-[10.5px] font-semibold tracking-wide uppercase">
+                    <p className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold">
                       <ClipboardList className="size-3" />
                       Datos del inventario
                     </p>
@@ -537,7 +537,7 @@ export function MapaDeInventario() {
                         if (v == null) return null
                         return (
                           <div key={c.key} className="flex items-baseline justify-between gap-3 px-2.5 py-1.5">
-                            <dt className="text-muted-foreground text-[11px]">{c.label}</dt>
+                            <dt className="text-muted-foreground text-[12px]">{c.label}</dt>
                             <dd className="text-right text-[12px] font-medium">{v}</dd>
                           </div>
                         )
@@ -548,7 +548,7 @@ export function MapaDeInventario() {
 
                 {/* Cuando la coordenada del Excel no era de fiar */}
                 {fotos.data?.atributos?.ubicacion === 'progresiva' && (
-                  <p className="text-muted-foreground flex gap-1.5 rounded-lg bg-secondary/50 px-2.5 py-2 text-[11px] leading-snug">
+                  <p className="text-muted-foreground flex gap-1.5 rounded-lg bg-secondary/50 px-2.5 py-2 text-[12px] leading-snug">
                     <Info className="mt-px size-3.5 shrink-0" />
                     <span>
                       Ubicado por su progresiva sobre la vía oficial.
@@ -562,13 +562,13 @@ export function MapaDeInventario() {
                 {/* Las dos fotos: cómo está y cómo estaba */}
                 <div>
                   <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                    <p className="text-muted-foreground flex items-center gap-1.5 text-[10.5px] font-semibold tracking-wide uppercase">
+                    <p className="text-muted-foreground flex items-center gap-1.5 text-[12px] font-semibold">
                       <Camera className="size-3" />
                       Fotografías
                     </p>
                     {/* El plazo entre las dos visitas: lo que se lee al comparar */}
                     {fotos.data?.dias_entre_fotos != null && (
-                      <span className="text-muted-foreground text-[10.5px]">
+                      <span className="text-muted-foreground text-[12px]">
                         {fotos.data.dias_entre_fotos} días entre una y otra
                       </span>
                     )}
@@ -577,7 +577,7 @@ export function MapaDeInventario() {
                   {fotos.isLoading ? (
                     <SkeletonList rows={2} />
                   ) : !fotos.data?.urlActual ? (
-                    <p className="text-muted-foreground rounded-lg border border-dashed border-border px-3 py-4 text-center text-[11.5px]">
+                    <p className="text-muted-foreground rounded-lg border border-dashed border-border px-3 py-4 text-center text-[12px]">
                       Todavía no hay fotografías de este elemento. Aparecerán cuando una
                       cuadrilla registre trabajo en esta progresiva.
                     </p>
@@ -600,7 +600,7 @@ export function MapaDeInventario() {
                           fecha={fotos.data.foto_anterior_fecha}
                         />
                       ) : (
-                        <div className="text-muted-foreground flex aspect-square items-center justify-center rounded-lg border border-dashed border-border px-2 text-center text-[10.5px]">
+                        <div className="text-muted-foreground flex aspect-square items-center justify-center rounded-lg border border-dashed border-border px-2 text-center text-[12px]">
                           Todavía no hay una visita anterior con la que comparar
                         </div>
                       )}
@@ -612,7 +612,7 @@ export function MapaDeInventario() {
                       están todas. */}
                   {fotos.data && fotos.data.galeria.length > 1 && (
                     <div className="mt-2">
-                      <p className="text-muted-foreground mb-1 text-[10.5px]">
+                      <p className="text-muted-foreground mb-1 text-[12px]">
                         Todas las fotos del elemento · {fotos.data.galeria.length}
                       </p>
                       <div className="grid grid-cols-4 gap-1.5">
@@ -634,24 +634,24 @@ export function MapaDeInventario() {
 
                 {/* El historial */}
                 <div>
-                  <p className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-[10.5px] font-semibold tracking-wide uppercase">
+                  <p className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold">
                     <History className="size-3" />
                     Últimas intervenciones
                   </p>
                   {historial.isLoading ? (
                     <SkeletonList rows={3} />
                   ) : !historial.data?.length ? (
-                    <p className="text-muted-foreground text-[11.5px]">Sin intervenciones registradas.</p>
+                    <p className="text-muted-foreground text-[12px]">Sin intervenciones registradas.</p>
                   ) : (
                     <ul className="space-y-1.5">
                       {historial.data.map((h: any) => (
-                        <li key={h.id} className="flex items-start gap-2 text-[11.5px]">
+                        <li key={h.id} className="flex items-start gap-2 text-[12px]">
                           <span className="bg-primary/60 mt-1.5 size-1.5 shrink-0 rounded-full" />
                           <span className="min-w-0 flex-1">
                             <span className="font-medium">{fmtDate(h.intervened_on)}</span>
                             <span className="text-muted-foreground"> · {h.action}</span>
                             {h.crews?.name && (
-                              <span className="text-muted-foreground block truncate text-[11px]">
+                              <span className="text-muted-foreground block truncate text-[12px]">
                                 {h.crews.name}
                               </span>
                             )}
@@ -668,16 +668,20 @@ export function MapaDeInventario() {
       </AnimatePresence>
 
       {/* ═══ La leyenda ════════════════════════════════════════════════ */}
-      <div className="bg-card/95 absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 shadow-md backdrop-blur">
-        <span className="text-muted-foreground text-[10px] font-semibold tracking-wide uppercase">
+      <div className="bg-card absolute right-3 bottom-9 z-10 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border px-3 py-2 shadow-overlay">
+        <span className="text-muted-foreground text-[12px] font-semibold">
           Tiempo sin intervenir
         </span>
         {(Object.keys(SEMAFOROS) as ClaveSemaforo[]).map((k) => (
-          <span key={k} className="flex items-center gap-1.5 text-[11px]">
+          <span key={k} className="flex items-center gap-1.5 text-[12px]">
             <span className="size-2.5 rounded-full" style={{ background: SEMAFOROS[k].color }} />
             {SEMAFOROS[k].label}
           </span>
         ))}
+        <span className="flex items-center gap-1.5 text-[12px]">
+          <span className="size-2.5 rounded-full border-2 border-observado" />
+          Observado en campo
+        </span>
       </div>
     </div>
   )
@@ -687,9 +691,9 @@ export function MapaDeInventario() {
 
 function Dato({ etiqueta, valor, ancho }: { etiqueta: string; valor: string; ancho?: boolean }) {
   return (
-    <div className={cn('bg-secondary/50 rounded-lg px-2.5 py-1.5', ancho && 'col-span-2')}>
-      <p className="text-muted-foreground text-[10px] font-medium tracking-wide uppercase">{etiqueta}</p>
-      <p className="truncate text-[12.5px] font-medium">{valor}</p>
+    <div className={cn('rounded-md border border-border px-2.5 py-1.5', ancho && 'col-span-2')}>
+      <p className="text-muted-foreground text-[12px] font-medium">{etiqueta}</p>
+      <p className="truncate text-[13px] font-medium">{valor}</p>
     </div>
   )
 }
@@ -726,11 +730,11 @@ function Foto({
           )}
         >
           <Image src={mini ?? url} alt={titulo} fill sizes={chica ? '72px' : '160px'} unoptimized
-            className="object-cover transition-transform group-hover:scale-[1.04]" />
+            className="object-cover" />
           {!chica && (
             <span
               className={cn(
-                'absolute top-1 left-1 rounded px-1.5 py-0.5 text-[9.5px] font-semibold text-white',
+                'absolute top-1 left-1 rounded px-1.5 py-0.5 text-[12px] font-semibold text-white',
                 destacada ? 'bg-primary/90' : 'bg-black/60'
               )}
             >
@@ -739,7 +743,7 @@ function Foto({
           )}
         </div>
         {pie !== null && (
-          <p className="text-muted-foreground mt-1 text-[10.5px]">
+          <p className="text-muted-foreground mt-1 text-[12px]">
             {pie ?? (fecha ? fmtDate(fecha) : 'Sin fecha')}
           </p>
         )}

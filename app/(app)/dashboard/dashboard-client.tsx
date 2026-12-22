@@ -42,7 +42,7 @@ const SemaforoDonut = dynamic(() => import('@/components/dashboard/semaforo-donu
 })
 const MiniMap = dynamic(() => import('@/components/dashboard/mini-map').then((m) => m.MiniMap), {
   ssr: false,
-  loading: () => <div className="skeleton h-[320px] rounded-xl" />,
+  loading: () => <div className="skeleton h-[320px] rounded-lg" />,
 })
 
 export function DashboardClient() {
@@ -120,7 +120,7 @@ function PanelGeneral() {
     <>
       <PageHeader
         icon={LayoutDashboard}
-        title={`${greeting}, ${profile.full_name.split(' ')[0]}`}
+        title={`Inicio · ${greeting}, ${profile.full_name.split(' ')[0]}`}
         description={`${service.name}${service.client_name ? ` · ${service.client_name}` : ''}. Datos del ${fmtDate(range.from)} al ${fmtDate(range.to)}.`}
         actions={<DateRangeTabs value={preset} onChange={setPreset} />}
       />
@@ -220,8 +220,8 @@ function PanelGeneral() {
             <Card className="overflow-hidden xl:col-span-2">
               <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <CardTitle className="text-[15px]">Actividad georreferenciada</CardTitle>
-                  <CardDescription className="text-[12px]">
+                  <CardTitle className="text-sm">Actividad georreferenciada</CardTitle>
+                  <CardDescription className="text-xs">
                     Registros de campo del periodo sobre los tramos del servicio
                   </CardDescription>
                 </div>
@@ -289,8 +289,7 @@ function AlertStrip({ kpis }: { kpis: any }) {
 
   if (!alerts.length) {
     return (
-      <div className="bg-success/8 border-success/25 flex items-center gap-3 rounded-xl border px-4 py-3">
-        <ShieldCheck className="text-success size-5 shrink-0" />
+      <div className="border-l-success bg-success-bg rounded-md border-l-[3px] px-4 py-3">
         <p className="text-[13px] font-medium">
           Sin alertas abiertas. La operación está al día en PCIs, validaciones y evidencias.
         </p>
@@ -298,32 +297,30 @@ function AlertStrip({ kpis }: { kpis: any }) {
     )
   }
 
+  // Aviso sobrio (DESIGN.md): fondo tenue del estado + borde izquierdo de 3 px
   const tones = {
-    danger: 'bg-destructive/8 border-destructive/25 text-destructive',
-    warning: 'bg-warning/10 border-warning/30 text-warning',
-    info: 'bg-info/8 border-info/25 text-info',
+    danger: 'bg-danger-bg border-l-destructive',
+    warning: 'bg-warning-bg border-l-warning',
+    info: 'bg-info-bg border-l-primary',
   }
 
   return (
-    <div className="stagger grid grid-cols-1 gap-3 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
       {alerts.map((a) => (
         <Link
           key={a.title}
           href={a.href}
           className={cn(
-            'group flex min-w-0 items-center gap-3 rounded-xl border px-3.5 py-3 transition-all hover:shadow-sm sm:px-4',
+            'group flex min-w-0 items-center gap-3 rounded-md border-l-[3px] px-4 py-3 transition-colors',
             tones[a.tone]
           )}
         >
-          <a.icon className="size-5 shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="text-foreground text-[13px] font-semibold leading-snug">{a.title}</p>
-            <p className="text-muted-foreground truncate text-[11.5px]">{a.body}</p>
+            <p className="text-foreground text-sm leading-5 font-semibold">{a.title}</p>
+            <p className="text-text-secondary line-clamp-2 text-xs leading-4">{a.body}</p>
           </div>
-          <span className="flex shrink-0 items-center gap-1 text-[11.5px] font-semibold">
-            {/* En celular basta la flecha: el texto ya dice que hacer */}
-            <span className="hidden sm:inline">{a.cta}</span>
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+          <span className="border-border-strong bg-card text-foreground group-hover:bg-surface-subtle inline-flex h-8 shrink-0 items-center rounded-md border px-3 text-[13px] font-medium transition-colors">
+            {a.cta}
           </span>
         </Link>
       ))}
@@ -352,14 +349,14 @@ function PendingReviewCard({ serviceId }: { serviceId: string }) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-[15px]">Partes por validar</CardTitle>
-        <CardDescription className="text-[12px]">Enviados por las cuadrillas</CardDescription>
+        <CardTitle className="text-sm">Partes por validar</CardTitle>
+        <CardDescription className="text-xs">Enviados por las cuadrillas</CardDescription>
       </CardHeader>
       <CardContent className="px-3 pb-3">
         {isLoading ? (
           <SkeletonList rows={3} />
         ) : !data?.length ? (
-          <p className="text-muted-foreground px-2 py-6 text-center text-[12.5px]">
+          <p className="text-muted-foreground px-2 py-6 text-center text-xs">
             No hay partes pendientes de validación.
           </p>
         ) : (
@@ -368,22 +365,15 @@ function PendingReviewCard({ serviceId }: { serviceId: string }) {
               <li key={w.id}>
                 <Link
                   href={`/campo/${w.id}`}
-                  className="hover:bg-secondary flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-2.5 transition-colors"
+                  className="hover:bg-surface-subtle flex min-w-0 items-center gap-2.5 rounded-md px-2 py-2.5 transition-colors"
                 >
-                  <span
-                    className="size-2 shrink-0 rounded-full"
-                    style={{ background: w.crews?.color ?? 'var(--muted-foreground)' }}
-                  />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12.5px] font-medium">{w.crews?.name}</span>
-                    <span className="text-muted-foreground block text-[11px]">
+                    <span className="block truncate text-[13px] font-medium">{w.crews?.name}</span>
+                    <span className="text-muted-foreground block text-xs">
                       {fmtDate(w.work_date)} · {w.work_entries?.[0]?.count ?? 0} registros
                     </span>
                   </span>
-                  <Badge
-                    variant="outline"
-                    className={WORK_ORDER_STATUS[w.status as keyof typeof WORK_ORDER_STATUS]?.className}
-                  >
+                  <Badge variant={w.status === 'observado' ? 'observado' : w.status === 'validado' ? 'success' : w.status === 'enviado' ? 'info' : 'neutral'}>
                     {WORK_ORDER_STATUS[w.status as keyof typeof WORK_ORDER_STATUS]?.label}
                   </Badge>
                 </Link>
@@ -408,22 +398,21 @@ function SsomaCard({ data }: { data: any }) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-[15px]">Cumplimiento SSOMA</CardTitle>
-        <CardDescription className="text-[12px]">Registros del periodo</CardDescription>
+        <CardTitle className="text-sm">Cumplimiento SSOMA</CardTitle>
+        <CardDescription className="text-xs">Registros del periodo</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2.5">
         {items.map((i) => (
           <div key={i.label} className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-[12.5px]">
+            <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
               <i.icon className="size-3.5 shrink-0" />
               <span className="truncate">{i.label}</span>
             </span>
-            <span className="shrink-0 text-[14px] font-bold tabular-nums">{fmtNumber(i.value)}</span>
+            <span className="shrink-0 text-sm font-semibold tabular-nums">{fmtNumber(i.value)}</span>
           </div>
         ))}
         {findings > 0 && (
-          <div className="bg-warning/10 text-warning mt-1 flex items-center gap-2 rounded-lg px-2.5 py-2 text-[11.5px]">
-            <CircleAlert className="size-3.5 shrink-0" />
+          <div className="border-l-warning bg-warning-bg mt-1 rounded-md border-l-[3px] px-3 py-2 text-xs">
             {findings} checklist{findings === 1 ? '' : 's'} con hallazgos registrados
           </div>
         )}
@@ -443,22 +432,22 @@ function InventoryCard({ data }: { data: any }) {
   return (
     <Card className="h-full">
       <CardHeader className="pb-3">
-        <CardTitle className="text-[15px]">Estado del inventario vial</CardTitle>
-        <CardDescription className="text-[12px]">{fmtNumber(total)} elementos registrados</CardDescription>
+        <CardTitle className="text-sm">Estado del inventario vial</CardTitle>
+        <CardDescription className="text-xs">{fmtNumber(total)} elementos registrados</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {rows.map((r) => (
           <div key={r.label}>
-            <div className="mb-1 flex items-center justify-between text-[12px]">
+            <div className="mb-1 flex items-center justify-between text-xs">
               <span className="flex items-center gap-1.5">
                 <span className="size-2 rounded-full" style={{ background: r.color }} />
                 {r.label}
               </span>
               <span className="font-semibold tabular-nums">{fmtNumber(r.value)}</span>
             </div>
-            <div className="bg-secondary h-1.5 overflow-hidden rounded-full">
+            <div className="bg-muted h-1 overflow-hidden rounded-[2px]">
               <div
-                className="h-full rounded-full transition-all duration-700"
+                className="h-full rounded-[2px]"
                 style={{ width: `${total ? (r.value / total) * 100 : 0}%`, background: r.color }}
               />
             </div>
@@ -494,8 +483,8 @@ function RecentActivity({ serviceId }: { serviceId: string }) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-[15px]">Últimos registros de campo</CardTitle>
-        <CardDescription className="text-[12px]">En vivo desde las cuadrillas</CardDescription>
+        <CardTitle className="text-sm">Últimos registros de campo</CardTitle>
+        <CardDescription className="text-xs">En vivo desde las cuadrillas</CardDescription>
       </CardHeader>
       <CardContent className="px-3 pb-3">
         {isLoading ? (
@@ -503,32 +492,28 @@ function RecentActivity({ serviceId }: { serviceId: string }) {
         ) : !data?.length ? (
           <EmptyState icon={HardHat} title="Sin registros aún" description="Cuando las cuadrillas registren actividad, aparecerá aquí." className="py-8" />
         ) : (
-          <ul className="space-y-0.5">
+          <ul className="divide-y divide-border">
             {data.map((e: any) => (
-              <li key={e.id} className="hover:bg-secondary/60 flex items-start gap-3 rounded-lg px-2 py-2.5 transition-colors">
-                <span
-                  className="mt-1.5 size-2 shrink-0 rounded-full"
-                  style={{ background: e.activity_color ?? 'var(--primary)' }}
-                />
+              <li key={e.id} className="flex items-start gap-3 px-2 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12.5px] font-medium">{e.activity_name}</p>
-                  <p className="text-muted-foreground flex items-center gap-1.5 truncate text-[11px]">
-                    {e.section_name} · <Progresiva from={e.prog_start_m} to={e.prog_end_m} className="text-[10.5px]" />
+                  <p className="truncate text-[13px] font-medium">{e.activity_name}</p>
+                  <p className="text-muted-foreground flex items-center gap-1.5 truncate text-xs">
+                    {e.section_name} · <Progresiva from={e.prog_start_m} to={e.prog_end_m} className="text-xs" />
                   </p>
-                  <p className="text-muted-foreground/80 mt-0.5 flex items-center gap-2 text-[10.5px]">
-                    <Clock className="size-2.5" />
+                  <p className="text-muted-foreground mt-0.5 flex items-center gap-2 text-xs">
+                    <Clock className="size-3" />
                     {fmtRelative(e.created_at)} · {e.crew_name}
                     {e.evidence_count > 0 && (
-                      <span className="text-success flex items-center gap-0.5">
-                        <Camera className="size-2.5" />
+                      <span className="flex items-center gap-0.5">
+                        <Camera className="size-3" />
                         {e.evidence_count}
                       </span>
                     )}
                   </p>
                 </div>
                 <span className="shrink-0 text-right">
-                  <span className="block text-[13px] font-bold tabular-nums">{fmtMetrado(e.quantity)}</span>
-                  <span className="text-muted-foreground block text-[10px]">{e.unit_symbol}</span>
+                  <span className="block text-[13px] font-semibold tabular-nums">{fmtMetrado(e.quantity)}</span>
+                  <span className="text-muted-foreground block text-xs">{e.unit_symbol}</span>
                 </span>
               </li>
             ))}

@@ -16,7 +16,8 @@ import {
 const CAJA = {
   background: 'var(--card)',
   border: '1px solid var(--border)',
-  borderRadius: 10,
+  borderRadius: 6,
+  boxShadow: 'var(--overlay-shadow)',
   fontSize: 12,
 }
 
@@ -32,14 +33,14 @@ export function PciPorPlazo({ data }: { data: any[] }) {
     <div className="h-[260px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={filas} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="plazo" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
-          <YAxis tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
+          <CartesianGrid stroke="var(--border)" vertical={false} />
+          <XAxis dataKey="plazo" tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} stroke="var(--border-strong)" />
+          <YAxis tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} stroke="var(--border-strong)" />
           <Tooltip contentStyle={CAJA} />
-          <Legend wrapperStyle={{ fontSize: 11 }} />
+          <Legend wrapperStyle={{ fontSize: 12 }} />
           <Bar dataKey="Atendidos" stackId="a" fill="var(--success)" />
           <Bar dataKey="Abiertos" stackId="a" fill="var(--warning)" />
-          <Bar dataKey="Vencidos" stackId="a" fill="var(--destructive)" radius={[6, 6, 0, 0]} />
+          <Bar dataKey="Vencidos" stackId="a" fill="var(--destructive)" radius={[2, 2, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -51,13 +52,13 @@ export function PciTendencia({ data }: { data: any[] }) {
     <div className="h-[240px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="label" tick={{ fontSize: 10 }} stroke="var(--muted-foreground)" minTickGap={28} />
-          <YAxis tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
+          <CartesianGrid stroke="var(--border)" vertical={false} />
+          <XAxis dataKey="label" tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} stroke="var(--border-strong)" minTickGap={28} />
+          <YAxis tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} stroke="var(--border-strong)" />
           <Tooltip contentStyle={CAJA} />
-          <Legend wrapperStyle={{ fontSize: 11 }} />
+          <Legend wrapperStyle={{ fontSize: 12 }} />
           <Line type="monotone" dataKey="Agregados" stroke="var(--primary)" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="Levantados" stroke="var(--success)" strokeWidth={2} dot={false} />
+          <Line type="monotone" dataKey="Levantados" stroke="var(--text-tertiary)" strokeWidth={2} dot={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>

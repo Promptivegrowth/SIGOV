@@ -3,16 +3,17 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { animate, motion, useReducedMotion, type Variants } from 'motion/react'
 import {
-  ArrowLeft, ArrowUpDown, CalendarClock, CircleCheck, Clock, FileDown, Gauge, Hourglass,
-  ImageDown, Layers, ListChecks, MapPin, OctagonAlert, Sparkles, ShieldCheck,
+  ArrowLeft, ArrowUpDown, CalendarClock, FileDown, Gauge, ImageDown, ListChecks,
 } from 'lucide-react'
 import { createClient, fetchAll } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { LoadError } from '@/components/shared/misc'
+import { StatStrip } from '@/components/shared/stat-card'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -24,17 +25,6 @@ import { cn, fmtDate, fmtNumber, truncate } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { toast } from 'sonner'
 import { Kpi as KpiUx, Pestanas, Plegable, Etiqueta, BarraAvance } from '@/components/pci/ux-pci'
-
-const SUAVE = [0.22, 1, 0.36, 1] as const
-
-const contenedor: Variants = {
-  oculto: {},
-  visible: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } },
-}
-const pieza: Variants = {
-  oculto: { opacity: 0, y: 14 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: SUAVE } },
-}
 
 const plazoTexto = (d: number | null) => (d == null ? 'Sin plazo' : d === 1 ? '1 día' : `${d} días`)
 
@@ -217,7 +207,7 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
                 Volver al PCI
               </Link>
             </Button>
-            <label className="border-border bg-card flex h-9 items-center gap-2 rounded-md border px-2.5 text-[12.5px] max-sm:h-11 max-sm:flex-1">
+            <label className="border-border bg-card flex h-9 items-center gap-2 rounded-md border px-2.5 text-[13px] max-sm:h-11 max-sm:flex-1">
               <CalendarClock className="text-muted-foreground size-4" />
               <span className="text-muted-foreground">Corte</span>
               <Input
@@ -225,7 +215,7 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
                 value={corte}
                 max={hoy}
                 onChange={(e) => e.target.value && setCorte(e.target.value)}
-                className="h-7 w-[8.6rem] border-0 px-1 shadow-none focus-visible:ring-0 max-sm:min-w-0 max-sm:flex-1"
+                className="h-7 w-[8.6rem] border-0 bg-transparent px-1 shadow-none focus-visible:ring-0 max-sm:min-w-0 max-sm:flex-1"
                 aria-label="Fecha de corte"
               />
             </label>
@@ -245,7 +235,7 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
           etiqueta="Secciones del estado situacional"
           valor={vista}
           cambiar={setVista}
-          className="-mb-4 border-b-0 lg:hidden"
+          className="-mb-px border-b-0 lg:hidden"
           opciones={[
             { v: 'resumen', t: 'Resumen' },
             { v: 'lamina', t: 'Lámina' },
@@ -256,7 +246,7 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
           etiqueta="Secciones del estado situacional"
           valor={vista === 'items' ? 'items' : 'lamina'}
           cambiar={setVista}
-          className="-mb-6 hidden border-b-0 lg:flex"
+          className="-mb-px hidden border-b-0 lg:flex"
           opciones={[
             { v: 'lamina', t: 'Lámina' },
             { v: 'items', t: 'Detalle de ítems', n: estado ? estado.filas.length : null },
@@ -289,294 +279,162 @@ export function EstadoSituacionalClient({ pciId }: { pciId: string }) {
 // La lámina: lo que se descarga
 // ═══════════════════════════════════════════════════════════════════════════
 
+/**
+ * Dirección sobria (docs/DESIGN.md): cabecera en un panel blanco con filete,
+ * cifras en una franja con divisores de 1 px, paneles sin ícono en cuadro y
+ * sin entradas escalonadas, count-up ni brillo. El color solo cuando es dato.
+ */
 const Lamina = React.forwardRef<HTMLDivElement, { estado: EstadoSituacional; titulo: string; pci: any; corte: string }>(
   function Lamina({ estado: e, titulo, pci, corte }, ref) {
-    const reducir = useReducedMotion()
     return (
-      <motion.div
-        ref={ref}
-        className="bg-background space-y-4 rounded-2xl p-1"
-        variants={contenedor}
-        initial={reducir ? false : 'oculto'}
-        animate="visible"
-      >
+      <div ref={ref} className="bg-background space-y-4 rounded-lg p-1">
         {/* Cabecera, como la lámina de COVINCA */}
-        <motion.div
-          variants={pieza}
-          className="from-primary relative overflow-hidden rounded-2xl bg-gradient-to-br to-[color-mix(in_oklch,var(--primary)_70%,black)] px-5 py-5 text-white sm:px-7"
-        >
-          <BrilloDeFondo />
-          <div className="relative flex flex-wrap items-end justify-between gap-4">
+        <div className="bg-card border-border rounded-lg border px-4 py-4 sm:px-5">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-[12px] font-semibold tracking-[0.18em] text-white/70 uppercase">Seguimiento de PCI</p>
-              <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-[30px]">
-                {titulo} <span className="text-white/45">|</span> ESTADO SITUACIONAL
+              <p className="text-text-secondary text-[13px] leading-4 font-medium">Seguimiento de PCI</p>
+              <h2 className="text-heading mt-1 text-xl leading-7 font-semibold tracking-[-0.01em] sm:text-2xl sm:leading-8">
+                Estado situacional del {titulo}
               </h2>
-              {pci.title && <p className="mt-1 max-w-3xl text-[13px] text-white/80">{pci.title}</p>}
+              {pci.title && <p className="text-text-secondary mt-1 max-w-3xl text-[13px] leading-5">{pci.title}</p>}
             </div>
             <div className="flex flex-col items-start gap-1.5 sm:items-end">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[13px] font-semibold backdrop-blur">
-                <span className="relative flex size-2">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-[var(--sem-verde)] opacity-75 motion-reduce:animate-none" />
-                  <span className="relative inline-flex size-2 rounded-full bg-[var(--sem-verde)]" />
-                </span>
-                Corte: {fmtDate(corte)}
-              </span>
-              <span className="text-[12px] text-white/70">
+              <Badge variant="neutral" className="text-[13px]">Corte: {fmtDate(corte)}</Badge>
+              <span className="text-muted-foreground text-xs">
                 Notificado el {fmtDate(pci.notified_on)}
                 {pci.registered_on && <> · registrado el {fmtDate(pci.registered_on)}</>}
               </span>
             </div>
           </div>
-        </motion.div>
+        </div>
 
-        {/* Cifras */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-          <Kpi icon={ListChecks} etiqueta="Total de ítems" tono="var(--primary)">
-            <Cifra valor={e.total} />
-          </Kpi>
-          <Kpi icon={CircleCheck} etiqueta="Atendidos" tono="var(--success)">
-            <Cifra valor={e.atendidos} />
-          </Kpi>
-          <Kpi icon={Hourglass} etiqueta="Pendientes" tono="var(--warning)">
-            <Cifra valor={e.pendientes} />
-          </Kpi>
-          <Kpi icon={Gauge} etiqueta="Avance" tono="var(--chart-1)" pie={<Barra valor={e.avance} color="var(--chart-1)" alto={6} />}>
-            <Cifra valor={e.avance} decimales={1} sufijo="%" />
-          </Kpi>
-          <Kpi icon={MapPin} etiqueta="Sectores que intervienen" tono="var(--chart-3)" pie={
-            <div className="flex flex-wrap gap-1">
-              {e.sectores.map((s) => (
-                <span key={s} className="rounded-md bg-[color-mix(in_oklch,var(--chart-3)_14%,transparent)] px-1.5 py-0.5 text-[10.5px] font-semibold text-[var(--chart-3)]">
-                  {s}
-                </span>
-              ))}
-            </div>
-          }>
-            <Cifra valor={e.sectores.length} />
-          </Kpi>
-          {e.vencidos > 0 ? (
-            <Kpi icon={OctagonAlert} etiqueta="Vencidos sin atender" tono="var(--destructive)" alerta>
-              <Cifra valor={e.vencidos} />
-            </Kpi>
-          ) : (
-            <Kpi icon={ShieldCheck} etiqueta="Vencidos sin atender" tono="var(--success)" pie={<span className="text-[11.5px] font-semibold text-[var(--success)]">Sin vencidos</span>}>
-              <Cifra valor={0} />
-            </Kpi>
-          )}
+        {/* Cifras: una franja con divisores */}
+        <div className="border-border bg-card overflow-hidden rounded-lg border">
+          <div className="bg-border grid grid-cols-2 gap-px sm:grid-cols-3 xl:grid-cols-6 [&>*]:bg-card">
+            <KpiUx etiqueta="Total de ítems" tono="gris" valor={fmtNumber(e.total)} />
+            <KpiUx etiqueta="Atendidos" tono="gris" valor={fmtNumber(e.atendidos)} />
+            <KpiUx etiqueta="Pendientes" tono="gris" valor={fmtNumber(e.pendientes)} />
+            <KpiUx etiqueta="Avance" tono="gris" valor={`${fmtNumber(e.avance, 1)}%`} barra={e.avance} />
+            <KpiUx etiqueta="Sectores que intervienen" tono="gris" valor={fmtNumber(e.sectores.length)}
+              pie={e.sectores.join(" · ")} />
+            <KpiUx etiqueta="Vencidos sin atender" tono={e.vencidos > 0 ? 'rojo' : 'gris'} valor={fmtNumber(e.vencidos)}
+              pie={e.vencidos > 0 ? undefined : 'Sin vencidos'} />
+          </div>
         </div>
 
         {/* La franja de vencimientos */}
-        <motion.div variants={pieza} className="flex flex-wrap gap-2">
-          <Chip color="var(--warning)" icon={Hourglass}>
-            Pendientes en plazo <b className="tabular-nums">{fmtNumber(e.enPlazo)}</b>
-          </Chip>
-          <Chip color="var(--chart-2)" icon={Clock} vivo={e.venceHoy > 0}>
-            Vencen hoy <b className="tabular-nums">{fmtNumber(e.venceHoy)}</b>
-          </Chip>
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="neutral" className="h-7 px-2 text-[13px]">
+            <span aria-hidden className="bg-warning size-1.5 rounded-full" />
+            Pendientes en plazo <b className="font-semibold tabular-nums">{fmtNumber(e.enPlazo)}</b>
+          </Badge>
+          <Badge variant={e.venceHoy > 0 ? 'warning' : 'neutral'} className="h-7 px-2 text-[13px]">
+            Vencen hoy <b className="font-semibold tabular-nums">{fmtNumber(e.venceHoy)}</b>
+          </Badge>
           {e.proximos.slice(0, 4).map((x) => (
-            <Chip key={x.fecha} color="var(--chart-1)" icon={CalendarClock}>
-              Vencen el {diaMes(x.fecha)} <b className="tabular-nums">{fmtNumber(x.pendientes)}</b>
-            </Chip>
+            <Badge key={x.fecha} variant="neutral" className="h-7 px-2 text-[13px]">
+              Vencen el {diaMes(x.fecha)} <b className="font-semibold tabular-nums">{fmtNumber(x.pendientes)}</b>
+            </Badge>
           ))}
           {e.vencidos > 0 && (
-            <Chip color="var(--destructive)" icon={OctagonAlert} vivo>
-              Vencidos <b className="tabular-nums">{fmtNumber(e.vencidos)}</b>
-            </Chip>
+            <Badge variant="danger" className="h-7 px-2 text-[13px]">
+              Vencidos <b className="font-semibold tabular-nums">{fmtNumber(e.vencidos)}</b>
+            </Badge>
           )}
-        </motion.div>
+        </div>
 
         {/* Barras por plazo y anillo */}
         <div className="grid gap-4 lg:grid-cols-3">
-          <Panel titulo="Avance por plazo" icon={Layers} className="lg:col-span-2" nota="Atendidos y pendientes de cada plazo, con su fecha de vencimiento">
+          <Panel titulo="Avance por plazo" className="lg:col-span-2" nota="Atendidos y pendientes de cada plazo, con su fecha de vencimiento">
             <BarrasPorPlazo plazos={e.plazos} corte={corte} />
           </Panel>
-          <Panel titulo="Situación de los ítems" icon={Gauge}>
+          <Panel titulo="Situación de los ítems">
             <Dona estado={e} />
           </Panel>
         </div>
 
         {/* Tabla por plazo y observación operativa */}
         <div className="grid gap-4 lg:grid-cols-2">
-          <Panel titulo="Plazos y vencimientos" icon={CalendarClock}>
+          <Panel titulo="Plazos y vencimientos" flush>
             <TablaPlazos plazos={e.plazos} corte={corte} />
           </Panel>
-          <Panel titulo="Observación operativa" icon={Sparkles} nota="Se escribe sola con los datos del corte">
+          <Panel titulo="Observación operativa" nota="Se escribe sola con los datos del corte">
             <ul className="space-y-2">
               {e.observaciones.map((o, i) => (
-                <motion.li
-                  key={corte + i}
-                  initial={{ opacity: 0, x: -8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.25 + i * 0.07, duration: 0.4, ease: SUAVE }}
-                  className="flex gap-2.5 text-[13px] leading-snug"
-                >
-                  <span className="bg-primary mt-[7px] size-1.5 shrink-0 rounded-full" />
+                <li key={corte + i} className="flex gap-2.5 text-[13px] leading-5">
+                  <span aria-hidden className="bg-muted-foreground mt-2 size-1 shrink-0 rounded-full" />
                   <span>{o}</span>
-                </motion.li>
+                </li>
               ))}
             </ul>
           </Panel>
         </div>
 
         {/* Resumen por sector */}
-        <Panel titulo="Resumen por sector" icon={MapPin}>
+        <Panel titulo="Resumen por sector">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {e.porSector.map((s, i) => (
-              <motion.div
-                key={s.sector}
-                whileHover={{ y: -2 }}
-                className="border-border bg-background/60 rounded-xl border p-3"
-              >
+            {e.porSector.map((s) => (
+              <div key={s.sector} className="border-border rounded-md border p-3">
                 <div className="flex items-baseline justify-between gap-2">
                   {/* Sin sector que lo contenga queda el código del tramo (AQP-01) */}
-                  <span className="text-[15px] font-bold">{/^[A-Z]{2,}-/.test(s.sector) ? 'Tramo' : 'Sector'} {s.sector}</span>
-                  <span className="text-muted-foreground text-[11.5px] tabular-nums">{fmtNumber(s.total)} ítems</span>
+                  <span className="text-sm font-semibold">{/^[A-Z]{2,}-/.test(s.sector) ? 'Tramo' : 'Sector'} {s.sector}</span>
+                  <span className="text-muted-foreground text-xs tabular-nums">{fmtNumber(s.total)} ítems</span>
                 </div>
                 <div className="mt-2">
-                  <Barra valor={s.avance} color={s.vencidos ? 'var(--destructive)' : 'var(--success)'} alto={8} retraso={0.1 + i * 0.05} />
+                  <Barra valor={s.avance} color={s.vencidos ? 'var(--destructive)' : 'var(--success)'} />
                 </div>
-                <div className="mt-1.5 flex justify-between text-[11.5px]">
-                  <span className="text-[var(--success)] font-semibold tabular-nums">{fmtNumber(s.atendidos)} atendidos</span>
+                <div className="mt-1.5 flex justify-between gap-2 text-xs">
+                  <span className="text-text-secondary tabular-nums">{fmtNumber(s.atendidos)} atendidos</span>
                   <span className="text-muted-foreground tabular-nums">
-                    {fmtNumber(s.pendientes)} pend.{s.vencidos > 0 && <b className="text-destructive"> · {s.vencidos} venc.</b>}
+                    {fmtNumber(s.pendientes)} pend.{s.vencidos > 0 && <b className="text-destructive font-semibold"> · {s.vencidos} venc.</b>}
                   </span>
-                  <span className="font-bold tabular-nums">{s.avance.toFixed(0)}%</span>
+                  <span className="font-semibold tabular-nums">{s.avance.toFixed(0)}%</span>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </Panel>
 
-        <motion.p variants={pieza} className="text-muted-foreground px-1 text-[11.5px]">
+        <p className="text-muted-foreground px-1 text-xs">
           Fuente: SIGOV · registro fotográfico de las cuadrillas, corte {fmtDate(corte)}. Atendido: ítem con sus fotos de
           antes, durante y después (levantado, subsanado o validado) hasta el día de corte.
-        </motion.p>
-      </motion.div>
+        </p>
+      </div>
     )
   }
 )
 
 // ─── Piezas ──────────────────────────────────────────────────────────────
 
-/** Una cifra que corre desde su valor anterior: al cambiar el corte se ve el cambio. */
-function Cifra({ valor, decimales = 0, sufijo = '' }: { valor: number; decimales?: number; sufijo?: string }) {
-  const ref = React.useRef<HTMLSpanElement>(null)
-  const previo = React.useRef(0)
-  const reducir = useReducedMotion()
-  const formato = React.useCallback((v: number) => fmtNumber(v, decimales) + sufijo, [decimales, sufijo])
-  React.useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const desde = previo.current
-    previo.current = valor
-    if (reducir) {
-      el.textContent = formato(valor)
-      return
-    }
-    const control = animate(desde, valor, { duration: 1.1, ease: SUAVE, onUpdate: (v) => { el.textContent = formato(v) } })
-    return () => control.stop()
-  }, [valor, reducir, formato])
-  return <span ref={ref} className="tabular-nums">{formato(0)}</span>
-}
-
-function Kpi({
-  icon: Icon, etiqueta, tono, alerta, pie, children,
-}: {
-  icon: React.ComponentType<{ className?: string }>
-  etiqueta: string
-  tono: string
-  alerta?: boolean
-  pie?: React.ReactNode
-  children: React.ReactNode
-}) {
-  return (
-    <motion.div
-      variants={pieza}
-      whileHover={{ y: -3 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-      className={cn(
-        'bg-card relative overflow-hidden rounded-2xl border p-4 shadow-xs transition-shadow hover:shadow-md',
-        alerta ? 'border-destructive/50' : 'border-border'
-      )}
-    >
-      <span className="absolute inset-x-0 top-0 h-1" style={{ background: tono }} />
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-muted-foreground text-[11.5px] leading-tight font-semibold tracking-wide uppercase">{etiqueta}</span>
-        <span
-          className={cn('flex size-8 shrink-0 items-center justify-center rounded-xl', alerta && 'animate-pulse motion-reduce:animate-none')}
-          style={{ background: `color-mix(in oklch, ${tono} 14%, transparent)`, color: tono }}
-        >
-          <Icon className="size-4" />
-        </span>
-      </div>
-      <div className="mt-2 text-[30px] leading-none font-extrabold tracking-tight" style={{ color: tono }}>
-        {children}
-      </div>
-      {pie && <div className="mt-2.5">{pie}</div>}
-    </motion.div>
-  )
-}
-
-function Chip({
-  color, icon: Icon, vivo, children,
-}: { color: string; icon: React.ComponentType<{ className?: string }>; vivo?: boolean; children: React.ReactNode }) {
-  return (
-    <span
-      className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[12.5px]"
-      style={{ borderColor: `color-mix(in oklch, ${color} 40%, transparent)`, background: `color-mix(in oklch, ${color} 10%, transparent)` }}
-    >
-      <span className="relative flex" style={{ color }}>
-        {vivo && <span className="absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:animate-none" style={{ background: color }} />}
-        <Icon className="relative size-3.5" />
-      </span>
-      <span className="flex items-center gap-1.5">{children}</span>
-    </span>
-  )
-}
-
 function Panel({
-  titulo, icon: Icon, nota, className, children,
-}: { titulo: string; icon: React.ComponentType<{ className?: string }>; nota?: string; className?: string; children: React.ReactNode }) {
+  titulo, nota, className, flush, children,
+}: { titulo: string; nota?: string; className?: string; flush?: boolean; children: React.ReactNode }) {
   return (
-    <motion.section variants={pieza} className={cn('bg-card border-border min-w-0 rounded-2xl border p-4 sm:p-5', className)}>
-      <header className="mb-4 flex items-start gap-2.5">
-        <span className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
-          <Icon className="size-4" />
-        </span>
-        <div>
-          <h3 className="text-[15px] font-bold tracking-tight">{titulo}</h3>
-          {nota && <p className="text-muted-foreground text-[11.5px]">{nota}</p>}
-        </div>
+    <section className={cn('bg-card border-border min-w-0 overflow-hidden rounded-lg border', !flush && 'p-4 sm:p-5', className)}>
+      <header className={cn('mb-3', flush && 'mb-0 px-4 pt-4 pb-3 sm:px-5')}>
+        <h3 className="text-sm leading-5 font-semibold">{titulo}</h3>
+        {nota && <p className="text-muted-foreground text-xs leading-4">{nota}</p>}
       </header>
       {children}
-    </motion.section>
+    </section>
   )
 }
 
-/** Una barra que se llena; al cambiar el valor se desliza hasta el nuevo. */
-function Barra({ valor, color, alto = 8, retraso = 0.2 }: { valor: number; color: string; alto?: number; retraso?: number }) {
-  const reducir = useReducedMotion()
+/** Barra fina de avance, radio 2, sin animación de llenado. */
+function Barra({ valor, color }: { valor: number; color: string }) {
   return (
-    <div className="bg-secondary w-full overflow-hidden rounded-full" style={{ height: alto }}>
-      <motion.div
-        className="h-full rounded-full"
-        style={{ background: color }}
-        initial={reducir ? false : { width: 0 }}
-        animate={{ width: `${Math.max(0, Math.min(100, valor))}%` }}
-        transition={{ duration: 1, delay: retraso, ease: SUAVE }}
-      />
+    <div className="bg-muted h-1.5 w-full overflow-hidden rounded-[2px]">
+      <div className="h-full" style={{ background: color, width: `${Math.max(0, Math.min(100, valor))}%` }} />
     </div>
   )
 }
 
 function BarrasPorPlazo({ plazos, corte }: { plazos: EstadoSituacional['plazos']; corte: string }) {
-  const reducir = useReducedMotion()
   const maximo = Math.max(1, ...plazos.map((p) => p.total))
   if (!plazos.length) return <p className="text-muted-foreground text-[13px]">Sin ítems.</p>
   return (
-    <div className="space-y-3.5">
-      {plazos.map((g, i) => {
+    <div className="space-y-3">
+      {plazos.map((g) => {
         const largo = (g.total / maximo) * 100
         const vencido = g.vencidos > 0
         const terminado = g.pendientes === 0
@@ -584,20 +442,15 @@ function BarrasPorPlazo({ plazos, corte }: { plazos: EstadoSituacional['plazos']
           <div key={g.clave} className="grid grid-cols-[minmax(0,8.5rem)_1fr_auto] items-center gap-3 sm:grid-cols-[11rem_1fr_auto]">
             <div className="min-w-0">
               <p className="truncate text-[13px] font-semibold">Plazo {plazoTexto(g.plazo)}</p>
-              <p className={cn('text-[11px]', vencido ? 'text-destructive font-semibold' : 'text-muted-foreground')}>
+              <p className={cn('text-xs', vencido ? 'text-destructive font-medium' : 'text-muted-foreground')}>
                 {g.vence ? (g.vence < corte ? 'venció' : g.vence === corte ? 'vence hoy' : 'vence') + ' el ' + diaMes(g.vence) : 'sin vencimiento'}
               </p>
             </div>
-            <div className="bg-secondary/60 h-8 overflow-hidden rounded-lg">
-              <motion.div
-                className="flex h-full"
-                initial={reducir ? false : { width: 0 }}
-                animate={{ width: `${largo}%` }}
-                transition={{ duration: 0.9, delay: 0.15 + i * 0.08, ease: SUAVE }}
-              >
+            <div className="bg-muted h-6 overflow-hidden rounded-sm">
+              <div className="flex h-full" style={{ width: `${largo}%` }}>
                 {g.atendidos > 0 && (
                   <div
-                    className="flex h-full items-center justify-center bg-[var(--success)] text-[11.5px] font-bold text-white"
+                    className="bg-success flex h-full items-center justify-center text-xs font-medium text-white tabular-nums"
                     style={{ width: `${(g.atendidos / g.total) * 100}%` }}
                     title={`${g.atendidos} atendidos`}
                   >
@@ -606,30 +459,25 @@ function BarrasPorPlazo({ plazos, corte }: { plazos: EstadoSituacional['plazos']
                 )}
                 {g.pendientes > 0 && (
                   <div
-                    className="flex h-full items-center justify-center text-[11.5px] font-bold text-white"
-                    style={{
-                      width: `${(g.pendientes / g.total) * 100}%`,
-                      background: vencido
-                        ? 'var(--destructive)'
-                        : 'repeating-linear-gradient(135deg, var(--warning) 0 8px, color-mix(in oklch, var(--warning) 82%, white) 8px 16px)',
-                    }}
+                    className={cn('flex h-full items-center justify-center text-xs font-medium tabular-nums', vencido ? 'bg-destructive text-white' : 'bg-warning text-foreground')}
+                    style={{ width: `${(g.pendientes / g.total) * 100}%` }}
                     title={`${g.pendientes} pendientes`}
                   >
                     {g.pendientes / g.total > 0.08 && fmtNumber(g.pendientes)}
                   </div>
                 )}
-              </motion.div>
+              </div>
             </div>
             <div className="w-16 text-right">
-              <p className="text-[13px] font-bold tabular-nums">{fmtNumber(g.total)}</p>
-              <p className={cn('text-[11px] font-semibold tabular-nums', terminado ? 'text-[var(--success)]' : 'text-muted-foreground')}>
+              <p className="text-[13px] font-semibold tabular-nums">{fmtNumber(g.total)}</p>
+              <p className="text-muted-foreground text-xs tabular-nums">
                 {terminado ? 'completo' : `${g.avance.toFixed(0)}%`}
               </p>
             </div>
           </div>
         )
       })}
-      <div className="text-muted-foreground flex flex-wrap gap-4 pt-1 text-[11.5px]">
+      <div className="text-muted-foreground flex flex-wrap gap-4 pt-1 text-xs">
         <Leyenda color="var(--success)">Atendidos</Leyenda>
         <Leyenda color="var(--warning)">Pendientes en plazo</Leyenda>
         <Leyenda color="var(--destructive)">Pendientes vencidos</Leyenda>
@@ -641,17 +489,16 @@ function BarrasPorPlazo({ plazos, corte }: { plazos: EstadoSituacional['plazos']
 function Leyenda({ color, children }: { color: string; children: React.ReactNode }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="size-2.5 rounded-sm" style={{ background: color }} />
+      <span aria-hidden className="size-2 rounded-[2px]" style={{ background: color }} />
       {children}
     </span>
   )
 }
 
-/** El anillo: atendidos, en plazo y vencidos, que se dibuja tramo por tramo. */
+/** El anillo: atendidos, en plazo y vencidos (estático). */
 function Dona({ estado: e }: { estado: EstadoSituacional }) {
-  const reducir = useReducedMotion()
-  const tam = 200
-  const grosor = 22
+  const tam = 180
+  const grosor = 18
   const r = (tam - grosor) / 2
   const C = 2 * Math.PI * r
   const partes = [
@@ -659,20 +506,21 @@ function Dona({ estado: e }: { estado: EstadoSituacional }) {
     { clave: 'en_plazo', n: e.enPlazo, color: 'var(--warning)', label: 'Pendientes en plazo' },
     { clave: 'vencido', n: e.vencidos, color: 'var(--destructive)', label: 'Vencidos' },
   ]
+  const conDato = partes.filter((x) => x.n).length
   let acumulado = 0
   return (
     <div className="flex flex-col items-center gap-4">
       <div className="relative" style={{ width: tam, height: tam }}>
         <svg width={tam} height={tam} viewBox={`0 0 ${tam} ${tam}`} role="img" aria-label={`Avance ${e.avance.toFixed(1)} por ciento`}>
-          <circle cx={tam / 2} cy={tam / 2} r={r} fill="none" stroke="var(--secondary)" strokeWidth={grosor} />
+          <circle cx={tam / 2} cy={tam / 2} r={r} fill="none" stroke="var(--muted)" strokeWidth={grosor} />
           <g transform={`rotate(-90 ${tam / 2} ${tam / 2})`}>
-            {partes.map((p, i) => {
+            {partes.map((p) => {
               const largo = e.total ? (p.n / e.total) * C : 0
               const desde = acumulado
               acumulado += largo
               if (!largo) return null
               return (
-                <motion.circle
+                <circle
                   key={p.clave}
                   cx={tam / 2}
                   cy={tam / 2}
@@ -681,24 +529,20 @@ function Dona({ estado: e }: { estado: EstadoSituacional }) {
                   stroke={p.color}
                   strokeWidth={grosor}
                   strokeDashoffset={-desde}
-                  initial={reducir ? false : { strokeDasharray: `0 ${C}` }}
-                  animate={{ strokeDasharray: `${Math.max(0, largo - (partes.filter((x) => x.n).length > 1 ? 2 : 0))} ${C}` }}
-                  transition={{ duration: 0.9, delay: 0.2 + i * 0.55, ease: SUAVE }}
+                  strokeDasharray={`${Math.max(0, largo - (conDato > 1 ? 2 : 0))} ${C}`}
                 />
               )
             })}
           </g>
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[38px] leading-none font-extrabold tracking-tight text-[var(--success)]">
-            <Cifra valor={e.avance} decimales={1} sufijo="%" />
-          </span>
-          <span className="text-muted-foreground mt-1 text-[11.5px] font-medium">de avance</span>
+          <span className="text-[28px] leading-8 font-semibold tabular-nums">{fmtNumber(e.avance, 1)}%</span>
+          <span className="text-muted-foreground text-xs">de avance</span>
         </div>
       </div>
       <div className="w-full space-y-1.5">
         {partes.map((p) => (
-          <div key={p.clave} className="flex items-center justify-between text-[12.5px]">
+          <div key={p.clave} className="flex items-center justify-between text-[13px]">
             <Leyenda color={p.color}>{p.label}</Leyenda>
             <span className="font-semibold tabular-nums">
               {fmtNumber(p.n)} <span className="text-muted-foreground font-normal">· {e.total ? ((p.n / e.total) * 100).toFixed(1) : '0.0'}%</span>
@@ -712,61 +556,40 @@ function Dona({ estado: e }: { estado: EstadoSituacional }) {
 
 function TablaPlazos({ plazos, corte }: { plazos: EstadoSituacional['plazos']; corte: string }) {
   return (
-    <div className="-mx-1 overflow-x-auto">
-      <table className="w-full min-w-[30rem] text-[12.5px]">
-        <thead>
-          <tr className="text-muted-foreground border-border border-b text-left text-[11px] tracking-wide uppercase">
-            <th className="px-1 py-2 font-semibold">Plazo</th>
-            <th className="px-1 py-2 font-semibold">Vencimiento</th>
-            <th className="px-1 py-2 text-right font-semibold">Total</th>
-            <th className="px-1 py-2 text-right font-semibold">Atendidos</th>
-            <th className="px-1 py-2 text-right font-semibold">Pendientes</th>
-            <th className="w-32 px-1 py-2 font-semibold">Avance</th>
-          </tr>
-        </thead>
-        <tbody>
-          {plazos.map((g, i) => (
-            <tr key={g.clave} className="border-border/60 hover:bg-secondary/40 border-b transition-colors last:border-0">
-              <td className="px-1 py-2 font-semibold">{plazoTexto(g.plazo)}</td>
-              <td className={cn('px-1 py-2 tabular-nums', g.vencidos > 0 && 'text-destructive font-semibold')}>
-                {fmtDate(g.vence)}
-                {g.vence === corte && <span className="ml-1.5 rounded bg-[var(--chart-2)]/15 px-1 text-[10px] font-bold text-[var(--chart-2)]">HOY</span>}
-              </td>
-              <td className="px-1 py-2 text-right font-semibold tabular-nums">{fmtNumber(g.total)}</td>
-              <td className="px-1 py-2 text-right text-[var(--success)] tabular-nums">{fmtNumber(g.atendidos)}</td>
-              <td className={cn('px-1 py-2 text-right tabular-nums', g.vencidos ? 'text-destructive font-semibold' : g.pendientes ? '' : 'text-muted-foreground')}>
-                {fmtNumber(g.pendientes)}
-              </td>
-              <td className="px-1 py-2">
-                <div className="flex items-center gap-2">
-                  <Barra valor={g.avance} color={g.vencidos ? 'var(--destructive)' : 'var(--success)'} alto={6} retraso={0.3 + i * 0.06} />
-                  <span className="w-9 text-right text-[11.5px] font-bold tabular-nums">{g.avance.toFixed(0)}%</span>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-/** Un brillo que cruza la cabecera muy despacio: la lámina se siente viva sin distraer. */
-function BrilloDeFondo() {
-  const reducir = useReducedMotion()
-  return (
-    <>
-      <div className="pointer-events-none absolute -top-16 -right-10 size-56 rounded-full bg-white/10 blur-2xl" />
-      <div className="pointer-events-none absolute -bottom-20 left-1/3 size-48 rounded-full bg-[var(--chart-2)]/25 blur-3xl" />
-      {!reducir && (
-        <motion.div
-          className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/10 to-transparent"
-          initial={{ x: '-120%' }}
-          animate={{ x: '360%' }}
-          transition={{ duration: 3.2, delay: 0.6, ease: 'easeInOut', repeat: Infinity, repeatDelay: 6 }}
-        />
-      )}
-    </>
+    <Table className="min-w-[30rem] text-[13px]">
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead>Plazo</TableHead>
+          <TableHead>Vencimiento</TableHead>
+          <TableHead className="text-right">Total</TableHead>
+          <TableHead className="text-right">Atendidos</TableHead>
+          <TableHead className="text-right">Pendientes</TableHead>
+          <TableHead className="w-32">Avance</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {plazos.map((g) => (
+          <TableRow key={g.clave}>
+            <TableCell className="font-medium">{plazoTexto(g.plazo)}</TableCell>
+            <TableCell className={cn('tabular-nums', g.vencidos > 0 && 'text-destructive font-medium')}>
+              {fmtDate(g.vence)}
+              {g.vence === corte && <Badge variant="warning" className="ml-1.5">Hoy</Badge>}
+            </TableCell>
+            <TableCell className="text-right font-medium tabular-nums">{fmtNumber(g.total)}</TableCell>
+            <TableCell className="text-right tabular-nums">{fmtNumber(g.atendidos)}</TableCell>
+            <TableCell className={cn('text-right tabular-nums', g.vencidos ? 'text-destructive font-semibold' : g.pendientes ? '' : 'text-muted-foreground')}>
+              {fmtNumber(g.pendientes)}
+            </TableCell>
+            <TableCell>
+              <div className="flex items-center gap-2">
+                <Barra valor={g.avance} color={g.vencidos ? 'var(--destructive)' : 'var(--success)'} />
+                <span className="w-9 text-right text-xs tabular-nums">{g.avance.toFixed(0)}%</span>
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   )
 }
 
@@ -798,10 +621,12 @@ function Detalle({ filas }: { filas: FilaEstado[] }) {
   }, [filas, filtro, orden])
 
   return (
-    <section className="bg-card overflow-hidden rounded-xl border border-border" aria-labelledby="detalle-items">
+    <section className="bg-card overflow-hidden rounded-lg border border-border" aria-labelledby="detalle-items">
       <div className="space-y-3 border-b border-border px-4 py-3 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="detalle-items" className="text-[15px] font-semibold">Detalle de ítems · {fmtNumber(visibles.length)}</h2>
+          <h2 id="detalle-items" className="text-base leading-6 font-semibold">
+            Detalle de ítems <span className="text-muted-foreground text-sm font-normal tabular-nums">{fmtNumber(visibles.length)}</span>
+          </h2>
           <Select value={orden} onValueChange={(v) => setOrden(v as typeof orden)}>
             <SelectTrigger size="sm" className="w-full max-sm:h-11 sm:w-56" aria-label="Ordenar">
               <ArrowUpDown className="text-muted-foreground size-3.5" />
@@ -826,13 +651,13 @@ function Detalle({ filas }: { filas: FilaEstado[] }) {
                 aria-pressed={filtro === k}
                 onClick={() => setFiltro(k)}
                 className={cn(
-                  'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap transition-colors sm:min-h-8',
-                  filtro === k ? 'border-primary bg-primary/8 text-primary' : 'border-border hover:border-primary/30'
+                  'flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border px-3 text-[13px] font-medium whitespace-nowrap transition-colors sm:min-h-8',
+                  filtro === k ? 'border-primary bg-info-bg text-primary' : 'border-border-strong bg-card text-text-secondary hover:bg-surface-subtle'
                 )}
               >
-                {k !== 'todos' && <span className="size-2 rounded-full" style={{ background: SITUACION[k].color }} />}
+                {k !== 'todos' && <span aria-hidden className="size-1.5 rounded-full" style={{ background: SITUACION[k].color }} />}
                 {k === 'todos' ? 'Todos' : SITUACION[k].label}
-                <b className="tabular-nums">{n}</b>
+                <span className="font-semibold tabular-nums">{n}</span>
               </button>
             )
           })}
@@ -844,15 +669,15 @@ function Detalle({ filas }: { filas: FilaEstado[] }) {
         {visibles.map((f) => (
           <li key={f.id} className="px-4 py-3">
             <div className="flex items-start justify-between gap-2">
-              <span className="text-[13.5px] font-semibold">
-                Ítem {f.item_number}
+              <span className="text-[13px] font-semibold">
+                Ítem <span className="tabular-nums">{f.item_number}</span>
                 <span className="text-muted-foreground font-normal"> · {/^[A-Z]{2,}-/.test(f.sector) ? 'Tramo' : 'Sector'} {f.sector}</span>
               </span>
               <SituacionChip s={f.situacion} />
             </div>
-            <p className="mt-0.5 text-[13.5px] leading-snug font-medium">{f.activity_name ?? 'Sin actividad asignada'}</p>
-            {f.description && <p className="text-muted-foreground line-clamp-2 text-[12.5px] leading-snug">{f.description}</p>}
-            <p className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] tabular-nums">
+            <p className="mt-0.5 text-sm leading-5 font-medium">{f.activity_name ?? 'Sin actividad asignada'}</p>
+            {f.description && <p className="text-muted-foreground line-clamp-2 text-[13px] leading-5">{f.description}</p>}
+            <p className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs tabular-nums">
               <span>{f.prog_start_txt ?? '—'} → {f.prog_end_txt ?? '—'}</span>
               <span>Plazo {plazoTexto(f.term_days)}</span>
               <span>Vence {fmtDate(f.due_date)}</span>
@@ -864,51 +689,53 @@ function Detalle({ filas }: { filas: FilaEstado[] }) {
       {/* Escritorio: tabla */}
       <div className="hidden max-h-[calc(var(--vh)_*_60)] overflow-auto lg:block">
         <table className="w-full min-w-[52rem] text-[13px]">
-          <thead className="bg-muted/60 text-muted-foreground sticky top-0 z-10 text-left text-[12px] backdrop-blur">
-            <tr>
-              <th className="px-3 py-2 text-right font-semibold">N.º</th>
-              <th className="px-3 py-2 font-semibold">Sector</th>
-              <th className="px-3 py-2 font-semibold">Inicio</th>
-              <th className="px-3 py-2 font-semibold">Fin</th>
-              <th className="px-3 py-2 font-semibold">Actividad / descripción</th>
-              <th className="px-3 py-2 font-semibold">Plazo</th>
-              <th className="px-3 py-2 font-semibold">Vence</th>
-              <th className="px-3 py-2 font-semibold">Situación</th>
+          <thead className="sticky top-0 z-10 text-left">
+            <tr className="border-border border-b">
+              <TableHead className="text-right">N.º</TableHead>
+              <TableHead>Sector</TableHead>
+              <TableHead>Inicio</TableHead>
+              <TableHead>Fin</TableHead>
+              <TableHead>Actividad / descripción</TableHead>
+              <TableHead>Plazo</TableHead>
+              <TableHead>Vence</TableHead>
+              <TableHead>Situación</TableHead>
             </tr>
           </thead>
-          <tbody>
+          <TableBody>
             {visibles.map((f) => (
-              <tr key={f.id} className="border-border/60 hover:bg-secondary/40 border-b transition-colors">
-                <td className="text-muted-foreground px-3 py-2 text-right font-mono tabular-nums">{f.item_number}</td>
-                <td className="px-3 py-2 font-semibold">{f.sector}</td>
-                <td className="px-3 py-2 tabular-nums">{f.prog_start_txt ?? '—'}</td>
-                <td className="px-3 py-2 tabular-nums">{f.prog_end_txt ?? '—'}</td>
-                <td className="max-w-[28rem] px-3 py-2">
+              <TableRow key={f.id}>
+                <TableCell className="text-muted-foreground text-right tabular-nums">{f.item_number}</TableCell>
+                <TableCell className="font-medium">{f.sector}</TableCell>
+                <TableCell className="font-mono tabular-nums">{f.prog_start_txt ?? '—'}</TableCell>
+                <TableCell className="font-mono tabular-nums">{f.prog_end_txt ?? '—'}</TableCell>
+                <TableCell className="max-w-[28rem]">
                   <span className="block truncate font-medium">{f.activity_name ?? 'Sin actividad asignada'}</span>
-                  <span className="text-muted-foreground block truncate text-[12px]">{truncate(f.description, 120)}</span>
-                </td>
-                <td className="px-3 py-2">{plazoTexto(f.term_days)}</td>
-                <td className="px-3 py-2 tabular-nums">{fmtDate(f.due_date)}</td>
-                <td className="px-3 py-2"><SituacionChip s={f.situacion} /></td>
-              </tr>
+                  <span className="text-muted-foreground block truncate text-xs">{truncate(f.description, 120)}</span>
+                </TableCell>
+                <TableCell>{plazoTexto(f.term_days)}</TableCell>
+                <TableCell className="tabular-nums">{fmtDate(f.due_date)}</TableCell>
+                <TableCell><SituacionChip s={f.situacion} /></TableCell>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </table>
       </div>
     </section>
   )
 }
 
+const SITUACION_BADGE: Record<Situacion, 'success' | 'warning' | 'vencido' | 'neutral'> = {
+  atendido: 'success', en_plazo: 'neutral', vence_hoy: 'warning', vencido: 'vencido',
+}
+
+/** La situación como `Badge`: punto de 6 px en el color del dato; «Vencido» relleno. */
 function SituacionChip({ s }: { s: Situacion }) {
-  const c = SITUACION[s].color
+  const v = SITUACION_BADGE[s]
   return (
-    <span
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap"
-      style={{ color: c, background: `color-mix(in oklch, ${c} 12%, transparent)` }}
-    >
-      <span className="size-1.5 rounded-full" style={{ background: c }} />
+    <Badge variant={v}>
+      {v !== 'vencido' && <span aria-hidden className="size-1.5 rounded-full" style={{ background: SITUACION[s].color }} />}
       {SITUACION[s].label}
-    </span>
+    </Badge>
   )
 }
 
@@ -923,12 +750,12 @@ function ResumenEnPantalla({
   return (
     <div className="space-y-4 lg:hidden">
       {/* Avance */}
-      <section className="bg-card rounded-xl border border-border p-4" aria-label="Avance al corte">
+      <section className="bg-card rounded-lg border border-border p-4" aria-label="Avance al corte">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="text-[13px] font-medium">Avance al {fmtDate(corte)}</span>
-          <span className="text-success text-[28px] leading-none font-bold tabular-nums">{fmtNumber(e.avance, 1)} %</span>
+          <span className="text-text-secondary text-[13px] font-medium">Avance al {fmtDate(corte)}</span>
+          <span className="text-[28px] leading-8 font-semibold tabular-nums">{fmtNumber(e.avance, 1)} %</span>
         </div>
-        <div className="bg-secondary mt-3 flex h-2.5 overflow-hidden rounded-full" role="img" aria-label={`${e.atendidos} atendidos, ${e.enPlazo} en plazo, ${e.vencidos} vencidos`}>
+        <div className="bg-muted mt-3 flex h-1.5 overflow-hidden rounded-[2px]" role="img" aria-label={`${e.atendidos} atendidos, ${e.enPlazo} en plazo, ${e.vencidos} vencidos`}>
           {e.total > 0 && (
             <>
               <span className="bg-success h-full" style={{ width: `${(100 * e.atendidos) / e.total}%` }} />
@@ -938,33 +765,33 @@ function ResumenEnPantalla({
             </>
           )}
         </div>
-        <p className="text-muted-foreground mt-2 text-[12.5px]">
+        <p className="text-muted-foreground mt-2 text-[13px]">
           {fmtNumber(e.atendidos)} de {fmtNumber(e.total)} {e.total === 1 ? 'ítem atendido' : 'ítems atendidos'} · {fmtNumber(e.sectores.length)} {e.sectores.length === 1 ? 'sector' : 'sectores'}
         </p>
       </section>
 
       {/* Cifras */}
-      <section aria-label="Cifras" className="grid grid-cols-2 gap-3">
-        <KpiUx etiqueta="Total de ítems" icono={ListChecks} tono="azul" valor={fmtNumber(e.total)} />
-        <KpiUx etiqueta="Atendidos" icono={CircleCheck} tono="verde" valor={fmtNumber(e.atendidos)} />
-        <KpiUx etiqueta="Pendientes" icono={Hourglass} tono="ambar" valor={fmtNumber(e.pendientes)} />
-        <KpiUx etiqueta="Vencidos sin atender" icono={e.vencidos > 0 ? OctagonAlert : ShieldCheck} tono={e.vencidos > 0 ? 'rojo' : 'verde'}
+      <StatStrip aria-label="Cifras" movil={2}>
+        <KpiUx etiqueta="Total de ítems" tono="gris" valor={fmtNumber(e.total)} />
+        <KpiUx etiqueta="Atendidos" tono="gris" valor={fmtNumber(e.atendidos)} />
+        <KpiUx etiqueta="Pendientes" tono="gris" valor={fmtNumber(e.pendientes)} />
+        <KpiUx etiqueta="Vencidos sin atender" tono={e.vencidos > 0 ? 'rojo' : 'gris'}
           valor={fmtNumber(e.vencidos)} pie={e.vencidos > 0 ? undefined : 'Sin vencidos'} />
-      </section>
+      </StatStrip>
 
       {/* Próximos vencimientos */}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5" aria-label="Vencimientos">
-        <Etiqueta tono="ambar"><Hourglass className="size-3.5" />En plazo {fmtNumber(e.enPlazo)}</Etiqueta>
-        {e.venceHoy > 0 && <Etiqueta tono="naranja"><Clock className="size-3.5" />Vencen hoy {fmtNumber(e.venceHoy)}</Etiqueta>}
+        <Etiqueta tono="gris">En plazo {fmtNumber(e.enPlazo)}</Etiqueta>
+        {e.venceHoy > 0 && <Etiqueta tono="ambar">Vencen hoy {fmtNumber(e.venceHoy)}</Etiqueta>}
         {e.proximos.slice(0, 4).map((x) => (
-          <Etiqueta key={x.fecha} tono="azul"><CalendarClock className="size-3.5" />Vencen el {diaMes(x.fecha)} · {fmtNumber(x.pendientes)}</Etiqueta>
+          <Etiqueta key={x.fecha} tono="gris">Vencen el {diaMes(x.fecha)} · {fmtNumber(x.pendientes)}</Etiqueta>
         ))}
-        {e.vencidos > 0 && <Etiqueta tono="rojo"><OctagonAlert className="size-3.5" />Vencidos {fmtNumber(e.vencidos)}</Etiqueta>}
+        {e.vencidos > 0 && <Etiqueta tono="rojo">Vencidos {fmtNumber(e.vencidos)}</Etiqueta>}
       </div>
 
       {/* Por plazo */}
-      <section className="bg-card rounded-xl border border-border px-4 py-1" aria-labelledby="estado-plazos">
-        <h2 id="estado-plazos" className="pt-3 text-[15px] font-semibold">Avance por plazo</h2>
+      <section className="bg-card rounded-lg border border-border px-4 py-1" aria-labelledby="estado-plazos">
+        <h2 id="estado-plazos" className="pt-3 text-base font-semibold">Avance por plazo</h2>
         {!e.plazos.length ? (
           <p className="text-muted-foreground py-6 text-center text-[13px]">Sin ítems.</p>
         ) : (
@@ -975,14 +802,14 @@ function ResumenEnPantalla({
                 <li key={g.clave} className="py-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[14px] font-semibold">Plazo {plazoTexto(g.plazo)}</p>
-                      <p className={cn('text-[12px]', vencido ? 'text-destructive font-semibold' : 'text-muted-foreground')}>
+                      <p className="text-sm font-semibold">Plazo {plazoTexto(g.plazo)}</p>
+                      <p className={cn('text-xs', vencido ? 'text-destructive font-semibold' : 'text-muted-foreground')}>
                         {g.vence ? (g.vence < corte ? 'Venció' : g.vence === corte ? 'Vence hoy' : 'Vence') + ' el ' + diaMes(g.vence) : 'Sin vencimiento'}
                       </p>
                     </div>
                     {g.pendientes === 0
                       ? <Etiqueta tono="verde">Completo</Etiqueta>
-                      : <Etiqueta tono={vencido ? 'rojo' : 'naranja'}>{fmtNumber(g.pendientes)} {g.pendientes === 1 ? 'pendiente' : 'pendientes'}</Etiqueta>}
+                      : <Etiqueta tono={vencido ? 'rojo' : 'gris'}>{fmtNumber(g.pendientes)} {g.pendientes === 1 ? 'pendiente' : 'pendientes'}</Etiqueta>}
                   </div>
                   <div className="mt-2 flex items-center gap-3">
                     <BarraAvance valor={g.avance} className="flex-1" />
@@ -996,7 +823,7 @@ function ResumenEnPantalla({
       </section>
 
       {/* Por sector y observación: plegados */}
-      <Plegable titulo="Resumen por sector" icono={MapPin} resumen={`${fmtNumber(e.porSector.length)} ${e.porSector.length === 1 ? 'sector' : 'sectores'}${e.porSector.some((s) => s.vencidos) ? ' · con vencidos' : ''}`}>
+      <Plegable titulo="Resumen por sector" resumen={`${fmtNumber(e.porSector.length)} ${e.porSector.length === 1 ? 'sector' : 'sectores'}${e.porSector.some((s) => s.vencidos) ? ' · con vencidos' : ''}`}>
         <ul className="divide-y divide-border">
           {e.porSector.map((s) => (
             <li key={s.sector} className="py-2.5">
@@ -1012,11 +839,11 @@ function ResumenEnPantalla({
         </ul>
       </Plegable>
 
-      <Plegable titulo="Observación operativa" icono={Sparkles} resumen="Se escribe sola con los datos del corte">
+      <Plegable titulo="Observación operativa" resumen="Se escribe sola con los datos del corte">
         <ul className="space-y-2">
           {e.observaciones.map((o, i) => (
             <li key={corte + i} className="flex gap-2.5 text-[13px] leading-snug">
-              <span className="bg-primary mt-[7px] size-1.5 shrink-0 rounded-full" />
+              <span aria-hidden className="bg-muted-foreground mt-2 size-1 shrink-0 rounded-full" />
               <span>{o}</span>
             </li>
           ))}
@@ -1033,7 +860,7 @@ function ResumenEnPantalla({
           Ver los ítems
         </Button>
       </div>
-      <p className="text-muted-foreground px-1 text-[12px] leading-snug">
+      <p className="text-muted-foreground px-1 text-xs leading-snug">
         La lámina es la que se descarga en PNG y PDF, igual que siempre.
       </p>
     </div>
@@ -1043,13 +870,13 @@ function ResumenEnPantalla({
 function Esqueleto() {
   return (
     <div className="space-y-4">
-      <Skeleton className="h-28 w-full rounded-2xl" />
+      <Skeleton className="h-28 w-full rounded-lg" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}
+        {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28 rounded-lg" />)}
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
-        <Skeleton className="h-72 rounded-2xl lg:col-span-2" />
-        <Skeleton className="h-72 rounded-2xl" />
+        <Skeleton className="h-72 rounded-lg lg:col-span-2" />
+        <Skeleton className="h-72 rounded-lg" />
       </div>
     </div>
   )

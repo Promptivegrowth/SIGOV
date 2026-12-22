@@ -30,7 +30,7 @@ export function SinMapa({
   return (
     <div
       className={cn(
-        'border-border bg-muted/30 flex h-full w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-center',
+        'border-border bg-surface-subtle flex h-full w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-6 text-center',
         className
       )}
       role="status"
@@ -46,10 +46,10 @@ export function SinMapa({
 
           {motivo && (
             <details className="max-w-md">
-              <summary className="text-muted-foreground cursor-pointer text-[11px]">
+              <summary className="text-muted-foreground cursor-pointer text-[12px]">
                 Qué dice el navegador
               </summary>
-              <p className="bg-muted text-muted-foreground mt-2 rounded-lg p-2 text-left text-[11px] leading-relaxed break-words">
+              <p className="bg-card text-muted-foreground mt-2 rounded-md border border-border p-2 text-left text-[12px] leading-relaxed break-words">
                 {motivo}
               </p>
             </details>

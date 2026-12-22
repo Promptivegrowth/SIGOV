@@ -276,15 +276,15 @@ export function FormatosClient() {
                 aria-selected={activo}
                 onClick={() => setClave(k)}
                 className={cn(
-                  'flex min-h-12 items-center gap-2 rounded-xl border p-2.5 text-left transition-all sm:flex-col sm:items-start sm:p-3',
+                  'flex min-h-12 items-center gap-2 rounded-md border p-2.5 text-left transition-colors duration-150 sm:flex-col sm:items-start sm:p-3',
                   activo
-                    ? 'border-primary bg-primary/5 shadow-sm'
-                    : 'bg-card border-border hover:border-primary/40'
+                    ? 'border-primary bg-card ring-primary ring-1 ring-inset'
+                    : 'bg-card border-border hover:bg-surface-subtle'
                 )}
               >
                 <span className={cn(
-                  'flex size-8 shrink-0 items-center justify-center rounded-lg',
-                  activo ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'
+                  'flex shrink-0 items-center justify-center',
+                  activo ? 'text-primary' : 'text-muted-foreground'
                 )}>
                   <Icono className="size-4" />
                 </span>
@@ -320,7 +320,7 @@ export function FormatosClient() {
                 {filas.map((f: any) => {
                   const enCurso = ocupado?.startsWith(`${f.id}:`)
                   return (
-                    <li key={f.id} className="hover:bg-secondary/40 flex items-center gap-2 py-2 pr-2 pl-4 transition-colors sm:gap-3 sm:px-4 sm:py-2.5">
+                    <li key={f.id} className="hover:bg-surface-subtle flex items-center gap-2 py-2 pr-2 pl-4 transition-colors sm:gap-3 sm:px-4 sm:py-2.5">
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-2 truncate text-[13px] font-medium">
                           {f.titulo}
@@ -365,19 +365,19 @@ export function FormatosClient() {
 
       {/* ═══ Vista previa ═══════════════════════════════════════════════ */}
       {previa && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-black/70 backdrop-blur-sm">
-          <div className="flex items-center gap-3 px-4 py-3">
-            <p className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-white">
+        <div className="fixed inset-0 z-50 flex flex-col bg-black/70">
+          <div className="bg-card flex items-center gap-3 border-b border-border px-4 py-3">
+            <p className="text-foreground min-w-0 flex-1 truncate text-sm font-semibold">
               {previa.titulo}
-              <span className="ml-2 font-mono text-[12px] font-normal text-white/60">
+              <span className="text-muted-foreground ml-2 font-mono text-[12px] font-normal">
                 {FORMATOS[clave].codigo}
               </span>
             </p>
             <Button variant="ghost" size="icon" onClick={cerrarPrevia} aria-label="Cerrar vista previa">
-              <X className="size-5 text-white" />
+              <X className="size-5" />
             </Button>
           </div>
-          <VisorPdf url={previa.url} nombre={previa.titulo} className="mx-4 mb-4 w-auto flex-1 border-0" />
+          <VisorPdf url={previa.url} nombre={previa.titulo} className="m-4 w-auto flex-1 border-0" />
         </div>
       )}
     </>

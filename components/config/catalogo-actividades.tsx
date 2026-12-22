@@ -112,7 +112,7 @@ export function CatalogoActividades({
       {/* Encabezado: qué es, cuántas hay y la acción principal */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-[16px] font-semibold">Catálogo de actividades</h2>
+          <h2 className="text-base font-semibold">Catálogo de actividades</h2>
           <p className="text-muted-foreground text-[13px]">
             {lista.length} partidas en {categorias.length} categoría{categorias.length === 1 ? '' : 's'}
             {lista.length > 0 && <> · {conFotos} exigen fotos</>}
@@ -218,7 +218,7 @@ export function CatalogoActividades({
                             <ChevronRight className={cn('text-muted-foreground size-4 shrink-0 transition-transform', abierta && 'rotate-90')} />
                           )}
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[14.5px] font-semibold">{categoria}</span>
+                            <span className="block truncate text-sm font-semibold">{categoria}</span>
                             <span className="text-muted-foreground block text-[12px]">
                               {items.length} partida{items.length === 1 ? '' : 's'}
                               {exigen > 0 && <> · {exigen} con fotos obligatorias</>}
@@ -236,7 +236,7 @@ export function CatalogoActividades({
                           onClick={() => alternar(categoria)}
                           aria-expanded={abierta}
                           aria-controls={idCuerpo}
-                          className={cn(clases, 'hover:bg-secondary/50 transition-colors')}
+                          className={cn(clases, 'hover:bg-surface-subtle transition-colors')}
                         >
                           {cabecera}
                         </button>
@@ -246,7 +246,7 @@ export function CatalogoActividades({
                     {abierta && (
                       <div id={idCuerpo}>
                         {/* Encabezado de columnas solo en escritorio */}
-                        <div className="text-muted-foreground bg-muted/30 hidden grid-cols-[5.5rem_minmax(0,1fr)_4.5rem_6.5rem_8rem_5rem] gap-3 px-4 py-2 text-[12px] font-medium lg:grid">
+                        <div className="text-muted-foreground bg-surface-subtle hidden grid-cols-[5.5rem_minmax(0,1fr)_4.5rem_6.5rem_8rem_5rem] gap-3 px-4 py-2 text-[12px] font-medium lg:grid">
                           <span>Código</span>
                           <span>Actividad</span>
                           <span>Unidad</span>
@@ -285,9 +285,9 @@ function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => v
       onClick={onClick}
       aria-pressed={activo}
       className={cn(
-        'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors max-lg:min-h-11',
+        'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors max-lg:min-h-11',
         activo
-          ? 'border-primary bg-primary text-primary-foreground'
+          ? 'border-primary bg-info-bg text-primary'
           : 'border-border bg-card hover:border-primary/40 hover:bg-secondary',
       )}
     >
@@ -331,12 +331,12 @@ function FilaActividad({
   )
 
   return (
-    <li className={cn('hover:bg-secondary/40 transition-colors', inactiva && 'opacity-70')}>
+    <li className={cn('hover:bg-surface-subtle transition-colors', inactiva && 'opacity-70')}>
       {/* Celular y tableta: dos líneas, acciones a la derecha */}
       <div className="flex items-start gap-3 px-4 py-3 lg:hidden">
         <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: a.color ?? undefined }} />
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] leading-snug font-medium">
+          <p className="text-sm leading-snug font-medium">
             <span className="text-muted-foreground mr-1.5 font-mono text-[12px]">{a.code}</span>
             {a.name}
           </p>

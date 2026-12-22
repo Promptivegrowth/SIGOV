@@ -12,15 +12,15 @@ import { Skeleton, SkeletonList } from '@/components/ui/skeleton'
 export function CargandoSsoma({ titulo, conKpis = true }: { titulo: string; conKpis?: boolean }) {
   return (
     <div aria-busy="true" aria-live="polite">
-      <div className="border-b border-border px-4 py-4 lg:px-6 lg:py-6">
-        <h1 className="text-xl font-bold tracking-tight lg:text-2xl">{titulo}</h1>
+      <div className="px-4 pt-4 pb-3 lg:px-8 lg:pt-6 lg:pb-4">
+        <h1 className="text-heading text-[20px] leading-7 font-semibold tracking-[-0.01em] sm:text-[24px] sm:leading-8">{titulo}</h1>
         <Skeleton className="mt-2 h-4 w-56" />
       </div>
-      <div className="space-y-4 px-4 py-5 lg:px-6 lg:py-6">
-        <Skeleton className="h-11 w-full rounded-xl sm:w-96" />
+      <div className="space-y-4 px-4 py-4 lg:px-8 lg:py-6">
+        <Skeleton className="h-11 w-full rounded-lg sm:w-96" />
         {conKpis && (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[74px] rounded-xl" />)}
+          <div className="border-border bg-border grid grid-cols-2 gap-px overflow-hidden rounded-md border xl:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[92px] rounded-none" />)}
           </div>
         )}
         <SkeletonList rows={5} />

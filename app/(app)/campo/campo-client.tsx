@@ -6,9 +6,9 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { motion } from 'motion/react'
+
 import {
-  HardHat, Plus, Camera, CircleCheck, Clock, ChevronRight,
+  HardHat, Plus, Camera, CircleCheck, ChevronRight,
   CloudUpload, Users, CalendarDays, Sun, Cloudy, Wind, Search,
   ShieldCheck, ClipboardCheck,
 } from 'lucide-react'
@@ -16,6 +16,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
 import { useCuadrillasDelAlcance } from '@/lib/hooks/use-cuadrillas-alcance'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
+import { StatCard, StatStrip } from '@/components/shared/stat-card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
@@ -136,7 +137,7 @@ export function CampoClient() {
     <>
       <PageHeader
         icon={HardHat}
-        title={isField ? 'Mi trabajo en campo' : esBandeja ? 'Reporte Diario' : 'Ejecución en campo'}
+        title={isField ? 'Mi trabajo en campo' : esBandeja ? 'Reporte diario' : 'Ejecución en campo'}
         description={
           isField
             ? 'Registra actividades, metrados y evidencia fotográfica. Funciona sin conexión: todo se guarda en el dispositivo y se envía al recuperar señal.'
@@ -164,7 +165,7 @@ export function CampoClient() {
                 </>
               )}
               {!todayOrder && (
-                <Button variant="accent" size="lg" onClick={createToday}>
+                <Button size="lg" onClick={createToday}>
                   <Plus className="size-4" />
                   Abrir parte de hoy
                 </Button>
@@ -177,30 +178,26 @@ export function CampoClient() {
       <PageBody className="space-y-5">
         {/* Parte de hoy — acceso directo para campo */}
         {isField && todayOrder && (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <Link
-              href={`/campo/${todayOrder.id}`}
-              className="bg-brand-gradient group relative block overflow-hidden rounded-2xl p-5 text-white shadow-lg"
-            >
-              <div className="bg-mesh absolute inset-0 opacity-50" />
-              <div className="relative flex items-center gap-4">
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/15 backdrop-blur">
-                  <HardHat className="size-6" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12px] font-medium tracking-wider text-white/60 uppercase">
-                    Parte de hoy · {fmtDate(today, 'long')}
-                  </p>
-                  <p className="mt-0.5 text-[17px] font-bold">{todayOrder.crews?.name}</p>
-                  <p className="text-[12.5px] text-white/70">
-                    {todayOrder.work_entries?.[0]?.count ?? 0} registros ·{' '}
-                    {WORK_ORDER_STATUS[todayOrder.status as keyof typeof WORK_ORDER_STATUS].label}
-                  </p>
-                </div>
-                <ChevronRight className="size-5 shrink-0 transition-transform group-hover:translate-x-1" />
-              </div>
-            </Link>
-          </motion.div>
+          <Link
+            href={`/campo/${todayOrder.id}`}
+            className="bg-card hover:bg-surface-subtle focus-visible:ring-ring group flex min-h-16 items-center gap-4 rounded-lg border border-border px-4 py-3 transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <HardHat aria-hidden className="text-muted-foreground size-5 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="text-text-secondary text-[13px] leading-4 font-medium">
+                Parte de hoy · {fmtDate(today, 'long')}
+              </p>
+              <p className="mt-1 truncate text-base leading-6 font-semibold">{todayOrder.crews?.name}</p>
+              <p className="text-muted-foreground text-xs leading-4 tabular-nums">
+                {todayOrder.work_entries?.[0]?.count ?? 0} registros ·{' '}
+                {WORK_ORDER_STATUS[todayOrder.status as keyof typeof WORK_ORDER_STATUS].label}
+              </p>
+            </div>
+            <span className="text-primary flex shrink-0 items-center gap-1 text-sm font-medium">
+              <span className="hidden sm:inline">Abrir parte</span>
+              <ChevronRight aria-hidden className="size-4" />
+            </span>
+          </Link>
         )}
 
         {/* KPIs: lo que espera revisión primero (rediseño 22/12) */}
@@ -226,16 +223,15 @@ export function CampoClient() {
             <Cifra key="ev" etiqueta="Evidencias (30 días)" icono={Camera} tono="azul" valor={fmtNumber(stats.data?.evidencias ?? 0)} />,
           ]
           return (
-            <section aria-label="Cifras del periodo" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <StatStrip aria-label="Cifras del periodo" movil={2}>
               {esBandeja ? [kpiValidar, ...resto] : [...resto, kpiValidar]}
-            </section>
+            </StatStrip>
           )
         })()}
         {!!stats.data && stats.data.porValidarTotal > stats.data.porValidar && (
-          <p className="bg-warning/10 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-3 py-2 text-[12.5px]">
-            <Clock className="text-warning size-4 shrink-0" />
+          <p className="bg-warning-bg border-sem-ambar flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border-l-[3px] px-3 py-2 text-[13px]">
             <span className="min-w-0 flex-1">Hay {stats.data.porValidarTotal - stats.data.porValidar} {stats.data.porValidarTotal - stats.data.porValidar === 1 ? 'parte' : 'partes'} por validar fuera de este rango o cuadrilla ({stats.data.porValidarTotal} en total).</span>
-            <button className="text-primary min-h-11 font-semibold underline sm:min-h-0" onClick={() => { setPreset('ytd'); setCrewFilter('todas') }}>Ver «Este año» y todas las cuadrillas</button>
+            <button className="text-primary min-h-11 font-medium underline underline-offset-2 sm:min-h-0" onClick={() => { setPreset('ytd'); setCrewFilter('todas') }}>Ver «Este año» y todas las cuadrillas</button>
           </p>
         )}
 
@@ -273,11 +269,11 @@ export function CampoClient() {
             </Select>
           )}
           {/* Mismos rangos que DateRangeTabs, con toques de 44 px en el celular */}
-          <div role="tablist" aria-label="Rango de fechas" className="bg-secondary grid w-full grid-cols-4 rounded-lg p-1 sm:inline-flex sm:w-auto">
+          <div role="tablist" aria-label="Rango de fechas" className="bg-surface-subtle grid w-full grid-cols-4 gap-0.5 rounded-md border border-border p-0.5 sm:inline-flex sm:h-9 sm:w-auto">
             {DATE_PRESETS.map((p) => (
               <button key={p.key} role="tab" aria-selected={preset === p.key} onClick={() => setPreset(p.key)}
-                className={cn('min-h-11 rounded-md px-3 text-[12.5px] font-semibold whitespace-nowrap transition-colors sm:min-h-8',
-                  preset === p.key ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                className={cn('min-h-11 rounded-sm border px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 sm:min-h-0',
+                  preset === p.key ? 'bg-card border-border text-foreground' : 'text-text-secondary hover:text-foreground border-transparent')}>
                 {p.label}
               </button>
             ))}
@@ -299,34 +295,34 @@ export function CampoClient() {
                 icon={HardHat}
                 title="Sin partes diarios"
                 description={isField ? 'Abre el parte de hoy para empezar a registrar tu trabajo.' : 'Aún no hay partes enviados por las cuadrillas.'}
-                action={isField && <Button variant="accent" onClick={createToday}><Plus className="size-4" />Abrir parte de hoy</Button>}
+                action={isField && <Button variant="outline" onClick={createToday}><Plus className="size-4" />Abrir parte de hoy</Button>}
               />
             </CardContent>
           </Card>
         ) : (
-          <ul className="stagger space-y-2">
+          <ul className="bg-card divide-y divide-border overflow-hidden rounded-lg border border-border">
             {filtered.map((o: any) => {
               const st = WORK_ORDER_STATUS[o.status as keyof typeof WORK_ORDER_STATUS]
               return (
                 <li key={o.id}>
                   <Link
                     href={`/campo/${o.id}`}
-                    className="bg-card group flex min-h-16 items-center gap-3.5 rounded-xl border border-border p-3.5 transition-all hover:border-primary/40 hover:shadow-sm"
+                    className="hover:bg-surface-subtle focus-visible:ring-ring group flex min-h-16 items-center gap-3.5 px-4 py-3 transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
                   >
-                    <span
-                      className="flex size-12 shrink-0 flex-col items-center justify-center rounded-lg text-white"
-                      style={{ background: o.crews?.color ?? 'var(--primary)' }}
-                    >
-                      <span className="text-[17px] font-bold leading-none tabular-nums">
+                    <span className="border-border flex size-12 shrink-0 flex-col items-center justify-center rounded-md border">
+                      <span className="text-base leading-none font-semibold tabular-nums">
                         {new Date(`${o.work_date}T12:00:00`).getDate()}
                       </span>
-                      <span className="mt-0.5 text-[12px] leading-none uppercase opacity-90">
+                      <span className="text-muted-foreground mt-0.5 text-xs leading-none">
                         {new Date(`${o.work_date}T12:00:00`).toLocaleDateString('es-PE', { month: 'short' })}
                       </span>
                     </span>
 
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14px] font-semibold">{o.crews?.name ?? 'Cuadrilla'}</p>
+                      <p className="flex min-w-0 items-center gap-2 text-[14px] font-semibold">
+                        {o.crews?.color && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: o.crews.color }} />}
+                        <span className="truncate">{o.crews?.name ?? 'Cuadrilla'}</span>
+                      </p>
                       <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px]">
                         <span className="flex items-center gap-1">
                           <CalendarDays className="size-3" />
@@ -357,7 +353,7 @@ export function CampoClient() {
                       )}
                     </div>
 
-                    <ChevronRight className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    <ChevronRight className="text-muted-foreground group-hover:text-primary size-4 shrink-0 transition-colors" />
                   </Link>
                 </li>
               )
@@ -377,29 +373,12 @@ function WeatherIcon({ w }: { w: string }) {
 }
 
 type TonoCifra = 'azul' | 'verde' | 'ambar' | 'gris'
-const TONO_CIFRA: Record<TonoCifra, { chip: string; texto: string }> = {
-  azul: { chip: 'bg-primary/10 text-primary', texto: 'text-primary' },
-  verde: { chip: 'bg-success/12 text-success', texto: 'text-success' },
-  ambar: { chip: 'bg-warning/15 text-warning', texto: 'text-warning' },
-  gris: { chip: 'bg-secondary text-muted-foreground', texto: 'text-foreground' },
-}
 
-/** Cifra compacta (mismo estilo que el Resumen del Inicio) */
-function Cifra({ etiqueta, icono: Icono, tono, valor, unidad, pie }: {
-  etiqueta: string; icono: React.ComponentType<{ className?: string }>; tono: TonoCifra; valor: string; unidad?: string; pie?: string
+/** Cifra del periodo: una celda de la franja de indicadores (DESIGN.md). El
+ *  tono y el ícono se aceptan pero ya no se pintan: ninguna cifra es un
+ *  incumplimiento. */
+function Cifra({ etiqueta, valor, unidad, pie }: {
+  etiqueta: string; icono?: React.ComponentType<{ className?: string }>; tono?: TonoCifra; valor: string; unidad?: string; pie?: string
 }) {
-  const t = TONO_CIFRA[tono]
-  return (
-    <div className="bg-card flex h-full flex-col gap-2 rounded-xl border border-border p-3.5 sm:p-4">
-      <span className="flex items-start justify-between gap-2">
-        <span className="text-[12px] leading-snug font-medium sm:text-[13px]">{etiqueta}</span>
-        <span className={cn('hidden size-8 shrink-0 items-center justify-center rounded-lg sm:flex', t.chip)}><Icono className="size-4" /></span>
-      </span>
-      <span className="flex items-baseline gap-1.5">
-        <span className={cn('text-[24px] leading-none font-bold tabular-nums sm:text-[28px]', t.texto)}>{valor}</span>
-        {unidad && <span className="text-muted-foreground text-[13px] font-medium">{unidad}</span>}
-      </span>
-      {pie && <span className="text-muted-foreground mt-auto line-clamp-2 text-[12px] leading-snug">{pie}</span>}
-    </div>
-  )
+  return <StatCard label={etiqueta} value={valor} unit={unidad} hint={pie} />
 }

@@ -4,7 +4,7 @@ import { metradoPorUnidad, textoPorUnidad, totalUnico } from '@/lib/metrados'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
-  FileText, Download, MapPin, Clock, Users, Camera, ShieldCheck, Loader2,
+  Download, MapPin, Clock, Users, Camera, ShieldCheck, Loader2,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
@@ -181,10 +181,7 @@ export function ParteInforme({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent size="xl" className="max-h-[calc(var(--vh)_*_94)]">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2.5">
-              <span className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
-                <FileText className="size-4.5" />
-              </span>
+            <DialogTitle>
               Parte diario del {fmtDate(order.work_date, 'long')}
             </DialogTitle>
             <DialogDescription>
@@ -194,7 +191,7 @@ export function ParteInforme({
 
           <div className="-mx-1 space-y-4 overflow-y-auto px-1">
             {/* Cabecera del documento */}
-            <div className="border-border grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl border p-4 text-[12.5px] sm:grid-cols-4">
+            <div className="border-border grid grid-cols-2 gap-x-6 gap-y-3 rounded-lg border p-4 text-[13px] sm:grid-cols-4">
               {[
                 ['Cuadrilla', order.crews?.name ?? '—'],
                 ['Estado', st?.label ?? '—'],
@@ -206,22 +203,22 @@ export function ParteInforme({
                 ['Evidencias', String(evidencias.data?.length ?? 0)],
               ].map(([k, v]) => (
                 <div key={String(k)}>
-                  <p className="text-muted-foreground text-[10.5px] tracking-wide uppercase">{k}</p>
+                  <p className="text-muted-foreground text-xs">{k}</p>
                   <p className="font-semibold">{v}</p>
                 </div>
               ))}
             </div>
 
             {order.notes && (
-              <div className="bg-muted/50 rounded-xl px-4 py-3 text-[12.5px]">
-                <p className="text-muted-foreground text-[10.5px] tracking-wide uppercase">Observaciones del parte</p>
+              <div className="bg-surface-subtle rounded-md px-4 py-3 text-[13px]">
+                <p className="text-muted-foreground text-xs">Observaciones del parte</p>
                 <p className="mt-0.5">{order.notes}</p>
               </div>
             )}
 
             {order.review_notes && (
-              <div className="bg-destructive/8 border-destructive/25 rounded-xl border px-4 py-3 text-[12.5px]">
-                <p className="text-destructive text-[10.5px] font-semibold tracking-wide uppercase">
+              <div className="bg-observado-bg border-observado rounded-md border-l-[3px] px-4 py-3 text-[13px]">
+                <p className="text-observado-ink text-xs font-semibold">
                   Observación del supervisor
                 </p>
                 <p className="mt-0.5">{order.review_notes}</p>
@@ -230,12 +227,12 @@ export function ParteInforme({
 
             {/* Actividades ejecutadas, con sus fotos */}
             <div>
-              <p className="text-muted-foreground mb-2 text-[11px] font-medium tracking-wide uppercase">
+              <p className="text-heading mb-2 text-[14px] font-semibold">
                 Actividades ejecutadas ({entries?.length ?? 0})
               </p>
 
               {!entries?.length ? (
-                <p className="text-muted-foreground border-border rounded-xl border border-dashed px-4 py-8 text-center text-[12.5px]">
+                <p className="text-muted-foreground border-border rounded-lg border border-dashed px-4 py-8 text-center text-[13px]">
                   El parte todavía no tiene registros.
                 </p>
               ) : (
@@ -243,14 +240,14 @@ export function ParteInforme({
                   {entries.map((e: any, i: number) => {
                     const fotos = porRegistro.get(e.id) ?? []
                     return (
-                      <li key={e.id} className="border-border rounded-xl border p-3.5">
+                      <li key={e.id} className="border-border rounded-lg border p-3.5">
                         <div className="flex flex-wrap items-start gap-3">
                           <span className="text-muted-foreground mt-0.5 text-[12px] font-semibold tabular-nums">
                             {i + 1}.
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="text-[13.5px] font-semibold">{e.activity_name}</p>
-                            <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px]">
+                            <p className="text-sm font-semibold">{e.activity_name}</p>
+                            <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
                               <span className="flex items-center gap-1">
                                 <MapPin className="size-3" />
                                 {e.section_name}
@@ -273,15 +270,15 @@ export function ParteInforme({
                             )}
                           </div>
                           <div className="text-right">
-                            <div className="text-[16px] font-bold tabular-nums leading-none">
+                            <div className="text-base leading-none font-semibold tabular-nums">
                               {fmtMetrado(e.quantity)}
                             </div>
-                            <div className="text-muted-foreground text-[10.5px]">{e.unit_symbol}</div>
+                            <div className="text-muted-foreground text-xs">{e.unit_symbol}</div>
                           </div>
                         </div>
 
                         {evidencias.isLoading ? (
-                          <p className="text-muted-foreground mt-2.5 text-[11.5px]">Cargando fotos…</p>
+                          <p className="text-muted-foreground mt-2.5 text-xs">Cargando fotos…</p>
                         ) : fotos.length ? (
                           <div className="mt-2.5 flex flex-wrap gap-2">
                             {fotos.map((f: any) => (
@@ -289,7 +286,7 @@ export function ParteInforme({
                                 key={f.id}
                                 onClick={() => setZoom(f)}
                                 title="Ver la foto en grande"
-                                className="group relative size-24 overflow-hidden rounded-lg border border-border transition-transform hover:scale-[1.03]"
+                                className="group hover:border-border-strong relative size-24 overflow-hidden rounded-md border border-border transition-colors"
                               >
                                 {f.url ? (
                                   /* eslint-disable-next-line @next/next/no-img-element */
@@ -301,19 +298,15 @@ export function ParteInforme({
                                   </span>
                                 )}
                                 <span className={cn(
-                                  'absolute inset-x-0 bottom-0 px-1 py-0.5 text-[8.5px] font-semibold text-white backdrop-blur-sm',
-                                  f.phase === 'antes' && 'bg-info/80',
-                                  f.phase === 'durante' && 'bg-warning/80',
-                                  f.phase === 'despues' && 'bg-success/80',
-                                  f.phase === 'general' && 'bg-black/60'
+                                  'absolute inset-x-0 bottom-0 bg-black/60 px-1 py-0.5 text-xs font-medium text-white'
                                 )}>
-                                  {rotuloDeFase(f, fotos).toUpperCase()}
+                                  {rotuloDeFase(f, fotos)}
                                 </span>
                               </button>
                             ))}
                           </div>
                         ) : (
-                          <p className="text-warning mt-2.5 text-[11.5px]">Sin evidencia fotográfica.</p>
+                          <p className="text-warning mt-2.5 text-xs">Sin evidencia fotográfica.</p>
                         )}
                       </li>
                     )
@@ -322,7 +315,7 @@ export function ParteInforme({
               )}
             </div>
 
-            <p className="text-muted-foreground border-border border-t pt-3 text-[11px]">
+            <p className="text-muted-foreground border-border border-t pt-3 text-xs">
               Documento generado desde SIGOV el {fmtDateTime(new Date())} por {profile.full_name}.
               Las fotografías llevan GPS, fecha y huella digital, y no se pueden alterar.
             </p>
@@ -362,7 +355,7 @@ export function ParteInforme({
                   </Badge>
                 </div>
                 {zoom.caption && <p className="text-[13px]">{zoom.caption}</p>}
-                <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[11.5px]">
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs">
                   <div>
                     <dt className="text-muted-foreground">Capturada</dt>
                     <dd className="font-medium">{fmtDateTime(zoom.taken_at)}</dd>

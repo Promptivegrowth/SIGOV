@@ -14,6 +14,7 @@ import { useSession } from '@/lib/hooks/use-session'
 import { useCuadrillasDelAlcance } from '@/lib/hooks/use-cuadrillas-alcance'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { EmptyState, SemaforoBadge, ProgressBar } from '@/components/shared/misc'
+import { StatStrip } from '@/components/shared/stat-card'
 import { Anillo } from '@/components/dashboard/anillo'
 import { Kpi, Pestanas, Segmentado, Etiqueta, BarraAvance } from '@/components/pci/ux-pci'
 
@@ -190,7 +191,7 @@ export function PciTableroClient() {
           etiqueta="Secciones del tablero"
           valor={vista}
           cambiar={setVista}
-          className="-mb-4 border-b-0 lg:-mb-6"
+          className="-mb-px border-b-0"
           opciones={[
             { v: 'resumen', t: 'Resumen' },
             { v: 'desglose', t: 'Responsables y zonas' },
@@ -201,17 +202,17 @@ export function PciTableroClient() {
 
       <PageBody className="space-y-4 lg:space-y-5">
         {/* ═══ Filtros: estrechan todo el tablero; plegados en el celular ═══ */}
-        <section className="bg-card rounded-xl border border-border" aria-label="Filtros del tablero">
+        <section className="bg-card rounded-lg border border-border" aria-label="Filtros del tablero">
           <button
             type="button"
             onClick={() => setFiltrosAbiertos((a) => !a)}
             aria-expanded={filtrosAbiertos}
             className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left lg:hidden"
           >
-            <span className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg"><SlidersHorizontal className="size-4" /></span>
+            <SlidersHorizontal className="text-muted-foreground size-4 shrink-0" aria-hidden />
             <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-semibold">Filtros{nFiltros > 0 && <span className="text-primary"> · {nFiltros} {nFiltros === 1 ? 'activo' : 'activos'}</span>}</span>
-              <span className="text-muted-foreground block truncate text-[12.5px]">{periodoTxt}</span>
+              <span className="block text-sm font-semibold">Filtros{nFiltros > 0 && <span className="text-primary"> · {nFiltros} {nFiltros === 1 ? 'activo' : 'activos'}</span>}</span>
+              <span className="text-muted-foreground block truncate text-[13px]">{periodoTxt}</span>
             </span>
             <ChevronDown className={cn('text-muted-foreground size-5 shrink-0 transition-transform', filtrosAbiertos && 'rotate-180')} aria-hidden />
           </button>
@@ -294,25 +295,25 @@ export function PciTableroClient() {
                 {Array.from({ length: 8 }).map((_, i) => <SkeletonKpi key={i} />)}
               </div>
             ) : (
-              <section aria-label="Cifras del periodo" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <StatStrip aria-label="Cifras del periodo" movil={2}>
                 <Kpi
                   etiqueta={pciElegido ? `Ítems del ${pciElegido.code}` : 'Ítems en el periodo'}
-                  icono={ListChecks} tono="azul"
+                  tono="gris"
                   valor={fmtNumber(Number(resumen?.total ?? 0))}
                   pie={pciElegido ? 'todo el PCI' : `del ${fmtDate(rango.from)} al ${fmtDate(rango.to)}`}
                 />
-                <Kpi etiqueta="Vencidos" icono={TriangleAlert} tono={Number(resumen?.vencidos ?? 0) > 0 ? 'rojo' : 'verde'}
+                <Kpi etiqueta="Vencidos" tono={Number(resumen?.vencidos ?? 0) > 0 ? 'rojo' : 'gris'}
                   valor={fmtNumber(Number(resumen?.vencidos ?? 0))} pie={`${fmtNumber(resumen?.por_vencer ?? 0)} por vencer`} />
-                <Kpi etiqueta="Pendientes" icono={ClipboardList} tono="ambar" valor={fmtNumber(Number(resumen?.pendientes ?? 0))} pie="sin empezar" />
-                <Kpi etiqueta="En atención" icono={CalendarClock} tono="info" valor={fmtNumber(Number(resumen?.en_atencion ?? 0))} pie="cuadrilla trabajando" />
+                <Kpi etiqueta="Pendientes" tono="gris" valor={fmtNumber(Number(resumen?.pendientes ?? 0))} pie="sin empezar" />
+                <Kpi etiqueta="En atención" tono="gris" valor={fmtNumber(Number(resumen?.en_atencion ?? 0))} pie="cuadrilla trabajando" />
                 {/* OBS 8: lo que espera revisión y lo conforme, aparte */}
-                <Kpi etiqueta="Por validar" icono={ListChecks} tono="info" valor={fmtNumber(Number(resumen?.levantados ?? 0))} pie="culminados, en revisión" />
-                <Kpi etiqueta="Conformes COVINCA" icono={ListChecks} tono="verde" valor={fmtNumber(Number(resumen?.validados ?? 0))} pie="con la conformidad" />
-                <Kpi etiqueta="Sin evidencia" icono={Camera} tono={Number(resumen?.sin_evidencia ?? 0) > 0 ? 'ambar' : 'verde'}
+                <Kpi etiqueta="Por validar" tono="gris" valor={fmtNumber(Number(resumen?.levantados ?? 0))} pie="culminados, en revisión" />
+                <Kpi etiqueta="Conformes COVINCA" tono="gris" valor={fmtNumber(Number(resumen?.validados ?? 0))} pie="con la conformidad" />
+                <Kpi etiqueta="Sin evidencia" tono="gris"
                   valor={fmtNumber(Number(resumen?.sin_evidencia ?? 0))} pie="abiertos y exigen foto" />
-                <Kpi etiqueta="Fotos observadas" icono={ImageOff} tono={Number(resumen?.fotos_observadas ?? 0) > 0 ? 'naranja' : 'verde'}
+                <Kpi etiqueta="Fotos observadas" tono="gris"
                   valor={fmtNumber(Number(resumen?.fotos_observadas ?? 0))} pie="COVINCA pide tomarlas de nuevo" />
-              </section>
+              </StatStrip>
             )}
 
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -331,7 +332,7 @@ export function PciTableroClient() {
                       tamano={112}
                       className="shrink-0 sm:hidden"
                     />
-                    <p className="text-muted-foreground text-[12.5px] leading-snug sm:text-center">
+                    <p className="text-muted-foreground text-[13px] leading-snug sm:text-center">
                       {Number(resumen?.vencidos ?? 0) > 0
                         ? `${fmtNumber(resumen.vencidos)} ítems pasaron su fecha límite.`
                         : 'Ningún ítem pasó su fecha límite.'}
@@ -420,11 +421,11 @@ export function PciTableroClient() {
 
         {/* ═══ Últimos agregados ══════════════════════════════════════════ */}
         {vista === 'ultimos' && (
-          <section className="bg-card overflow-hidden rounded-xl border border-border" aria-labelledby="ultimos-pci">
+          <section className="bg-card overflow-hidden rounded-lg border border-border" aria-labelledby="ultimos-pci">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
               <div className="min-w-0">
-                <h2 id="ultimos-pci" className="text-[15px] font-semibold">Últimos PCI agregados</h2>
-                <p className="text-muted-foreground text-[12.5px]">Los más recientes del periodo filtrado</p>
+                <h2 id="ultimos-pci" className="text-sm leading-5 font-semibold">Últimos PCI agregados</h2>
+                <p className="text-muted-foreground text-[13px]">Los más recientes del periodo filtrado</p>
               </div>
               <Button variant="outline" size="sm" asChild className="max-sm:min-h-11">
                 <Link href="/pci">
@@ -445,20 +446,20 @@ export function PciTableroClient() {
                     const st = PCI_ITEM_STATUS[i.status as keyof typeof PCI_ITEM_STATUS]
                     return (
                       <li key={i.id}>
-                        <Link href={`/pci/${i.pci_id ?? ''}`} className="hover:bg-secondary/40 flex flex-col gap-1.5 px-4 py-3">
+                        <Link href={`/pci/${i.pci_id ?? ''}`} className="hover:bg-surface-subtle flex flex-col gap-1.5 px-4 py-3">
                           <span className="flex flex-wrap items-center gap-2">
-                            <span className="text-[13.5px] font-semibold">{i.pci_code ?? '—'}</span>
-                            <span className="text-muted-foreground text-[12.5px]">· ítem {i.item_number}</span>
+                            <span className="font-mono text-[13px] font-medium">{i.pci_code ?? "—"}</span>
+                            <span className="text-muted-foreground text-[13px]">· ítem {i.item_number}</span>
                             <span className="ml-auto"><SemaforoBadge value={i.semaforo} days={i.days_left} /></span>
                           </span>
-                          <span className="line-clamp-2 text-[13.5px] leading-snug">{i.description}</span>
-                          <span className="text-muted-foreground text-[12px] leading-snug">
+                          <span className="line-clamp-2 text-[13px] leading-snug">{i.description}</span>
+                          <span className="text-muted-foreground text-xs leading-snug">
                             {i.activity_name ?? '—'} · plazo {i.term_days} d
                           </span>
-                          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
+                          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                             <span className="text-muted-foreground flex items-center gap-1"><Users className="size-3.5" />{i.crew_name ?? 'Sin asignar'}</span>
                             <span className="text-muted-foreground flex items-center gap-1"><Route className="size-3.5" />{i.section_name ?? '—'}{i.prog_start_txt ? ` · ${i.prog_start_txt}` : ''}</span>
-                            <Badge variant="outline" className={cn('ml-auto text-[12px]', st?.className)}>{st?.label ?? i.status}</Badge>
+                            <Badge variant="outline" className={cn('ml-auto text-xs', st?.className)}>{st?.label ?? i.status}</Badge>
                           </span>
                         </Link>
                       </li>
@@ -469,27 +470,27 @@ export function PciTableroClient() {
                 <div className="hidden overflow-x-auto border-t border-border lg:block">
                   <table className="w-full text-[13px]">
                     <thead>
-                      <tr className="text-muted-foreground border-b border-border text-left text-[12px]">
-                        <th className="px-5 py-2.5 font-medium">PCI</th>
-                        <th className="px-3 py-2.5 font-medium">Requerimiento</th>
-                        <th className="px-3 py-2.5 font-medium">Cuadrilla</th>
-                        <th className="px-3 py-2.5 font-medium">Tramo</th>
-                        <th className="px-3 py-2.5 font-medium">Vence</th>
-                        <th className="px-5 py-2.5 font-medium">Estado</th>
+                      <tr className="bg-surface-subtle text-text-secondary border-b border-border text-left text-xs">
+                        <th className="px-5 h-10 font-semibold">PCI</th>
+                        <th className="px-3 h-10 font-semibold">Requerimiento</th>
+                        <th className="px-3 h-10 font-semibold">Cuadrilla</th>
+                        <th className="px-3 h-10 font-semibold">Tramo</th>
+                        <th className="px-3 h-10 font-semibold">Vence</th>
+                        <th className="px-5 h-10 font-semibold">Estado</th>
                       </tr>
                     </thead>
                     <tbody>
                       {ultimos.map((i: any) => (
-                        <tr key={i.id} className="hover:bg-secondary/40 border-b border-border/60 last:border-0">
+                        <tr key={i.id} className="hover:bg-surface-subtle border-b border-border last:border-0">
                           <td className="px-5 py-2.5 whitespace-nowrap">
-                            <Link href={`/pci/${i.pci_id ?? ''}`} className="font-semibold hover:underline">
+                            <Link href={`/pci/${i.pci_id ?? ''}`} className="font-mono font-medium hover:underline">
                               {i.pci_code ?? '—'}
                             </Link>
-                            <span className="text-muted-foreground block text-[12px]">ítem {i.item_number}</span>
+                            <span className="text-muted-foreground block text-xs">ítem {i.item_number}</span>
                           </td>
                           <td className="max-w-[320px] px-3 py-2.5">
                             <span className="block truncate">{i.description}</span>
-                            <span className="text-muted-foreground block truncate text-[12px]">
+                            <span className="text-muted-foreground block truncate text-xs">
                               {i.activity_name ?? '—'} · plazo {i.term_days} d
                             </span>
                           </td>
@@ -497,7 +498,7 @@ export function PciTableroClient() {
                           <td className="text-muted-foreground px-3 py-2.5">
                             {i.section_name ?? '—'}
                             {i.prog_start_txt && (
-                              <span className="block text-[12px]">{i.prog_start_txt}</span>
+                              <span className="block text-xs">{i.prog_start_txt}</span>
                             )}
                           </td>
                           <td className="px-3 py-2.5 whitespace-nowrap">
@@ -523,7 +524,7 @@ export function PciTableroClient() {
 
         {/* ═══ Acciones rápidas ═════════════════════════════════════════ */}
         <section aria-labelledby="acciones-rapidas">
-          <h2 id="acciones-rapidas" className="text-muted-foreground mb-2 px-1 text-[12.5px] font-semibold tracking-wide uppercase">
+          <h2 id="acciones-rapidas" className="mb-3 text-base leading-6 font-semibold">
             Acciones rápidas
           </h2>
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -536,16 +537,16 @@ export function PciTableroClient() {
               <Link
                 key={a.href + a.titulo}
                 href={a.href}
-                className="group bg-card hover:border-primary/40 flex min-h-16 items-start gap-3 rounded-xl border border-border p-3 transition-all hover:shadow-sm sm:p-4"
+                className="group bg-card hover:bg-surface-subtle flex min-h-16 items-start gap-3 rounded-lg border border-border p-3 transition-colors sm:p-4"
               >
-                <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
-                  <a.icon className="size-4.5" />
+                <span className="text-muted-foreground mt-0.5 shrink-0">
+                  <a.icon className="size-4" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] leading-snug font-semibold">{a.titulo}</span>
-                  <span className="text-muted-foreground hidden text-[12px] leading-snug sm:block">{a.detalle}</span>
+                  <span className="text-muted-foreground hidden text-xs leading-snug sm:block">{a.detalle}</span>
                 </span>
-                <ArrowRight className="text-muted-foreground mt-1 hidden size-4 shrink-0 transition-transform group-hover:translate-x-0.5 sm:block" />
+                <ArrowRight className="text-muted-foreground mt-1 hidden size-4 shrink-0 transition-transform sm:block" />
               </Link>
             ))}
           </div>
@@ -559,7 +560,7 @@ export function PciTableroClient() {
 function Campo({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-muted-foreground text-[12px] font-medium">{label}</span>
+      <span className="text-muted-foreground text-xs font-medium">{label}</span>
       {children}
     </label>
   )
@@ -567,9 +568,9 @@ function Campo({ label, children }: { label: string; children: React.ReactNode }
 
 function Tarjeta({ titulo, nota, className, children }: { titulo: string; nota?: string; className?: string; children: React.ReactNode }) {
   return (
-    <section className={cn('bg-card min-w-0 rounded-xl border border-border p-4 sm:p-5', className)}>
-      <h2 className="text-[15px] font-semibold">{titulo}</h2>
-      {nota && <p className="text-muted-foreground mb-3 text-[12.5px] leading-snug">{nota}</p>}
+    <section className={cn('bg-card min-w-0 rounded-lg border border-border p-4 sm:p-5', className)}>
+      <h2 className="text-sm leading-5 font-semibold">{titulo}</h2>
+      {nota && <p className="text-muted-foreground mb-3 text-[13px] leading-snug">{nota}</p>}
       {children}
     </section>
   )
@@ -592,12 +593,12 @@ function TablaCumplimiento({
   className?: string
 }) {
   return (
-    <section className={cn('bg-card min-w-0 overflow-hidden rounded-xl border border-border', className)}>
+    <section className={cn('bg-card min-w-0 overflow-hidden rounded-lg border border-border', className)}>
       <div className="flex items-start gap-3 px-4 py-3 sm:px-5">
-        <span className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg"><Icono className="size-4" /></span>
+        
         <div className="min-w-0">
-          <h2 className="text-[15px] font-semibold">{titulo}</h2>
-          <p className="text-muted-foreground text-[12.5px]">{descripcion}</p>
+          <h2 className="text-sm leading-5 font-semibold">{titulo}</h2>
+          <p className="text-muted-foreground text-[13px]">{descripcion}</p>
         </div>
       </div>
       {cargando ? (
@@ -613,7 +614,7 @@ function TablaCumplimiento({
               return (
                 <li key={f.clave} className="px-4 py-3">
                   <div className="flex items-start justify-between gap-2">
-                    <span className="min-w-0 text-[13.5px] leading-snug font-medium">{f.nombre}</span>
+                    <span className="min-w-0 text-[13px] leading-snug font-medium">{f.nombre}</span>
                     {venc > 0
                       ? <Etiqueta tono="rojo">{fmtNumber(venc)} {venc === 1 ? 'vencido' : 'vencidos'}</Etiqueta>
                       : <Etiqueta tono="verde">Sin vencidos</Etiqueta>}
@@ -622,7 +623,7 @@ function TablaCumplimiento({
                     <BarraAvance valor={Number(f.cumplimiento)} className="flex-1" tono={Number(f.cumplimiento) >= 100 ? 'verde' : venc > 0 ? 'rojo' : 'verde'} />
                     <span className="w-12 shrink-0 text-right text-[13px] font-semibold tabular-nums">{fmtNumber(Number(f.cumplimiento))} %</span>
                   </div>
-                  <p className="text-muted-foreground mt-1 text-[12px]">{fmtNumber(f.total)} ítems · {fmtNumber(f.atendidos)} levantados</p>
+                  <p className="text-muted-foreground mt-1 text-xs">{fmtNumber(f.total)} ítems · {fmtNumber(f.atendidos)} levantados</p>
                 </li>
               )
             })}
@@ -631,19 +632,19 @@ function TablaCumplimiento({
           <div className="hidden overflow-x-auto border-t border-border lg:block">
             <table className="w-full text-[13px]">
               <thead>
-                <tr className="text-muted-foreground border-b border-border text-left text-[12px]">
-                  <th className="px-5 py-2.5 font-medium">Nombre</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Total</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Vencidos</th>
-                  <th className="px-5 py-2.5 font-medium">% cumplimiento</th>
+                <tr className="bg-surface-subtle text-text-secondary border-b border-border text-left text-xs">
+                  <th className="px-5 h-10 font-semibold">Nombre</th>
+                  <th className="px-3 h-10 text-right font-semibold">Total</th>
+                  <th className="px-3 h-10 text-right font-semibold">Vencidos</th>
+                  <th className="px-5 h-10 font-semibold">% cumplimiento</th>
                 </tr>
               </thead>
               <tbody>
                 {filas.map((f) => (
-                  <tr key={f.clave} className="hover:bg-secondary/40 border-b border-border/60 last:border-0">
+                  <tr key={f.clave} className="hover:bg-surface-subtle border-b border-border last:border-0">
                     <td className="max-w-[240px] px-5 py-2.5">
                       <span className="block truncate font-medium" title={f.nombre}>{f.nombre}</span>
-                      <span className="text-muted-foreground block text-[12px]">
+                      <span className="text-muted-foreground block text-xs">
                         {fmtNumber(f.atendidos)} levantados
                       </span>
                     </td>

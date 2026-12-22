@@ -48,7 +48,7 @@ export function HistorialDelParte({ orderId, estado, revisadoEn }: { orderId: st
   const ultima = Math.max(...filas.map((f) => f.version))
 
   return (
-    <div className="bg-card rounded-xl border px-4 py-3">
+    <div className="bg-card rounded-lg border px-4 py-3">
       <button onClick={() => setAbierto((v) => !v)} className="flex w-full items-center gap-2 text-left">
         <History className="text-muted-foreground size-4" />
         <span className="flex-1 text-[13px] font-semibold">Historial del reporte</span>
@@ -65,7 +65,7 @@ export function HistorialDelParte({ orderId, estado, revisadoEn }: { orderId: st
             <li key={`${v.at}-${i}`} className="flex gap-2.5">
               <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', color)} />
               <div className="min-w-0">
-                <p className="text-[12.5px] font-medium">{titulo}</p>
+                <p className="text-[13px] font-medium">{titulo}</p>
                 <p className="text-muted-foreground text-[12px]">
                   {[fechaHora(v.at), v.por,
                     // Ronda 7 (SUP-06): el metrado por unidad («0,50 m³ · 1 und»), nunca una suma de unidades distintas («metrado 2»)

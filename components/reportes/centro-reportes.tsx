@@ -19,6 +19,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { Kpi } from '@/components/gestion/gestion-nav'
+import { StatStrip } from '@/components/shared/stat-card'
+import { Badge } from '@/components/ui/badge'
 import { cn, fmtDate, fmtDateTime, fmtNumber, toISODate, addDays } from '@/lib/utils'
 import { pdfBlob, excelBlob, guardarArchivo, nombreCliente, type ReportMeta } from '@/lib/reports'
 import { fotosOficiales, capturaDesconocida } from '@/lib/fotos-oficiales'
@@ -442,8 +444,8 @@ export function CentroReportes() {
       <PageHeader title="Centro de reportes" description="Generación y descarga de informes filtrados" />
       <PageBody className="space-y-4">
         {role !== 'ing_seguridad' && permitidas.data?.includes('pci') && (
-          <Link href="/reportes/expediente" className="bg-card hover:border-primary/40 flex items-center gap-3 rounded-xl border border-border px-4 py-2.5 text-[13px] transition-colors">
-            <PackageOpen className="text-primary size-5" />
+          <Link href="/reportes/expediente" className="bg-card hover:bg-surface-subtle flex items-center gap-3 rounded-lg border border-border px-4 py-2.5 text-[13px] transition-colors">
+            <PackageOpen className="text-muted-foreground size-4" />
             <span className="flex-1"><strong>Exportar expediente PCI</strong> <span className="text-muted-foreground">· carpetas PCI › plazo › ítem con fotos ITEM_n(1)(2)(3), manifiesto e historial</span></span>
             <ChevronRight className="text-muted-foreground size-4" />
           </Link>
@@ -451,17 +453,17 @@ export function CentroReportes() {
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-4">
             {/* Familias */}
-            <div role="tablist" aria-label="Familia de reporte" className="bg-card no-scrollbar flex w-0 min-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border p-1 lg:w-auto lg:flex-wrap lg:overflow-visible">
+            <div role="tablist" aria-label="Familia de reporte" className="no-scrollbar flex w-0 min-w-full items-center gap-4 overflow-x-auto border-b border-border lg:w-auto lg:flex-wrap lg:overflow-visible">
               {principales.map((x) => (
                 <button key={x.key} type="button" role="tab" aria-selected={x.key === fam.key} onClick={() => x.key !== fam.key && irAFamilia(x.key)}
-                  className={cn('flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold whitespace-nowrap transition-colors lg:min-h-0',
-                    x.key === fam.key ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-secondary')}>
-                  <x.icono className="size-4" />{x.label}
+                  className={cn('-mb-px flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 lg:min-h-10',
+                    x.key === fam.key ? 'border-primary text-primary font-semibold' : 'border-transparent text-text-secondary font-medium hover:text-foreground')}>
+                  {x.label}
                 </button>
               ))}
               {extras.length > 0 && (
                 <Select value={fam.extra ? fam.key : '__'} onValueChange={(v) => v !== '__' && v !== fam.key && irAFamilia(v)}>
-                  <SelectTrigger className={cn('h-9 w-auto min-w-36 shrink-0 border-0 text-[13px] font-semibold max-lg:h-11', fam.extra ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}>
+                  <SelectTrigger className={cn('h-9 w-auto min-w-36 shrink-0 border-0 bg-transparent text-sm max-lg:h-11', fam.extra ? 'text-primary font-semibold' : 'text-text-secondary font-medium')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -473,9 +475,9 @@ export function CentroReportes() {
             </div>
 
             {/* KPIs: de la misma consulta filtrada */}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatStrip movil={2}>
               {fam.kpis(filtradas).map((k) => <Kpi key={k.t} icono={k.i} valor={datos.isLoading ? '…' : k.v} etiqueta={k.t} tono={k.tono} />)}
-            </div>
+            </StatStrip>
 
             {/* Búsqueda y salidas */}
             <div className="grid grid-cols-6 items-center gap-2 sm:flex sm:flex-wrap">
@@ -484,23 +486,23 @@ export function CentroReportes() {
                 <Input defaultValue={f.q} key={fam.key} placeholder={fam.buscar} className="h-10 pl-9"
                   onChange={(e) => { const v = e.target.value; setPedida('…'); window.clearTimeout((window as any).__qRep); (window as any).__qRep = window.setTimeout(() => poner({ q: v || null }), 300) }} />
               </div>
-              <Button variant="outline" onClick={abrirPrevia} className="text-info border-info/40 col-span-3"><Eye className="size-4" />Vista previa</Button>
-              <Button variant="outline" onClick={() => exportar('excel')} disabled={ocupado} className="col-span-3"><FileSpreadsheet className="text-success size-4" />Exportar Excel</Button>
-              <Button variant="outline" onClick={() => exportar('pdf')} disabled={ocupado} className="text-destructive col-span-2 px-2 sm:px-4"><FileText className="size-4" />PDF</Button>
+              <Button variant="outline" onClick={abrirPrevia} className="col-span-3"><Eye className="size-4" />Vista previa</Button>
+              <Button variant="outline" onClick={() => exportar('excel')} disabled={ocupado} className="col-span-3"><FileSpreadsheet className="size-4" />Exportar Excel</Button>
+              <Button variant="outline" onClick={() => exportar('pdf')} disabled={ocupado} className="col-span-2 px-2 sm:px-4"><FileText className="size-4" />PDF</Button>
               <Button variant="outline" onClick={() => exportar('jpg')} disabled={ocupado || !hayFotos}
-                title={hayFotos ? 'Lámina JPG con las fotos oficiales' : 'Sin evidencias en lo filtrado'} className="text-info col-span-2 px-2 sm:px-4"><ImageIcon className="size-4" />Panel JPG</Button>
+                title={hayFotos ? 'Lámina JPG con las fotos oficiales' : 'Sin evidencias en lo filtrado'} className="col-span-2 px-2 sm:px-4"><ImageIcon className="size-4" />Panel JPG</Button>
               <Button variant="outline" onClick={() => exportar('mapa')} disabled={ocupado || !hayPuntos}
-                title={hayPuntos ? 'GeoJSON con los puntos georreferenciados' : 'Sin coordenadas en lo filtrado'} className="text-info col-span-2 px-2 sm:px-4"><MapPin className="size-4" />Mapa</Button>
+                title={hayPuntos ? 'GeoJSON con los puntos georreferenciados' : 'Sin coordenadas en lo filtrado'} className="col-span-2 px-2 sm:px-4"><MapPin className="size-4" />Mapa</Button>
             </div>
 
             {/* Filtros: en el celular, plegados tras un botón con el resumen a la vista */}
             <div className="flex items-center gap-2 lg:hidden">
               <Button variant="outline" className="shrink-0" aria-expanded={verFiltros} onClick={() => setVerFiltros((v) => !v)}>
                 <SlidersHorizontal className="size-4" />Filtros
-                {nFiltros > 2 && <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-[12px] font-bold">{nFiltros - 2}</span>}
+                {nFiltros > 2 && <span className="bg-primary text-primary-foreground rounded-sm px-1.5 text-[12px] font-semibold tabular-nums">{nFiltros - 2}</span>}
                 <ChevronDown className={cn('size-4 transition-transform', verFiltros && 'rotate-180')} />
               </Button>
-              <p className="text-muted-foreground min-w-0 flex-1 truncate text-[12.5px]">
+              <p className="text-muted-foreground min-w-0 flex-1 truncate text-[13px]">
                 {fam.sinFechas ? 'Registro maestro vigente' : `${fmtDate(f.desde)} – ${fmtDate(f.hasta)}`}
                 {f.estado && ` · ${fam.estados?.find((e) => e[0] === f.estado)?.[1] ?? ''}`}
               </p>
@@ -555,7 +557,7 @@ export function CentroReportes() {
                         Todo
                       </label>
                       {columnasPantalla.some((c) => c.orden) && (
-                        <label className="text-muted-foreground ml-auto flex min-h-11 items-center gap-1.5 text-[12.5px]">
+                        <label className="text-muted-foreground ml-auto flex min-h-11 items-center gap-1.5 text-[13px]">
                           <ArrowUpDown className="size-3.5" />
                           <select aria-label="Ordenar por" value={orden ? `${orden.k}|${orden.asc ? 'a' : 'd'}` : ''}
                             onChange={(e) => { const [k, d] = e.target.value.split('|'); setOrden(k ? { k, asc: d === 'a' } : null) }}
@@ -604,14 +606,14 @@ export function CentroReportes() {
                   </div>
                   <div className="hidden overflow-x-auto lg:block">
                     <table className="w-full text-[13px]">
-                      <thead className="bg-secondary/50 text-left">
+                      <thead className="bg-surface-subtle text-text-secondary text-left text-xs">
                         <tr>
-                          <th className="w-10 px-3 py-2.5">
+                          <th className="h-10 w-10 px-3">
                             <input type="checkbox" aria-label="Seleccionar todo" checked={todasMarcadas}
                               onChange={() => setSeleccion(todasMarcadas ? new Set() : new Set(ordenadas.map((r) => indice.get(r)!)))} />
                           </th>
                           {columnasPantalla.map((c) => (
-                            <th key={c.k} className={cn('px-3 py-2.5 font-semibold whitespace-nowrap', c.alinear === 'right' && 'text-right', c.alinear === 'center' && 'text-center')}>
+                            <th key={c.k} className={cn('h-10 px-3 font-semibold whitespace-nowrap', c.alinear === 'right' && 'text-right', c.alinear === 'center' && 'text-center')}>
                               {c.orden ? (
                                 <button className="inline-flex items-center gap-1" onClick={() => setOrden(orden?.k === c.k ? { k: c.k, asc: !orden.asc } : { k: c.k, asc: true })}>
                                   {c.t}<ArrowUpDown className={cn('size-3.5', orden?.k === c.k ? 'text-primary' : 'text-muted-foreground')} />
@@ -619,14 +621,14 @@ export function CentroReportes() {
                               ) : c.t}
                             </th>
                           ))}
-                          <th className="px-3 py-2.5 text-center font-semibold">Acciones</th>
+                          <th className="h-10 px-3 text-center font-semibold">Acciones</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
                         {visibles.map((r) => {
                           const i = indice.get(r)!
                           return (
-                            <tr key={i} className={cn('hover:bg-secondary/30', seleccion.has(i) && 'bg-primary/5')}>
+                            <tr key={i} className={cn('hover:bg-surface-subtle h-10 transition-colors duration-150', seleccion.has(i) && 'bg-primary/5')}>
                               <td className="px-3 py-2"><input type="checkbox" aria-label="Seleccionar" checked={seleccion.has(i)}
                                 onChange={() => { const n = new Set(seleccion); n.has(i) ? n.delete(i) : n.add(i); setSeleccion(n) }} /></td>
                               {columnasPantalla.map((c) => (
@@ -655,7 +657,7 @@ export function CentroReportes() {
                   </select> por página
                 </span>
                 <Paginas pagina={pagina} paginas={paginas} ir={setPagina} />
-                <span className="bg-secondary rounded-md px-3 py-1 tabular-nums">{fmtNumber(visibles.length)} de {fmtNumber(ordenadas.length)}</span>
+                <span className="text-text-secondary px-1 tabular-nums">{fmtNumber(visibles.length)} de {fmtNumber(ordenadas.length)}</span>
               </div>
             )}
           </div>
@@ -664,32 +666,32 @@ export function CentroReportes() {
           <div className="space-y-4">
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-[15px]">
+                <CardTitle className="text-sm">
                   <button type="button" aria-expanded={verAlcance} onClick={() => setVerAlcance((v) => !v)}
                     className="flex w-full items-center gap-2 text-left max-xl:min-h-11 xl:pointer-events-none">
-                    <Target className="text-primary size-5" />Alcance
-                    <span className="text-muted-foreground ml-auto text-[12.5px] font-normal">{fmtNumber(elegidas.length)} {seleccion.size ? 'seleccionados' : 'filtrados'}</span>
+                    <Target className="text-muted-foreground size-4" />Alcance
+                    <span className="text-muted-foreground ml-auto text-[13px] font-normal">{fmtNumber(elegidas.length)} {seleccion.size ? 'seleccionados' : 'filtrados'}</span>
                     <ChevronDown className={cn('text-muted-foreground size-4 transition-transform xl:hidden', verAlcance && 'rotate-180')} />
                   </button>
                 </CardTitle>
               </CardHeader>
-              <CardContent className={cn('space-y-3 text-[12.5px]', !verAlcance && 'max-xl:hidden')}>
+              <CardContent className={cn('space-y-3 text-[13px]', !verAlcance && 'max-xl:hidden')}>
                 <div>
                   <p className="flex items-center gap-2 font-semibold"><Filter className="size-4" />Filtros aplicados
-                    <span className="bg-success/12 text-success ml-auto rounded-full px-2 py-0.5 text-[12px]">{nFiltros} filtros</span></p>
+                    <Badge className="ml-auto">{nFiltros} filtros</Badge></p>
                   <ul className="text-muted-foreground mt-1 space-y-0.5 pl-6">{aplicados.map((a) => <li key={a}>{a}</li>)}</ul>
                 </div>
                 <Dato i={User} t="Usuario" v={usuario} />
                 <Dato i={CalendarDays} t="Corte" v={fmtDateTime(corte)} />
                 <Dato i={Building2} t="Cliente" v={cliente} />
                 <Dato i={Layers} t="Registros" v={`${fmtNumber(elegidas.length)}${seleccion.size ? ' seleccionados' : ' filtrados'}`} />
-                <p className="bg-info/8 text-info flex gap-2 rounded-lg p-2.5"><Info className="mt-0.5 size-4 shrink-0" />La exportación respeta los filtros aplicados y los permisos del usuario.</p>
+                <p className="bg-info-bg text-info-ink flex gap-2 rounded-md border-l-[3px] border-l-info p-2.5"><Info className="mt-0.5 size-4 shrink-0" />La exportación respeta los filtros aplicados y los permisos del usuario.</p>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-[15px]"><Layers className="text-primary size-5" />Historial de exportaciones</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><Layers className="text-muted-foreground size-4" />Historial de exportaciones</CardTitle></CardHeader>
               <CardContent className="p-0">
-                {(historial.data ?? []).length === 0 ? <p className="text-muted-foreground px-4 pb-4 text-[12.5px]">Aún no exportas nada desde aquí.</p> : (
+                {(historial.data ?? []).length === 0 ? <p className="text-muted-foreground px-4 pb-4 text-[13px]">Aún no exportas nada desde aquí.</p> : (
                   <ul className="divide-y divide-border">
                     {(historial.data ?? []).map((e) => {
                       const F = FORMATO[e.formato as Formato] ?? FORMATO.pdf
@@ -697,7 +699,7 @@ export function CentroReportes() {
                       const familia = FAMILIAS.find((x) => x.key === e.familia)?.label ?? e.familia
                       return (
                         <li key={e.id} className="flex items-center gap-2.5 px-4 py-2.5 text-[12px]" title={e.filtros_texto ?? ''}>
-                          <span className={cn('grid size-8 shrink-0 place-items-center rounded-lg', F.c)}><F.i className="size-4" /></span>
+                          <F.i aria-hidden className="text-muted-foreground size-4 shrink-0" />
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold">{new Date(e.created_at).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })} · {F.t}</p>
                             {/* Ronda 7 (R7-REP-02): exportados, aparte del universo filtrado y de la selección */}
@@ -707,18 +709,18 @@ export function CentroReportes() {
                           </div>
                           {e.estado === 'listo' ? (
                             <>
-                              <span className="bg-success/12 text-success rounded-full px-2 py-0.5 font-semibold">Listo</span>
-                              <button type="button" onClick={() => descargar(e)} className="text-info flex items-center gap-1 font-semibold hover:underline max-lg:min-h-11"><Download className="size-3.5" />Descargar</button>
+                              <Badge variant="success">Listo</Badge>
+                              <button type="button" onClick={() => descargar(e)} className="text-primary flex items-center gap-1 font-medium hover:underline max-lg:min-h-11"><Download className="size-3.5" />Descargar</button>
                             </>
                           ) : e.estado === 'en_proceso' && !viejo ? (
                             <>
-                              <span className="bg-info/10 text-info flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold"><Loader2 className="size-3 animate-spin" />En proceso</span>
+                              <Badge variant="info"><Loader2 className="animate-spin" />En proceso</Badge>
                               {progreso?.id === e.id && <button type="button" onClick={() => { cancelar.current = e.id }} className="text-muted-foreground hover:text-foreground grid place-items-center max-lg:size-11" title="Cancelar" aria-label="Cancelar"><X className="size-3.5" /></button>}
                             </>
                           ) : (
-                            <span className={cn('rounded-full px-2 py-0.5 font-semibold', e.estado === 'error' ? 'bg-destructive/10 text-destructive' : 'bg-secondary text-muted-foreground')} title={e.error ?? ''}>
+                            <Badge variant={e.estado === 'error' ? 'danger' : 'neutral'} title={e.error ?? ''}>
                               {e.estado === 'error' ? 'Error' : e.estado === 'cancelado' ? 'Cancelada' : e.estado === 'expirado' ? 'Expirada' : 'Interrumpida'}
-                            </span>
+                            </Badge>
                           )}
                         </li>
                       )
@@ -738,9 +740,9 @@ export function CentroReportes() {
             <DialogDescription>{previa?.estado === 'cargando' ? 'Cargando la consulta…' : `${fmtNumber(elegidas.length)} registros · corte ${fmtDateTime(corte)} · ${aplicados.join(' · ')}`}</DialogDescription>
           </DialogHeader>
           {previa?.estado === 'cargando' ? <div className="grid h-40 place-items-center" role="status"><span className="text-muted-foreground flex items-center gap-2 text-[13px]"><Loader2 className="text-primary size-5 animate-spin" />Armando la vista previa…</span></div>
-            : previa?.estado === 'vacia' ? <div className="text-muted-foreground grid h-40 place-items-center text-center text-[13px]"><span><strong className="text-foreground block text-[15px]">0 registros</strong>Sin registros con estos filtros: no hay nada que previsualizar.</span></div>
+            : previa?.estado === 'vacia' ? <div className="text-muted-foreground grid h-40 place-items-center text-center text-[13px]"><span><strong className="text-foreground block text-sm">0 registros</strong>Sin registros con estos filtros: no hay nada que previsualizar.</span></div>
             : previa?.estado === 'error' ? (
-              <div role="alert" className="bg-destructive/10 text-destructive space-y-2 rounded-lg p-4 text-[13px]">
+              <div role="alert" className="bg-danger-bg text-danger-ink space-y-2 rounded-md border-l-[3px] border-l-destructive p-4 text-[13px]">
                 <p className="font-semibold">No se pudo mostrar la vista previa.</p><p>{previa.error}</p>
                 <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => void abrirPrevia()}>Reintentar</Button>
                   <Button size="sm" variant="outline" onClick={() => { cerrarPrevia(); exportar('pdf') }}>Descargar el PDF</Button></div>
@@ -749,13 +751,13 @@ export function CentroReportes() {
               <>
                 {previa.kpis.length > 0 && (
                   <div className="flex flex-wrap gap-2">
-                    {previa.kpis.map((k) => <span key={k.t} className="bg-secondary rounded-md px-2.5 py-1 text-[12px]"><strong className="tabular-nums">{k.v}</strong> <span className="text-muted-foreground">{k.t}</span></span>)}
+                    {previa.kpis.map((k) => <span key={k.t} className="bg-surface-subtle rounded-sm border border-border px-2 py-0.5 text-[12px]"><strong className="tabular-nums">{k.v}</strong> <span className="text-muted-foreground">{k.t}</span></span>)}
                   </div>
                 )}
                 <div className="max-h-[calc(var(--vh)_*_55)] overflow-auto rounded-lg border border-border" data-vista-previa>
                   <table className="w-full text-[12px]">
-                    <thead className="bg-muted sticky top-0 z-[1]"><tr>
-                      {columnasExport.map((c) => <th key={c.k} className={cn('text-muted-foreground px-2.5 py-2 text-left font-semibold whitespace-nowrap', c.alinear === 'right' && 'text-right', c.alinear === 'center' && 'text-center')}>{c.t}</th>)}
+                    <thead className="bg-surface-subtle sticky top-0 z-[1]"><tr>
+                      {columnasExport.map((c) => <th key={c.k} className={cn('text-text-secondary h-10 px-2.5 text-left text-xs font-semibold whitespace-nowrap', c.alinear === 'right' && 'text-right', c.alinear === 'center' && 'text-center')}>{c.t}</th>)}
                     </tr></thead>
                     <tbody className="divide-y divide-border">
                       {previa.filas.map((f, i) => (
@@ -768,7 +770,7 @@ export function CentroReportes() {
                 </div>
                 <p className="text-muted-foreground text-[12px]">{fmtNumber(Math.min(elegidas.length, 300))} de {fmtNumber(elegidas.length)} {elegidas.length === 1 ? 'registro' : 'registros'} · mismas columnas que el PDF y el Excel.{elegidas.length > 300 ? ' La exportación los incluye todos.' : ''}</p>
                 <div className="flex flex-wrap justify-end gap-2">
-                  <Button variant="outline" onClick={() => { cerrarPrevia(); exportar('excel') }}><FileSpreadsheet className="text-success size-4" />Exportar Excel</Button>
+                  <Button variant="outline" onClick={() => { cerrarPrevia(); exportar('excel') }}><FileSpreadsheet className="size-4" />Exportar Excel</Button>
                   <Button onClick={() => { cerrarPrevia(); exportar('pdf') }}><FileText className="size-4" />Exportar PDF</Button>
                 </div>
               </>
@@ -783,7 +785,7 @@ function Campo({ icono: I, t, children }: { icono: any; t: string; children: Rea
   return (
     <label className="bg-card flex min-w-0 items-center gap-2 rounded-lg border border-border px-3 py-1.5">
       <I className="text-muted-foreground size-4 shrink-0" />
-      <span className="flex min-w-0 flex-1 flex-col"><span className="text-[12px] font-semibold">{t}</span>{children}</span>
+      <span className="flex min-w-0 flex-1 flex-col"><span className="text-text-secondary text-[12px] font-medium">{t}</span>{children}</span>
     </label>
   )
 }
@@ -807,7 +809,7 @@ function AccionesTarjeta({ fam, r, rol }: { fam: Familia; r: any; rol: string })
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       {items.map((x) => (
-        <Link key={x.t} href={x.href} className="bg-card hover:bg-secondary text-primary inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-[13px] font-semibold">
+        <Link key={x.t} href={x.href} className="bg-card hover:bg-surface-subtle text-primary inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-[13px] font-semibold">
           <x.i className="size-4" />{x.t}
         </Link>
       ))}
@@ -821,15 +823,15 @@ function Acciones({ fam, r, rol }: { fam: Familia; r: any; rol: string }) {
   return (
     <div className="relative flex items-center justify-center gap-1">
       {items.map((x) => (
-        <Link key={x.t} href={x.href} title={x.t} className="hover:bg-secondary hidden size-8 place-items-center rounded-md border border-border md:grid"><x.i className="size-4" /></Link>
+        <Link key={x.t} href={x.href} title={x.t} className="hover:bg-surface-subtle text-text-secondary hover:text-foreground hidden size-8 place-items-center rounded-md md:grid"><x.i className="size-4" /></Link>
       ))}
-      <button onClick={() => setAbierto(!abierto)} className="hover:bg-secondary grid size-8 place-items-center rounded-md" aria-label="Más acciones"><MoreVertical className="size-4" /></button>
+      <button onClick={() => setAbierto(!abierto)} className="hover:bg-surface-subtle grid size-8 place-items-center rounded-md" aria-label="Más acciones"><MoreVertical className="size-4" /></button>
       {abierto && (
         <>
           <button className="fixed inset-0 z-10 cursor-default" onClick={() => setAbierto(false)} aria-label="Cerrar" />
-          <div className="bg-popover absolute top-9 right-0 z-20 w-48 rounded-lg border border-border p-1 shadow-lg">
+          <div className="bg-popover absolute top-9 right-0 z-20 w-48 rounded-lg border border-border p-1 shadow-overlay">
             {items.map((x) => (
-              <Link key={x.t} href={x.href} className="hover:bg-secondary flex items-center gap-2 rounded-md px-2.5 py-2 text-[13px]"><x.i className="size-4" />{x.t}</Link>
+              <Link key={x.t} href={x.href} className="hover:bg-surface-subtle flex items-center gap-2 rounded-md px-2.5 py-2 text-[13px]"><x.i className="size-4" />{x.t}</Link>
             ))}
           </div>
         </>
@@ -846,14 +848,14 @@ function Paginas({ pagina, paginas, ir }: { pagina: number; paginas: number; ir:
     else if (nums[nums.length - 1] !== '…') nums.push('…')
   }
   const B = ({ p, children, off, extremo }: { p: number; children: React.ReactNode; off?: boolean; extremo?: boolean }) => (
-    <button type="button" disabled={off} onClick={() => ir(p)} className={cn('hover:bg-secondary grid size-8 place-items-center rounded-md disabled:opacity-40 max-lg:size-11', extremo && 'max-sm:hidden')}>{children}</button>
+    <button type="button" disabled={off} onClick={() => ir(p)} className={cn('hover:bg-surface-subtle grid size-8 place-items-center rounded-md disabled:opacity-40 max-lg:size-11', extremo && 'max-sm:hidden')}>{children}</button>
   )
   return (
     <div className="flex flex-wrap items-center gap-0.5">
       <B p={0} off={pagina === 0} extremo><ChevronsLeft className="size-4" /></B>
       <B p={pagina - 1} off={pagina === 0}><ChevronLeft className="size-4" /></B>
       {nums.map((p, k) => p === '…' ? <span key={`e${k}`} className="px-1">…</span> : (
-        <button key={p} type="button" onClick={() => ir(p)} className={cn('grid size-8 place-items-center rounded-md tabular-nums max-lg:size-11', p === pagina ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary')}>{p + 1}</button>
+        <button key={p} type="button" onClick={() => ir(p)} className={cn('grid size-8 place-items-center rounded-md tabular-nums max-lg:size-11', p === pagina ? 'bg-primary text-primary-foreground' : 'hover:bg-surface-subtle')}>{p + 1}</button>
       ))}
       <B p={pagina + 1} off={pagina >= paginas - 1}><ChevronRight className="size-4" /></B>
       <B p={paginas - 1} off={pagina >= paginas - 1} extremo><ChevronsRight className="size-4" /></B>

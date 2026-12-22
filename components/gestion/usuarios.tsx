@@ -19,6 +19,7 @@ import { usuarioDeCorreo, correoDeUsuario, CLAVE_MINIMA } from '@/lib/usuario'
 import { cn, fmtDateTime, fmtNumber } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { GestionNav, Kpi } from './gestion-nav'
+import { StatStrip } from '@/components/shared/stat-card'
 import { LoadError, EmptyState } from '@/components/shared/misc'
 import { Elegir } from '@/components/ssoma/control-ssoma'
 
@@ -33,8 +34,8 @@ import { Elegir } from '@/components/ssoma/control-ssoma'
  */
 const ICONO_ROL: Record<string, any> = { supervisor: HardHat, jefe_cuadrilla: Users, residente: Briefcase, ing_seguridad: Shield, visor: Monitor, admin: Settings2 }
 const ESTADO: Record<string, { t: string; c: string }> = {
-  activo: { t: 'Activo', c: 'bg-success/12 text-success' }, inactivo: { t: 'Inactivo', c: 'bg-warning/15 text-warning' },
-  pendiente: { t: 'Pendiente', c: 'bg-warning/15 text-warning' }, bloqueado: { t: 'Bloqueado', c: 'bg-destructive/12 text-destructive' },
+  activo: { t: 'Activo', c: 'border-success-border bg-success-bg text-success-ink' }, inactivo: { t: 'Inactivo', c: 'border-warning-border bg-warning-bg text-warning-ink' },
+  pendiente: { t: 'Pendiente', c: 'border-warning-border bg-warning-bg text-warning-ink' }, bloqueado: { t: 'Bloqueado', c: 'border-danger-border bg-danger-bg text-danger-ink' },
 }
 export const nombreRol = (r: string) => (ROLES as any)[r]?.label ?? r
 
@@ -73,12 +74,12 @@ export function GestionUsuarios() {
       <PageHeader title="Usuarios" description="Gestión de usuarios y roles del sistema" />
       <PageBody className="space-y-4">
         <GestionNav activo="/gestion/usuarios" />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatStrip movil={2}>
           <Kpi icono={Users} valor={todos.length} etiqueta="Total usuarios" tono="azul" />
           <Kpi icono={UserCheck} valor={todos.filter((u) => u.estado === 'activo').length} etiqueta="Activos" tono="verde" />
           <Kpi icono={Clock} valor={todos.filter((u) => u.estado === 'inactivo' || u.estado === 'bloqueado').length} etiqueta="Inactivos o bloqueados" tono="ambar" />
           <Kpi icono={Hourglass} valor={todos.filter((u) => u.estado === 'pendiente').length} etiqueta="Pendientes (sin primer ingreso)" tono="rojo" />
-        </div>
+        </StatStrip>
         <Card>
           <CardContent className="grid grid-cols-2 items-end gap-3 p-4 lg:flex lg:flex-wrap">
             <div className="relative col-span-2 min-w-0 flex-1 lg:min-w-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
@@ -90,7 +91,7 @@ export function GestionUsuarios() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-[14px]">Usuarios registrados</CardTitle>
+          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm">Usuarios registrados</CardTitle>
             <span className="text-muted-foreground text-[12px]">{fmtNumber(filas.length)} usuarios</span></CardHeader>
           <CardContent className="p-0">
             {/* Rediseño UX (22/12): carga, error y vacío se distinguen; cada cuenta es una tarjeta en el celular */}
@@ -105,19 +106,19 @@ export function GestionUsuarios() {
                   const I = ICONO_ROL[u.rol] ?? Users
                   return (
                     <li key={u.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 text-[13px] lg:grid-cols-[auto_minmax(0,1.3fr)_10rem_minmax(0,1fr)_6.5rem_auto_7rem] lg:py-2.5">
-                      <span className="bg-info/12 text-info grid size-10 place-items-center rounded-full text-[12.5px] font-bold lg:size-9">{u.nombre.split(' ').map((x: string) => x[0]).slice(0, 2).join('')}</span>
+                      <span className="bg-surface-subtle text-heading border border-border grid size-10 place-items-center rounded-full text-[13px] font-semibold lg:size-9">{u.nombre.split(' ').map((x: string) => x[0]).slice(0, 2).join('')}</span>
                       <div className="min-w-0">
                         <p className="truncate font-semibold">{u.nombre}</p>
-                        <p className="text-muted-foreground truncate text-[12.5px]">{usuarioDeCorreo(u.email)}</p>
+                        <p className="text-muted-foreground truncate text-[13px]">{usuarioDeCorreo(u.email)}</p>
                         {/* En el celular, rol y estado van bajo el nombre */}
                         <p className="mt-1 flex flex-wrap items-center gap-1.5 lg:hidden">
-                          <span className="bg-secondary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold"><I className="size-3.5" />{nombreRol(u.rol)}</span>
-                          <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', ESTADO[u.estado]?.c)}>● {ESTADO[u.estado]?.t}</span>
+                          <span className="bg-secondary inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium"><I className="size-3.5" />{nombreRol(u.rol)}</span>
+                          <span className={cn('rounded-sm border px-1.5 py-0.5 text-xs font-medium', ESTADO[u.estado]?.c)}>{ESTADO[u.estado]?.t}</span>
                         </p>
                       </div>
                       <p className="hidden items-center gap-1.5 font-semibold lg:flex"><I className="text-muted-foreground size-3.5 shrink-0" />{nombreRol(u.rol)}</p>
-                      <p className="text-muted-foreground col-span-2 flex min-w-0 items-center gap-1.5 text-[12.5px] lg:col-span-1" title="Ámbito de la cuenta"><MapPin className="size-3.5 shrink-0" /><span className="truncate">{u.ambito || u.cuadrilla || '—'}</span></p>
-                      <span className={cn('hidden w-fit rounded-full px-2 py-0.5 text-[12px] font-semibold lg:inline-block', ESTADO[u.estado]?.c)}>● {ESTADO[u.estado]?.t}</span>
+                      <p className="text-muted-foreground col-span-2 flex min-w-0 items-center gap-1.5 text-[13px] lg:col-span-1" title="Ámbito de la cuenta"><MapPin className="size-3.5 shrink-0" /><span className="truncate">{u.ambito || u.cuadrilla || '—'}</span></p>
+                      <span className={cn('hidden w-fit rounded-sm border px-1.5 py-0.5 text-xs font-medium lg:inline-block', ESTADO[u.estado]?.c)}>{ESTADO[u.estado]?.t}</span>
                       <span className="col-span-2 flex flex-wrap items-center gap-1 lg:col-span-1">
                         <Button size="icon-sm" variant="outline" aria-label="Ver" onClick={() => setVer(u)}><Eye className="size-4 lg:size-3.5" /></Button>
                         <Button size="icon-sm" variant="outline" aria-label="Editar" onClick={() => setEditar(u)} disabled={u.id === profile.id}><Pencil className="size-4 lg:size-3.5" /></Button>
@@ -131,8 +132,8 @@ export function GestionUsuarios() {
                       </span>
                       <span className="hidden lg:block">
                         {['supervisor', 'jefe_cuadrilla'].includes(u.rol)
-                          ? <button className="text-primary text-[12.5px] font-semibold hover:underline" onClick={() => setAmbito(u)}>Editar ámbito ›</button>
-                          : <button className="text-primary text-[12.5px] font-semibold hover:underline" onClick={() => setVer(u)}>Ver perfil ›</button>}
+                          ? <button className="text-primary text-[13px] font-semibold hover:underline" onClick={() => setAmbito(u)}>Editar ámbito ›</button>
+                          : <button className="text-primary text-[13px] font-semibold hover:underline" onClick={() => setVer(u)}>Ver perfil ›</button>}
                       </span>
                     </li>
                   )
@@ -196,7 +197,7 @@ function VerUsuario({ u, cerrar }: { u: any; cerrar: () => void }) {
           <p className="pt-2 font-semibold">Historial de cambios</p>
           {hist.isLoading && <p className="text-muted-foreground">Cargando…</p>}
           {!hist.isLoading && (hist.data ?? []).length === 0 && <p className="text-muted-foreground">Sin cambios registrados.</p>}
-          <ul className="max-h-56 space-y-1 overflow-y-auto border-l-2 border-info/40 pl-3">
+          <ul className="max-h-56 space-y-1 overflow-y-auto border-l-2 border-border pl-3">
             {(hist.data ?? []).map((h) => (
               <li key={h.id} className="text-[12px]"><p><strong>{conRoles(h.accion)}</strong></p>
                 <p className="text-muted-foreground">{fmtDateTime(h.at)} · por {h.actor}{h.motivo ? ` · ${h.motivo}` : ''} · <Link href={`/auditoria?evento=${h.id}`} className="text-primary underline">{h.codigo}</Link></p></li>
@@ -273,7 +274,7 @@ function CrearUsuario({ cerrar, alCrear }: { cerrar: () => void; alCrear: () => 
           <div className="space-y-2 text-[13px]">
             <Input value={v.usuario} onChange={(e) => { setV({ ...v, usuario: e.target.value.trim().toLowerCase() }); setExiste(false) }} placeholder="Usuario (p. ej. jramos)" />
             {existe && (
-              <div className="border-info/40 bg-info/5 space-y-2 rounded-md border p-2.5">
+              <div className="border-info-border bg-info-bg space-y-2 rounded-md border p-2.5">
                 <p>La cuenta <b>{v.usuario}</b> ya existe. Si es la misma persona, vincúlala a este contrato con el rol elegido: conserva su usuario y su contraseña.</p>
                 <Button size="sm" onClick={vincular}>Vincular la cuenta existente</Button>
               </div>
@@ -327,7 +328,7 @@ function EditarAmbito({ u, cerrar, alGuardar }: { u: any; cerrar: () => void; al
           {esSup ? (
             <div className="flex flex-wrap gap-1.5 rounded-md border border-border p-2">
               {sel.map((id) => (
-                <span key={id} className="bg-info/10 text-info flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold">{codigo(id)}
+                <span key={id} className="border-info-border bg-info-bg text-info-ink flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium">{codigo(id)}
                   <button aria-label={`Quitar ${codigo(id)}`} onClick={() => setSel(sel.filter((x) => x !== id))}>×</button></span>
               ))}
               <select value="" onChange={(e) => e.target.value && setSel([...sel, e.target.value])} className="min-w-28 flex-1 bg-transparent text-[12px] outline-none">

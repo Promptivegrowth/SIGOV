@@ -114,7 +114,7 @@ export function SectionGeometryDialog({
         <DialogContent size="md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2.5">
-              <span className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
+              <span className="text-muted-foreground flex size-5 items-center justify-center">
                 <Route className="size-4.5" />
               </span>
               Trazo del tramo
@@ -151,8 +151,8 @@ export function SectionGeometryDialog({
               if (f) void leer(f)
             }}
             className={cn(
-              'flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-7 transition-colors',
-              drag ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40 hover:bg-secondary/40'
+              'flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-7 transition-colors',
+              drag ? 'border-primary bg-surface-subtle' : 'border-border hover:border-primary/40 hover:bg-surface-subtle'
             )}
           >
             {busy ? (
@@ -163,7 +163,7 @@ export function SectionGeometryDialog({
                 <span className="text-[13px] font-medium">
                   {fileName || 'Arrastra el archivo o haz clic para elegirlo'}
                 </span>
-                <span className="text-muted-foreground text-[11.5px]">
+                <span className="text-muted-foreground text-[12px]">
                   KML · KMZ · GeoJSON · GPX (máx. 4 000 puntos)
                 </span>
               </>
@@ -172,7 +172,7 @@ export function SectionGeometryDialog({
 
           {track && preview && (
             <div className="space-y-2.5">
-              <div className="bg-muted/40 rounded-xl p-3">
+              <div className="bg-surface-subtle rounded-lg p-3">
                 <svg viewBox="0 0 320 140" className="h-32 w-full">
                   <path d={preview.d} fill="none" stroke={section?.color ?? 'var(--primary)'} strokeWidth="2.5"
                     strokeLinecap="round" strokeLinejoin="round" />
@@ -180,28 +180,28 @@ export function SectionGeometryDialog({
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-center text-[12px]">
-                <div className="bg-muted/40 rounded-lg py-2">
-                  <p className="text-muted-foreground text-[10.5px] uppercase">Formato</p>
+                <div className="bg-surface-subtle rounded-lg py-2">
+                  <p className="text-muted-foreground text-[12px]">Formato</p>
                   <p className="font-semibold">{track.format}</p>
                 </div>
-                <div className="bg-muted/40 rounded-lg py-2">
-                  <p className="text-muted-foreground text-[10.5px] uppercase">Puntos</p>
+                <div className="bg-surface-subtle rounded-lg py-2">
+                  <p className="text-muted-foreground text-[12px]">Puntos</p>
                   <p className="font-semibold tabular-nums">
                     {fmtNumber(track.coords.length)}
                     {track.original > track.coords.length && (
-                      <span className="text-muted-foreground text-[10px]"> de {fmtNumber(track.original)}</span>
+                      <span className="text-muted-foreground text-[12px]"> de {fmtNumber(track.original)}</span>
                     )}
                   </p>
                 </div>
-                <div className="bg-muted/40 rounded-lg py-2">
-                  <p className="text-muted-foreground text-[10.5px] uppercase">Longitud</p>
+                <div className="bg-surface-subtle rounded-lg py-2">
+                  <p className="text-muted-foreground text-[12px]">Longitud</p>
                   <p className="font-semibold tabular-nums">{fmtNumber(preview.km, 2)} km</p>
                 </div>
               </div>
 
               {/* Aviso si el trazo no cuadra con las progresivas declaradas */}
               {largoTramo > 0 && desvio > 0.15 && (
-                <p className="text-warning bg-warning/10 flex items-start gap-2 rounded-lg px-3 py-2 text-[12px]">
+                <p className="border-warning-border bg-warning-bg text-warning-ink flex items-start gap-2 rounded-lg px-3 py-2 text-[12px]">
                   <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
                   <span>
                     El trazo mide {fmtNumber(preview.km, 2)} km pero el tramo declara{' '}
@@ -210,7 +210,7 @@ export function SectionGeometryDialog({
                 </p>
               )}
               {track.layer && (
-                <p className="text-muted-foreground text-[11.5px]">
+                <p className="text-muted-foreground text-[12px]">
                   Capa encontrada: <span className="font-medium">{track.layer}</span>
                 </p>
               )}
@@ -218,7 +218,7 @@ export function SectionGeometryDialog({
           )}
 
           {section?.geom && !track && (
-            <p className="text-muted-foreground flex items-center gap-2 text-[12.5px]">
+            <p className="text-muted-foreground flex items-center gap-2 text-[13px]">
               <Badge variant="success" className="gap-1"><Check className="size-2.5" />Ya tiene trazo</Badge>
               Si subes otro archivo, reemplazará al actual.
             </p>

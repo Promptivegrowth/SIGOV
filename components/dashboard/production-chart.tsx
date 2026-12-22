@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import {
-  Area, ComposedChart, CartesianGrid, Line, ResponsiveContainer,
+  ComposedChart, CartesianGrid, Line, ResponsiveContainer,
   Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { Table2, ChartArea, Info } from 'lucide-react'
@@ -57,13 +57,13 @@ export function ProductionChart({ data, desde, hasta }: { data: FilaAvanceUnidad
     <Card className="h-full">
       <CardHeader className="flex-row items-start justify-between">
         <div className="min-w-0">
-          <CardTitle className="text-[15px]">Avance diario por unidad</CardTitle>
-          <CardDescription className="text-[12px]">
+          <CardTitle className="text-sm">Avance diario por unidad</CardTitle>
+          <CardDescription className="text-xs">
             Meta programada contra metrado validado, una unidad a la vez: no se suman m, m², m³, jgo ni und.
           </CardDescription>
         </div>
         <CardAction>
-          <div className="bg-muted inline-flex rounded-lg p-0.5">
+          <div className="border-border-strong bg-muted inline-flex rounded-md border p-0.5">
             {[
               { k: 'chart' as const, icon: ChartArea, label: 'Gráfico' },
               { k: 'table' as const, icon: Table2, label: 'Tabla' },
@@ -74,8 +74,8 @@ export function ProductionChart({ data, desde, hasta }: { data: FilaAvanceUnidad
                 aria-label={v.label}
                 aria-pressed={view === v.k}
                 className={cn(
-                  'rounded-md px-2 py-1.5 transition-all',
-                  view === v.k ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  'rounded-sm border px-2 py-1 transition-colors',
+                  view === v.k ? 'border-border-strong bg-card text-foreground' : 'text-text-secondary border-transparent hover:text-foreground'
                 )}
               >
                 <v.icon className="size-3.5" />
@@ -87,15 +87,15 @@ export function ProductionChart({ data, desde, hasta }: { data: FilaAvanceUnidad
 
       <CardContent className="space-y-3">
         {!totales.length ? (
-          <p className="text-muted-foreground py-10 text-center text-[12.5px]">Sin metas ni registros de campo en el período.</p>
+          <p className="text-muted-foreground py-10 text-center text-xs">Sin metas ni registros de campo en el período.</p>
         ) : (
           <>
             {/* Una unidad a la vez */}
             <div role="tablist" aria-label="Unidad" className="flex flex-wrap gap-1.5">
               {totales.map((x) => (
                 <button key={x.unidad} role="tab" aria-selected={x.unidad === unidad} onClick={() => setElegida(x.unidad)}
-                  className={cn('rounded-full border px-2.5 py-1 text-[12px] font-semibold transition-colors',
-                    x.unidad === unidad ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-secondary')}>
+                  className={cn('rounded-sm border px-2 py-1 text-xs font-medium transition-colors',
+                    x.unidad === unidad ? 'border-primary bg-info-bg text-primary font-semibold' : 'border-border-strong bg-card text-text-secondary hover:bg-surface-subtle')}>
                   {x.unidad}{x.meta > 0 ? '' : ' · sin meta'}
                 </button>
               ))}
@@ -107,46 +107,41 @@ export function ProductionChart({ data, desde, hasta }: { data: FilaAvanceUnidad
               <div className="h-[220px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={serie} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="grad-validado" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.28} />
-                        <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0.02} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                    <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 10.5, fill: 'var(--muted-foreground)' }}
+                    <CartesianGrid stroke="var(--border)" vertical={false} />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
                       interval="preserveStartEnd" minTickGap={22} />
-                    <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 10.5, fill: 'var(--muted-foreground)' }} width={56}
+                    <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} width={56}
                       tickFormatter={(v) => new Intl.NumberFormat('es-PE', { notation: 'compact' }).format(v)} />
                     <Tooltip cursor={{ stroke: 'var(--muted-foreground)', strokeWidth: 1, strokeDasharray: '3 3' }}
                       content={<ChartTooltip unidad={unidad} />} />
-                    <Area type="monotone" dataKey="validado" name="Validado" stroke="var(--chart-1)" strokeWidth={2}
-                      fill="url(#grad-validado)" activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />
-                    <Line type="monotone" dataKey="registrado" name="Registrado (todos los estados)" stroke="var(--chart-3)" strokeWidth={1.5}
+                    {/* Serie principal en el primario; el resto en neutros, sin rellenos */}
+                    <Line type="monotone" dataKey="validado" name="Validado" stroke="var(--primary)" strokeWidth={2}
+                      dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />
+                    <Line type="monotone" dataKey="registrado" name="Registrado (todos los estados)" stroke="var(--text-tertiary)" strokeWidth={1.5}
                       dot={false} activeDot={{ r: 3 }} />
-                    <Line type="monotone" dataKey="meta" name="Meta programada" stroke="var(--chart-2)" strokeWidth={2}
+                    <Line type="monotone" dataKey="meta" name="Meta programada" stroke="var(--text-secondary)" strokeWidth={1.5}
                       strokeDasharray="5 4" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
             ) : (
-              <div className="max-h-[300px] overflow-auto rounded-lg border border-border">
-                <table className="w-full min-w-[640px] text-[12px] tabular-nums">
-                  <thead className="bg-muted/50 sticky top-0">
+              <div className="max-h-[300px] overflow-auto rounded-md border border-border">
+                <table className="w-full min-w-[640px] text-xs tabular-nums">
+                  <thead className="bg-surface-subtle sticky top-0">
                     <tr>
                       {['Fecha', 'Unidad', 'Meta', 'Registrado', 'Estado del registrado', 'Avance validado', 'Registros', 'Fotos'].map((h, i) => (
-                        <th key={h} className={cn('text-muted-foreground px-2.5 py-2 font-medium whitespace-nowrap', i < 2 || i === 4 ? 'text-left' : 'text-right')}>{h}</th>
+                        <th key={h} className={cn('text-text-secondary px-2.5 py-2 font-semibold whitespace-nowrap', i < 2 || i === 4 ? 'text-left' : 'text-right')}>{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {conDatos.map((f) => (
-                      <tr key={f.dia + f.unidad} className={cn('hover:bg-secondary/40', f.unidad === unidad && 'bg-primary/[0.04]')}>
+                      <tr key={f.dia + f.unidad} className={cn('hover:bg-surface-subtle', f.unidad === unidad && 'bg-info-bg/50')}>
                         <td className="px-2.5 py-1.5 whitespace-nowrap">{fmtDate(f.dia)}</td>
                         <td className="px-2.5 py-1.5">{f.unidad}</td>
                         <td className="text-muted-foreground px-2.5 py-1.5 text-right whitespace-nowrap">{f.meta > 0 ? cant(f.meta, f.unidad) : '—'}</td>
                         <td className="px-2.5 py-1.5 text-right whitespace-nowrap">{f.registrado > 0 ? cant(f.registrado, f.unidad) : '—'}</td>
-                        <td className="text-muted-foreground px-2.5 py-1.5 text-[11.5px]">{estadoDelRegistrado(f, f.unidad)}</td>
+                        <td className="text-muted-foreground px-2.5 py-1.5 text-xs">{estadoDelRegistrado(f, f.unidad)}</td>
                         <td className="px-2.5 py-1.5 text-right whitespace-nowrap">
                           {f.meta > 0 ? `${cant(f.validado_programado, f.unidad)} de ${cant(f.meta, f.unidad)}` : <span className="text-muted-foreground">Sin meta comparable</span>}
                         </td>
@@ -160,12 +155,12 @@ export function ProductionChart({ data, desde, hasta }: { data: FilaAvanceUnidad
             )}
 
             {/* Totales del período, cada unidad en su fila */}
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full min-w-[560px] text-[12px] tabular-nums">
-                <thead className="bg-muted/40">
+            <div className="overflow-x-auto rounded-md border border-border">
+              <table className="w-full min-w-[560px] text-xs tabular-nums">
+                <thead className="bg-surface-subtle">
                   <tr>
                     {['Unidad', 'Meta (partidas)', 'Validado de lo programado', 'Avance físico', 'Registrado', 'Sin meta en el período'].map((h, i) => (
-                      <th key={h} className={cn('text-muted-foreground px-2.5 py-2 font-medium whitespace-nowrap', i === 0 ? 'text-left' : 'text-right')}>{h}</th>
+                      <th key={h} className={cn('text-text-secondary px-2.5 py-2 font-semibold whitespace-nowrap', i === 0 ? 'text-left' : 'text-right')}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -183,7 +178,7 @@ export function ProductionChart({ data, desde, hasta }: { data: FilaAvanceUnidad
                 </tbody>
               </table>
             </div>
-            <p className="text-muted-foreground flex items-start gap-1.5 text-[11.5px] leading-snug">
+            <p className="text-muted-foreground flex items-start gap-1.5 text-xs leading-snug">
               <Info className="mt-0.5 size-3.5 shrink-0" />
               Avance físico = metrado validado de las partidas programadas en el período ÷ su meta, en la misma unidad. Registrado
               incluye borradores, partes por validar y observados; lo ejecutado sin partida programada se informa aparte y no entra en el avance.
@@ -198,7 +193,7 @@ export function ProductionChart({ data, desde, hasta }: { data: FilaAvanceUnidad
 function ResumenUnidad({ t }: { t: TotalesUnidad }) {
   const u = t.unidad
   return (
-    <div className="bg-secondary/40 space-y-1 rounded-lg px-3 py-2.5 text-[12.5px]">
+    <div className="border-border space-y-1 rounded-md border px-3 py-2.5 text-xs">
       {t.meta > 0 ? (
         <p>
           <span className="text-muted-foreground">Avance físico validado: </span>
@@ -223,11 +218,11 @@ function ResumenUnidad({ t }: { t: TotalesUnidad }) {
 export function ChartTooltip({ active, payload, label, unidad }: any) {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-popover rounded-lg border border-border px-3 py-2 shadow-xl">
-      <p className="mb-1.5 text-[11px] font-semibold">{label}</p>
+    <div className="bg-popover shadow-overlay rounded-md border border-border px-3 py-2">
+      <p className="mb-1.5 text-xs font-semibold">{label}</p>
       <div className="space-y-1">
         {payload.map((p: any) => (
-          <div key={p.dataKey} className="flex items-center gap-2 text-[11.5px]">
+          <div key={p.dataKey} className="flex items-center gap-2 text-xs">
             <span className="size-2 rounded-full" style={{ background: p.color ?? p.stroke }} />
             <span className="text-muted-foreground">{p.name}</span>
             <span className="ml-auto font-semibold tabular-nums">{fmtMetrado(p.value)}{unidad ? ` ${unidad}` : ''}</span>

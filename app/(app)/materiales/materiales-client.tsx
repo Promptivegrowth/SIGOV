@@ -7,9 +7,8 @@ import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent } from '@/components/ui/card'
+import { StatCard, StatStrip } from '@/components/shared/stat-card'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/primitives'
-import { cn } from '@/lib/utils'
 import { estadoDeStock, useInsumos } from './comun'
 import { PedidosTab } from './pedidos'
 import { AlmacenTab } from './almacen'
@@ -72,10 +71,10 @@ export function MaterialesClient() {
       />
 
       <PageBody>
-        <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+        <StatStrip movil={2}>
           <Resumen
             titulo="Pedidos por revisar · por entregar"
-            valor={<>{porRevisar}<span className="text-muted-foreground mx-1 text-lg font-normal">·</span><span className={cn(porEntregar ? 'text-info' : 'text-foreground')}>{porEntregar}</span></>}
+            valor={`${porRevisar} · ${porEntregar}`}
             tono={porRevisar ? 'aviso' : undefined}
             onClick={() => setTab('pedidos')}
             destacado
@@ -83,7 +82,7 @@ export function MaterialesClient() {
           <Resumen titulo="Insumos activos" valor={activos.length} onClick={() => setTab('maestro')} />
           <Resumen titulo="Sin stock" valor={sinStock} tono={sinStock ? 'apagado' : undefined} onClick={() => setTab('almacen')} />
           <Resumen titulo="Bajo el mínimo" valor={bajoMinimo} tono={bajoMinimo ? 'alerta' : undefined} onClick={() => setTab('almacen')} />
-        </div>
+        </StatStrip>
 
         <Tabs value={tab} onValueChange={setTab} className="mt-6 min-w-0">
           {/* w-0 + min-w-full: en el celular la fila se desliza sin ensanchar la página */}
@@ -120,34 +119,21 @@ export function MaterialesClient() {
   )
 }
 
-function Resumen({ titulo, valor, tono, onClick, destacado }: {
+function Resumen({ titulo, valor, tono, onClick }: {
   titulo: string
-  valor: React.ReactNode
+  valor: number | string
   tono?: 'alerta' | 'aviso' | 'apagado'
   onClick?: () => void
-  /** Lo que pide acción: a todo lo ancho en el celular y con borde de color */
+  /** Se acepta por compatibilidad; la franja ya no destaca celdas */
   destacado?: boolean
 }) {
+  // Dirección sobria (22/12): celda de StatStrip; el rojo solo para lo que incumple
+  const celda = <StatCard label={titulo} value={valor} tone={tono === 'alerta' ? 'danger' : 'default'} />
+  if (!onClick) return celda
   return (
-    <Card
-      role={onClick ? 'button' : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      className={cn(
-        onClick && 'hover:border-primary/40 cursor-pointer transition-colors',
-        destacado && 'col-span-2 border-l-4 lg:order-last lg:col-span-1',
-        destacado && (tono === 'aviso' ? 'border-l-warning' : 'border-l-info'),
-      )}
-      onClick={onClick}
-      onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } : undefined}
-    >
-      <CardContent className="p-3 sm:p-4">
-        <p className="text-muted-foreground text-[12px] leading-tight">{titulo}</p>
-        <p className={cn(
-          'text-2xl font-bold tabular-nums',
-          tono === 'alerta' && 'text-destructive',
-          tono === 'aviso' && 'text-warning',
-        )}>{valor}</p>
-      </CardContent>
-    </Card>
+    <button type='button' onClick={onClick}
+      className='focus-visible:ring-ring block h-full w-full text-left focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&>div]:hover:bg-surface-subtle [&>div]:cursor-pointer'>
+      {celda}
+    </button>
   )
 }

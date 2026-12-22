@@ -102,17 +102,17 @@ export function MaestroTab({ serviceId, can }: { serviceId: string; can: { manag
       {!!filas.length && (
         <div className="w-0 min-w-full overflow-x-auto rounded-lg border">
           <table className="w-full text-[13px]">
-            <thead className="bg-secondary/50 text-muted-foreground text-left text-[12px]">
+            <thead className="bg-surface-subtle text-text-secondary text-xs text-left">
               <tr>
-                <th className="px-3 py-2 font-medium">Código</th>
-                <th className="px-2 py-2 font-medium">Insumo</th>
-                <th className="px-2 py-2 font-medium">Categoría</th>
-                <th className="px-2 py-2 font-medium">Unidad</th>
-                <th className="px-2 py-2 text-right font-medium">Mínimo</th>
-                <th className="px-2 py-2 text-right font-medium">Costo ref.</th>
-                <th className="px-2 py-2 text-right font-medium">Stock</th>
-                <th className="px-2 py-2 font-medium">Estado</th>
-                {can.admin && <th className="px-2 py-2" />}
+                <th className="h-10 px-3 font-semibold">Código</th>
+                <th className="h-10 px-2 font-semibold">Insumo</th>
+                <th className="h-10 px-2 font-semibold">Categoría</th>
+                <th className="h-10 px-2 font-semibold">Unidad</th>
+                <th className="h-10 px-2 text-right font-semibold">Mínimo</th>
+                <th className="h-10 px-2 text-right font-semibold">Costo ref.</th>
+                <th className="h-10 px-2 text-right font-semibold">Stock</th>
+                <th className="h-10 px-2 font-semibold">Estado</th>
+                {can.admin && <th className="h-10 px-2 font-semibold" />}
               </tr>
             </thead>
             <tbody>
@@ -142,7 +142,7 @@ export function MaestroTab({ serviceId, can }: { serviceId: string; can: { manag
                         onClick={() => setCambiando(s)}
                         aria-label={s.is_active ? `Desactivar ${s.name}` : `Reactivar ${s.name}`}
                       >
-                        <Power className={s.is_active ? 'text-destructive' : 'text-success'} />
+                        <Power className={s.is_active ? 'text-destructive' : 'text-success-ink'} />
                       </Button>
                     </td>
                   )}
@@ -342,12 +342,12 @@ function ActivarDialog({ insumo, onClose, onHecho }: {
           <div className="space-y-2 text-[13px]">
             <p>Deja de ofrecerse para pedir, en la web y en el celular. No se borra: sus pedidos y movimientos siguen en el kárdex, y se puede reactivar.</p>
             {Number(insumo.stock) !== 0 && (
-              <p className="bg-warning/10 text-warning rounded-md px-3 py-2">
+              <p className="bg-warning-bg text-warning-ink rounded-md px-3 py-2 border-l-[3px] border-l-warning">
                 Todavía hay {cifra(insumo.stock)} {insumo.units?.symbol ?? ''} en el almacén.
               </p>
             )}
             {!!abiertos.data?.length && (
-              <p className="bg-warning/10 text-warning rounded-md px-3 py-2">
+              <p className="bg-warning-bg text-warning-ink rounded-md px-3 py-2 border-l-[3px] border-l-warning">
                 Está en {abiertos.data.length} pedido{abiertos.data.length === 1 ? '' : 's'} sin cerrar
                 ({[...new Set(abiertos.data.map((x: any) => x.supply_requests?.code))].join(', ')}): se podrán seguir entregando.
               </p>

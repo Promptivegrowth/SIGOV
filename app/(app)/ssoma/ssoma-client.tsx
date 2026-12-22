@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/primitives'
-import { SkeletonList, SkeletonKpi } from '@/components/ui/skeleton'
+import { Skeleton, SkeletonList } from '@/components/ui/skeleton'
 import { EmptyState, ProgressBar } from '@/components/shared/misc'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -42,6 +42,15 @@ const RISK_COLORS: Record<string, string> = {
   moderado: 'var(--sem-ambar)',
   importante: 'var(--sem-rojo)',
   intolerable: 'var(--sem-vencido)',
+}
+
+// El nivel de riesgo es un estado: se lee con el mismo tono del semáforo
+const RISK_BADGE: Record<string, 'success' | 'warning' | 'danger' | 'vencido'> = {
+  trivial: 'success',
+  tolerable: 'success',
+  moderado: 'warning',
+  importante: 'danger',
+  intolerable: 'vencido',
 }
 
 export function SsomaClient() {
@@ -211,18 +220,18 @@ export function SsomaClient() {
                   Plantillas
                 </Button>
               )}
-              <Button variant="accent" onClick={() => setRunner(true)}>
+              <Button onClick={() => setRunner(true)}>
                 <Plus className="size-4" />
                 Responder checklist
               </Button>
             </>
           ) : tab === 'ats' ? (
-            <Button variant="accent" onClick={() => setAtsForm(true)}>
+            <Button onClick={() => setAtsForm(true)}>
               <Plus className="size-4" />
               Nuevo ATS
             </Button>
           ) : (
-            <Button variant="accent" onClick={() => setTalkForm({ open: true })}>
+            <Button onClick={() => setTalkForm({ open: true })}>
               <Plus className="size-4" />
               Nueva charla
             </Button>
@@ -266,11 +275,18 @@ export function SsomaClient() {
         </div>
       </PageHeader>
 
-      <PageBody className="space-y-5">
+      <PageBody className="space-y-6">
         {kpis.isLoading ? (
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}
-          </div>
+          /* El esqueleto con la misma forma de la franja: sin tarjetas sueltas */
+          <StatStrip movil={2} aria-busy="true">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="space-y-2 px-4 py-4 lg:px-5">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-8 w-12" />
+                <Skeleton className="h-3 w-32" />
+              </div>
+            ))}
+          </StatStrip>
         ) : (
           /* Rediseño UX (22/12): dos por fila en el celular (antes ocupaban dos pantallas) */
           <StatStrip movil={2}>
@@ -301,16 +317,13 @@ export function SsomaClient() {
             ) : !filteredTalks.length ? (
               <Card><CardContent className="p-0"><EmptyState icon={Megaphone} title="Sin charlas registradas" description="Registra la charla diaria de 5 minutos con la asistencia firmada de la cuadrilla." /></CardContent></Card>
             ) : (
-              <ul className="stagger space-y-2">
+              <ul className="bg-card divide-border divide-y overflow-hidden rounded-lg border border-border">
                 {filteredTalks.map((t: any) => (
-                  <li key={t.id} className="bg-card group flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-xl border border-border p-3.5 transition-all hover:border-primary/40 hover:shadow-sm sm:flex-nowrap">
+                  <li key={t.id} className="group hover:bg-surface-subtle flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors sm:flex-nowrap">
                     <button
                       onClick={() => setDetail({ kind: 'talk', data: t })}
-                      className="flex min-w-0 flex-1 basis-full items-center gap-3.5 text-left sm:basis-auto"
+                      className="flex min-w-0 flex-1 basis-full items-center gap-3 text-left sm:basis-auto"
                     >
-                      <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
-                        <Megaphone className="size-4.5" />
-                      </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[14px] font-semibold">{t.topic}</p>
                         <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px]">
@@ -325,8 +338,8 @@ export function SsomaClient() {
                           <span>{t.duration_min} min</span>
                         </p>
                       </div>
-                      <Badge variant="success" className="shrink-0 gap-1">
-                        <Signature className="size-2.5" />
+                      <Badge variant="neutral" className="shrink-0 gap-1">
+                        <Signature className="size-3" />
                         {t.attendees_count} firmas
                       </Badge>
                     </button>
@@ -382,22 +395,18 @@ export function SsomaClient() {
                 )}
               /></CardContent></Card>
             ) : (
-              <ul className="stagger space-y-2">
+              <ul className="bg-card divide-border divide-y overflow-hidden rounded-lg border border-border">
                 {checklists.data.map((c: any) => (
                   <li key={c.id}>
                     <button
                       onClick={() => setDetail({ kind: 'checklist', data: c })}
-                      className={cn(
-                        'bg-card group flex w-full items-center gap-3.5 rounded-xl border p-3.5 text-left transition-all hover:shadow-sm',
-                        c.has_findings ? 'border-warning/40' : 'border-border hover:border-primary/40'
-                      )}
+                      className="group hover:bg-surface-subtle flex w-full items-center gap-3 px-4 py-3 text-left transition-colors"
                     >
-                      <span className={cn(
-                        'flex size-10 shrink-0 items-center justify-center rounded-lg',
-                        c.has_findings ? 'bg-warning/15 text-warning' : 'bg-success/12 text-success'
-                      )}>
-                        {c.has_findings ? <TriangleAlert className="size-4.5" /> : <CircleCheck className="size-4.5" />}
-                      </span>
+                      <span
+                        role="img"
+                        aria-label={c.has_findings ? 'Con hallazgos' : 'Conforme'}
+                        className={cn('size-2 shrink-0 rounded-full', c.has_findings ? 'bg-sem-ambar' : 'bg-sem-verde')}
+                      />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[14px] font-semibold">{c.checklist_templates?.name}</p>
                         <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-[12px]">
@@ -406,7 +415,7 @@ export function SsomaClient() {
                           <span>{c.checklist_templates?.category}</span>
                         </p>
                         {c.has_findings && (
-                          <p className="text-warning mt-0.5 truncate text-[12px]">{truncate(c.findings, 90)}</p>
+                          <p className="text-warning-ink mt-0.5 truncate text-[12px]">{truncate(c.findings, 90)}</p>
                         )}
                       </div>
                       <div className="w-16 shrink-0 sm:w-24">
@@ -437,37 +446,32 @@ export function SsomaClient() {
                 )}
               /></CardContent></Card>
             ) : (
-              <ul className="stagger space-y-2">
+              <ul className="bg-card divide-border divide-y overflow-hidden rounded-lg border border-border">
                 {ats.data.map((a: any) => (
                   <li key={a.id}>
                     <button
                       onClick={() => setDetail({ kind: 'ats', data: a })}
-                      className="bg-card group flex w-full items-center gap-3.5 rounded-xl border border-border p-3.5 text-left transition-all hover:border-primary/40 hover:shadow-sm"
+                      className="group hover:bg-surface-subtle flex w-full items-center gap-3 px-4 py-3 text-left transition-colors"
                     >
                       <span
-                        className="flex size-10 shrink-0 items-center justify-center rounded-lg"
-                        style={{
-                          background: `color-mix(in oklch, ${RISK_COLORS[a.max_risk] ?? 'var(--muted)'} 16%, transparent)`,
-                          color: RISK_COLORS[a.max_risk],
-                        }}
-                      >
-                        {a.kind === 'conductor'
-                          ? <Car className="size-4.5" />
-                          : <HardHat className="size-4.5" />}
-                      </span>
+                        aria-hidden
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ background: RISK_COLORS[a.max_risk] ?? 'var(--muted-foreground)' }}
+                      />
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-2 truncate text-[14px] font-semibold">
                           {a.task}
                           {/* Un conductor que se declaró no apto es lo primero
                               que el supervisor tiene que ver de esta lista */}
                           {a.kind === 'conductor' && !esApto(a.fit_to_drive) && (
-                            <Badge variant="outline" className="border-destructive/40 text-destructive shrink-0">
+                            <Badge variant="danger" className="shrink-0">
                               No apto
                             </Badge>
                           )}
                         </p>
                         <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-[12px]">
                           <span>{fmtDate(a.doc_date)}</span>
+                          {a.kind === 'conductor' && <span className="flex items-center gap-1"><Car className="size-3" />Conductor</span>}
                           {a.crews && <span>{a.crews.name}</span>}
                           <span className="flex items-center gap-1">
                             <MapPin className="size-3" />
@@ -476,13 +480,13 @@ export function SsomaClient() {
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
-                        <Badge variant="outline" className="capitalize" style={{ color: RISK_COLORS[a.max_risk], borderColor: RISK_COLORS[a.max_risk] }}>
+                        <Badge variant={RISK_BADGE[a.max_risk] ?? 'neutral'} className="capitalize">
                           Riesgo {a.max_risk}
                         </Badge>
-                        <Badge variant="secondary" className="gap-1">
-                          <Signature className="size-2.5" />
+                        <span className="text-muted-foreground flex items-center gap-1 text-[12px] tabular-nums">
+                          <Signature className="size-3" />
                           {a.ats_signatures?.[0]?.count ?? 0}
-                        </Badge>
+                        </span>
                       </div>
                       <ChevronRight className="text-muted-foreground size-4 shrink-0" />
                     </button>
@@ -629,7 +633,7 @@ function AttendanceDialog({
         </DialogHeader>
 
         <div className="flex items-center justify-between">
-          <span className="text-[12.5px] font-medium">
+          <span className="text-[13px] font-medium">
             {selected.size} de {all.length} integrantes
           </span>
           <Button
@@ -647,7 +651,7 @@ function AttendanceDialog({
               <li key={m.id}>
                 <label className={cn(
                   'flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors',
-                  on ? 'border-success/40 bg-success/5' : 'border-border hover:bg-secondary/50'
+                  on ? 'border-primary/40 bg-info-bg' : 'border-border hover:bg-surface-subtle'
                 )}>
                   <Checkbox
                     checked={on}
@@ -670,7 +674,7 @@ function AttendanceDialog({
                       title={firmas[m.id] ? 'Firma registrada · volver a firmar' : 'Firmar'}
                       className={cn(
                         'shrink-0 rounded-md p-1.5 transition-colors',
-                        firmas[m.id] ? 'text-success' : 'text-muted-foreground hover:text-foreground'
+                        firmas[m.id] ? 'text-success-ink' : 'text-muted-foreground hover:text-foreground'
                       )}
                     >
                       {firmas[m.id] ? <Signature className="size-4" /> : <PenLine className="size-4" />}
@@ -681,7 +685,7 @@ function AttendanceDialog({
             )
           })}
           {!all.length && (
-            <li className="text-muted-foreground rounded-lg border border-dashed border-border px-3 py-8 text-center text-[12.5px]">
+            <li className="text-muted-foreground rounded-lg border border-dashed border-border px-3 py-8 text-center text-[13px]">
               La cuadrilla no tiene integrantes registrados. Agregalos en Configuracion.
             </li>
           )}
@@ -1001,7 +1005,7 @@ Contenido tratado: ${t.content}` : ''),
                 {fmtDate(d.talk_date, 'long')} · {d.start_time?.slice(0, 5)} · {d.duration_min} minutos
               </DialogDescription>
             </DialogHeader>
-            <p className="text-[12.5px] leading-relaxed">{d.content}</p>
+            <p className="text-[13px] leading-relaxed">{d.content}</p>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-[12px]">
               <div><dt className="text-muted-foreground text-[12px]">Expositor</dt><dd className="font-medium">{d.speaker_name}</dd></div>
               <div><dt className="text-muted-foreground text-[12px]">Cuadrilla</dt><dd className="font-medium">{d.crews?.name ?? '—'}</dd></div>
@@ -1009,13 +1013,13 @@ Contenido tratado: ${t.content}` : ''),
               <div><dt className="text-muted-foreground text-[12px]">Asistentes</dt><dd className="font-medium">{d.attendees_count}</dd></div>
             </dl>
             <div className="border-border border-t pt-3">
-              <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-[12px] font-medium tracking-wide uppercase">
+              <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-[12px] font-medium">
                 <Signature className="size-3" />
                 Asistencia con firma digital
               </p>
               <ul className="max-h-56 space-y-1 overflow-y-auto">
                 {(attendance.data ?? []).map((a: any) => (
-                  <li key={a.id} className="bg-muted/50 flex items-center gap-2.5 rounded-lg px-3 py-2 text-[12px]">
+                  <li key={a.id} className="bg-surface-subtle flex items-center gap-2.5 rounded-md px-3 py-2 text-[12px]">
                     <CircleCheck className="text-success size-3.5 shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{a.full_name}</span>
@@ -1059,12 +1063,12 @@ Contenido tratado: ${t.content}` : ''),
               </DialogDescription>
             </DialogHeader>
             {d.has_findings && (
-              <div className="bg-warning/10 border-warning/25 rounded-lg border px-3 py-2.5">
-                <p className="text-warning flex items-center gap-1.5 text-[12px] font-semibold tracking-wide uppercase">
+              <div className="bg-warning-bg border-l-warning rounded-md border-l-[3px] px-3 py-2.5">
+                <p className="text-warning-ink flex items-center gap-1.5 text-[12px] font-semibold">
                   <TriangleAlert className="size-3" />
                   Hallazgo registrado
                 </p>
-                <p className="mt-1 text-[12.5px]">{d.findings}</p>
+                <p className="mt-1 text-[13px]">{d.findings}</p>
               </div>
             )}
             <ul className="max-h-72 space-y-1.5 overflow-y-auto">
@@ -1082,7 +1086,7 @@ Contenido tratado: ${t.content}` : ''),
                 const foto = q.type === 'photo' && typeof ans === 'string' ? fotos[ans] : null
 
                 return (
-                  <li key={q.id} className="flex items-start gap-2.5 rounded-lg bg-muted/40 px-3 py-2 text-[12px]">
+                  <li key={q.id} className="flex items-start gap-2.5 rounded-md bg-surface-subtle px-3 py-2 text-[12px]">
                     {isBool ? (
                       estado === 'ok' ? <CircleCheck className="text-success mt-0.5 size-3.5 shrink-0" />
                       : estado === 'no' ? <TriangleAlert className="text-destructive mt-0.5 size-3.5 shrink-0" />
@@ -1097,7 +1101,7 @@ Contenido tratado: ${t.content}` : ''),
                           <button
                             onClick={() => setFoto(foto)}
                             title="Ver la foto en grande"
-                            className="mt-1.5 block size-20 overflow-hidden rounded-lg border border-border transition-transform hover:scale-[1.03]"
+                            className="mt-1.5 block size-20 overflow-hidden rounded-lg border border-border transition-colors hover:border-border-strong"
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={foto} alt={q.label} loading="lazy" className="size-full object-cover" />
@@ -1155,22 +1159,18 @@ Contenido tratado: ${t.content}` : ''),
             </DialogHeader>
 
             <div>
-              <p className="text-muted-foreground mb-2 text-[12px] font-medium tracking-wide uppercase">
+              <p className="text-muted-foreground mb-2 text-[12px] font-medium">
                 Matriz de riesgos
               </p>
               <ul className="space-y-2">
                 {(d.hazards ?? []).map((h: any, i: number) => (
-                  <li key={i} className="bg-muted/40 rounded-lg p-3">
+                  <li key={i} className="bg-surface-subtle rounded-md p-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-[12.5px] font-semibold">{h.peligro}</p>
+                        <p className="text-[13px] font-semibold">{h.peligro}</p>
                         <p className="text-muted-foreground text-[12px]">Riesgo: {h.riesgo}</p>
                       </div>
-                      <Badge
-                        variant="outline"
-                        className="shrink-0 capitalize"
-                        style={{ color: RISK_COLORS[h.nivel], borderColor: RISK_COLORS[h.nivel] }}
-                      >
+                      <Badge variant={RISK_BADGE[h.nivel] ?? 'neutral'} className="shrink-0 capitalize">
                         {h.nivel}
                       </Badge>
                     </div>
@@ -1187,7 +1187,7 @@ Contenido tratado: ${t.content}` : ''),
             </div>
 
             <div className="border-border border-t pt-3">
-              <p className="text-muted-foreground mb-2 text-[12px] font-medium tracking-wide uppercase">
+              <p className="text-muted-foreground mb-2 text-[12px] font-medium">
                 EPP requerido
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -1199,7 +1199,7 @@ Contenido tratado: ${t.content}` : ''),
 
             {/* Un ATS sin firmas a la vista no sirve ante una fiscalización */}
             <div className="border-border border-t pt-3">
-              <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-[12px] font-medium tracking-wide uppercase">
+              <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-[12px] font-medium">
                 <Signature className="size-3" />
                 Firmas del documento
               </p>
@@ -1209,7 +1209,7 @@ Contenido tratado: ${t.content}` : ''),
               ) : (
                 <>
                   {d.supervisor_signature_path && firmasAts.data?.urls?.[d.supervisor_signature_path] && (
-                    <div className="bg-muted/40 mb-2 flex items-center gap-3 rounded-lg px-3 py-2">
+                    <div className="bg-surface-subtle mb-2 flex items-center gap-3 rounded-md px-3 py-2">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={firmasAts.data.urls[d.supervisor_signature_path]}
@@ -1227,7 +1227,7 @@ Contenido tratado: ${t.content}` : ''),
 
                   <ul className="max-h-44 space-y-1.5 overflow-y-auto">
                     {(firmasAts.data?.rows ?? []).map((f: any) => (
-                      <li key={f.id} className="bg-muted/40 flex items-center gap-3 rounded-lg px-3 py-2 text-[12px]">
+                      <li key={f.id} className="bg-surface-subtle flex items-center gap-3 rounded-md px-3 py-2 text-[12px]">
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{f.full_name}</span>
                           {f.dni && <span className="text-muted-foreground block text-[12px]">DNI {f.dni}</span>}
@@ -1273,7 +1273,7 @@ Contenido tratado: ${t.content}` : ''),
             src={foto}
             alt="Foto del checklist"
             descargar="SIGOV_checklist.webp"
-            className="h-[calc(var(--vh)_*_75)] w-full rounded-2xl"
+            className="h-[calc(var(--vh)_*_75)] w-full rounded-lg"
           />
         )}
       </DialogContent>

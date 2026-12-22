@@ -201,10 +201,10 @@ export function ArbolDeArchivo({ desde, hasta }: { desde: string; hasta: string 
             aria-pressed={rama === r.clave}
             onClick={() => setRama(r.clave)}
             className={cn(
-              'flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[12.5px] font-medium transition-all max-lg:min-h-11 lg:text-[12px]',
+              'flex items-center gap-2 rounded-md border px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 max-lg:min-h-11',
               rama === r.clave
-                ? 'border-primary bg-primary/8'
-                : 'border-border bg-card hover:border-primary/30'
+                ? 'border-primary bg-card text-primary'
+                : 'border-border bg-card text-text-secondary hover:border-border-strong'
             )}
           >
             <r.icono className="size-3.5" />
@@ -280,7 +280,7 @@ function Rama({
               type="button"
               aria-expanded={abierto}
               onClick={() => alternar(suRuta)}
-              className="hover:bg-secondary/50 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors max-lg:min-h-11"
+              className="hover:bg-surface-subtle flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors max-lg:min-h-11"
               style={{ paddingLeft: `${nivel * 14 + 8}px` }}
             >
               <ChevronRight className={cn('text-muted-foreground size-3.5 shrink-0 transition-transform',
@@ -308,14 +308,14 @@ function Rama({
       {n.hojas.map((h) => (
         <li key={h.id}>
           <div
-            className="hover:bg-secondary/40 flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors"
+            className="hover:bg-surface-subtle flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors"
             style={{ paddingLeft: `${nivel * 14 + 26}px` }}
           >
             {h.abrir?.tipo === 'foto'
               ? <Camera className="text-muted-foreground size-3.5 shrink-0" />
               : <FileText className="text-muted-foreground size-3.5 shrink-0" />}
 
-            <span className="min-w-0 flex-1 truncate text-[12.5px]">
+            <span className="min-w-0 flex-1 truncate text-[13px]">
               {h.etiqueta}
               {h.detalle && (
                 <span className="text-muted-foreground ml-2 text-[12px]">{h.detalle}</span>

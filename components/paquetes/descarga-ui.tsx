@@ -23,10 +23,10 @@ export function Chip({
       onClick={onClick}
       title={title}
       className={cn(
-        'inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors max-lg:h-11',
+        'inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-[13px] font-medium whitespace-nowrap transition-colors max-lg:h-11',
         activo
-          ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-          : 'border-border bg-card text-foreground hover:border-primary/40',
+          ? 'border-primary bg-info-bg text-primary'
+          : 'border-border-strong bg-card text-text-secondary hover:bg-surface-subtle',
         className,
       )}
     >
@@ -138,14 +138,14 @@ export function ArbolZip({
     const vistos = todos ? hijos : hijos.slice(0, porCarpeta)
     const resto = hijos.length - vistos.length
     return (
-      <ul className={cn(nivel > 0 && 'border-border/70 ml-3 border-l pl-2')}>
+      <ul className={cn(nivel > 0 && 'border-border ml-3 border-l pl-2')}>
         {vistos.map((h) => {
           if (h.esArchivo) {
             const Icono = iconoDe(h.nombre)
             return (
-              <li key={h.ruta} className="flex min-h-7 items-center gap-2 py-0.5 text-[12.5px]">
-                <Icono className="text-info size-4 shrink-0" />
-                <span className="min-w-0 truncate font-mono text-[12px]" title={h.nombre}>{h.nombre}</span>
+              <li key={h.ruta} className="flex min-h-7 items-center gap-2 py-0.5 text-[13px]">
+                <Icono className="text-muted-foreground size-4 shrink-0" />
+                <span className="min-w-0 truncate font-mono text-xs" title={h.nombre}>{h.nombre}</span>
               </li>
             )
           }
@@ -158,13 +158,13 @@ export function ArbolZip({
                 type="button"
                 aria-expanded={abierta}
                 onClick={() => setAbiertas((x) => ({ ...x, [nodo.ruta]: !abierta }))}
-                className="hover:bg-secondary/70 flex min-h-8 w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-[13px] max-lg:min-h-11"
+                className="hover:bg-surface-subtle flex min-h-8 w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-[13px] max-lg:min-h-11"
               >
                 <ChevronRight className={cn('text-muted-foreground size-3.5 shrink-0 transition-transform', abierta && 'rotate-90')} />
-                <Icono className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <Icono className="text-text-secondary size-4 shrink-0" />
                 <span className="min-w-0 flex-1 truncate font-medium" title={etiqueta}>{etiqueta}</span>
                 {conteos && (
-                  <span className="text-muted-foreground shrink-0 text-[12px] tabular-nums">
+                  <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                     {nodo.archivos} {nodo.archivos === 1 ? 'archivo' : 'archivos'}
                   </span>
                 )}
@@ -178,7 +178,7 @@ export function ArbolZip({
             <button
               type="button"
               onClick={() => setCompletas((x) => new Set(x).add(padre.ruta))}
-              className="text-primary min-h-8 px-1 text-[12.5px] font-medium hover:underline max-lg:min-h-11"
+              className="text-primary min-h-8 px-1 text-[13px] font-medium hover:underline max-lg:min-h-11"
             >
               … y {resto} más
             </button>
@@ -189,13 +189,13 @@ export function ArbolZip({
   }
 
   return (
-    <div className={cn('bg-secondary/40 rounded-xl border border-border p-3', className)}>
+    <div className={cn('bg-surface-subtle rounded-md border border-border p-3', className)}>
       <p className="mb-1 flex items-center gap-2 text-[13px] font-semibold">
         <FileArchive className="text-primary size-4 shrink-0" />
-        <span className="min-w-0 truncate font-mono text-[12.5px]" title={nombreZip}>{nombreZip}</span>
+        <span className="min-w-0 truncate font-mono text-[13px]" title={nombreZip}>{nombreZip}</span>
       </p>
       {rutas.length === 0
-        ? <p className="text-muted-foreground px-1 py-2 text-[12.5px]">Nada que descargar con esta selección.</p>
+        ? <p className="text-muted-foreground px-1 py-2 text-[13px]">Nada que descargar con esta selección.</p>
         : pintar(arbol, 0)}
     </div>
   )

@@ -261,8 +261,8 @@ export function PaquetesClient() {
 
         {/* El paquete general (apartado 12.3): otra estructura, por secciones */}
         <div className="border-t border-border pt-5">
-          <h2 className="text-[15px] font-semibold">Paquete general por secciones</h2>
-          <p className="text-muted-foreground text-[12.5px]">
+          <h2 className="text-base font-semibold">Paquete general por secciones</h2>
+          <p className="text-muted-foreground text-[13px]">
             Otra forma de entregar: carpetas 01_PROGRAMACION a 07_INVENTARIO con PDF consolidados, para un periodo y filtros libres.
           </p>
         </div>
@@ -277,18 +277,18 @@ export function PaquetesClient() {
                     setContenido((c) => ({ ...c, [p.clave]: !c[p.clave] }))
                   }
                   className={cn(
-                    'cursor-pointer transition-all hover:shadow-sm',
-                    elegido && 'ring-primary/30 ring-2'
+                    'cursor-pointer transition-colors',
+                    elegido && 'border-border-strong'
                   )}
                 >
                   <CardContent className="flex items-start gap-4 p-4">
                     <Checkbox checked={elegido} className="mt-1" />
-                    <p.icono className="text-primary mt-0.5 size-5 shrink-0" />
+                    <p.icono className="text-muted-foreground mt-0.5 size-4 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <p className="font-medium">{p.titulo}</p>
                       <p className="text-muted-foreground text-[13px]">{p.detalle}</p>
                     </div>
-                    <code className="text-muted-foreground shrink-0 text-[12px] max-sm:hidden">
+                    <code className="text-muted-foreground shrink-0 text-xs max-sm:hidden">
                       {p.carpeta}
                     </code>
                   </CardContent>
@@ -368,7 +368,7 @@ export function PaquetesClient() {
                   <div className="flex items-center gap-2">
                     <Input type="number" step="0.1" inputMode="decimal" placeholder="Desde"
                       value={progDesde} onChange={(e) => setProgDesde(e.target.value)} />
-                    <span className="text-muted-foreground text-[12px]">a</span>
+                    <span className="text-muted-foreground text-xs">a</span>
                     <Input type="number" step="0.1" inputMode="decimal" placeholder="Hasta"
                       value={progHasta} onChange={(e) => setProgHasta(e.target.value)} />
                   </div>
@@ -434,7 +434,7 @@ export function PaquetesClient() {
                     <Progress
                       value={avance.total ? (avance.hechos / avance.total) * 100 : 0}
                     />
-                    <p className="text-muted-foreground text-[12px]">
+                    <p className="text-muted-foreground text-xs">
                       {avance.hechos} de {avance.total}
                     </p>
                   </div>
@@ -445,7 +445,7 @@ export function PaquetesClient() {
             <Card>
               <CardContent className="p-4">
                 <p className="text-[13px] font-medium">Cómo queda</p>
-                <pre className="text-muted-foreground mt-2 overflow-x-auto text-[12px] leading-relaxed">
+                <pre className="text-muted-foreground mt-2 overflow-x-auto text-xs leading-relaxed">
 {[
   `${nombreSeguro(service.code ?? 'SIGOV', 12)}_ENTREGA_${desde}_a_${hasta}.zip`,
   ...PARTES.filter((p) => contenido[p.clave] && (!p.soloAdmin || can.admin)).map(

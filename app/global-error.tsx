@@ -34,16 +34,17 @@ export default function GlobalError({
           justifyContent: 'center',
           padding: '2rem',
           textAlign: 'center',
-          background: '#f8fafc',
-          color: '#0f172a',
-          fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
+          // Sin CSS disponible: los valores de los tokens de DESIGN.md, escritos a mano
+          background: '#F4F6F9',
+          color: '#0F1B2D',
+          fontFamily: 'Inter, system-ui, -apple-system, Segoe UI, sans-serif',
         }}
       >
         <div style={{ maxWidth: 460 }}>
-          <h1 style={{ fontSize: '1.15rem', margin: '0 0 .6rem' }}>
+          <h1 style={{ fontSize: 20, lineHeight: '28px', fontWeight: 600, color: '#013266', margin: '0 0 8px' }}>
             SIGOV no pudo abrirse
           </h1>
-          <p style={{ fontSize: '.9rem', lineHeight: 1.6, color: '#475569', margin: '0 0 1.2rem' }}>
+          <p style={{ fontSize: 14, lineHeight: '20px', color: '#3D4B5F', margin: '0 0 20px' }}>
             Algo falló antes de cargar la plataforma. No se perdió nada de lo
             registrado. Vuelve a intentarlo y, si sigue igual, avísanos
             {error.digest ? ` con el código ${error.digest}` : ''}.
@@ -52,12 +53,13 @@ export default function GlobalError({
             onClick={reset}
             style={{
               border: 0,
-              borderRadius: 8,
-              padding: '.6rem 1.1rem',
-              fontSize: '.9rem',
-              fontWeight: 600,
+              borderRadius: 6,
+              height: 36,
+              padding: '0 16px',
+              fontSize: 14,
+              fontWeight: 500,
               color: '#fff',
-              background: '#0b2d6b',
+              background: '#014B97',
               cursor: 'pointer',
             }}
           >

@@ -52,7 +52,7 @@ export function MiniMap({ serviceId, from, to, crewId }: { serviceId: string; fr
             id: 'tramos-casing',
             type: 'line',
             source: 'tramos',
-            paint: { 'line-color': '#0b1240', 'line-width': 6, 'line-opacity': 0.35 },
+            paint: { 'line-color': '#013266', 'line-width': 6, 'line-opacity': 0.35 },
             layout: { 'line-cap': 'round', 'line-join': 'round' },
           })
           map.addLayer({
@@ -74,7 +74,7 @@ export function MiniMap({ serviceId, from, to, crewId }: { serviceId: string; fr
           properties: {
             id: e.id,
             actividad: e.activity_name,
-            color: e.activity_color ?? '#2b5bd1',
+            color: e.activity_color ?? '#014B97',
             cantidad: `${fmtMetrado(e.quantity)} ${e.unit_symbol ?? ''}`,
             cuadrilla: e.crew_name ?? '',
             fecha: e.work_date,
@@ -96,7 +96,7 @@ export function MiniMap({ serviceId, from, to, crewId }: { serviceId: string; fr
           source: 'registros',
           filter: ['has', 'point_count'],
           paint: {
-            'circle-color': '#2b5bd1',
+            'circle-color': '#014B97',
             'circle-opacity': 0.85,
             'circle-radius': ['step', ['get', 'point_count'], 14, 20, 19, 80, 25],
             'circle-stroke-width': 2,

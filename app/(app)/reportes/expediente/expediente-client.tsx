@@ -12,6 +12,7 @@ import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Chip, Rotulo, AtajosFecha, ArbolZip } from '@/components/paquetes/descarga-ui'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -272,7 +273,7 @@ export function ExpedienteClient() {
 
   const casilla = (k: keyof typeof formatos, t: string, deshabilitado?: string) => (
     <label className={cn('flex min-h-9 items-center gap-2 rounded-lg border px-2.5 text-[13px] max-lg:min-h-11',
-      formatos[k] && !deshabilitado ? 'border-primary/50 bg-primary/[0.04]' : 'border-border', deshabilitado && 'text-muted-foreground')}>
+      formatos[k] && !deshabilitado ? 'border-primary bg-surface-subtle' : 'border-border-strong', deshabilitado && 'text-muted-foreground')}>
       <input type="checkbox" className="size-4" checked={formatos[k] && !deshabilitado} disabled={!!deshabilitado} onChange={(e) => setFormatos((x) => ({ ...x, [k]: e.target.checked }))} />
       {t}{deshabilitado && <span className="text-[12px]">({deshabilitado})</span>}
     </label>
@@ -312,7 +313,7 @@ export function ExpedienteClient() {
                   <label><span className="text-muted-foreground mb-1 block">Hasta</span><Input type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} /></label>
                 </div>
                 {(desde || hasta) && (
-                  <button type="button" onClick={() => { setDesde(''); setHasta('') }} className="text-primary mt-1 min-h-8 text-[12.5px] font-medium hover:underline max-lg:min-h-11">Quitar fechas</button>
+                  <button type="button" onClick={() => { setDesde(''); setHasta('') }} className="text-primary mt-1 min-h-8 text-[13px] font-medium hover:underline max-lg:min-h-11">Quitar fechas</button>
                 )}
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -339,12 +340,12 @@ export function ExpedienteClient() {
                           <input type="checkbox" className="size-4" checked={sel.has(i.id)} onChange={(e) => alternar(i.id, e.target.checked)} />
                           <strong className="w-14">Ítem {i.item_number}</strong>
                           <span className="text-muted-foreground text-[12px]">{i.term_days} {i.term_days === 1 ? 'día' : 'días'}</span>
-                          <span className={cn('rounded-md px-2 py-0.5 text-[12px] font-semibold', faltan.length ? 'bg-violet-500/12 text-violet-700 dark:text-violet-300' : 'bg-success/12 text-success')}>
-                            {faltan.length ? `Falta ${faltan.join(', ')}` : 'Completo'}</span>
-                          {i.observado && <span className="bg-observado/12 text-observado rounded-md px-2 py-0.5 text-[12px] font-semibold">Observado</span>}
+                          <Badge variant={faltan.length ? 'warning' : 'success'}>
+                            {faltan.length ? `Falta ${faltan.join(', ')}` : 'Completo'}</Badge>
+                          {i.observado && <Badge variant="observado">Observado</Badge>}
                           <span className="text-muted-foreground ml-auto flex items-center gap-1 text-[12px]"><ImageIcon className="size-3.5" />{i.fotos.length} fotos</span>
                           <Link href={`/pci/${i.pci_id}/item/${i.id}`} onClick={(e) => e.stopPropagation()} aria-label={`Ver ítem ${i.item_number}`}
-                            className="hover:bg-secondary inline-flex size-9 items-center justify-center rounded-md max-lg:size-11"><Eye className="text-muted-foreground size-4" /></Link>
+                            className="hover:bg-surface-subtle inline-flex size-9 items-center justify-center rounded-md max-lg:size-11"><Eye className="text-muted-foreground size-4" /></Link>
                           <span onClick={(e) => e.preventDefault()}><MenuFila opciones={[
                             { t: 'Ver ítem', href: `/pci/${i.pci_id}/item/${i.id}` },
                             { t: 'Ver evidencia', href: `/pci/${i.pci_id}/item/${i.id}?tab=evidencia` },
@@ -364,8 +365,8 @@ export function ExpedienteClient() {
           <Card className="xl:sticky xl:top-4 xl:self-start">
             <CardContent className="space-y-4 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[15px] font-semibold">Vista previa del ZIP</p>
-                <span className="bg-card text-muted-foreground rounded-full border border-border px-2.5 py-1 text-[12px]">PCI › plazo › ítem</span>
+                <p className="text-sm font-semibold">Vista previa del ZIP</p>
+                <Badge variant="outline">PCI › plazo › ítem</Badge>
               </div>
               {elegidos.length ? (
                 <ArbolZip nombreZip={nombreZip} rutas={rutasZip} conteos porCarpeta={5} />
@@ -380,22 +381,22 @@ export function ExpedienteClient() {
                 <label className="mt-2 flex min-h-9 items-center gap-2 text-[13px] max-lg:min-h-11"><input type="checkbox" className="size-4" checked={historial} onChange={(e) => setHistorial(e.target.checked)} />Incluir historial de revisiones</label>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">
-                {[[elegidos.length, 'Ítems', Layers, 'text-primary'], [totalFotos, 'Fotos', ImageIcon, 'text-success'],
-                  [conFaltantes, 'Con fases faltantes', AlertCircle, 'text-violet-600'], [soloObservados, 'Observados', AlertCircle, 'text-observado']].map(([v, t, I, c]: any) => (
-                  <div key={t} className="bg-secondary/40 flex items-center gap-2 rounded-lg px-3 py-2"><I className={cn('size-4 shrink-0', c)} />
-                    <span className="text-[12.5px]"><strong className="text-[15px] tabular-nums">{fmtNumber(v)}</strong> <span className="text-muted-foreground">{t}</span></span></div>
+              <div className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border sm:grid-cols-4 xl:grid-cols-2">
+                {[[elegidos.length, 'Ítems', Layers, ''], [totalFotos, 'Fotos', ImageIcon, ''],
+                  [conFaltantes, 'Con fases faltantes', AlertCircle, ''], [soloObservados, 'Observados', AlertCircle, '']].map(([v, t]: any) => (
+                  <div key={t} className="bg-card px-3 py-2">
+                    <span className="text-text-secondary block text-[12px] font-medium">{t}</span><strong className="text-xl font-semibold tabular-nums">{fmtNumber(v)}</strong></div>
                 ))}
               </div>
               {observados > 0 && (
-                <p className="flex items-start gap-1.5 rounded-md bg-violet-500/[0.08] px-2.5 py-2 text-[12.5px] font-semibold text-violet-700 dark:text-violet-300">
+                <p className="bg-warning-bg text-warning-ink flex items-start gap-1.5 rounded-md border-l-[3px] border-l-warning px-2.5 py-2 text-[13px] font-medium">
                   <Info className="mt-0.5 size-3.5 shrink-0" />Se incluyen {observados} ítems observados o incompletos; los faltantes constan en el manifiesto (no son observaciones).</p>
               )}
               <div className="grid gap-2 sm:grid-cols-[auto_1fr]">
                 <Button variant="outline" onClick={() => setPrevia(true)} disabled={!elegidos.length}><Eye className="size-4" />Detalle</Button>
                 <SiPuede modulo="reportes" accion="exportar"><Button variant="success" size="lg" className="w-full" onClick={generar} loading={estadoPaquete === 'En preparación'} disabled={!elegidos.length}><Download className="size-5" />Descargar ZIP</Button></SiPuede>
               </div>
-              {estadoPaquete && <p className={cn('text-[12.5px] font-medium', estadoPaquete === 'Error' ? 'text-destructive' : estadoPaquete === 'Listo' ? 'text-success' : 'text-info')}>
+              {estadoPaquete && <p className={cn('text-[13px] font-medium', estadoPaquete === 'Error' ? 'text-destructive' : estadoPaquete === 'Listo' ? 'text-success' : 'text-info')}>
                 Estado: {estadoPaquete}{estadoPaquete === 'Error' ? ' · puedes reintentar sin duplicar' : ''}</p>}
               <p className="text-muted-foreground text-[12px]">Los filtros se aplican al paquete y al reporte. {role === 'visor' ? 'Solo información publicada.' : ''} Para varios PCI y meses a la vez, usa <Link href="/paquetes" className="text-primary font-medium hover:underline">Descargar evidencias</Link>.</p>
             </CardContent>
@@ -409,22 +410,22 @@ export function ExpedienteClient() {
             <DialogDescription>{elegidos.length} ítems · {archivos().length} archivos</DialogDescription>
           </DialogHeader>
           <div>
-            <p className="mb-1 text-[12.5px] font-semibold">Ítems incluidos ({elegidos.length})</p>
+            <p className="mb-1 text-[13px] font-semibold">Ítems incluidos ({elegidos.length})</p>
             <div className="max-h-56 divide-y divide-border overflow-y-auto rounded-lg border border-border text-[12px]">
               {elegidos.map((i) => {
                 const { faltan } = fotosOficiales(i.item_number, i.fotos)
                 return (
                   <p key={i.id} className="flex items-center gap-2 px-2 py-1">
                     <strong className="w-14">Ítem {i.item_number}</strong>
-                    <span className={faltan.length ? 'text-violet-700 dark:text-violet-300' : 'text-success'}>{faltan.length ? `Falta ${faltan.join(', ')} (va en el manifiesto)` : 'Completo'}</span>
-                    {i.observado && <span className="text-destructive">· Observado</span>}
+                    <span className={faltan.length ? 'text-warning-ink' : 'text-success-ink'}>{faltan.length ? `Falta ${faltan.join(', ')} (va en el manifiesto)` : 'Completo'}</span>
+                    {i.observado && <span className="text-observado-ink">· Observado</span>}
                     <span className="text-muted-foreground ml-auto">{i.fotos.length} fotos</span>
                   </p>
                 )
               })}
             </div>
           </div>
-          <p className="text-[12.5px] font-semibold">Archivos que se generarán</p>
+          <p className="text-[13px] font-semibold">Archivos que se generarán</p>
           <div className="font-mono text-[12px]">{archivos().map((a) => <p key={a} className="flex items-center gap-1.5">{a.endsWith('.xlsx') ? <FileSpreadsheet className="size-3" /> : null}{a}</p>)}</div>
         </DialogContent>
       </Dialog>

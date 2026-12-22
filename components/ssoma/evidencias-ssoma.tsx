@@ -87,7 +87,7 @@ export function EvidenciasSsoma({ objetoTipo, objetoId, codigoObjeto, evidencias
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <div>
             <CardTitle className="text-[14px]">Evidencias de {objetoTipo === 'hallazgo' ? 'hallazgo' : objetoTipo === 'documento' ? 'documento' : 'inspección'}</CardTitle>
-            <p className="mt-1 inline-flex rounded-md bg-violet-500/10 px-2 py-0.5 text-[12px] text-violet-700 dark:text-violet-300">Componente reutilizable en inspección o hallazgo; conserva vínculo y permisos</p>
+            <p className="text-muted-foreground mt-1 text-[12px]">Componente reutilizable en inspección o hallazgo; conserva vínculo y permisos</p>
           </div>
           <div className="flex gap-2">
             <Button size="sm" onClick={() => setAbierto(true)}><Paperclip className="size-4" />Adjuntar evidencia</Button>
@@ -95,16 +95,16 @@ export function EvidenciasSsoma({ objetoTipo, objetoId, codigoObjeto, evidencias
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+          <div className="flex flex-wrap items-center gap-2 text-[13px]">
             {([['tipo', 'Tipo', [['pdf', 'PDF'], ['imagen', 'Imagen'], ['otro', 'Otro']]], ['origen', 'Origen', [['camara', 'Cámara'], ['galeria', 'Galería'], ['archivo', 'Archivo'], ['registro de campo', 'Registro de campo']]],
               ['fecha', 'Fecha', [['hoy', 'Hoy'], ['7d', 'Últimos 7 días'], ['30d', 'Últimos 30 días']]]] as const).map(([k, t, ops]) => (
-              <label key={k} className="bg-card flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1"><span className="font-semibold">{t}:</span>
+              <label key={k} className="bg-card border-border-strong flex min-h-9 items-center gap-1.5 rounded-md border px-2.5 py-1 max-lg:min-h-11"><span className="text-text-secondary font-medium">{t}:</span>
                 <select value={(borradorF as any)[k]} onChange={(e) => setBorradorF({ ...borradorF, [k]: e.target.value })} className="bg-transparent outline-none">
                   <option value="">{k === 'fecha' ? 'Todas' : 'Todos'}</option>{ops.map(([v, x]) => <option key={v} value={v}>{x}</option>)}</select></label>
             ))}
             <Input value={borradorF.q} onChange={(e) => setBorradorF({ ...borradorF, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && setFiltro(borradorF)}
               placeholder="Buscar por nombre de archivo..." className="h-8 max-w-60" />
-            <Button size="sm" onClick={() => setFiltro(borradorF)}>Aplicar</Button>
+            <Button size="sm" variant="outline" onClick={() => setFiltro(borradorF)}>Aplicar</Button>
             <span className="text-muted-foreground ml-auto">{visibles.length} {visibles.length === 1 ? 'evidencia' : 'evidencias'}</span>
           </div>
         <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
@@ -113,12 +113,12 @@ export function EvidenciasSsoma({ objetoTipo, objetoId, codigoObjeto, evidencias
             {visibles.map((t) => {
               const url = miniaturas.data?.get(t.storage_path)
               return (
-                <button key={t.id} onClick={() => setSel(t.id)} className={cn('overflow-hidden rounded-lg border text-left', s?.id === t.id ? 'border-primary ring-primary/30 ring-2' : 'border-border')}>
-                  <div className="bg-muted flex aspect-[4/3] items-center justify-center">
-                    {url ? <img src={url} alt="" className="size-full object-cover" /> : <FileText className="text-destructive size-10" />}
+                <button key={t.id} onClick={() => setSel(t.id)} className={cn('bg-card overflow-hidden rounded-md border text-left transition-colors', s?.id === t.id ? 'border-primary ring-primary ring-1' : 'border-border hover:border-border-strong')}>
+                  <div className="bg-surface-subtle flex aspect-[4/3] items-center justify-center">
+                    {url ? <img src={url} alt="" className="size-full object-cover" /> : <FileText className="text-muted-foreground size-8" />}
                   </div>
                   <div className="space-y-1 p-2 text-[12px]">
-                    <p className="truncate font-semibold">{t.codigo} {t.nombre}</p>
+                    <p className="truncate font-medium"><span className="font-mono">{t.codigo}</span> {t.nombre}</p>
                     {t.borrador && <Badge variant="outline">Borrador</Badge>}
                     <div className="flex gap-1">
                       <span className="text-primary inline-flex items-center gap-1" onClick={(e) => { e.stopPropagation(); abrirArchivoSsoma(t.storage_path, t.bucket).catch((x) => toast.error(mensajeAmigable(x))) }}><Eye className="size-3" />Ver archivo</span>
@@ -129,9 +129,9 @@ export function EvidenciasSsoma({ objetoTipo, objetoId, codigoObjeto, evidencias
             })}
           </div>
           {s && (
-            <div className="space-y-2 rounded-lg border border-border p-3 text-[12.5px]">
+            <div className="space-y-2 rounded-lg border border-border p-3 text-[13px]">
               <p className="font-semibold">Metadatos del archivo seleccionado</p>
-              <p className="truncate font-semibold">{s.codigo} {s.nombre}</p>
+              <p className="truncate font-medium"><span className="font-mono">{s.codigo}</span> {s.nombre}</p>
               {[
                 [Link2, 'Vinculado', <Badge key="v" variant="info">{codigoObjeto}</Badge>], [User, 'Autor', s.autor ?? '—'], [Layers, 'Origen', s.origen === 'camara' ? 'Cámara' : s.origen === 'galeria' ? 'Galería' : s.origen === 'archivo' ? 'Archivo' : s.origen ?? '—'],
                 [Camera, 'Captura', s.tomada_at ? fmtDateTime(s.tomada_at) : '—'], [Cloud, 'Carga', s.subida_at ? fmtDateTime(s.subida_at) : '—'],
@@ -152,10 +152,10 @@ export function EvidenciasSsoma({ objetoTipo, objetoId, codigoObjeto, evidencias
         <Card>
           <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-[14px]"><Paperclip className="size-4" />Adjuntar evidencia</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-[13px]">
-            <div className="bg-secondary inline-flex rounded-lg p-1">
+            <div className="bg-surface-subtle border-border inline-flex gap-0.5 rounded-md border p-0.5">
               {([['camara', 'Cámara', Camera], ['galeria', 'Galería', Images], ['archivo', 'Archivo', FileText]] as const).map(([k, t, I]) => (
-                <button key={k} onClick={() => { setOrigen(k); setTimeout(() => input.current?.click(), 0) }} className={cn('flex items-center gap-1.5 rounded-md px-3 py-1.5 font-semibold',
-                  origen === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}><I className="size-3.5" />{t}</button>
+                <button key={k} onClick={() => { setOrigen(k); setTimeout(() => input.current?.click(), 0) }} className={cn('flex min-h-8 items-center gap-1.5 rounded-sm border px-3 font-medium transition-colors max-lg:min-h-11',
+                  origen === k ? 'bg-card border-border text-foreground font-semibold' : 'text-text-secondary hover:text-foreground border-transparent')}><I className="size-3.5" />{t}</button>
               ))}
             </div>
             <input ref={input} type="file" className="hidden" accept={origen === 'archivo' ? 'image/*,application/pdf' : 'image/*'}

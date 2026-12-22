@@ -197,7 +197,7 @@ export function FormDialog({
                   aria-invalid={!!errors[f.name]}
                 />
               ) : f.type === 'switch' ? (
-                <label className="bg-muted/40 flex h-10 cursor-pointer items-center justify-between rounded-lg px-3">
+                <label className="bg-surface-subtle flex h-10 cursor-pointer items-center justify-between rounded-lg px-3">
                   <span className="text-[13px] font-medium">{f.label}</span>
                   <Switch checked={!!values[f.name]} onCheckedChange={(v) => set(f.name, v)} />
                 </label>
@@ -230,14 +230,14 @@ export function FormDialog({
                   aria-invalid={!!errors[f.name]}
                   className={cn('h-10', f.type === 'progresiva' && 'font-mono', f.unidad && 'pr-14')}
                 />
-                {((u) => u ? <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[12.5px] font-medium" data-unidad>{u}</span> : null)(typeof f.unidad === 'function' ? f.unidad(values) : f.unidad)}
+                {((u) => u ? <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[13px] font-medium" data-unidad>{u}</span> : null)(typeof f.unidad === 'function' ? f.unidad(values) : f.unidad)}
                 </div>
               )}
             </Field>
           ))}
         </div>
 
-        {footerNote && <div className="text-muted-foreground text-[11.5px] leading-snug">{footerNote}</div>}
+        {footerNote && <div className="text-muted-foreground text-[12px] leading-snug">{footerNote}</div>}
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => pedirCierre(false)}>

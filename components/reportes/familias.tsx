@@ -6,6 +6,7 @@ import {
   MapPinned, Truck, Gauge, Package, CheckCircle2, XCircle, BarChart3, Clock, AlertTriangle, ListChecks,
 } from 'lucide-react'
 import { fetchAll } from '@/lib/supabase/client'
+import { Badge } from '@/components/ui/badge'
 import { fmtDate, fmtDateTime, fmtNumber, fmtProgresiva, fmtMetrado, truncate } from '@/lib/utils'
 import { codigoDeLado } from '@/lib/lados'
 import { moduloDeTabla, ACCION_BITACORA } from '@/lib/bitacora'
@@ -100,8 +101,10 @@ export function rotuloEntrada(e: any): { titulo: string; lineas: string[] } {
 }
 
 export function Chip({ tono, children }: { tono: Tono | 'gris'; children: React.ReactNode }) {
-  const c = { verde: 'bg-success/12 text-success', rojo: 'bg-destructive/10 text-destructive', ambar: 'bg-warning/15 text-warning', azul: 'bg-info/10 text-info', gris: 'bg-secondary text-muted-foreground' }[tono]
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap ${c}`}>● {children}</span>
+  // Dirección sobria (22/12): Badge de 4 px; «Observado» siempre en su tono naranja
+  const v = children === 'Observado' ? 'observado'
+    : ({ verde: 'success', rojo: 'danger', ambar: 'warning', azul: 'info', gris: 'neutral' } as const)[tono]
+  return <Badge variant={v}>{tono !== 'gris' && tono !== 'azul' && v !== 'observado' && <span aria-hidden className="size-1.5 rounded-full bg-current" />}{children}</Badge>
 }
 
 const EVIDENCIA = (f: any) => {

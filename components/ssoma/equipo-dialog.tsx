@@ -229,10 +229,10 @@ export function EquipoDialog({
   )
 }
 
-const DICTAMEN: Record<string, { label: string; variant: 'success' | 'destructive' | 'warning' | 'outline' }> = {
+const DICTAMEN: Record<string, { label: string; variant: 'success' | 'destructive' | 'warning' | 'outline' | 'observado' }> = {
   pendiente: { label: 'Pendiente de revisión SSOMA', variant: 'outline' },
   conforme: { label: 'Conforme', variant: 'success' },
-  observado: { label: 'Observado', variant: 'destructive' },
+  observado: { label: 'Observado', variant: 'observado' },
   vencido: { label: 'Vencido', variant: 'destructive' },
   requiere_correccion: { label: 'Requiere corrección', variant: 'warning' },
 }
@@ -301,7 +301,7 @@ export function HistorialEquipoDialog({ equipo, onClose }: { equipo: any | null;
                   <div className="min-w-0 flex-1">
                     <p className="text-[13px] font-medium">{fmtDate(r.checked_on)}</p>
                     {r.findings && <p className="text-muted-foreground text-[13px]">{r.findings}</p>}
-                    {r.revision_nota && <p className="text-[12.5px]"><b>SSOMA:</b> {r.revision_nota}</p>}
+                    {r.revision_nota && <p className="text-[13px]"><b>SSOMA:</b> {r.revision_nota}</p>}
                   </div>
                   <Badge variant={d.variant as any}>{d.label}</Badge>
                 </div>
@@ -312,7 +312,7 @@ export function HistorialEquipoDialog({ equipo, onClose }: { equipo: any | null;
                   </button>
                 )}
                 {puedeDictaminar && r.revision_estado === 'pendiente' && (
-                  <div className="space-y-2 rounded-lg bg-secondary/40 p-2.5">
+                  <div className="space-y-2 rounded-md border border-border bg-surface-subtle p-2.5">
                     <Textarea rows={2} placeholder="Qué se observó (obligatorio si no es conforme)"
                       value={notas[r.id] ?? ''} onChange={(e) => setNotas((n) => ({ ...n, [r.id]: e.target.value }))} />
                     <div className="flex flex-wrap gap-2">
@@ -345,29 +345,29 @@ export function HistorialEquipoDialog({ equipo, onClose }: { equipo: any | null;
  */
 export function EstadoDelEquipo({ equipo, compacto = false }: { equipo: any; compacto?: boolean }) {
   const chips: { texto: string; tono: string }[] = []
-  if (equipo.vigencia === 'vencido') chips.push({ texto: `Vigencia: Vencido${equipo.expires_on ? ` desde el ${fmtDate(equipo.expires_on)}` : ''}`, tono: 'bg-destructive/10 text-destructive' })
-  else if (equipo.vigencia === 'vigente') chips.push({ texto: `Vigencia: Vigente${equipo.expires_on ? ` hasta el ${fmtDate(equipo.expires_on)}` : ''}`, tono: 'bg-success/10 text-success' })
+  if (equipo.vigencia === 'vencido') chips.push({ texto: `Vigencia: Vencido${equipo.expires_on ? ` desde el ${fmtDate(equipo.expires_on)}` : ''}`, tono: 'border-danger-border bg-danger-bg text-danger-ink' })
+  else if (equipo.vigencia === 'vigente') chips.push({ texto: `Vigencia: Vigente${equipo.expires_on ? ` hasta el ${fmtDate(equipo.expires_on)}` : ''}`, tono: 'border-success-border bg-success-bg text-success-ink' })
   if (equipo.ultima_revision_estado === 'conforme' && equipo.ultima_conforme_on) {
-    chips.push({ texto: `Última revisión SSOMA: Conforme el ${fmtDate(equipo.ultima_conforme_on)}`, tono: 'bg-success/10 text-success' })
+    chips.push({ texto: `Última revisión SSOMA: Conforme el ${fmtDate(equipo.ultima_conforme_on)}`, tono: 'border-success-border bg-success-bg text-success-ink' })
   } else if (!equipo.ultima_revision_estado) {
-    chips.push({ texto: 'Revisión SSOMA: sin inspecciones', tono: 'bg-secondary text-muted-foreground' })
+    chips.push({ texto: 'Revisión SSOMA: sin inspecciones', tono: 'border-neutral-border bg-neutral-bg text-neutral-ink' })
   } else if (equipo.ultima_revision_estado === 'pendiente' && !equipo.observacion_pendiente_on) {
-    chips.push({ texto: `Revisión SSOMA: Pendiente${equipo.ultima_inspeccion_on ? ` · inspección del ${fmtDate(equipo.ultima_inspeccion_on)}` : ''}`, tono: 'bg-info/10 text-info' })
+    chips.push({ texto: `Revisión SSOMA: Pendiente${equipo.ultima_inspeccion_on ? ` · inspección del ${fmtDate(equipo.ultima_inspeccion_on)}` : ''}`, tono: 'border-info-border bg-info-bg text-info-ink' })
   }
   if (equipo.observacion_pendiente_on) {
     chips.push({
       texto: `Observación anterior pendiente de levantamiento (${fmtDate(equipo.observacion_pendiente_on)})${equipo.observacion_pendiente_nota && !compacto ? `: ${equipo.observacion_pendiente_nota}` : ''}`,
-      tono: 'bg-destructive/10 text-destructive',
+      tono: 'border-observado-border bg-observado-bg text-observado-ink',
     })
   }
   if (equipo.inspeccion_pendiente_on && equipo.ultima_revision_estado === 'pendiente' && equipo.observacion_pendiente_on) {
-    chips.push({ texto: `Nueva inspección enviada a SSOMA el ${fmtDate(equipo.inspeccion_pendiente_on)}`, tono: 'bg-info/10 text-info' })
+    chips.push({ texto: `Nueva inspección enviada a SSOMA el ${fmtDate(equipo.inspeccion_pendiente_on)}`, tono: 'border-info-border bg-info-bg text-info-ink' })
   }
   if (!chips.length) return null
   return (
     <div className="flex flex-wrap gap-1.5">
       {chips.map((c) => (
-        <span key={c.texto} className={`rounded-md px-2 py-1 text-[12px] font-medium ${c.tono}`}>{c.texto}</span>
+        <span key={c.texto} className={`rounded-sm border px-2 py-0.5 text-[12px] leading-4 font-medium ${c.tono}`}>{c.texto}</span>
       ))}
     </div>
   )

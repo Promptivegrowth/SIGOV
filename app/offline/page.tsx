@@ -6,11 +6,11 @@ export const metadata = { title: 'Sin conexión' }
 export default function OfflinePage() {
   return (
     <div className="flex min-h-[calc(var(--vh)_*_100)] flex-col items-center justify-center px-6 text-center">
-      <ServiconMark size={56} />
-      <div className="bg-secondary text-muted-foreground mt-6 flex size-12 items-center justify-center rounded-2xl">
-        <WifiOff className="size-5" />
-      </div>
-      <h1 className="mt-4 text-xl font-bold tracking-tight">Sin conexión</h1>
+      <ServiconMark size={48} />
+      <h1 className="text-heading mt-6 flex items-center gap-2 text-xl leading-7 font-semibold">
+        <WifiOff aria-hidden className="text-muted-foreground size-5" />
+        Sin conexión
+      </h1>
       <p className="text-muted-foreground mt-2 max-w-sm text-sm leading-relaxed">
         Esta pantalla aún no está guardada en el dispositivo. Lo que ya visitaste sigue disponible
         sin conexión, y todo lo que registres en campo se guardará localmente y se enviará al
@@ -18,7 +18,7 @@ export default function OfflinePage() {
       </p>
       <a
         href="/dashboard"
-        className="bg-primary text-primary-foreground mt-6 inline-flex h-10 items-center gap-2 rounded-lg px-5 text-sm font-medium transition-opacity hover:opacity-90"
+        className="bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-ring mt-6 inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
       >
         <RefreshCw className="size-4" />
         Reintentar

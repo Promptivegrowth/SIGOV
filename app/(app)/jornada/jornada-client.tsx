@@ -156,47 +156,30 @@ export function JornadaClient() {
 
       <PageBody className="space-y-5">
         {/* ═══ El contexto del día ══════════════════════════════════════ */}
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border lg:grid-cols-3 xl:grid-cols-6">
           {contexto.map((c) => (
-            <div key={c.label} className="bg-card flex items-center gap-3 rounded-xl border border-border p-3">
-              <span className={cn(
-                'flex size-9 shrink-0 items-center justify-center rounded-lg',
-                c.tono === 'primary' && 'bg-primary/10 text-primary',
-                c.tono === 'success' && 'bg-success/12 text-success',
-                c.tono === 'accent' && 'bg-accent/12 text-accent',
-              )}>
-                <c.icon className="size-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="text-muted-foreground block text-[10.5px] leading-tight">{c.label}</span>
-                <span className="block truncate text-[13px] font-semibold leading-tight">{c.valor}</span>
-              </span>
+            <div key={c.label} className="bg-card min-w-0 px-3 py-2.5">
+              <span className="text-muted-foreground block text-xs leading-4">{c.label}</span>
+              <span className="mt-0.5 block truncate text-[13px] leading-5 font-semibold">{c.valor}</span>
             </div>
           ))}
         </div>
 
         {/* ═══ Funciones rápidas ════════════════════════════════════════ */}
         <section aria-label="Funciones rápidas">
-          <h2 className="text-muted-foreground mb-2 text-[11.5px] font-semibold uppercase tracking-wide">
+          <h2 className="mb-2 text-base font-semibold">
             Funciones rápidas
           </h2>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
             {atajos.map((a) => (
               <Link key={a.href + a.titulo} href={a.href}
-                className="group bg-card hover:border-primary/40 flex items-center gap-3 rounded-xl border border-border p-3.5 transition-all hover:shadow-sm">
-                <span className={cn(
-                  'flex size-10 shrink-0 items-center justify-center rounded-lg',
-                  a.tono === 'primary' && 'bg-primary/10 text-primary',
-                  a.tono === 'success' && 'bg-success/12 text-success',
-                  a.tono === 'accent' && 'bg-accent/12 text-accent',
-                )}>
-                  <a.icon className="size-4.5" />
-                </span>
+                className="group bg-card flex items-center gap-3 rounded-md border border-border p-3.5 transition-colors duration-150 hover:bg-surface-subtle">
+                <a.icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-semibold">{a.titulo}</span>
-                  <span className="text-muted-foreground block text-[11.5px]">{a.detalle}</span>
+                  <span className="block text-sm font-semibold">{a.titulo}</span>
+                  <span className="text-muted-foreground block text-xs">{a.detalle}</span>
                 </span>
-                <ArrowRight className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                <ArrowRight className="text-muted-foreground size-4 shrink-0" />
               </Link>
             ))}
           </div>
@@ -206,8 +189,8 @@ export function JornadaClient() {
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <CardHeader className="pb-2">
-              <CardTitle className="text-[15px]">Resumen del día</CardTitle>
-              <CardDescription className="text-[12px]">
+              <CardTitle className="text-sm">Resumen del día</CardTitle>
+              <CardDescription className="text-xs">
                 Lo que el supervisor te asignó para hoy, {fmtDate(hoy)} · Semana {semanaTxt} {estadoSemana}
               </CardDescription>
             </CardHeader>
@@ -216,7 +199,7 @@ export function JornadaClient() {
                 <SkeletonList rows={4} />
               ) : (
                 <>
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <div className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border sm:grid-cols-4">
                     <Mini icon={CircleCheck} label="Completadas" valor={culminadas} tono="success" />
                     <Mini icon={Play} label="En proceso" valor={enCurso} tono="info" />
                     <Mini icon={Clock} label="Pendientes" valor={pendientesPlan} tono="muted" />
@@ -224,7 +207,7 @@ export function JornadaClient() {
                   </div>
 
                   <div className="mt-4">
-                    <div className="mb-1.5 flex items-center justify-between text-[12px]">
+                    <div className="mb-1.5 flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">Avance de actividades</span>
                       <span className="font-semibold tabular-nums">{avance}%</span>
                     </div>
@@ -236,12 +219,12 @@ export function JornadaClient() {
                       {plan.slice(0, 6).map((a: any) => {
                         const st = PLAN_ITEM_STATUS[a.status as keyof typeof PLAN_ITEM_STATUS]
                         return (
-                          <li key={a.id} className="hover:bg-secondary/50 flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors">
+                          <li key={a.id} className="hover:bg-surface-subtle flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors">
                             <span className="size-2 shrink-0 rounded-full"
                               style={{ background: a.activity_color ?? 'var(--primary)' }} />
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[12.5px] font-medium">{a.activity_name}</span>
-                              <span className="text-muted-foreground block truncate text-[11px]">
+                              <span className="block truncate text-xs font-medium">{a.activity_name}</span>
+                              <span className="text-muted-foreground block truncate text-xs">
                                 {a.section_name} · {a.prog_start_txt}
                               </span>
                             </span>
@@ -260,18 +243,18 @@ export function JornadaClient() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-[15px]">Estado de la jornada</CardTitle>
-              <CardDescription className="text-[12px]">Tu parte diario de hoy</CardDescription>
+              <CardTitle className="text-sm">Estado de la jornada</CardTitle>
+              <CardDescription className="text-xs">Tu parte diario de hoy</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className={cn(
-                'rounded-xl border px-3.5 py-3',
-                d?.parte ? 'bg-success/8 border-success/25' : 'bg-secondary border-border'
+                'rounded-md border-l-[3px] px-3.5 py-3',
+                d?.parte ? 'bg-success-bg border-l-success' : 'bg-surface-subtle border-l-border-strong'
               )}>
                 <p className="text-[13px] font-semibold">
                   {d?.parte ? 'Jornada en curso' : 'Jornada sin iniciar'}
                 </p>
-                <p className="text-muted-foreground text-[11.5px]">
+                <p className="text-muted-foreground text-xs">
                   {d?.parte?.start_time
                     ? `Iniciada a las ${d.parte.start_time}`
                     : 'Se abre al registrar la primera actividad.'}
@@ -287,9 +270,9 @@ export function JornadaClient() {
 
               {pendientes.pendingSync > 0 && (
                 <Link href="/sincronizacion"
-                  className="bg-accent/10 border-accent/25 flex items-center gap-2.5 rounded-xl border px-3.5 py-3 transition-colors hover:shadow-sm">
-                  <CloudUpload className="text-accent size-4 shrink-0" />
-                  <span className="text-[12px]">
+                  className="bg-info-bg border-l-info flex items-center gap-2.5 rounded-md border-l-[3px] px-3.5 py-3 transition-colors">
+                  <CloudUpload className="text-info size-4 shrink-0" />
+                  <span className="text-xs">
                     <span className="block font-semibold">
                       {pendientes.pendingSync} {pendientes.pendingSync === 1 ? 'registro' : 'registros'} por sincronizar
                     </span>
@@ -300,9 +283,9 @@ export function JornadaClient() {
 
               {observadas > 0 && (
                 <Link href={`/programacion?fecha=${hoy}`}
-                  className="bg-warning/10 border-warning/30 flex items-center gap-2.5 rounded-xl border px-3.5 py-3 transition-colors hover:shadow-sm">
-                  <Flag className="text-warning size-4 shrink-0" />
-                  <span className="text-[12px]">
+                  className="bg-observado-bg border-l-observado flex items-center gap-2.5 rounded-md border-l-[3px] px-3.5 py-3 transition-colors">
+                  <Flag className="text-observado size-4 shrink-0" />
+                  <span className="text-xs">
                     <span className="block font-semibold">
                       {observadas} {observadas === 1 ? 'actividad observada' : 'actividades observadas'}
                     </span>
@@ -326,19 +309,12 @@ function Mini({
   valor: number
   tono: 'success' | 'info' | 'warning' | 'muted'
 }) {
-  const color = {
-    success: 'bg-success/12 text-success',
-    info: 'bg-info/12 text-info',
-    warning: 'bg-warning/15 text-warning',
-    muted: 'bg-secondary text-muted-foreground',
-  }[tono]
+  // Celda sobria: etiqueta → valor, sin burbuja de ícono (el tono se acepta por compatibilidad)
+  void Icon; void tono
   return (
-    <div className="bg-secondary/40 rounded-lg px-3 py-2.5">
-      <span className={cn('mb-1.5 flex size-7 items-center justify-center rounded-md', color)}>
-        <Icon className="size-3.5" />
-      </span>
-      <span className="block text-[17px] font-bold leading-none tabular-nums">{fmtNumber(valor)}</span>
-      <span className="text-muted-foreground block text-[10.5px]">{label}</span>
+    <div className="bg-card px-3 py-2.5">
+      <span className="text-text-secondary block text-[13px] leading-4 font-medium">{label}</span>
+      <span className="mt-1 block text-xl leading-7 font-semibold tabular-nums">{fmtNumber(valor)}</span>
     </div>
   )
 }

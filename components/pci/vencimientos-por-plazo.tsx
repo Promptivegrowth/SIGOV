@@ -70,7 +70,7 @@ export function VencimientosPorPlazo({
           <CalendarClock className="text-muted-foreground mt-0.5 size-4" />
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-semibold">Vencimiento de cada plazo</p>
-            <p className="text-muted-foreground text-[12px]">
+            <p className="text-muted-foreground text-xs">
               Registrado en SIGOV el {fmtDate(pci.registered_on)}: los plazos cuentan desde el día siguiente.
               {editable && ' Puedes fijar otra fecha para un plazo; el control se basa en ella.'}
             </p>
@@ -85,8 +85,8 @@ export function VencimientosPorPlazo({
           {plazos.map((k) => {
             const fijada = (fechas[k] ?? '') !== calculada(k)
             return (
-              <label key={k} className={cn('rounded-lg border px-3 py-2', fijada ? 'border-primary/40 bg-primary/5' : 'border-border')}>
-                <span className="flex items-center justify-between text-[11.5px] font-medium">
+              <label key={k} className={cn('rounded-md border px-3 py-2', fijada ? 'border-primary bg-info-bg' : 'border-border')}>
+                <span className="flex items-center justify-between text-xs font-medium">
                   {etiquetaPlazo(k)}
                   <span className="text-muted-foreground tabular-nums">{porPlazo[k] ?? 0} ítems</span>
                 </span>
@@ -97,7 +97,7 @@ export function VencimientosPorPlazo({
                       value={fechas[k] ?? ''}
                       min={masDias(pci.registered_on, 1)}
                       onChange={(e) => setFechas((f) => ({ ...f, [k]: e.target.value }))}
-                      className="h-8 text-[12.5px]"
+                      className="h-8 text-[13px]"
                     />
                     {fijada && (
                       <button
@@ -113,7 +113,7 @@ export function VencimientosPorPlazo({
                 ) : (
                   <span className="mt-1 block text-[13px] font-semibold tabular-nums">{fmtDate(fechas[k])}</span>
                 )}
-                <span className="text-muted-foreground block text-[10.5px]">{fijada ? 'Fijada' : 'Calculada'}</span>
+                <span className="text-muted-foreground block text-xs">{fijada ? 'Fijada' : 'Calculada'}</span>
               </label>
             )
           })}

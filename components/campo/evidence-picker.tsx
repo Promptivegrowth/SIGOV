@@ -164,10 +164,7 @@ export function EvidencePicker({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="xl" className="max-h-[calc(var(--vh)_*_92)]">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2.5">
-            <span className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
-              <Images className="size-4.5" />
-            </span>
+          <DialogTitle>
             Adjuntar desde la galería
           </DialogTitle>
           <DialogDescription>
@@ -268,7 +265,7 @@ export function EvidencePicker({
                         onClick={(ev) => { ev.stopPropagation(); setZoom(e) }}
                         onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.stopPropagation(); setZoom(e) } }}
                         className={cn(
-                          'absolute bottom-1.5 right-1.5 flex size-6 items-center justify-center rounded-md bg-black/50 text-white backdrop-blur-sm transition-colors hover:bg-black/75',
+                          'absolute bottom-1.5 right-1.5 flex size-6 items-center justify-center rounded-md bg-black/55 text-white transition-colors hover:bg-black/75',
                           isSel && 'bottom-1.5'
                         )}
                       >
@@ -277,7 +274,7 @@ export function EvidencePicker({
                     )}
 
                     {Number(e.usos) > 1 && (
-                      <span className="bg-accent text-accent-foreground absolute top-1.5 left-1.5 flex items-center gap-0.5 rounded px-1 py-0.5 text-[12px] font-bold">
+                      <span className="absolute top-1.5 left-1.5 flex items-center gap-0.5 rounded-sm bg-black/60 px-1 py-0.5 text-[12px] font-medium text-white tabular-nums">
                         <Link2 className="size-2" />
                         {e.usos}
                       </span>
@@ -312,7 +309,7 @@ export function EvidencePicker({
         </div>
 
         {excepciones.length > 0 && (
-          <div className="border-warning/50 bg-warning/5 space-y-2 rounded-lg border p-3 text-[12px]">
+          <div className="bg-warning-bg border-sem-ambar space-y-2 rounded-md border-l-[3px] p-3 text-[12px]">
             <p className="font-semibold">Excepción: {excepciones.length === 1 ? 'la foto elegida viene' : `${excepciones.length} fotos elegidas vienen`} de otro frente</p>
             <p><span className="text-muted-foreground">Destino:</span> {destinoTxt}</p>
             {excepciones.map((e: any) => (

@@ -67,9 +67,9 @@ export function NuevoPci({ open, onOpenChange, alSinExcel }: { open: boolean; on
               placeholder="69"
               inputMode="numeric"
               autoFocus
-              className="h-11 text-[16px]"
+              className="h-11 text-base"
             />
-            <span className="text-muted-foreground mt-1 block text-[12px]">Basta el número (69). También vale el código completo (PCI-2026-069).</span>
+            <span className="text-muted-foreground mt-1 block text-xs">Basta el número (69). También vale el código completo (PCI-2026-069).</span>
           </label>
 
           <div>
@@ -79,13 +79,13 @@ export function NuevoPci({ open, onOpenChange, alSinExcel }: { open: boolean; on
               onClick={() => entrada.current?.click()}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { e.preventDefault(); elegir(e.dataTransfer.files?.[0]) }}
-              className={cn('flex min-h-24 w-full items-center gap-3 rounded-xl border-2 border-dashed p-4 text-left transition-colors',
-                archivo ? 'border-success/50 bg-success/5' : 'border-border hover:border-primary/40 hover:bg-primary/[0.03]')}
+              className={cn('flex min-h-24 w-full items-center gap-3 rounded-lg border-2 border-dashed p-4 text-left transition-colors',
+                archivo ? 'border-success-border bg-success-bg' : 'border-border-strong hover:bg-surface-subtle')}
             >
-              {archivo ? <FileSpreadsheet className="text-success size-8 shrink-0" /> : <Upload className="text-muted-foreground size-8 shrink-0" />}
+              {archivo ? <FileSpreadsheet className="text-success-ink size-8 shrink-0" /> : <Upload className="text-muted-foreground size-8 shrink-0" />}
               <span className="min-w-0">
-                <span className="block truncate text-[14px] font-medium">{archivo ? archivo.name : 'Elegir o arrastrar el Excel'}</span>
-                <span className="text-muted-foreground block text-[12px]">{archivo ? 'Toca para cambiarlo' : '.xlsx, .xls o .csv'}</span>
+                <span className="block truncate text-sm font-medium">{archivo ? archivo.name : 'Elegir o arrastrar el Excel'}</span>
+                <span className="text-muted-foreground block text-xs">{archivo ? 'Toca para cambiarlo' : '.xlsx, .xls o .csv'}</span>
               </span>
             </button>
             <input ref={entrada} type="file" accept=".xlsx,.xls,.csv" className="hidden"

@@ -118,7 +118,7 @@ export function AvanceClient() {
     <>
       <PageHeader
         icon={BarChart3}
-        title="Mi Avance"
+        title="Mi avance"
         description={`${crew.name}. Semana del ${fmtDate(semana.desde)} al ${fmtDate(semana.hasta)}.`}
       />
 
@@ -131,8 +131,8 @@ export function AvanceClient() {
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
               <Card>
                 <CardHeader className="pb-1">
-                  <CardTitle className="text-[15px]">Programación semanal</CardTitle>
-                  <CardDescription className="text-[12px]">Actividades cerradas sobre asignadas</CardDescription>
+                  <CardTitle className="text-sm">Programación semanal</CardTitle>
+                  <CardDescription className="text-xs">Actividades cerradas sobre asignadas</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col items-center gap-4 pb-6">
                   <Anillo valor={avance} detalle={`${ejecutadas}/${plan.length}`} />
@@ -147,8 +147,8 @@ export function AvanceClient() {
               <Card>
                 <CardHeader className="flex-row items-start gap-2 pb-1">
                   <div className="min-w-0">
-                    <CardTitle className="text-[15px]">Ítems PCI</CardTitle>
-                    <CardDescription className="text-[12px]">
+                    <CardTitle className="text-sm">Ítems PCI</CardTitle>
+                    <CardDescription className="text-xs">
                       {pcisAbiertos} PCI abierto{pcisAbiertos === 1 ? '' : 's'} · cifras por ítem
                     </CardDescription>
                   </div>
@@ -173,8 +173,8 @@ export function AvanceClient() {
               <Card>
                 <CardHeader className="flex-row items-start gap-2 pb-1">
                   <div className="min-w-0">
-                    <CardTitle className="text-[15px]">Fotos y evidencias</CardTitle>
-                    <CardDescription className="text-[12px]">Por actividad de la semana</CardDescription>
+                    <CardTitle className="text-sm">Fotos y evidencias</CardTitle>
+                    <CardDescription className="text-xs">Por actividad de la semana</CardDescription>
                   </div>
                   <CardAction className="ml-auto shrink-0">
                     <Button variant="outline" size="sm" asChild>
@@ -186,7 +186,7 @@ export function AvanceClient() {
                   <Fila label="Con antes y después" valor={completas} tono="success" />
                   <Fila label="Incompletas" valor={incompletas} tono={incompletas ? 'warning' : 'success'} />
                   <Fila label="Fotos tomadas" valor={fotos.length} />
-                  <p className="text-muted-foreground pt-1 text-[11px] leading-snug">
+                  <p className="text-muted-foreground pt-1 text-xs leading-snug">
                     Una actividad está completa cuando tiene la foto del antes y la del después.
                   </p>
                 </CardContent>
@@ -196,8 +196,8 @@ export function AvanceClient() {
             {/* ═══ Lo de hoy, partida por partida ════════════════════════ */}
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-[15px]">Hoy, partida por partida</CardTitle>
-                <CardDescription className="text-[12px]">{fmtDate(hoy, 'long')}</CardDescription>
+                <CardTitle className="text-sm">Hoy, partida por partida</CardTitle>
+                <CardDescription className="text-xs">{fmtDate(hoy, 'long')}</CardDescription>
               </CardHeader>
               <CardContent className="px-0 pb-2">
                 {!delDia.length ? (
@@ -205,9 +205,9 @@ export function AvanceClient() {
                     description="Cuando el supervisor publique el plan, aparecerá aquí." className="py-10" />
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[620px] text-[12.5px]">
+                    <table className="w-full min-w-[620px] text-xs">
                       <thead>
-                        <tr className="text-muted-foreground border-b border-border text-left text-[11px] uppercase tracking-wide">
+                        <tr className="bg-surface-subtle text-text-secondary border-b border-border text-left text-xs [&_th]:font-semibold">
                           <th className="px-4 py-2 font-medium">Actividad</th>
                           <th className="px-3 py-2 font-medium">Tramo · progresiva</th>
                           <th className="px-3 py-2 text-right font-medium">Meta</th>
@@ -219,7 +219,7 @@ export function AvanceClient() {
                         {delDia.map((a: any) => {
                           const st = PLAN_ITEM_STATUS[a.status as keyof typeof PLAN_ITEM_STATUS]
                           return (
-                            <tr key={a.id} className="hover:bg-secondary/40 border-b border-border/60 last:border-0">
+                            <tr key={a.id} className="hover:bg-surface-subtle border-b border-border last:border-0">
                               <td className="px-4 py-2.5 font-medium">{a.activity_name}</td>
                               <td className="text-muted-foreground px-3 py-2.5">
                                 {a.section_name} · {a.prog_start_txt}
@@ -247,21 +247,21 @@ export function AvanceClient() {
             {pciAbiertos.length > 0 && (
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-[15px]">Ítems PCI pendientes de culminar</CardTitle>
-                  <CardDescription className="text-[12px]">Lo que vence primero va arriba</CardDescription>
+                  <CardTitle className="text-sm">Ítems PCI pendientes de culminar</CardTitle>
+                  <CardDescription className="text-xs">Lo que vence primero va arriba</CardDescription>
                 </CardHeader>
                 <CardContent className="px-3 pb-3">
-                  <ul className="space-y-0.5">
+                  <ul className="divide-y divide-border">
                     {pciAbiertos.slice(0, 8).map((p: any) => (
-                      <li key={p.id} className="hover:bg-secondary/50 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors">
+                      <li key={p.id} className="flex items-center gap-3 px-2 py-2">
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[12.5px] font-medium">
+                          <span className="block truncate text-[13px] font-medium">
                             {p.pci_code} · ítem {p.item_number}
                           </span>
-                          <span className="text-muted-foreground block truncate text-[11px]">{p.description}</span>
+                          <span className="text-muted-foreground block truncate text-xs">{p.description}</span>
                         </span>
                         {p.requires_evidence && p.fotos_despues === 0 && (
-                          <span className="text-warning hidden items-center gap-1 text-[11px] sm:flex">
+                          <span className="text-warning-ink hidden items-center gap-1 text-xs sm:flex">
                             <Camera className="size-3" />
                             Falta el después
                           </span>
@@ -282,29 +282,26 @@ export function AvanceClient() {
 
 function Dato({ label, valor, tono }: { label: string; valor: number; tono?: 'info' | 'warning' }) {
   return (
-    <div className="bg-secondary/50 rounded-lg px-2 py-2">
-      <span className={cn('block text-[16px] font-bold tabular-nums',
-        tono === 'info' && 'text-info', tono === 'warning' && 'text-warning')}>
+    <div className="border-border rounded-md border px-2 py-2">
+      {/* La cifra va en el color del texto: estos tonos no son incumplimientos */}
+      <span className="text-foreground block text-base font-semibold tabular-nums">
         {fmtNumber(valor)}
       </span>
-      <span className="text-muted-foreground block text-[10.5px] leading-tight">{label}</span>
+      <span className="text-muted-foreground block text-xs leading-tight">{label}</span>
     </div>
   )
 }
 
 function Fila({ label, valor, tono }: { label: string; valor: number; tono?: 'success' | 'warning' | 'danger' }) {
-  const color = {
-    success: 'text-success', warning: 'text-warning', danger: 'text-destructive',
-  }
-  const icono = tono === 'success' ? CircleCheck : tono === 'danger' ? CircleAlert : Clock
-  const Icono = icono
+  // Solo un incumplimiento con casos (observados, vencidos) pinta: punto rojo y cifra en rojo
+  const alerta = tono === 'danger' && valor > 0
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-[12.5px]">
-        <Icono className={cn('size-3.5 shrink-0', tono && color[tono])} />
+      <span className="text-text-secondary flex min-w-0 items-center gap-2 text-[13px]">
+        <span aria-hidden className={cn('size-2 shrink-0 rounded-full', alerta ? 'bg-destructive' : 'bg-border-strong')} />
         <span className="truncate">{label}</span>
       </span>
-      <span className={cn('shrink-0 text-[15px] font-bold tabular-nums', tono && color[tono])}>
+      <span className={cn('shrink-0 text-sm font-semibold tabular-nums', alerta ? 'text-destructive' : 'text-foreground')}>
         {fmtNumber(valor)}
       </span>
     </div>

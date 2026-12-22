@@ -3,43 +3,52 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { ChevronDown, type LucideIcon } from 'lucide-react'
+import { badgeVariants } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
 /**
  * Piezas de presentación de las pantallas de PCI fuera del detalle (lista,
- * tablero, estado situacional, asignación, apoyo e importación), con el
- * lenguaje del rediseño UX 22/12 (`resumen-inicio`, `resumen-pci`): tarjetas
- * blancas redondeadas, cifras con icono en cuadro, etiquetas al 12 % y
- * pestañas subrayadas. No consultan nada: solo pintan lo que reciben.
+ * tablero, estado situacional, asignación, apoyo e importación), con la
+ * dirección sobria (docs/DESIGN.md): celdas de cifra sin ícono para ir dentro
+ * de un `StatStrip`, etiquetas como `Badge`, pestañas subrayadas de 2 px y
+ * selector segmentado con borde. No consultan nada: solo pintan lo que reciben.
  */
 
 export type Tono = 'rojo' | 'naranja' | 'ambar' | 'verde' | 'azul' | 'gris' | 'info'
 
-export const TONO: Record<Tono, { chip: string; texto: string; barra: string }> = {
-  rojo: { chip: 'bg-destructive/10 text-destructive', texto: 'text-destructive', barra: 'bg-destructive' },
-  naranja: { chip: 'bg-observado/12 text-observado', texto: 'text-observado', barra: 'bg-observado' },
-  ambar: { chip: 'bg-warning/15 text-warning', texto: 'text-warning', barra: 'bg-warning' },
-  verde: { chip: 'bg-success/12 text-success', texto: 'text-success', barra: 'bg-success' },
-  azul: { chip: 'bg-primary/10 text-primary', texto: 'text-primary', barra: 'bg-primary' },
-  info: { chip: 'bg-info/12 text-info', texto: 'text-info', barra: 'bg-info' },
-  gris: { chip: 'bg-secondary text-muted-foreground', texto: 'text-foreground', barra: 'bg-muted-foreground/40' },
+type VarianteBadge = 'danger' | 'observado' | 'warning' | 'success' | 'info' | 'neutral'
+
+/** El tono solo para estados reales; naranja = «Observado». */
+export const TONO: Record<Tono, { chip: string; texto: string; barra: string; badge: VarianteBadge }> = {
+  rojo: { chip: 'bg-danger-bg text-danger-ink', texto: 'text-destructive', barra: 'bg-destructive', badge: 'danger' },
+  naranja: { chip: 'bg-observado-bg text-observado-ink', texto: 'text-observado-ink', barra: 'bg-observado', badge: 'observado' },
+  ambar: { chip: 'bg-warning-bg text-warning-ink', texto: 'text-warning-ink', barra: 'bg-warning', badge: 'warning' },
+  verde: { chip: 'bg-success-bg text-success-ink', texto: 'text-success-ink', barra: 'bg-success', badge: 'success' },
+  azul: { chip: 'bg-info-bg text-info-ink', texto: 'text-foreground', barra: 'bg-primary', badge: 'info' },
+  info: { chip: 'bg-info-bg text-info-ink', texto: 'text-foreground', barra: 'bg-info', badge: 'info' },
+  gris: { chip: 'bg-neutral-bg text-neutral-ink', texto: 'text-foreground', barra: 'bg-muted-foreground/40', badge: 'neutral' },
 }
 
-/** Etiqueta de estado: fondo al 12 % y texto del mismo tono. */
+/** Etiqueta de estado: el `Badge` del sistema en el tono del estado. */
 export function Etiqueta({ tono, className, children, title }: { tono: Tono; className?: string; children: React.ReactNode; title?: string }) {
   return (
-    <span title={title} className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap', TONO[tono].chip, className)}>
+    <span title={title} className={cn(badgeVariants({ variant: TONO[tono].badge }), className)}>
       {children}
     </span>
   )
 }
 
-/** Cifra compacta: en el celular caben dos por fila sin perder la etiqueta. */
+/**
+ * Celda de cifra para un `StatStrip`: etiqueta 13/500 → valor 28 → meta 12.
+ * Sin ícono ni burbuja; el valor solo se colorea si es un incumplimiento
+ * (tono «rojo»), con un punto de 8 px junto a la etiqueta. El ícono se acepta
+ * por compatibilidad pero no se pinta.
+ */
 export function Kpi({
-  etiqueta, icono: Icono, tono, valor, de, pie, barra, href, onClick, className,
+  etiqueta, tono, valor, de, pie, barra, href, onClick, className,
 }: {
   etiqueta: string
-  icono: LucideIcon
+  icono?: LucideIcon
   tono: Tono
   valor: React.ReactNode
   de?: string
@@ -49,28 +58,28 @@ export function Kpi({
   onClick?: () => void
   className?: string
 }) {
-  const t = TONO[tono]
+  const alerta = tono === 'rojo'
   const clase = cn(
-    'bg-card flex h-full min-w-0 flex-col gap-1.5 rounded-xl border border-border p-3 text-left sm:gap-2 sm:p-4',
-    (href || onClick) && 'hover:border-primary/40 transition-colors hover:shadow-sm focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
+    'bg-card flex h-full min-w-0 flex-col px-4 py-4 text-left lg:px-5',
+    (href || onClick) && 'hover:bg-surface-subtle cursor-pointer transition-colors duration-150 focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-inset',
     className,
   )
   const contenido = (
     <>
-      <span className="flex items-start justify-between gap-2">
-        <span className="text-[12.5px] leading-snug font-medium sm:text-[13px]">{etiqueta}</span>
-        <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', t.chip)}><Icono className="size-4" /></span>
+      <span className="flex items-center gap-2">
+        {alerta && <span aria-hidden className="bg-destructive size-2 shrink-0 rounded-full" />}
+        <span className="text-text-secondary min-w-0 text-[13px] leading-4 font-medium">{etiqueta}</span>
       </span>
-      <span className="flex items-baseline gap-1.5">
-        <span className={cn('text-[24px] leading-none font-bold tabular-nums sm:text-[28px]', tono === 'gris' ? 'text-foreground' : t.texto)}>{valor}</span>
-        {de && <span className="text-muted-foreground text-[13px] tabular-nums">/ {de}</span>}
+      <span className="mt-2 flex items-baseline gap-1">
+        <span className={cn('text-2xl leading-8 font-semibold tracking-[-0.01em] tabular-nums sm:text-[28px]', alerta ? 'text-destructive' : 'text-foreground')}>{valor}</span>
+        {de && <span className="text-text-secondary text-sm tabular-nums">/ {de}</span>}
       </span>
       {barra != null && (
-        <span className="bg-secondary block h-1.5 overflow-hidden rounded-full">
-          <span className="bg-success block h-full rounded-full" style={{ width: `${Math.min(Math.max(barra, 0), 100)}%` }} />
+        <span className="bg-muted mt-2 block h-1 overflow-hidden rounded-[2px]">
+          <span className="bg-success block h-full" style={{ width: `${Math.min(Math.max(barra, 0), 100)}%` }} />
         </span>
       )}
-      {pie && <span className="text-muted-foreground mt-auto text-[12px] leading-snug">{pie}</span>}
+      {pie && <span className="text-muted-foreground mt-1 text-xs leading-4">{pie}</span>}
     </>
   )
   if (href) return <Link href={href} className={clase}>{contenido}</Link>
@@ -78,7 +87,7 @@ export function Kpi({
   return <div className={clase}>{contenido}</div>
 }
 
-/** Pestañas subrayadas, como las del detalle del PCI. */
+/** Pestañas subrayadas (2 px primario en la activa), como las del detalle del PCI. */
 export function Pestanas<T extends string>({
   valor, cambiar, opciones, etiqueta, className,
 }: {
@@ -98,17 +107,17 @@ export function Pestanas<T extends string>({
           aria-selected={valor === v}
           onClick={() => cambiar(v)}
           className={cn(
-            'relative flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-[14px] font-semibold whitespace-nowrap transition-colors',
+            'relative flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-sm whitespace-nowrap transition-colors lg:min-h-10',
             valor === v
-              ? 'text-primary after:bg-primary after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full'
-              : 'text-muted-foreground hover:text-foreground',
+              ? 'text-primary font-semibold after:bg-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5'
+              : 'text-text-secondary hover:text-foreground font-medium',
             c,
           )}
         >
           {I && <I className="size-4" />}
           {t}
           {n != null && (
-            <span className={cn('rounded-full px-1.5 text-[12px] tabular-nums', valor === v ? 'bg-primary/10' : 'bg-secondary')}>{n}</span>
+            <span className={cn('rounded-sm px-1.5 text-xs leading-4 font-medium tabular-nums', valor === v ? 'bg-info-bg text-primary' : 'bg-neutral-bg text-neutral-ink')}>{n}</span>
           )}
         </button>
       ))}
@@ -116,7 +125,7 @@ export function Pestanas<T extends string>({
   )
 }
 
-/** Conmutador de dos o más opciones (segmentado), táctil en el celular. */
+/** Conmutador de dos o más opciones: grupo segmentado con borde, activo en blanco con borde. */
 export function Segmentado<T extends string>({
   valor, cambiar, opciones, etiqueta, className,
 }: {
@@ -127,7 +136,7 @@ export function Segmentado<T extends string>({
   className?: string
 }) {
   return (
-    <div role="group" aria-label={etiqueta} className={cn('bg-secondary inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg p-1', className)}>
+    <div role="group" aria-label={etiqueta} className={cn('bg-surface-subtle border-border inline-flex max-w-full gap-0.5 overflow-x-auto rounded-md border p-0.5', className)}>
       {opciones.map(({ v, t, icono: I }) => (
         <button
           key={v}
@@ -135,8 +144,8 @@ export function Segmentado<T extends string>({
           aria-pressed={valor === v}
           onClick={() => cambiar(v)}
           className={cn(
-            'flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-semibold whitespace-nowrap transition-colors sm:min-h-8',
-            valor === v ? 'bg-card text-primary shadow-xs' : 'text-muted-foreground hover:text-foreground',
+            'flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-sm border px-3 text-[13px] font-medium whitespace-nowrap transition-colors sm:min-h-7',
+            valor === v ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary hover:text-foreground border-transparent',
           )}
         >
           {I && <I className="size-4" />}
@@ -148,11 +157,12 @@ export function Segmentado<T extends string>({
 }
 
 /**
- * Tarjeta plegable solo en el celular: por debajo de `lg` se abre y cierra
- * con su cabecera; en escritorio siempre está abierta.
+ * Panel plegable solo en el celular: por debajo de `lg` se abre y cierra
+ * con su cabecera; en escritorio siempre está abierto. El ícono se acepta
+ * por compatibilidad y se pinta gris, en línea, sin cuadro.
  */
 export function Plegable({
-  titulo, icono: Icono, resumen, abiertoInicial = false, className, cuerpoClassName, children, tono,
+  titulo, icono: Icono, resumen, abiertoInicial = false, className, cuerpoClassName, children,
 }: {
   titulo: React.ReactNode
   icono?: LucideIcon
@@ -166,18 +176,18 @@ export function Plegable({
   const [abierto, setAbierto] = React.useState(abiertoInicial)
   const id = React.useId()
   return (
-    <section className={cn('bg-card rounded-xl border border-border', className)}>
+    <section className={cn('bg-card rounded-lg border border-border', className)}>
       <button
         type="button"
         onClick={() => setAbierto((a) => !a)}
         aria-expanded={abierto}
         aria-controls={id}
-        className="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left lg:pointer-events-none lg:cursor-default"
+        className="flex min-h-12 w-full items-center gap-2 px-4 py-3 text-left lg:pointer-events-none lg:cursor-default"
       >
-        {Icono && <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', TONO[tono ?? 'azul'].chip)}><Icono className="size-4" /></span>}
+        {Icono && <Icono className="text-muted-foreground size-4 shrink-0" aria-hidden />}
         <span className="min-w-0 flex-1">
-          <span className="block text-[14.5px] leading-snug font-semibold">{titulo}</span>
-          {resumen && <span className="text-muted-foreground block text-[12.5px] leading-snug">{resumen}</span>}
+          <span className="block text-sm leading-5 font-semibold">{titulo}</span>
+          {resumen && <span className="text-muted-foreground block text-[13px] leading-5">{resumen}</span>}
         </span>
         <ChevronDown className={cn('text-muted-foreground size-5 shrink-0 transition-transform lg:hidden', abierto && 'rotate-180')} aria-hidden />
       </button>
@@ -186,11 +196,11 @@ export function Plegable({
   )
 }
 
-/** Barra fina de avance (verde sobre gris). */
+/** Barra fina de avance (verde sobre gris), radio 2. */
 export function BarraAvance({ valor, className, tono = 'verde' }: { valor: number; className?: string; tono?: Tono }) {
   return (
-    <span className={cn('bg-secondary block h-2 overflow-hidden rounded-full', className)} role="img" aria-label={`${Math.round(valor)} %`}>
-      <span className={cn('block h-full rounded-full', TONO[tono].barra)} style={{ width: `${Math.min(Math.max(valor, 0), 100)}%` }} />
+    <span className={cn('bg-muted block h-1.5 overflow-hidden rounded-[2px]', className)} role="img" aria-label={`${Math.round(valor)} %`}>
+      <span className={cn('block h-full', TONO[tono].barra)} style={{ width: `${Math.min(Math.max(valor, 0), 100)}%` }} />
     </span>
   )
 }

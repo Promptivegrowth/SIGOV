@@ -49,18 +49,18 @@ const PESTANAS: Record<'supervisor' | 'residente', { k: Tab; t: string; i: Lucid
 }
 
 const CHIP: Record<string, { t: string; c: string; barra: string }> = {
-  por_validar: { t: 'Por validar', c: 'bg-primary/10 text-primary', barra: 'bg-primary' },
-  observados: { t: 'Observado', c: 'bg-observado/12 text-observado', barra: 'bg-observado' },
-  por_publicar: { t: 'Validado SERVICON', c: 'bg-success/12 text-success', barra: 'bg-success' },
-  en_covinca: { t: 'Publicado · por revisar COVINCA', c: 'bg-info/12 text-info', barra: 'bg-info' },
-  conformes: { t: 'Conforme COVINCA', c: 'bg-success/12 text-success', barra: 'bg-success' },
+  por_validar: { t: 'Por validar', c: 'border-info-border bg-info-bg text-info-ink', barra: 'bg-primary' },
+  observados: { t: 'Observado', c: 'border-observado-border bg-observado-bg text-observado-ink', barra: 'bg-observado' },
+  por_publicar: { t: 'Validado SERVICON', c: 'border-success-border bg-success-bg text-success-ink', barra: 'bg-success' },
+  en_covinca: { t: 'Publicado · por revisar COVINCA', c: 'border-neutral-border bg-neutral-bg text-neutral-ink', barra: 'bg-info' },
+  conformes: { t: 'Conforme COVINCA', c: 'border-success-border bg-success-bg text-success-ink', barra: 'bg-success' },
 }
 
 type Tono = 'azul' | 'naranja' | 'verde'
 const TONO: Record<Tono, { chip: string; texto: string; borde: string }> = {
-  azul: { chip: 'bg-primary/10 text-primary', texto: 'text-primary', borde: 'border-primary/60 ring-primary/25' },
-  naranja: { chip: 'bg-observado/12 text-observado', texto: 'text-observado', borde: 'border-observado/60 ring-observado/25' },
-  verde: { chip: 'bg-success/12 text-success', texto: 'text-success', borde: 'border-success/60 ring-success/25' },
+  azul: { chip: 'bg-info-bg text-info-ink', texto: 'text-foreground', borde: '' },
+  naranja: { chip: 'bg-observado-bg text-observado-ink', texto: 'text-observado-ink', borde: '' },
+  verde: { chip: 'bg-success-bg text-success-ink', texto: 'text-foreground', borde: '' },
 }
 
 const pciCorto = (c: unknown) => String(c ?? '').replace(/^PCI-\d{4}-0*/, 'PCI ')
@@ -160,24 +160,25 @@ export function BandejaClient() {
         description={esSupervisor ? 'Mis cuadrillas · lo reportado por la cuadrilla, por validar o devolver.' : 'Todas las cuadrillas · validar, publicar a COVINCA u observar.'}
       />
       <PageBody className="space-y-4">
-        {/* ═══ Cifras: cada una lleva a su pestaña ═══════════════════════ */}
-        <section aria-label="Resumen de la bandeja" className="grid grid-cols-3 gap-2.5 sm:gap-3">
+        {/* ═══ Cifras: cada una lleva a su pestaña (franja con divisores) ═══ */}
+        <section aria-label="Resumen de la bandeja" className="border-border bg-border grid grid-cols-3 gap-px overflow-hidden rounded-lg border [&>*]:bg-card">
           {contadores.map((x) => {
             const t = TONO[x.tono]
             const activa = f.tab === x.tab && (esSupervisor || x.tono !== 'naranja')
             const cero = x.n != null && Number(x.n) === 0
             return (
               <button key={x.t} type="button" onClick={() => fijar({ tab: x.tab, item: '' })} aria-pressed={activa}
-                className={cn('bg-card flex min-h-[92px] flex-col gap-1.5 rounded-xl border border-border p-3 text-left transition-colors outline-none sm:p-4',
-                  'hover:border-primary/40 focus-visible:ring-ring/50 focus-visible:ring-[3px]', activa && cn('ring-2', t.borde))}>
-                <span className="flex items-start justify-between gap-2">
-                  <span className="text-[12px] leading-snug font-medium sm:text-[13px]">{x.t}</span>
-                  <span className={cn('hidden size-8 shrink-0 items-center justify-center rounded-lg sm:flex', t.chip)}><x.i className="size-4" /></span>
+                className={cn('relative flex min-h-[88px] flex-col px-3 py-3 text-left transition-colors duration-150 outline-none sm:px-5 sm:py-4',
+                  'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset',
+                  activa ? '!bg-surface-subtle after:bg-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5' : 'hover:!bg-surface-subtle')}>
+                <span className="flex items-center gap-2">
+                  {x.tono === 'naranja' && !cero && <span aria-hidden className="bg-observado size-2 shrink-0 rounded-full" />}
+                  <span className="text-text-secondary text-xs leading-4 font-medium sm:text-[13px]">{x.t}</span>
                 </span>
-                <span className={cn('text-[24px] leading-none font-bold tabular-nums sm:text-[30px]', cero ? 'text-muted-foreground' : t.texto)}>
+                <span className={cn('mt-2 text-2xl leading-8 font-semibold tabular-nums sm:text-[28px]', cero ? 'text-muted-foreground' : t.texto)}>
                   {x.n == null ? '—' : fmtNumber(x.n)}
                 </span>
-                <span className="text-muted-foreground hidden text-[12px] leading-snug sm:block">{x.pie}</span>
+                <span className="text-muted-foreground mt-1 hidden text-xs leading-4 sm:block">{x.pie}</span>
               </button>
             )
           })}
@@ -186,13 +187,12 @@ export function BandejaClient() {
         {/* ═══ Siguiente paso ═══════════════════════════════════════════ */}
         {d && !datos.isLoading && (esSupervisor ? f.tab === 'por_validar' : f.tab === 'todos') && (
           porValidar > 0 ? (
-            <div className="border-primary/25 bg-primary/[0.05] flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
-              <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg"><ClipboardList className="size-5" /></span>
+            <div className="border-info-border bg-info-bg border-l-primary flex flex-wrap items-center gap-3 rounded-md border border-l-[3px] px-4 py-3">
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] leading-snug font-semibold">
+                <p className="text-sm leading-5 font-semibold">
                   {fmtNumber(porValidar)} {plural(porValidar, 'reporte espera', 'reportes esperan')} tu {esSupervisor ? 'validación' : 'revisión'}
                 </p>
-                <p className="text-muted-foreground text-[12.5px] leading-snug">
+                <p className="text-text-secondary text-[13px] leading-5">
                   Mira sus fotos Antes, Durante y Después y decide: validar SERVICON o devolver al jefe con un motivo.
                 </p>
               </div>
@@ -203,26 +203,25 @@ export function BandejaClient() {
               )}
             </div>
           ) : !filtrosActivos && !f.q ? (
-            <div className="bg-success/8 border-success/25 flex items-center gap-3 rounded-xl border px-4 py-3">
-              <ShieldCheck className="text-success size-5 shrink-0" />
-              <p className="text-[13.5px] font-medium">Al día: no hay reportes esperando tu {esSupervisor ? 'validación' : 'revisión'}.</p>
+            <div className="bg-success-bg border-success-border border-l-success flex items-center gap-3 rounded-md border border-l-[3px] px-4 py-3">
+              <p className="text-[13px] font-medium">Al día: no hay reportes esperando tu {esSupervisor ? 'validación' : 'revisión'}.</p>
             </div>
           ) : null
         )}
 
         {/* ═══ Pestañas + filtros ═══════════════════════════════════════ */}
         <div className="flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label="Pestañas de la bandeja" className="bg-secondary grid w-full grid-cols-3 rounded-lg p-1 sm:inline-flex sm:w-auto">
+          <div role="tablist" aria-label="Pestañas de la bandeja" className="bg-surface-subtle border-border grid w-full grid-cols-3 gap-0.5 rounded-md border p-0.5 sm:inline-flex sm:w-auto">
             {pestanas.map((p) => {
               const n = c[p.k] as number | undefined
               const on = f.tab === p.k
               return (
                 <button key={p.k} role="tab" aria-selected={on} onClick={() => fijar({ tab: p.k, item: '' })}
-                  className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-semibold transition-colors sm:min-h-9 sm:px-3.5',
-                    on ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                  className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-sm border px-3 text-[13px] font-medium transition-colors sm:min-h-8 sm:px-3.5',
+                    on ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary hover:text-foreground border-transparent')}>
                   <p.i className="hidden size-3.5 sm:block" />{p.t}
                   {n != null && Number(n) > 0 && (
-                    <span className={cn('rounded-full px-1.5 text-[12px] tabular-nums', on ? 'bg-primary/10' : 'bg-card')}>{fmtNumber(n)}</span>
+                    <span className="text-muted-foreground text-xs font-semibold tabular-nums">{fmtNumber(n)}</span>
                   )}
                 </button>
               )
@@ -239,7 +238,7 @@ export function BandejaClient() {
           </div>
         </div>
 
-        <div className={cn('bg-card grid-cols-2 items-end gap-3 rounded-xl border border-border p-3 lg:flex lg:flex-wrap lg:p-3.5', verFiltros ? 'grid' : 'hidden lg:flex')}>
+        <div className={cn('bg-card grid-cols-2 items-end gap-3 rounded-lg border border-border p-3 lg:flex lg:flex-wrap lg:p-3.5', verFiltros ? 'grid' : 'hidden lg:flex')}>
           <Filtro icono={Users} valor={f.crew} cambiar={(v) => fijar({ crew: v, item: '' })} todos="Cuadrilla: Todas"
             opciones={(d?.cuadrillas ?? []).map((x: any) => ({ v: x.id, t: x.nombre ?? x.codigo }))} />
           {!esSupervisor && (
@@ -248,9 +247,9 @@ export function BandejaClient() {
           )}
           <Filtro icono={MapPin} valor={f.pci} cambiar={(v) => fijar({ pci: v, item: '' })} todos="PCI: Todos"
             opciones={(d?.pcis ?? []).map((x: any) => ({ v: x.id, t: pciCorto(x.codigo) }))} />
-          <label className="col-span-1 block min-w-0 text-[12px]"><span className="text-muted-foreground mb-1 flex items-center gap-1"><Calendar className="size-3.5" />Desde</span>
+          <label className="col-span-1 block min-w-0 text-xs"><span className="text-muted-foreground mb-1 flex items-center gap-1"><Calendar className="size-3.5" />Desde</span>
             <Input type="date" value={f.desde} onChange={(e) => fijar({ desde: e.target.value, item: '' })} className="h-11 lg:h-9" /></label>
-          <label className="col-span-1 block min-w-0 text-[12px]"><span className="text-muted-foreground mb-1 flex items-center gap-1"><Calendar className="size-3.5" />Hasta</span>
+          <label className="col-span-1 block min-w-0 text-xs"><span className="text-muted-foreground mb-1 flex items-center gap-1"><Calendar className="size-3.5" />Hasta</span>
             <Input type="date" value={f.hasta} onChange={(e) => fijar({ hasta: e.target.value, item: '' })} className="h-11 lg:h-9" /></label>
           {filtrosActivos > 0 && (
             <Button variant="ghost" className="text-primary col-span-2 min-h-11 lg:min-h-9" onClick={() => fijar({ crew: '', pci: '', sup: '', desde: '', hasta: '', item: '' })}>
@@ -263,13 +262,13 @@ export function BandejaClient() {
 
         {/* ═══ Lista + ficha de decisión ════════════════════════════════ */}
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_440px]">
-          <section aria-labelledby="titulo-lista" className="bg-card min-w-0 overflow-hidden rounded-xl border border-border">
+          <section aria-labelledby="titulo-lista" className="bg-card min-w-0 overflow-hidden rounded-lg border border-border">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
               <div className="min-w-0">
-                <h2 id="titulo-lista" className="text-[14px] font-semibold">
+                <h2 id="titulo-lista" className="text-sm font-semibold">
                   {esSupervisor ? 'Reportes recibidos' : 'Reportes disponibles'} · {pestanaActual.t}
                 </h2>
-                <p className="text-muted-foreground text-[12.5px]">
+                <p className="text-muted-foreground text-[13px]">
                   {esSupervisor ? `${fmtNumber(filas.length)} ${filas.length === 1 ? 'reporte' : 'reportes'}`
                     : `${fmtNumber(filas.length)} de ${fmtNumber(c.todos ?? 0)} reportes`}
                   {total != null && total > filas.length ? ` · se muestran los ${filas.length} más recientes` : ''}
@@ -289,9 +288,9 @@ export function BandejaClient() {
             </header>
             {datos.isLoading ? <div className="p-4"><SkeletonList rows={6} /></div> : filas.length === 0 ? (
               <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-                <span className="bg-secondary text-muted-foreground flex size-11 items-center justify-center rounded-full"><ClipboardList className="size-5" /></span>
-                <p className="text-[13.5px] font-medium">Sin reportes en este filtro.</p>
-                {(filtrosActivos > 0 || f.q) && <p className="text-muted-foreground text-[12.5px]">Prueba quitando filtros o cambiando la búsqueda.</p>}
+                <ClipboardList className="text-muted-foreground size-4" aria-hidden />
+                <p className="text-[13px] font-medium">Sin reportes en este filtro.</p>
+                {(filtrosActivos > 0 || f.q) && <p className="text-muted-foreground text-[13px]">Prueba quitando filtros o cambiando la búsqueda.</p>}
               </div>
             ) : (
               <ul className="divide-y divide-border">
@@ -302,8 +301,8 @@ export function BandejaClient() {
                   const cuadrilla = x.cuadrilla_nombre ?? x.cuadrilla
                   return (
                     <li key={x.id} id={'fila-' + x.id}
-                      className={cn('relative flex scroll-mt-24 items-stretch transition-colors', sel ? 'bg-primary/[0.06]' : 'hover:bg-secondary/50')}>
-                      <span aria-hidden className={cn('absolute inset-y-2 left-0 w-1 rounded-r-full', sel ? 'bg-primary' : chip.barra, !sel && 'opacity-70')} />
+                      className={cn('relative flex scroll-mt-24 items-stretch transition-colors', sel ? 'bg-info-bg' : 'hover:bg-surface-subtle')}>
+                      
                       {puedePublicar && (
                         <label className="flex min-w-11 cursor-pointer items-center justify-center pl-3">
                           <input type="checkbox" className="accent-primary size-5" aria-label={`Elegir ítem ${x.item}`}
@@ -311,31 +310,31 @@ export function BandejaClient() {
                         </label>
                       )}
                       <button type="button" onClick={() => fijar({ item: sel ? '' : x.id })} aria-pressed={sel}
-                        className={cn('flex min-w-0 flex-1 items-center gap-3 py-3 pr-3 text-left outline-none focus-visible:bg-secondary/60', puedePublicar ? 'pl-1' : 'pl-4')}>
+                        className={cn('flex min-w-0 flex-1 items-center gap-3 py-3 pr-3 text-left outline-none focus-visible:bg-surface-subtle', puedePublicar ? 'pl-1' : 'pl-4')}>
                         <span className="min-w-0 flex-1 space-y-1">
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <strong className="text-[14px] leading-snug">Ítem {x.item}</strong>
+                            <strong className="text-sm leading-5">Ítem {x.item}</strong>
                             <span className="text-muted-foreground text-[13px]">{pciCorto(x.pci_code)}</span>
-                            {cuadrilla && <span className="bg-secondary rounded-md px-1.5 py-0.5 text-[12px] font-semibold">{cuadrilla}</span>}
+                            {cuadrilla && <span className="border-neutral-border bg-neutral-bg text-neutral-ink rounded-sm border px-1.5 py-0.5 text-xs font-medium">{cuadrilla}</span>}
                             {(!esSupervisor || x.grupo !== 'por_validar') && (
-                              <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', chip.c)}>
+                              <span className={cn('rounded-sm border px-1.5 py-0.5 text-xs leading-4 font-medium', chip.c)}>
                                 {x.grupo === 'en_covinca' ? `Publicado v${x.version}` : chip.t}
                                 {!esSupervisor && x.grupo === 'observados' ? ` · ${x.observado_por ?? 'SERVICON'}` : ''}
                               </span>
                             )}
                           </span>
-                          <span className="text-muted-foreground line-clamp-2 block text-[12.5px] leading-snug sm:truncate">{x.actividad}</span>
-                          <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
+                          <span className="text-muted-foreground line-clamp-2 block text-[13px] leading-5 sm:truncate">{x.actividad}</span>
+                          <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                             <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{fmtProgresiva(x.prog_ini)}{x.prog_fin && x.prog_fin !== x.prog_ini ? ` – ${fmtProgresiva(x.prog_fin)}` : ''}</span>
                             {x.reportado && <span>Reportado {fmtRelative(x.reportado)}</span>}
                           </span>
                           {x.motivo && (
-                            <span className="text-observado bg-observado/[0.07] block rounded-md px-2 py-1 text-[12.5px] leading-snug">«{x.motivo}»</span>
+                            <span className="text-text-secondary border-l-observado block border-l-2 pl-2 text-[13px] leading-5">«{x.motivo}»</span>
                           )}
                           <span className="flex flex-wrap items-center gap-1.5 pt-0.5">
                             <Fase t="A" titulo="Antes" n={x.antes} /><Fase t="D" titulo="Durante" n={x.durante} /><Fase t="Dp" titulo="Después" n={x.despues} />
                             {faltan.length > 0 && (
-                              <span className="text-warning inline-flex items-center gap-1 text-[12px] font-medium"><Camera className="size-3.5" />Falta {faltan.join(', ')}</span>
+                              <span className="text-warning-ink inline-flex items-center gap-1 text-xs font-medium"><Camera className="size-3.5" />Falta {faltan.join(', ')}</span>
                             )}
                           </span>
                         </span>
@@ -355,9 +354,9 @@ export function BandejaClient() {
           <div ref={fichaRef} className="min-w-0 scroll-mt-24 space-y-3 xl:sticky xl:top-20">
             {f.item ? (
               <>
-                <div className="bg-card flex flex-wrap items-center gap-2 rounded-xl border border-border px-3 py-2">
+                <div className="bg-card flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2">
                   <Button size="sm" variant="ghost" className="min-h-11 lg:hidden" onClick={volverALista}><ArrowLeft className="size-4" />Volver a la lista</Button>
-                  <p className="text-muted-foreground hidden min-w-0 flex-1 text-[12.5px] lg:block">
+                  <p className="text-muted-foreground hidden min-w-0 flex-1 text-[13px] lg:block">
                     {actual ? <>Revisando <strong className="text-foreground">ítem {actual.item}</strong> · {idxActual + 1} de {filas.length}</> : 'Revisando el reporte elegido'}
                   </p>
                   <span className="flex-1 lg:hidden" />
@@ -370,8 +369,8 @@ export function BandejaClient() {
                 <RevisionRapida key={f.item} itemId={f.item} />
               </>
             ) : (
-              <div className="bg-card rounded-xl border border-dashed border-border p-5">
-                <p className="text-[14px] font-semibold">Cómo revisar un reporte</p>
+              <div className="bg-card rounded-lg border border-dashed border-border p-5">
+                <p className="text-sm font-semibold">Cómo revisar un reporte</p>
                 <ol className="text-muted-foreground mt-3 space-y-2.5 text-[13px]">
                   {[
                     'Elige un reporte de la lista (o «Revisar el primero»).',
@@ -379,8 +378,8 @@ export function BandejaClient() {
                     esSupervisor ? 'Valida SERVICON o devuélvelo al jefe con el motivo.' : 'Valida, observa o publica a COVINCA.',
                   ].map((t, i) => (
                     <li key={i} className="flex gap-2.5">
-                      <span className="bg-primary/10 text-primary flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold">{i + 1}</span>
-                      <span className="pt-0.5 leading-snug">{t}</span>
+                      <span className="text-foreground w-4 shrink-0 font-semibold tabular-nums">{i + 1}.</span>
+                      <span className="leading-5">{t}</span>
                     </li>
                   ))}
                 </ol>
@@ -397,8 +396,8 @@ function Fase({ t, titulo, n }: { t: string; titulo: string; n: number }) {
   const ok = n > 0
   return (
     <span title={ok ? `${titulo}: ${n} foto(s)` : `${titulo}: falta`} aria-label={ok ? `${titulo}: ${n} foto(s)` : `${titulo}: falta`}
-      className={cn('inline-flex min-w-9 items-center justify-center rounded-md px-1.5 py-0.5 text-[12px] font-bold',
-        ok ? 'bg-success/12 text-success' : 'bg-warning/15 text-warning')}>{t}{ok ? ' ✓' : ' –'}</span>
+      className={cn('inline-flex min-w-9 items-center justify-center rounded-sm border px-1.5 py-0.5 text-xs font-medium',
+        ok ? 'border-success-border bg-success-bg text-success-ink' : 'border-warning-border bg-warning-bg text-warning-ink')}>{t}{ok ? ' ✓' : ' –'}</span>
   )
 }
 

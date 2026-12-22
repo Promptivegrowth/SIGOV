@@ -40,8 +40,9 @@ import { ResumenInicio } from './resumen-inicio'
 
 type Rol = 'admin' | 'supervisor' | 'residente' | 'visor'
 
-const VERDE = 'var(--success)'
-const NARANJA = 'oklch(0.72 0.17 55)'
+// Serie principal en el primario; lo pendiente en neutro (no es un estado de semáforo)
+const VERDE = 'var(--primary)'
+const NARANJA = 'var(--border-strong)'
 
 const pct = (v: number | null | undefined) => (v == null ? '—' : `${fmtNumber(Number(v), Number(v) % 1 === 0 ? 0 : 1)} %`)
 // R7-ADM-01: el estado elegido se nombra en pantalla y en las exportaciones
@@ -372,7 +373,7 @@ export function InicioUnico({
       >
         {conResumen && (
           <div className="-mb-4 flex items-end justify-between gap-3 lg:-mb-6">
-            <div role="tablist" aria-label="Vista del Inicio" className="flex gap-1">
+            <div role="tablist" aria-label="Vista del Inicio" className="flex gap-6">
               {([['resumen', 'Resumen'], ['detalle', 'Detalle']] as const).map(([v, t]) => (
                 <button
                   key={v}
@@ -381,17 +382,17 @@ export function InicioUnico({
                   aria-selected={vista === v}
                   onClick={() => irAVista(v)}
                   className={cn(
-                    'relative min-h-11 px-3 text-[14px] font-semibold transition-colors',
+                    'relative min-h-11 px-1 text-sm transition-colors',
                     vista === v
-                      ? 'text-primary after:bg-primary after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full'
-                      : 'text-muted-foreground hover:text-foreground',
+                      ? 'text-primary after:bg-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5'
+                      : 'text-text-secondary font-medium hover:text-foreground',
                   )}
                 >
                   {t}
                 </button>
               ))}
             </div>
-            <span className="text-muted-foreground hidden pb-3 text-[12.5px] first-letter:uppercase sm:block" suppressHydrationWarning>
+            <span className="text-muted-foreground hidden pb-3 text-xs first-letter:uppercase sm:block" suppressHydrationWarning>
               {fechaHoy}
             </span>
           </div>
@@ -407,13 +408,13 @@ export function InicioUnico({
           <>
             {/* Pestañas PCI | MR y búsqueda */}
             <div className="flex flex-wrap items-center gap-3">
-              <div className="bg-secondary inline-flex rounded-lg p-1">
+              <div className="border-border-strong bg-muted inline-flex rounded-md border p-0.5">
                 {([['pci', 'PCI', Layers], ['mr', 'MR', Wrench]] as const).map(([k, t, Icono]) => (
                   <button
                     key={k}
                     onClick={() => fijar({ tab: k })}
-                    className={cn('flex min-h-10 items-center gap-1.5 rounded-md px-4 py-1.5 text-[13px] font-semibold transition-colors',
-                      f.tab === k ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                    className={cn('flex min-h-8 items-center gap-1.5 rounded-sm border px-3 text-[13px] font-medium transition-colors',
+                      f.tab === k ? 'border-border-strong bg-card text-foreground font-semibold' : 'border-transparent text-text-secondary hover:text-foreground')}
                   >
                     <Icono className="size-3.5" />{t}
                   </button>
@@ -448,9 +449,9 @@ export function InicioUnico({
           </>
         )}
 
-        <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 rounded-lg bg-info/[0.07] px-3.5 py-2.5 text-[12px]">
+        <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
           <span className="flex items-center gap-2">
-            <Info className="text-info size-3.5 shrink-0" />
+            <Info className="size-3.5 shrink-0" />
             {tab === 'pci'
               ? 'Atendido no equivale a expediente completo ni a conformidad del cliente.'
               : 'La vista MR usa programado, ejecutado y saldo por actividad/unidad. No se suman metros, m², m³ ni unidades entre actividades; el avance físico no equivale a conformidad documental.'}
@@ -478,16 +479,16 @@ export function InicioUnico({
           <div className="divide-y divide-border">
             {(detalle.data ?? []).slice(0, 300).map((i: any) => (
               <Link key={i.item_id} href={`/pci/${i.pci_id}/item/${i.item_id}`}
-                className="hover:bg-secondary/60 flex items-center gap-3 px-2 py-2 text-[13px]">
+                className="hover:bg-surface-subtle flex items-center gap-3 px-2 py-2 text-[13px]">
                 <span className="w-28 shrink-0 font-medium">{i.pci} · {i.item}</span>
                 <span className="text-muted-foreground min-w-0 flex-1 truncate">{i.description}</span>
-                <span className="text-muted-foreground w-24 shrink-0 text-right text-[12px]">{i.plazo} d · {fmtDate(i.vencimiento)}</span>
+                <span className="text-muted-foreground w-24 shrink-0 text-right text-xs">{i.plazo} d · {fmtDate(i.vencimiento)}</span>
                 <ArrowRight className="text-muted-foreground size-3.5 shrink-0" />
               </Link>
             ))}
           </div>
           {(detalle.data?.length ?? 0) > 300 && (
-            <p className="text-muted-foreground text-[12px]">Se muestran 300; exporta a Excel para ver todos.</p>
+            <p className="text-muted-foreground text-xs">Se muestran 300; exporta a Excel para ver todos.</p>
           )}
         </DialogContent>
       </Dialog>
@@ -499,7 +500,7 @@ export function InicioUnico({
 function Filtro({ etiqueta, children, className }: { etiqueta: string; children: React.ReactNode; className?: string }) {
   return (
     <label className={cn('flex min-w-36 flex-1 flex-col gap-1', className)}>
-      <span className="text-muted-foreground text-[11px] font-medium">{etiqueta}</span>
+      <span className="text-text-secondary text-xs font-medium">{etiqueta}</span>
       {children}
     </label>
   )
@@ -522,7 +523,7 @@ function SelectSimple({ valor, alCambiar, opciones, todos }: {
 function Errores({ error }: { error: unknown }) {
   if (!error) return null
   return (
-    <div className="border-destructive/30 bg-destructive/[0.06] rounded-lg border px-4 py-3 text-[13px]">
+    <div className="border-l-destructive bg-danger-bg text-foreground rounded-md border-l-[3px] px-4 py-3 text-[13px]">
       No se pudo cargar el Inicio: {mensajeAmigable(error)}. Usa Actualizar para reintentar.
     </div>
   )
@@ -535,20 +536,20 @@ function Apiladas({ filas }: { filas: { etiqueta: string; a: number; b: number; 
     <div className="space-y-2.5">
       {filas.map((x) => (
         <div key={x.etiqueta} className="flex items-center gap-3">
-          <span className="w-16 shrink-0 text-[12.5px] font-medium">{x.etiqueta}</span>
-          <div className="bg-secondary flex h-6 flex-1 overflow-hidden rounded-md">
+          <span className="w-16 shrink-0 text-xs font-medium">{x.etiqueta}</span>
+          <div className="bg-muted flex h-5 flex-1 overflow-hidden rounded-sm">
             {x.a > 0 && (
-              <div className="flex items-center justify-center text-[11px] font-bold text-white" style={{ width: `${(100 * x.a) / Math.max(x.total, 1)}%`, background: VERDE }}>
+              <div className="flex items-center justify-center text-xs font-semibold text-white" style={{ width: `${(100 * x.a) / Math.max(x.total, 1)}%`, background: VERDE }}>
                 {x.a}
               </div>
             )}
             {x.b > 0 && (
-              <div className="flex items-center justify-center text-[11px] font-bold text-white" style={{ width: `${(100 * x.b) / Math.max(x.total, 1)}%`, background: NARANJA }}>
+              <div className="flex items-center justify-center text-text-secondary text-xs font-semibold" style={{ width: `${(100 * x.b) / Math.max(x.total, 1)}%`, background: NARANJA }}>
                 {x.b}
               </div>
             )}
           </div>
-          <span className="w-16 shrink-0 text-right text-[12.5px] font-semibold tabular-nums">{x.texto ?? x.total}</span>
+          <span className="w-16 shrink-0 text-right text-xs font-semibold tabular-nums">{x.texto ?? x.total}</span>
         </div>
       ))}
     </div>
@@ -568,11 +569,11 @@ function Dona({ a, b, centro, etiquetaA, etiquetaB }: { a: number; b: number; ce
           <circle cx="60" cy="60" r={r} fill="none" stroke={total > 0 ? NARANJA : 'var(--secondary)'} strokeWidth="14" />
           {largoA > 0 && <circle cx="60" cy="60" r={r} fill="none" stroke={VERDE} strokeWidth="14" strokeDasharray={`${largoA} ${c}`} />}
         </svg>
-        <span className="absolute inset-0 flex items-center justify-center text-[18px] font-bold tabular-nums">{centro}</span>
+        <span className="absolute inset-0 flex items-center justify-center text-xl font-semibold tabular-nums">{centro}</span>
       </div>
-      <div className="space-y-1.5 text-[12.5px]">
-        <p className="flex items-center gap-2"><span className="size-2.5 rounded-sm" style={{ background: VERDE }} /><strong style={{ color: VERDE }}>{etiquetaA}</strong></p>
-        <p className="flex items-center gap-2"><span className="size-2.5 rounded-sm" style={{ background: NARANJA }} /><strong style={{ color: NARANJA }}>{etiquetaB}</strong></p>
+      <div className="space-y-1.5 text-xs">
+        <p className="flex items-center gap-2"><span className="size-2.5 rounded-sm" style={{ background: VERDE }} /><strong>{etiquetaA}</strong></p>
+        <p className="flex items-center gap-2"><span className="size-2.5 rounded-sm" style={{ background: NARANJA }} /><strong>{etiquetaB}</strong></p>
       </div>
     </div>
   )
@@ -580,7 +581,7 @@ function Dona({ a, b, centro, etiquetaA, etiquetaB }: { a: number; b: number; ce
 
 function Leyenda({ a, b }: { a: string; b: string }) {
   return (
-    <p className="text-muted-foreground mt-3 flex items-center gap-4 text-[11.5px]">
+    <p className="text-muted-foreground mt-3 flex items-center gap-4 text-xs">
       <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: VERDE }} />{a}</span>
       <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: NARANJA }} />{b}</span>
     </p>
@@ -641,23 +642,23 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
       ) : d && (
         <>
           {borrador && (
-            <div className="border-warning/40 bg-warning/8 rounded-xl border px-4 py-3" role="note" data-pci-borrador>
-              <p className="text-[13.5px] font-semibold">PCI en borrador · no publicado a las cuadrillas</p>
-              <p className="text-muted-foreground text-[12.5px]">
+            <div className="border-l-warning bg-warning-bg rounded-md border-l-[3px] px-4 py-3" role="note" data-pci-borrador>
+              <p className="text-sm font-semibold">PCI en borrador · no publicado a las cuadrillas</p>
+              <p className="text-muted-foreground text-xs">
                 Sus {fmtNumber(Number(d.total))} ítems están en preparación: no son pendientes de atención de ninguna cuadrilla y no cuentan en el avance
                 ni en los vencidos del contrato. Al publicarlo entrará al total una sola vez.
               </p>
             </div>
           )}
           {filtrado && u && !borrador && (
-            <div className="bg-card flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border border-border px-4 py-2.5 text-[13px]" data-universo>
+            <div className="bg-card flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border border-border px-4 py-2.5 text-[13px]" data-universo>
               <span>Avance de la selección: <strong className="tabular-nums">{fraccion(d.atendidos, d.total)}</strong> {verbo} ({pct(d.avance)})</span>
               <span>Avance total {nomU}: <strong className="tabular-nums">{fraccion(u.atendidos, u.total)}</strong> {verbo} ({pct(u.avance)})</span>
-              <span className="text-muted-foreground text-[12px]">La selección muestra {fmtNumber(Number(d.total))} de {fmtNumber(Number(u.total))} ítems{f.estado ? ` · Estado: ${ESTADO_FILTRO[f.estado] ?? f.estado}` : ''}</span>
+              <span className="text-muted-foreground text-xs">La selección muestra {fmtNumber(Number(d.total))} de {fmtNumber(Number(u.total))} ítems{f.estado ? ` · Estado: ${ESTADO_FILTRO[f.estado] ?? f.estado}` : ''}</span>
             </div>
           )}
           {!f.pci && rol !== 'visor' && Number(d.borradores?.items ?? 0) > 0 && (
-            <p className="text-muted-foreground text-[12.5px]" data-borradores-aparte>
+            <p className="text-muted-foreground text-xs" data-borradores-aparte>
               Aparte, sin contar en estas cifras: {fmtNumber(Number(d.borradores.items))} ítem{Number(d.borradores.items) === 1 ? '' : 's'} en {fmtNumber(Number(d.borradores.pcis))} PCI en borrador
               {Number(d.borradores.vencidos) > 0 ? ` (${fmtNumber(Number(d.borradores.vencidos))} con plazo ya vencido)` : ''}. No son pendientes de las cuadrillas hasta que se publiquen.
             </p>
@@ -696,10 +697,10 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
           )}
 
           {/* Franja de indicadores */}
-          <div className="bg-card flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border px-4 py-2.5 text-[13px]">
-            <span className="flex items-center gap-1.5"><MessageSquareWarning className="text-info size-4" />Observaciones abiertas: <strong>{fmtNumber(ev.observaciones_abiertas ?? 0)}</strong></span>
-            <span className="flex items-center gap-1.5"><CalendarClock className="size-4" style={{ color: NARANJA }} />Plazos por completar: <strong>{fmtNumber(d.plazos_por_completar)}</strong></span>
-            <span className="flex items-center gap-1.5"><Clock className="text-destructive size-4" />{borrador ? 'Con plazo vencido (borrador, sin publicar)' : 'Pendientes vencidos al corte'}: <strong>{fmtNumber(d.vencidos)}</strong></span>
+          <div className="bg-card flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-border px-4 py-2.5 text-[13px]">
+            <span className="flex items-center gap-1.5"><MessageSquareWarning className="text-muted-foreground size-4" />Observaciones abiertas: <strong>{fmtNumber(ev.observaciones_abiertas ?? 0)}</strong></span>
+            <span className="flex items-center gap-1.5"><CalendarClock className="text-muted-foreground size-4" />Plazos por completar: <strong>{fmtNumber(d.plazos_por_completar)}</strong></span>
+            <span className="flex items-center gap-1.5">{Number(d.vencidos) > 0 ? <span aria-hidden className="bg-destructive size-2 rounded-full" /> : <Clock className="text-muted-foreground size-4" />}{borrador ? 'Con plazo vencido (borrador, sin publicar)' : 'Pendientes vencidos al corte'}: <strong>{fmtNumber(d.vencidos)}</strong></span>
             {rol !== 'visor' && (
               <span className="flex items-center gap-1.5">Por validar SERVICON: <strong>{fmtNumber(ev.por_validar ?? 0)}</strong></span>
             )}
@@ -707,9 +708,9 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
               <span className="flex items-center gap-1.5">Validados por publicar: <strong>{fmtNumber(ev.por_publicar ?? 0)}</strong></span>
             )}
             {rol === 'supervisor' && (
-              <span className={cn('ml-auto flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold', alDia ? 'bg-success/12 text-success' : 'bg-warning/15 text-warning')}>
-                <RefreshCw className="size-3.5" />{alDia ? 'Sincronización al día' : 'Sincronización pendiente'}
-              </span>
+              <Badge variant={alDia ? 'success' : 'warning'} className="ml-auto">
+                <RefreshCw />{alDia ? 'Sincronización al día' : 'Sincronización pendiente'}
+              </Badge>
             )}
           </div>
 
@@ -733,13 +734,13 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
                 {Number(d.total) === 0 ? <p className="text-muted-foreground py-6 text-center text-[13px]">Sin registros.</p>
                   : borrador ? (
                     <p className="text-muted-foreground py-6 text-center text-[13px]">
-                      <strong className="text-foreground block text-[15px]">No aplica</strong>
+                      <strong className="text-foreground block text-sm">No aplica</strong>
                       {fmtNumber(Number(d.total))} ítems en borrador, sin publicar a las cuadrillas
                     </p>
                   ) : rol === 'visor' && Number(d.atendidos) === 0 ? (
                     // Ronda 6 (VIS-06): sin publicaciones no se dibuja proporción
                     <p className="text-muted-foreground py-6 text-center text-[13px]" data-sin-publicados>
-                      <strong className="text-foreground block text-[15px]">Sin ítems publicados</strong>
+                      <strong className="text-foreground block text-sm">Sin ítems publicados</strong>
                       0 publicados de {fmtNumber(d.total)} ítems del universo
                     </p>
                   ) : (
@@ -756,7 +757,7 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
               <CardHeader><CardTitle>Detalle situacional por plazo</CardTitle></CardHeader>
               <CardContent className="overflow-x-auto">
                 <table className="w-full text-[13px] tabular-nums">
-                  <thead className="text-muted-foreground text-[11.5px]">
+                  <thead className="bg-surface-subtle text-text-secondary text-xs [&_th]:font-semibold">
                     <tr className="border-b border-border">
                       <th className="py-2 text-left font-medium">Plazo</th><th className="text-left font-medium">Vencimiento</th>
                       <th className="text-right font-medium">{rol === 'visor' ? 'Universo' : 'Total'}</th>
@@ -767,21 +768,21 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
                   <tbody>
                     {plazos.map((p) => (
                       <tr key={p.plazo} onClick={() => abrir({ cifra: 'total', plazo: p.plazo, titulo: `Plazo ${p.plazo} ${p.plazo === 1 ? 'día' : 'días'}${rol === 'visor' ? ' · solo publicados' : ''}` })}
-                        className="even:bg-secondary/40 hover:bg-primary/[0.06] cursor-pointer border-b border-border/60">
+                        className="hover:bg-surface-subtle cursor-pointer border-b border-border/60">
                         <td className="py-2">{p.plazo} {p.plazo === 1 ? 'día' : 'días'}</td>
                         <td>{fmtDate(p.vencimiento)}</td>
                         <td className="text-right">{fmtNumber(p.total)}</td>
-                        <td className="text-right" style={{ color: VERDE }}>{fmtNumber(p.atendidos)}</td>
-                        <td className="text-right" style={{ color: NARANJA }}>{fmtNumber(p.pendientes)}</td>
+                        <td className="text-right">{fmtNumber(p.atendidos)}</td>
+                        <td className="text-right">{fmtNumber(p.pendientes)}</td>
                         <td className="text-right">{pct(p.avance)}</td>
                       </tr>
                     ))}
                     {plazos.length > 0 && (
-                      <tr className="bg-primary/[0.07] font-bold">
+                      <tr className="bg-surface-subtle font-semibold">
                         <td className="py-2">TOTAL</td><td />
                         <td className="text-right">{fmtNumber(d.total)}</td>
-                        <td className="text-right" style={{ color: VERDE }}>{fmtNumber(d.atendidos)}</td>
-                        <td className="text-right" style={{ color: NARANJA }}>{fmtNumber(d.sin_atencion)}</td>
+                        <td className="text-right">{fmtNumber(d.atendidos)}</td>
+                        <td className="text-right">{fmtNumber(d.sin_atencion)}</td>
                         <td className="text-right">{pct(d.avance)}</td>
                       </tr>
                     )}
@@ -809,21 +810,21 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
                   </div>
                 ))}
                 <Link href={rol === 'visor' ? '/revision' : rol === 'supervisor' ? '/revision-reportes' : '/revision-reportes?tab=todos'}
-                  className="text-primary flex items-center gap-1 text-[12.5px] font-semibold">Ver detalle <ArrowRight className="size-3.5" /></Link>
+                  className="text-primary flex items-center gap-1 text-xs font-semibold">Ver detalle <ArrowRight className="size-3.5" /></Link>
                 <div className="border-t border-border pt-2">
                   {rol === 'visor' ? (
-                    <p className="text-muted-foreground text-[12px]">Los últimos registros publicados se listan abajo.</p>
+                    <p className="text-muted-foreground text-xs">Los últimos registros publicados se listan abajo.</p>
                   ) : (
                     <>
                       <div className="mb-1.5 flex items-center justify-between gap-2">
-                        <p className="text-[12px] font-semibold">Atendidos con evidencia incompleta</p>
-                        <Link href={rol === 'supervisor' ? '/revision-reportes' : '/revision-reportes?tab=todos'} className="text-primary text-[12px] underline">
+                        <p className="text-xs font-semibold">Atendidos con evidencia incompleta</p>
+                        <Link href={rol === 'supervisor' ? '/revision-reportes' : '/revision-reportes?tab=todos'} className="text-primary text-xs underline">
                           {rol === 'supervisor' ? 'Revisión de reportes' : 'Revisión del contrato'}
                         </Link>
                       </div>
-                      {(d.incompletos as any[]).length === 0 && <p className="text-muted-foreground text-[12.5px]">Ninguno.</p>}
+                      {(d.incompletos as any[]).length === 0 && <p className="text-muted-foreground text-xs">Ninguno.</p>}
                       {(d.incompletos as any[]).map((x) => (
-                        <div key={x.item_id} className="flex items-center justify-between gap-2 py-0.5 text-[12.5px]">
+                        <div key={x.item_id} className="flex items-center justify-between gap-2 py-0.5 text-xs">
                           <span className="truncate">{x.pci} · Ítem {x.item} · Falta {(x.faltan as string[]).map(nombreFase).join(', ')}</span>
                           <Link href={`/revision-reportes?tab=${rol === 'supervisor' ? 'por_validar' : 'todos'}&item=${x.item_id}`}><Button size="sm" variant="outline"><Eye className="size-3.5" />Revisar</Button></Link>
                         </div>
@@ -839,18 +840,18 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
               <CardHeader><CardTitle>Últimos registros publicados</CardTitle><CardDescription>Lo publicado por SERVICON; abre el ítem para revisarlo.</CardDescription></CardHeader>
               <CardContent className="overflow-x-auto">
                 <table className="w-full text-[13px]">
-                  <thead className="text-muted-foreground text-[11.5px]"><tr className="border-b border-border">
+                  <thead className="bg-surface-subtle text-text-secondary text-xs [&_th]:font-semibold"><tr className="border-b border-border">
                     <th className="py-2 text-left font-medium">PCI</th><th className="text-left font-medium">Ítem</th><th className="text-left font-medium">Descripción</th>
                     <th className="text-left font-medium">Publicado</th><th className="text-left font-medium">Estado</th><th />
                   </tr></thead>
                   <tbody>
                     {(d.ultimos_publicados as any[]).length === 0 && <tr><td colSpan={6} className="text-muted-foreground py-4 text-center">Sin publicaciones.</td></tr>}
                     {(d.ultimos_publicados as any[]).map((x) => (
-                      <tr key={x.item_id} className="even:bg-secondary/40 border-b border-border/60">
+                      <tr key={x.item_id} className="border-b border-border/60">
                         <td className="py-1.5">{x.pci}</td><td>{x.item}</td><td className="max-w-md truncate" title={x.descripcion}>{x.descripcion ?? '—'}</td>
                         <td className="whitespace-nowrap">{x.publicado_at ? fmtDate(x.publicado_at) : '—'}</td>
                         <td><Badge variant={x.estado === 'Conforme' ? 'success' : x.estado === 'Por revisar' ? 'info' : 'warning'}>{x.estado}</Badge></td>
-                        <td className="text-right"><Link href={`/pci/${x.pci_id}/item/${x.item_id}`} className="text-primary text-[12.5px] font-semibold whitespace-nowrap">Ver ítem ›</Link></td>
+                        <td className="text-right"><Link href={`/pci/${x.pci_id}/item/${x.item_id}`} className="text-primary text-xs font-semibold whitespace-nowrap">Ver ítem ›</Link></td>
                       </tr>
                     ))}
                   </tbody>
@@ -865,9 +866,9 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-const ESTADO_PLAN: Record<string, [string, string]> = {
-  programado: ['Programado', 'bg-info/10 text-info'], en_curso: ['En ejecución', 'bg-info/10 text-info'], por_validar: ['Por validar', 'bg-warning/15 text-warning'],
-  ejecutado: ['Ejecutado', 'bg-success/12 text-success'], suspendido: ['Suspendido', 'bg-destructive/10 text-destructive'],
+const ESTADO_PLAN: Record<string, [string, 'neutral' | 'info' | 'success' | 'danger']> = {
+  programado: ['Programado', 'neutral'], en_curso: ['En ejecución', 'info'], por_validar: ['Por validar', 'info'],
+  ejecutado: ['Ejecutado', 'success'], suspendido: ['Suspendido', 'danger'],
 }
 
 function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, supervisores, actividades, contrato, buscar = '' }: {
@@ -925,11 +926,11 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
             {/* Ronda 6 (MR-03): es el avance del metrado (ejecutado/programado), no el de partidas culminadas */}
             <StatCard index={3} label="Avance físico (metrado)" value={avance == null ? 'Sin registros' : `${fmtNumber(avance, 1)} %`} icon={Target} tone="info" hint="ejecutado ÷ programado, en una sola unidad" />
           </StatStrip>
-          <p className="bg-info/[0.07] text-info flex items-center gap-2 rounded-lg px-3 py-1.5 text-[12px] font-semibold"><Info className="size-3.5" />Filtro homogéneo: una actividad y unidad ({d.unidad ?? '—'}).</p>
-          <div className="bg-card flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border px-4 py-2.5 text-[13px]">
-            <span className="flex items-center gap-1.5"><Gauge className="size-4" />Rendimiento real: <strong>{rendimiento == null ? 'Sin jornadas' : `${fmtNumber(rendimiento, 1)}${u}/jornada`}</strong></span>
-            <span className="flex items-center gap-1.5"><Target className="size-4" />Referencia: <strong>{d.referencia == null ? 'Sin rendimiento configurado' : `${fmtNumber(Number(d.referencia), 1)}${u}/jornada`}</strong></span>
-            <span className="flex items-center gap-1.5"><Ruler className="size-4" />Unidad homogénea: <strong>{d.unidad ?? '—'}</strong></span>
+          <p className="text-muted-foreground flex items-center gap-2 text-xs"><Info className="size-3.5" />Filtro homogéneo: una actividad y unidad ({d.unidad ?? '—'}).</p>
+          <div className="bg-card flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-border px-4 py-2.5 text-[13px]">
+            <span className="flex items-center gap-1.5"><Gauge className="text-muted-foreground size-4" />Rendimiento real: <strong>{rendimiento == null ? 'Sin jornadas' : `${fmtNumber(rendimiento, 1)}${u}/jornada`}</strong></span>
+            <span className="flex items-center gap-1.5"><Target className="text-muted-foreground size-4" />Referencia: <strong>{d.referencia == null ? 'Sin rendimiento configurado' : `${fmtNumber(Number(d.referencia), 1)}${u}/jornada`}</strong></span>
+            <span className="flex items-center gap-1.5"><Ruler className="text-muted-foreground size-4" />Unidad homogénea: <strong>{d.unidad ?? '—'}</strong></span>
           </div>
           <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
             <Card>
@@ -938,31 +939,31 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
                 <CardDescription>Unidad: {d.unidad ?? '—'}.</CardDescription>
               </CardHeader>
               <CardContent>
-                {(d.por_dia as any[]).length === 0 && <p className="text-muted-foreground py-10 text-center text-[12.5px]">El detalle por día se muestra para rangos de hasta 62 días. Acorta las fechas para verlo.</p>}
+                {(d.por_dia as any[]).length === 0 && <p className="text-muted-foreground py-10 text-center text-xs">El detalle por día se muestra para rangos de hasta 62 días. Acorta las fechas para verlo.</p>}
                 <div className="flex h-44 items-end gap-3 overflow-x-auto pb-1">
                   {(d.por_dia as any[]).map((x) => (
                     <div key={x.fecha} className="flex min-w-14 flex-1 flex-col items-center gap-1">
                       <div className="flex h-36 items-end gap-1">
-                        {([['programado', 'bg-primary', undefined], ['ejecutado', '', VERDE]] as const).map(([k, cls, color]) => (
+                        {([['programado', '', NARANJA], ['ejecutado', '', VERDE]] as const).map(([k, cls, color]) => (
                           <div key={k} className="flex h-full w-7 flex-col items-center justify-end">
-                            {Number(x[k]) > 0 && <span className="mb-0.5 text-[8.5px] leading-none tabular-nums">{fmtMetrado(Number(x[k]))}</span>}
+                            {Number(x[k]) > 0 && <span className="mb-0.5 text-xs leading-none tabular-nums">{fmtMetrado(Number(x[k]))}</span>}
                             <div className={cn('w-4 rounded-t', cls)} style={{ height: `${(88 * Number(x[k])) / maxDia}%`, background: color }} title={`${k === 'programado' ? 'Programado' : 'Ejecutado'} ${x[k]}`} />
                           </div>
                         ))}
                       </div>
-                      <span className="text-muted-foreground text-[10.5px]">{fmtDate(x.fecha).slice(0, 5)}</span>
+                      <span className="text-muted-foreground text-xs">{fmtDate(x.fecha).slice(0, 5)}</span>
                     </div>
                   ))}
                 </div>
-                <p className="text-muted-foreground mt-2 flex items-center gap-4 text-[11.5px]">
-                  <span className="flex items-center gap-1.5"><span className="bg-primary size-2.5 rounded-sm" />Programado</span>
+                <p className="text-muted-foreground mt-2 flex items-center gap-4 text-xs">
+                  <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: NARANJA }} />Programado</span>
                   <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: VERDE }} />Ejecutado</span>
                 </p>
-                <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg border border-border p-2 text-center text-[12px]">
-                  <p className="text-muted-foreground col-span-3 text-left text-[11.5px] font-semibold">Totales del período</p>
+                <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg border border-border p-2 text-center text-xs">
+                  <p className="text-muted-foreground col-span-3 text-left text-xs font-semibold">Totales del período</p>
                   <p><span className="text-muted-foreground block">Programado</span><strong>{fmtNumber(programado, 2)}{u}</strong></p>
-                  <p><span className="text-muted-foreground block">Ejecutado</span><strong style={{ color: VERDE }}>{fmtNumber(ejecutado, 2)}{u}</strong></p>
-                  <p><span className="text-muted-foreground block">Saldo</span><strong style={{ color: NARANJA }}>{fmtNumber(Math.max(programado - ejecutado, 0), 2)}{u}</strong></p>
+                  <p><span className="text-muted-foreground block">Ejecutado</span><strong>{fmtNumber(ejecutado, 2)}{u}</strong></p>
+                  <p><span className="text-muted-foreground block">Saldo</span><strong>{fmtNumber(Math.max(programado - ejecutado, 0), 2)}{u}</strong></p>
                 </div>
               </CardContent>
             </Card>
@@ -975,7 +976,7 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
                   <p className="font-semibold">Evidencia</p>
                   <p className="flex justify-between"><span>{fmtNumber(d.partes_publicados)} reportes publicados</span><Badge variant="success">{fmtNumber(d.partes_publicados)}</Badge></p>
                   <p className="flex justify-between"><span>{fmtNumber(d.observaciones_abiertas)} {Number(d.observaciones_abiertas) === 1 ? 'observación abierta' : 'observaciones abiertas'}</span><Badge variant="warning">{fmtNumber(d.observaciones_abiertas)}</Badge></p>
-                  <Link href={rol === 'visor' ? '/revision' : '/observaciones'} className="text-primary flex items-center gap-1 pt-1 text-[12.5px] font-semibold">Ver observaciones <ArrowRight className="size-3.5" /></Link>
+                  <Link href={rol === 'visor' ? '/revision' : '/observaciones'} className="text-primary flex items-center gap-1 pt-1 text-xs font-semibold">Ver observaciones <ArrowRight className="size-3.5" /></Link>
                 </div>
               </CardContent>
             </Card>
@@ -998,22 +999,22 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
                 <CardHeader><CardTitle>Detalle de programación por cuadrilla</CardTitle></CardHeader>
                 <CardContent className="overflow-x-auto">
                   <table className="w-full min-w-[520px] text-[13px] tabular-nums [&_th]:whitespace-nowrap">
-                    <thead className="bg-primary text-primary-foreground text-[11.5px]"><tr>
+                    <thead className="bg-surface-subtle text-text-secondary text-xs [&_th]:font-semibold"><tr>
                       <th className="px-2 py-2 text-left font-medium">Cuadrilla</th><th className="px-2 text-right font-medium">Programado ({d.unidad ?? '—'})</th>
                       <th className="px-2 text-right font-medium">Ejecutado ({d.unidad ?? '—'})</th><th className="px-2 text-right font-medium">Saldo ({d.unidad ?? '—'})</th><th className="px-2 text-right font-medium">Avance</th>
                     </tr></thead>
                     <tbody>
                       {(d.por_cuadrilla as any[]).map((c) => (
-                        <tr key={c.crew_id} className="even:bg-secondary/40 border-b border-border/60">
+                        <tr key={c.crew_id} className="border-b border-border/60">
                           <td className="px-2 py-1.5">{c.cuadrilla}</td><td className="px-2 text-right">{fmtNumber(Number(c.programado), 2)}</td>
-                          <td className="px-2 text-right" style={{ color: VERDE }}>{fmtNumber(Number(c.ejecutado), 2)}</td>
-                          <td className="px-2 text-right" style={{ color: NARANJA }}>{fmtNumber(Number(c.saldo), 2)}</td><td className="px-2 text-right">{pct(c.avance)}</td>
+                          <td className="px-2 text-right">{fmtNumber(Number(c.ejecutado), 2)}</td>
+                          <td className="px-2 text-right">{fmtNumber(Number(c.saldo), 2)}</td><td className="px-2 text-right">{pct(c.avance)}</td>
                         </tr>
                       ))}
-                      <tr className="bg-primary/[0.07] font-bold">
+                      <tr className="bg-surface-subtle font-semibold">
                         <td className="px-2 py-1.5">Total</td><td className="px-2 text-right">{fmtNumber(programado, 2)}</td>
-                        <td className="px-2 text-right" style={{ color: VERDE }}>{fmtNumber(ejecutado, 2)}</td>
-                        <td className="px-2 text-right" style={{ color: NARANJA }}>{fmtNumber(Math.max(programado - ejecutado, 0), 2)}</td>
+                        <td className="px-2 text-right">{fmtNumber(ejecutado, 2)}</td>
+                        <td className="px-2 text-right">{fmtNumber(Math.max(programado - ejecutado, 0), 2)}</td>
                         <td className="px-2 text-right">{avance == null ? '—' : `${fmtNumber(avance, 0)} %`}</td>
                       </tr>
                     </tbody>
@@ -1026,7 +1027,7 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
                   <p className="flex items-center gap-2"><Layers className="text-muted-foreground size-4" /><strong>Actividad:</strong> {actividades.find((a: any) => a.id === f.act)?.name ?? ((d.por_actividad ?? []) as any[]).find((x) => x.activity_id === f.act)?.actividad ?? '—'}</p>
                   <p className="flex items-center gap-2"><Ruler className="text-muted-foreground size-4" /><strong>Unidad:</strong> {d.unidad ?? '—'}</p>
                   <p className="flex items-center gap-2"><FileText className="text-muted-foreground size-4" /><strong>Observaciones:</strong> {fmtNumber(d.observaciones_abiertas)} abiertas
-                    <Link href="/observaciones" className="border-primary/40 text-primary ml-auto flex items-center gap-1 rounded-full border px-2 py-0.5 text-[12px] font-semibold"><Eye className="size-3.5" />Ver detalle</Link></p>
+                    <Link href="/observaciones" className="text-primary ml-auto flex items-center gap-1 text-xs font-medium hover:underline">Ver detalle <ArrowRight className="size-3.5" /></Link></p>
                   <p className="flex items-center gap-2"><Database className="text-muted-foreground size-4" /><strong>Fuentes:</strong> Programación y reporte digital</p>
                   <p className="text-muted-foreground flex items-center gap-2"><Gauge className="size-4" />Rendimiento comparado por actividad y unidad.</p>
                 </CardContent>
@@ -1037,7 +1038,7 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
             <CardHeader><CardTitle>Detalle de programación</CardTitle></CardHeader>
             <CardContent className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-[13px] tabular-nums [&_td]:px-1.5 [&_th]:px-1.5 [&_th]:whitespace-nowrap">
-                <thead className="text-muted-foreground text-[11.5px]">
+                <thead className="bg-surface-subtle text-text-secondary text-xs [&_th]:font-semibold">
                   <tr className="border-b border-border">
                     <th className="py-2 text-left font-medium">Fecha</th><th className="text-left font-medium">Cuadrilla</th>
                     <th className="text-left font-medium">Sector</th><th className="text-left font-medium">Progresiva</th>
@@ -1048,22 +1049,22 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
                 </thead>
                 <tbody>
                   {(d.detalle as any[]).filter((x) => coincide(x.cuadrilla, x.sector, fmtProgresiva(x.prog_inicio), fmtProgresiva(x.prog_fin), x.prog_inicio)).map((x) => (
-                    <tr key={x.plan_item_id} className="even:bg-secondary/40 border-b border-border/60">
+                    <tr key={x.plan_item_id} className="border-b border-border/60">
                       <td className="py-2">{fmtDate(x.fecha)}</td><td>{x.cuadrilla}</td><td>{x.sector ?? '—'}</td>
                       <td>{fmtProgresiva(x.prog_inicio)} – {fmtProgresiva(x.prog_fin)}</td>
                       <td className="text-right">{fmtNumber(Number(x.programado), 2)}{u}</td>
-                      <td className="text-right" style={{ color: VERDE }}>{fmtNumber(Number(x.ejecutado), 2)}{u}</td>
-                      <td className="text-right" style={{ color: NARANJA }}>{fmtNumber(Number(x.saldo), 2)}{u}</td>
-                      <td className="pl-3"><span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap', ESTADO_PLAN[x.estado]?.[1] ?? 'bg-secondary text-muted-foreground')}>● {ESTADO_PLAN[x.estado]?.[0] ?? x.estado}</span></td>
-                      <td><Link href={`/programacion?fecha=${x.fecha}`} className="text-primary flex items-center gap-1 text-[12.5px] font-semibold whitespace-nowrap">Ver detalle <ArrowRight className="size-3.5" /></Link></td>
+                      <td className="text-right">{fmtNumber(Number(x.ejecutado), 2)}{u}</td>
+                      <td className="text-right">{fmtNumber(Number(x.saldo), 2)}{u}</td>
+                      <td className="pl-3"><Badge variant={ESTADO_PLAN[x.estado]?.[1] ?? 'neutral'}>{ESTADO_PLAN[x.estado]?.[0] ?? x.estado}</Badge></td>
+                      <td><Link href={`/programacion?fecha=${x.fecha}`} className="text-primary flex items-center gap-1 text-xs font-semibold whitespace-nowrap">Ver detalle <ArrowRight className="size-3.5" /></Link></td>
                     </tr>
                   ))}
                   {(d.detalle as any[]).length > 0 && (
-                    <tr className="bg-primary/[0.07] font-bold">
+                    <tr className="bg-surface-subtle font-semibold">
                       <td className="py-2">TOTAL</td><td /><td /><td />
                       <td className="text-right">{fmtNumber(programado, 2)}{u}</td>
-                      <td className="text-right" style={{ color: VERDE }}>{fmtNumber(ejecutado, 2)}{u}</td>
-                      <td className="text-right" style={{ color: NARANJA }}>{fmtNumber(Math.max(programado - ejecutado, 0), 2)}{u}</td>
+                      <td className="text-right">{fmtNumber(ejecutado, 2)}{u}</td>
+                      <td className="text-right">{fmtNumber(Math.max(programado - ejecutado, 0), 2)}{u}</td>
                       <td /><td />
                     </tr>
                   )}
@@ -1081,8 +1082,8 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
             <StatCard index={2} label="Pendientes" value={Number(d.actividades) - Number(d.culminadas)} icon={Clock} tone="warning" />
             <StatCard index={3} label="Cumplimiento por partidas" hint="culminadas ÷ actividades; no mide metrado" value={Number(d.actividades) > 0 ? `${fmtNumber((100 * Number(d.culminadas)) / Number(d.actividades), 1)} %` : 'Sin registros'} icon={Target} tone="info" />
           </StatStrip>
-          <div className="text-muted-foreground flex items-center gap-2 rounded-lg bg-info/[0.07] px-3.5 py-2.5 text-[12.5px]">
-            <Database className="text-info size-4 shrink-0" />
+          <div className="text-muted-foreground flex items-center gap-2 text-xs">
+            <Database className="size-4 shrink-0" />
             Selección heterogénea: se cuentan actividades y se detalla cada una con su unidad. Elige una actividad para ver programado, ejecutado y saldo.
           </div>
           <Card>
@@ -1094,14 +1095,14 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
                 {(d.por_actividad as any[]).filter((x) => coincide(x.actividad, x.codigo, x.unidad)).map((x) => (
                   <li key={`${x.activity_id}-${x.unidad}`}>
                     <button type="button" onClick={() => fijar({ act: x.activity_id })}
-                      className="hover:bg-primary/[0.06] w-full rounded-lg border border-border px-3 py-2.5 text-left">
-                      <span className="block text-[13.5px] font-medium leading-snug">{x.actividad}</span>
-                      <span className="text-muted-foreground block text-[12px]">Unidad: {x.unidad ?? '—'}</span>
-                      <span className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[12.5px] tabular-nums">
-                        <span><span className="text-muted-foreground block text-[11px]">Programado</span>{fmtNumber(Number(x.programado), 2)} {x.unidad ?? ''}</span>
-                        <span><span className="text-muted-foreground block text-[11px]">Ejecutado</span><span style={{ color: VERDE }}>{fmtNumber(Number(x.ejecutado), 2)} {x.unidad ?? ''}</span></span>
-                        <span><span className="text-muted-foreground block text-[11px]">Saldo</span><span style={{ color: NARANJA }}>{fmtNumber(Number(x.saldo), 2)} {x.unidad ?? ''}</span></span>
-                        <span><span className="text-muted-foreground block text-[11px]">Avance</span>{pct(x.avance)}</span>
+                      className="hover:bg-surface-subtle w-full rounded-lg border border-border px-3 py-2.5 text-left">
+                      <span className="block text-[13px] font-medium leading-snug">{x.actividad}</span>
+                      <span className="text-muted-foreground block text-xs">Unidad: {x.unidad ?? '—'}</span>
+                      <span className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-xs tabular-nums">
+                        <span><span className="text-muted-foreground block text-xs">Programado</span>{fmtNumber(Number(x.programado), 2)} {x.unidad ?? ''}</span>
+                        <span><span className="text-muted-foreground block text-xs">Ejecutado</span><span>{fmtNumber(Number(x.ejecutado), 2)} {x.unidad ?? ''}</span></span>
+                        <span><span className="text-muted-foreground block text-xs">Saldo</span><span>{fmtNumber(Number(x.saldo), 2)} {x.unidad ?? ''}</span></span>
+                        <span><span className="text-muted-foreground block text-xs">Avance</span>{pct(x.avance)}</span>
                       </span>
                     </button>
                   </li>
@@ -1109,7 +1110,7 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
               </ul>
               <div className="hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[600px] text-[13px] tabular-nums">
-                <thead className="text-muted-foreground text-[11.5px]">
+                <thead className="bg-surface-subtle text-text-secondary text-xs [&_th]:font-semibold">
                   <tr className="border-b border-border">
                     <th className="py-2 pr-3 text-left font-medium">Actividad</th><th className="px-2 text-left font-medium">Unidad</th>
                     <th className="px-2 text-right font-medium">Programado</th><th className="px-2 text-right font-medium">Ejecutado</th>
@@ -1119,11 +1120,11 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
                 <tbody>
                   {(d.por_actividad as any[]).filter((x) => coincide(x.actividad, x.codigo, x.unidad)).map((x) => (
                     <tr key={`${x.activity_id}-${x.unidad}`} onClick={() => fijar({ act: x.activity_id })}
-                      className="even:bg-secondary/40 hover:bg-primary/[0.06] cursor-pointer border-b border-border/60">
+                      className="hover:bg-surface-subtle cursor-pointer border-b border-border/60">
                       <td className="py-2 pr-3">{x.actividad}</td><td className="px-2">{x.unidad ?? '—'}</td>
                       <td className="px-2 text-right">{fmtNumber(Number(x.programado), 2)}</td>
-                      <td className="px-2 text-right" style={{ color: VERDE }}>{fmtNumber(Number(x.ejecutado), 2)}</td>
-                      <td className="px-2 text-right" style={{ color: NARANJA }}>{fmtNumber(Number(x.saldo), 2)}</td>
+                      <td className="px-2 text-right">{fmtNumber(Number(x.ejecutado), 2)}</td>
+                      <td className="px-2 text-right">{fmtNumber(Number(x.saldo), 2)}</td>
                       <td className="pl-2 text-right whitespace-nowrap">{pct(x.avance)}</td>
                     </tr>
                   ))}

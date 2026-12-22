@@ -336,10 +336,8 @@ export function AtsForm({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent size="xl" className="max-h-[calc(var(--vh)_*_94)]">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2.5">
-              <span className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
-                <HardHat className="size-4.5" />
-              </span>
+            <DialogTitle className="flex items-center gap-2">
+              <HardHat className="text-muted-foreground size-4" />
               Nuevo ATS / IPERC
             </DialogTitle>
             <DialogDescription>
@@ -403,7 +401,7 @@ export function AtsForm({
             {/* ── Matriz de riesgos ─────────────────────────────────────── */}
             <div>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-muted-foreground text-[12px] font-medium tracking-wide uppercase">
+                <p className="text-muted-foreground text-[12px] font-medium">
                   Matriz de peligros y controles ({hazards.length})
                 </p>
                 <div className="flex items-center gap-2">
@@ -432,8 +430,8 @@ export function AtsForm({
                       disabled={ya}
                       onClick={() => addHazard(p)}
                       className={cn(
-                        'rounded-full border px-2.5 py-1 text-[12px] transition-colors',
-                        ya ? 'border-success/40 text-success' : 'border-border hover:bg-secondary'
+                        'rounded-sm border px-2.5 py-1 text-[12px] transition-colors max-lg:min-h-11',
+                        ya ? 'border-border text-muted-foreground' : 'border-border-strong bg-card hover:bg-surface-subtle'
                       )}
                     >
                       {ya ? <Check className="mr-1 inline size-3" /> : <Plus className="mr-1 inline size-3" />}
@@ -447,7 +445,7 @@ export function AtsForm({
                 {hazards.map((h, i) => {
                   const nivel = nivelRiesgo(Number(h.probabilidad) || 1, Number(h.severidad) || 1)
                   return (
-                    <li key={i} className="border-border rounded-xl border p-3">
+                    <li key={i} className="border-border rounded-lg border p-3">
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <Input
                           value={h.peligro}
@@ -507,7 +505,7 @@ export function AtsForm({
                   )
                 })}
                 {!hazards.length && (
-                  <li className="text-muted-foreground border-border rounded-xl border border-dashed px-3 py-6 text-center text-[12.5px]">
+                  <li className="text-muted-foreground border-border rounded-lg border border-dashed px-3 py-6 text-center text-[13px]">
                     Agrega los peligros del frente. Puedes usar los atajos de arriba.
                   </li>
                 )}
@@ -516,7 +514,7 @@ export function AtsForm({
 
             {/* ── EPP ───────────────────────────────────────────────────── */}
             <div>
-              <p className="text-muted-foreground mb-2 text-[12px] font-medium tracking-wide uppercase">
+              <p className="text-muted-foreground mb-2 text-[12px] font-medium">
                 Equipo de protección obligatorio
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -528,8 +526,8 @@ export function AtsForm({
                       type="button"
                       onClick={() => setPpe((p) => on ? p.filter((x) => x !== e) : [...p, e])}
                       className={cn(
-                        'rounded-full border px-3 py-1.5 text-[12px] transition-colors',
-                        on ? 'border-primary bg-primary/10 text-primary font-medium' : 'border-border hover:bg-secondary'
+                        'rounded-sm border px-3 py-1.5 text-[12px] transition-colors max-lg:min-h-11',
+                        on ? 'border-primary bg-info-bg text-info-ink font-medium' : 'border-border-strong bg-card hover:bg-surface-subtle'
                       )}
                     >
                       {e}
@@ -542,7 +540,7 @@ export function AtsForm({
             {/* ── Firmas ────────────────────────────────────────────────── */}
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               <div>
-                <p className="text-muted-foreground mb-2 text-[12px] font-medium tracking-wide uppercase">
+                <p className="text-muted-foreground mb-2 text-[12px] font-medium">
                   Supervisor que aprueba
                 </p>
                 <div className="flex gap-2">
@@ -556,7 +554,7 @@ export function AtsForm({
                   </Select>
                   <Button
                     variant={supSign ? 'outline' : 'default'}
-                    className={cn('h-10', supSign && 'border-success/50 text-success')}
+                    className={cn('h-10', supSign && 'border-success-border text-success-ink')}
                     onClick={() => setSignOpen({ kind: 'sup' })}
                   >
                     <PenLine className="size-4" />
@@ -566,7 +564,7 @@ export function AtsForm({
               </div>
 
               <div>
-                <p className="text-muted-foreground mb-2 text-[12px] font-medium tracking-wide uppercase">
+                <p className="text-muted-foreground mb-2 text-[12px] font-medium">
                   Equipo que participa ({selected.size})
                 </p>
                 <ul className="max-h-40 space-y-1.5 overflow-y-auto pr-1">
@@ -574,7 +572,7 @@ export function AtsForm({
                     const on = selected.has(m.id)
                     return (
                       <li key={m.id} className={cn(
-                        'flex items-center gap-2.5 rounded-lg border px-3 py-2 text-[12.5px]',
+                        'flex items-center gap-2.5 rounded-lg border px-3 py-2 text-[13px]',
                         on ? 'border-border' : 'border-border/50 opacity-60'
                       )}>
                         <Checkbox

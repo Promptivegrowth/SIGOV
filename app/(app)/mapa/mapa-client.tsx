@@ -42,13 +42,13 @@ const LAYERS: LayerDef[] = [
  */
 const ESTADOS_PCI_MAPA = [
   { clave: 'vencido', label: 'Vencido', color: '#DC2626' },
-  { clave: 'observado', label: 'Observado', color: '#7C3AED' },
+  { clave: 'observado', label: 'Observado', color: '#E8590C' },
   { clave: 'por_vencer', label: 'Por vencer', color: '#EAB308' },
-  { clave: 'en_ejecucion', label: 'En ejecución', color: '#2563EB' },
+  { clave: 'en_ejecucion', label: 'En ejecución', color: '#014B97' },
   { clave: 'por_atender', label: 'Por atender', color: '#94A3B8' },
   { clave: 'por_validar', label: 'Por validar', color: '#0891B2' },
   { clave: 'validado_servicon', label: 'Validado SERVICON', color: '#0E7490' },
-  { clave: 'conforme', label: 'Conforme COVINCA', color: '#16A34A' },
+  { clave: 'conforme', label: 'Conforme COVINCA', color: '#0B8637' },
 ] as const
 
 export function MapaClient() {
@@ -369,14 +369,14 @@ export function MapaClient() {
       <AnimatePresence>
         {panelOpen && (
           <motion.aside
-            initial={{ opacity: 0, x: -16 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -16 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="glass absolute top-16 bottom-4 left-3 z-10 flex w-[300px] flex-col overflow-hidden rounded-xl border border-border shadow-xl"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15, ease: "easeOut" }}
+            className="bg-card shadow-overlay absolute top-16 bottom-4 left-3 z-10 flex w-[300px] max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-md border border-border"
           >
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
-              <h2 className="flex items-center gap-2 text-[13.5px] font-semibold">
+              <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <Layers className="size-4" />
                 Capas del mapa
               </h2>
@@ -391,7 +391,7 @@ export function MapaClient() {
 
             <div className="flex-1 overflow-y-auto p-3">
               <div className="mb-3">
-                <p className="text-muted-foreground mb-1.5 text-[11px] font-medium tracking-wide uppercase">
+                <p className="text-muted-foreground mb-1.5 text-[12px] font-medium">
                   Periodo
                 </p>
                 <DateRangeTabs value={preset} onChange={setPreset} />
@@ -405,19 +405,15 @@ export function MapaClient() {
                     <li key={l.key}>
                       <label
                         className={cn(
-                          'flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2.5 transition-colors',
-                          on ? 'bg-secondary/70' : 'hover:bg-secondary/40'
+                          'flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 transition-colors duration-150',
+                          on ? 'bg-surface-subtle' : 'hover:bg-surface-subtle'
                         )}
                       >
-                        <span
-                          className="flex size-8 shrink-0 items-center justify-center rounded-lg"
-                          style={{ background: `color-mix(in oklch, ${l.color} 18%, transparent)`, color: l.color }}
-                        >
-                          <l.icon className="size-4" />
-                        </span>
+                        <l.icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
+                        <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ background: l.color }} />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[12.5px] font-medium leading-tight">{l.label}</span>
-                          <span className="text-muted-foreground block text-[11px] tabular-nums leading-tight">
+                          <span className="block text-[13px] font-medium leading-tight">{l.label}</span>
+                          <span className="text-muted-foreground block text-[12px] tabular-nums leading-tight">
                             {on ? `${fmtNumber(n)} elementos` : 'oculta'}
                           </span>
                         </span>
@@ -455,7 +451,7 @@ export function MapaClient() {
               )}
             </div>
 
-            <div className="text-muted-foreground border-t border-border px-4 py-2.5 text-[10.5px] leading-snug">
+            <div className="text-muted-foreground border-t border-border px-4 py-2.5 text-[12px] leading-snug">
               MapLibre GL + OpenStreetMap · capa satelital Esri. Sin costo de licencia ni API key.
             </div>
           </motion.aside>
@@ -464,7 +460,8 @@ export function MapaClient() {
 
       {!panelOpen && (
         <Button
-          className="absolute top-16 left-3 z-10 shadow-lg"
+          className="bg-card shadow-overlay absolute top-16 left-3 z-10"
+          variant="outline"
           size="sm"
           onClick={() => setPanelOpen(true)}
         >
@@ -473,10 +470,25 @@ export function MapaClient() {
         </Button>
       )}
 
+      {/* Leyenda compacta siempre a la vista cuando el panel está cerrado */}
+      {!panelOpen && active.has('pci') && (
+        <div className="bg-card shadow-overlay absolute bottom-9 left-3 z-10 max-w-[calc(100%-1.5rem)] rounded-md border border-border px-3 py-2 sm:max-w-md">
+          <p className="text-text-secondary mb-1 text-xs font-medium">Ítems PCI por estado</p>
+          <ul className="flex flex-wrap gap-x-3 gap-y-1">
+            {ESTADOS_PCI_MAPA.map((e) => (
+              <li key={e.clave} className="flex items-center gap-1.5 text-xs">
+                <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
+                {e.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {q.isFetching && (
-        <div className="glass absolute top-4 right-4 z-10 flex items-center gap-2 rounded-lg border border-border px-3 py-2 shadow-md">
+        <div className="bg-card shadow-overlay absolute top-4 right-4 z-10 flex items-center gap-2 rounded-md border border-border px-3 py-2">
           <span className="border-primary size-3 animate-spin rounded-full border-2 border-t-transparent" />
-          <span className="text-[11.5px] font-medium">Cargando capas…</span>
+          <span className="text-[12px] font-medium">Cargando capas…</span>
         </div>
       )}
     </div>
@@ -488,16 +500,16 @@ function Legend({
 }: { title: string; items: { label: string; color: string }[]; note?: string }) {
   return (
     <div className="border-border mt-3 border-t pt-3">
-      <p className="text-muted-foreground mb-2 text-[11px] font-medium tracking-wide uppercase">{title}</p>
+      <p className="text-text-secondary mb-2 text-[13px] font-medium">{title}</p>
       <ul className="space-y-1">
         {items.map((i) => (
-          <li key={i.label} className="flex items-center gap-2 text-[11.5px]">
+          <li key={i.label} className="flex items-center gap-2 text-[12px]">
             <span className="size-2.5 rounded-full" style={{ background: i.color }} />
             {i.label}
           </li>
         ))}
       </ul>
-      {note && <p className="text-muted-foreground mt-2 text-[10.5px] leading-snug">{note}</p>}
+      {note && <p className="text-muted-foreground mt-2 text-[12px] leading-snug">{note}</p>}
     </div>
   )
 }
@@ -505,13 +517,13 @@ function Legend({
 function popupHtml(layerId: string, p: any): string {
   const esc = (s: any) => String(s ?? '—').replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]!))
   const row = (k: string, v: any) =>
-    `<div style="display:flex;gap:12px;justify-content:space-between;font-size:11.5px;padding:1px 0">
+    `<div style="display:flex;gap:12px;justify-content:space-between;font-size:12px;padding:1px 0">
        <span style="opacity:.6">${esc(k)}</span><span style="font-weight:600;text-align:right">${esc(v)}</span></div>`
 
   const head = (title: string, sub?: string) =>
     `<div style="padding:12px 14px 8px">
-       <div style="font-size:13px;font-weight:700;line-height:1.25">${esc(title)}</div>
-       ${sub ? `<div style="font-size:11px;opacity:.65;margin-top:2px">${esc(sub)}</div>` : ''}
+       <div style="font-size:13px;font-weight:600;line-height:1.25">${esc(title)}</div>
+       ${sub ? `<div style="font-size:12px;opacity:.7;margin-top:2px">${esc(sub)}</div>` : ''}
      </div>`
 
   const body = (rows: string) => `<div style="padding:0 14px 12px">${rows}</div>`

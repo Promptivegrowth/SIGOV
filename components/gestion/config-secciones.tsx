@@ -59,9 +59,9 @@ function GuardarVersion({ seccion, datos, antes, cambios, alGuardar }: { seccion
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Revisar cambios</DialogTitle><DialogDescription>Se guarda como versión nueva; la anterior queda en el historial.</DialogDescription></DialogHeader>
-          <table className="w-full text-[12.5px]"><thead className="bg-secondary/50 text-left"><tr><th className="px-2 py-1">Campo</th><th className="px-2 py-1">Antes</th><th className="px-2 py-1">Después</th></tr></thead>
+          <table className="w-full text-[13px]"><thead className="bg-surface-subtle text-text-secondary text-left text-xs"><tr><th className="h-10 px-3">Campo</th><th className="h-10 px-3">Antes</th><th className="h-10 px-3">Después</th></tr></thead>
             <tbody className="divide-y divide-border">{cambios.map(([c, a, d]) => <tr key={c}><td className="px-2 py-1 font-semibold">{c}</td><td className="text-muted-foreground px-2 py-1">{a || '—'}</td><td className="text-success px-2 py-1">{d || '—'}</td></tr>)}</tbody></table>
-          <label className="block space-y-1 text-[12.5px]"><span className="font-semibold">Motivo del cambio <span className="text-destructive">*</span></span>
+          <label className="block space-y-1 text-[13px]"><span className="font-semibold">Motivo del cambio <span className="text-destructive">*</span></span>
             <Textarea rows={2} maxLength={250} value={motivo} onChange={(e) => setMotivo(e.target.value)} /></label>
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setAbierto(false)}>Cancelar</Button><Button onClick={guardar} loading={g} disabled={!motivo.trim()}><Save className="size-4" />Guardar versión</Button></div>
         </DialogContent>
@@ -69,7 +69,7 @@ function GuardarVersion({ seccion, datos, antes, cambios, alGuardar }: { seccion
       <Dialog open={hist} onOpenChange={setHist}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Historial de versiones</DialogTitle><DialogDescription>Inalterable: cada guardado es una versión nueva.</DialogDescription></DialogHeader>
-          <ul className="max-h-[calc(var(--vh)_*_60)] space-y-1.5 overflow-y-auto text-[12.5px]">
+          <ul className="max-h-[calc(var(--vh)_*_60)] space-y-1.5 overflow-y-auto text-[13px]">
             {(versiones.data ?? []).map((v) => <li key={v.id} className="rounded-lg border border-border p-2"><strong>v{v.version}</strong> · {fmtDateTime(v.cuando)} · {v.profiles?.full_name ?? ''}<p className="text-muted-foreground">{v.motivo}</p></li>)}
             {!(versiones.data ?? []).length && <li className="text-muted-foreground">Aún no hay versiones: rige la configuración de fábrica.</li>}
           </ul>
@@ -131,8 +131,8 @@ export function ConfigMarca() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-[14px]">Marca y formatos {versiones.data?.[0] && <span className="text-muted-foreground font-normal">· vigente v{versiones.data[0].version}</span>}</CardTitle></CardHeader>
-        <CardContent className="space-y-3 text-[12.5px]">
+        <CardHeader className="pb-2"><CardTitle className="text-sm">Marca y formatos {versiones.data?.[0] && <span className="text-muted-foreground font-normal">· vigente v{versiones.data[0].version}</span>}</CardTitle></CardHeader>
+        <CardContent className="space-y-3 text-[13px]">
           <div><p className="font-semibold">Logo oficial autorizado</p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <input type="file" accept="image/png,image/jpeg" onChange={(e) => setLogo(e.target.files?.[0] ?? null)} />
@@ -140,20 +140,20 @@ export function ConfigMarca() {
               {d.logo && <Button size="sm" variant="ghost" onClick={() => setD({ ...d, logo: null })}>Usar el de fábrica</Button>}
             </div>
             <p className="text-muted-foreground mt-1">{d.logo ? `Logo propio: ${d.logo.split('/').pop()}` : 'Logo de fábrica (Grupo Servicon).'}</p></div>
-          <div className="bg-secondary flex gap-1 rounded-lg p-1">
-            {FORMATOS.map(([k, t, I]) => <button key={k} onClick={() => setFormato(k)} className={cn('flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 font-semibold', formato === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}><I className="size-3.5" />{t}</button>)}
+          <div className="bg-surface-subtle border border-border flex gap-1 rounded-md p-0.5">
+            {FORMATOS.map(([k, t, I]) => <button key={k} onClick={() => setFormato(k)} className={cn('flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 font-semibold', formato === k ? 'bg-card text-foreground ring-1 ring-border-strong' : 'text-muted-foreground')}><I className="size-3.5" />{t}</button>)}
           </div>
           <label className="block space-y-1"><span className="font-semibold">Encabezado</span><Input value={fx.encabezado ?? ''} onChange={(e) => set('encabezado', e.target.value)} maxLength={70} placeholder="SISTEMA INTEGRAL DE GESTION OPERATIVA VIAL" /></label>
           <label className="block space-y-1"><span className="font-semibold">Pie</span><Input value={fx.pie ?? ''} onChange={(e) => set('pie', e.target.value)} maxLength={140} placeholder="Texto al pie de cada página" /></label>
           <label className="block space-y-1"><span className="font-semibold">Fecha de corte para la vista previa</span><Input type="date" value={corte} onChange={(e) => setCorte(e.target.value)} className="w-44" /></label>
           <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={verPrevia} disabled={formato === 'excel'}><Eye className="size-4" />Vista previa</Button></div>
-          <p className="bg-info/8 text-info rounded-lg p-2"><Info className="mr-1 inline size-3.5" />Cambiar el encabezado o el logo no cambia la fecha de captura de ninguna foto ni el vencimiento de los ítems. Las exportaciones anteriores conservan el formato con que salieron.</p>
+          <p className="border-info-border bg-info-bg text-info-ink rounded-lg p-2"><Info className="mr-1 inline size-3.5" />Cambiar el encabezado o el logo no cambia la fecha de captura de ninguna foto ni el vencimiento de los ítems. Las exportaciones anteriores conservan el formato con que salieron.</p>
           <GuardarVersion seccion="marca" datos={d} antes={vigente} cambios={cambios} />
         </CardContent>
       </Card>
       <Card><CardContent className="p-2">
         {previa ? <VisorPdf url={previa} nombre="Vista previa del formato" className="h-[560px]" />
-          : <p className="text-muted-foreground grid h-[300px] place-items-center text-center text-[12.5px]">Pulsa «Vista previa» para ver cómo queda el documento<br />con el logo, el encabezado y el pie en edición.</p>}
+          : <p className="text-muted-foreground grid h-[300px] place-items-center text-center text-[13px]">Pulsa «Vista previa» para ver cómo queda el documento<br />con el logo, el encabezado y el pie en edición.</p>}
       </CardContent></Card>
     </div>
   )
@@ -206,10 +206,10 @@ export function ConfigAlertas() {
   }
   return (
     <Card>
-      <CardHeader className="pb-2"><CardTitle className="text-[14px]">Alertas {versiones.data?.[0] && <span className="text-muted-foreground font-normal">· vigente v{versiones.data[0].version}</span>}</CardTitle></CardHeader>
-      <CardContent className="space-y-3 text-[12.5px]">
+      <CardHeader className="pb-2"><CardTitle className="text-sm">Alertas {versiones.data?.[0] && <span className="text-muted-foreground font-normal">· vigente v{versiones.data[0].version}</span>}</CardTitle></CardHeader>
+      <CardContent className="space-y-3 text-[13px]">
         <div className="overflow-x-auto"><table className="w-full">
-          <thead className="bg-secondary/50 text-left"><tr>{['Evento', 'Destinatario', 'Agrupación', 'Canal', 'Frecuencia', 'Anticipación', 'Activa'].map((t) => <th key={t} className="px-2 py-1.5 font-semibold">{t}</th>)}</tr></thead>
+          <thead className="bg-surface-subtle text-text-secondary text-left text-xs"><tr>{['Evento', 'Destinatario', 'Agrupación', 'Canal', 'Frecuencia', 'Anticipación', 'Activa'].map((t) => <th key={t} className="h-10 px-3 font-semibold">{t}</th>)}</tr></thead>
           <tbody className="divide-y divide-border">
             {EVENTOS.map((e) => (
               <tr key={e.k}>
@@ -221,7 +221,7 @@ export function ConfigAlertas() {
             ))}
           </tbody>
         </table></div>
-        <p className="bg-info/8 text-info rounded-lg p-2"><Info className="mr-1 inline size-3.5" />Vista previa: un PCI publicado con 30 ítems genera <strong>un solo aviso agrupado</strong> por PCI y versión, desde el que se consultan los 30 ítems. El canal es interno de la aplicación: no suscribe a correo ni SMS.</p>
+        <p className="border-info-border bg-info-bg text-info-ink rounded-lg p-2"><Info className="mr-1 inline size-3.5" />Vista previa: un PCI publicado con 30 ítems genera <strong>un solo aviso agrupado</strong> por PCI y versión, desde el que se consultan los 30 ítems. El canal es interno de la aplicación: no suscribe a correo ni SMS.</p>
         <GuardarVersion seccion="alertas" datos={{ reglas: r }} antes={{ reglas: vigente }} cambios={cambios} />
       </CardContent>
     </Card>
@@ -253,8 +253,8 @@ export function ConfigEvidencias() {
   }
   return (
     <Card>
-      <CardHeader className="pb-2"><CardTitle className="text-[14px]">Evidencias</CardTitle></CardHeader>
-      <CardContent className="space-y-3 text-[12.5px]">
+      <CardHeader className="pb-2"><CardTitle className="text-sm">Evidencias</CardTitle></CardHeader>
+      <CardContent className="space-y-3 text-[13px]">
         <div className="space-y-1.5">
           <p className="flex items-center gap-2"><Lock className="text-muted-foreground size-3.5" /><strong>Fecha y hora de captura:</strong> Obligatoria (no se desactiva)</p>
           <p className="flex items-center gap-2"><Lock className="text-muted-foreground size-3.5" /><strong>Fases por ítem:</strong> una foto Antes (1), una Durante (2) y hasta tres Después (3, 3_A, 3_B). Nunca «fase 4».</p>
@@ -285,22 +285,22 @@ export function ConfigExportacion() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-[14px]">Exportación {versiones.data?.[0] && <span className="text-muted-foreground font-normal">· vigente v{versiones.data[0].version}</span>}</CardTitle></CardHeader>
-        <CardContent className="space-y-3 text-[12.5px]">
+        <CardHeader className="pb-2"><CardTitle className="text-sm">Exportación {versiones.data?.[0] && <span className="text-muted-foreground font-normal">· vigente v{versiones.data[0].version}</span>}</CardTitle></CardHeader>
+        <CardContent className="space-y-3 text-[13px]">
           <p className="font-semibold">Formatos disponibles</p>
           <div className="flex flex-wrap gap-2">{[['Excel', FileSpreadsheet], ['PDF', FileText], ['Panel JPG', ImageIcon]].map(([t, I]: any) => <span key={t} className="bg-secondary flex items-center gap-1.5 rounded-lg px-3 py-1.5"><I className="size-4" />{t}</span>)}</div>
           <p className="text-muted-foreground">El panel JPG solo se ofrece cuando hay evidencias; el mapa, solo con coordenadas. El JPG es un JPEG real: un PNG se convierte en una copia de exportación sin modificar el original.</p>
           <label className="block space-y-1"><span className="font-semibold">Retención de copias temporales (días)</span>
             <Input type="number" min={1} max={365} value={ret ?? 30} onChange={(e) => setRet(Number(e.target.value))} className="w-28" /></label>
           <p className="text-muted-foreground">Las copias del historial de exportaciones se eliminan pasado ese plazo. La retención no elimina originales ni la bitácora; cancelar una exportación no borra su fuente.</p>
-          <p className="bg-warning/10 rounded-lg p-2"><Lock className="mr-1 inline size-3.5" />Los filtros y los permisos de la exportación no se pueden desactivar desde Configuración.</p>
+          <p className="border-l-[3px] border-warning bg-warning-bg text-warning-ink rounded-md p-2"><Lock className="mr-1 inline size-3.5" />Los filtros y los permisos de la exportación no se pueden desactivar desde Configuración.</p>
           <p><Link href="/reportes" className="text-primary underline"><ExternalLink className="mr-0.5 inline size-3" />Centro de reportes</Link>: progreso, historial y descarga de exportaciones.</p>
           <GuardarVersion seccion="exportacion" datos={{ ...vigente, retencion_dias: ret ?? 30 }} antes={vigente} cambios={cambios} />
         </CardContent>
       </Card>
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-[14px]">Nomenclatura de fotos</CardTitle></CardHeader>
-        <CardContent className="space-y-2 text-[12.5px]">
+        <CardHeader className="pb-2"><CardTitle className="text-sm">Nomenclatura de fotos</CardTitle></CardHeader>
+        <CardContent className="space-y-2 text-[13px]">
           <label className="flex items-center gap-2">Número de ítem: <Input value={item} onChange={(e) => setItem(e.target.value.replace(/[^\w-]/g, ''))} className="h-8 w-24" /></label>
           <ul className="space-y-1 font-mono">
             <li>ITEM_{n}(1).jpg <span className="text-muted-foreground font-sans">· Antes</span></li>

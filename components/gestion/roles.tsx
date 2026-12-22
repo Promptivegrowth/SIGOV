@@ -14,6 +14,7 @@ import { cn, fmtDateTime } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { MODULOS_PERMISO, verPorDefecto, nombreModulo, type ModuloPermiso } from '@/lib/permisos'
 import { GestionNav, Kpi } from './gestion-nav'
+import { StatStrip } from '@/components/shared/stat-card'
 import { nombreRol } from './usuarios'
 import { Elegir } from '@/components/ssoma/control-ssoma'
 
@@ -121,27 +122,27 @@ export function RolesPermisos() {
       <PageHeader title="Roles y permisos" description="Define y gestiona los permisos por rol, módulos y acciones del sistema." />
       <PageBody className="space-y-4">
         <GestionNav activo="/gestion/roles" />
-        <div className="grid grid-cols-3 gap-3">
+        <StatStrip movil={2} className="[&>div]:sm:grid-cols-3 [&>div]:xl:grid-cols-3">
           <Kpi icono={ShieldCheck} valor={6} etiqueta="Roles" tono="azul" />
           <Kpi icono={Users} valor={d?.miembros.length} etiqueta="Cuentas" tono="verde" />
           <Kpi icono={HardHat} valor={d?.crews.length} etiqueta="Cuadrillas" tono="ambar" />
-        </div>
+        </StatStrip>
         <Card>
           <CardContent className="grid items-end gap-3 p-4 sm:flex sm:flex-wrap">
             <Elegir etiqueta="Rol:" valor={rol} cambiar={(v) => setRol(v || rol)} opciones={['supervisor', 'residente', 'jefe_cuadrilla', 'ing_seguridad', 'visor', 'admin'].map((r) => [r, nombreRol(r)])} />
             <div className="relative min-w-0 flex-1 sm:min-w-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
               <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar módulo (p. ej. Programación, PCI...)" className="pl-8" /></div>
-            <p className="text-[12.5px]"><span className="text-muted-foreground">Alcance:</span> <strong>{ALCANCE[rol]}</strong></p>
+            <p className="text-[13px]"><span className="text-muted-foreground">Alcance:</span> <strong>{ALCANCE[rol]}</strong></p>
           </CardContent>
         </Card>
         <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
           <Card className="min-w-0">
             <CardContent className="overflow-x-auto p-0">
               <table className="w-full min-w-[40rem] text-[13px]">
-                <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>
-                  <th className="bg-secondary sticky left-0 z-10 px-3 py-2 text-left font-medium">Módulo</th>
-                  <th className="px-2 text-center font-medium"><Eye className="mx-auto size-3.5" />Ver</th>
-                  {ACCIONES.map(([k, I, t]) => <th key={k} className="px-2 text-center font-medium"><I className="mx-auto size-3.5" />{t}</th>)}
+                <thead className="bg-surface-subtle text-text-secondary text-left text-xs"><tr>
+                  <th className="bg-surface-subtle sticky left-0 z-10 h-10 px-3 text-left font-semibold">Módulo</th>
+                  <th className="px-2 text-center font-semibold"><Eye className="mx-auto size-3.5" />Ver</th>
+                  {ACCIONES.map(([k, I, t]) => <th key={k} className="px-2 text-center font-semibold"><I className="mx-auto size-3.5" />{t}</th>)}
                 </tr></thead>
                 <tbody>
                   {modulos.map((m) => (
@@ -165,8 +166,8 @@ export function RolesPermisos() {
             </CardContent>
           </Card>
           <Card className="h-fit">
-            <CardHeader className="pb-2"><CardTitle className="text-[14px]">Alcance y cambios</CardTitle></CardHeader>
-            <CardContent className="space-y-3 text-[12.5px]">
+            <CardHeader className="pb-2"><CardTitle className="text-sm">Alcance y cambios</CardTitle></CardHeader>
+            <CardContent className="space-y-3 text-[13px]">
               <p><HardHat className="mr-1 inline size-3.5" /><strong>{ALCANCE[rol]}</strong></p>
               {rol === 'supervisor' && (
                 <div className="space-y-1.5">
@@ -175,7 +176,7 @@ export function RolesPermisos() {
                   </select>
                   <div className="flex flex-wrap gap-1.5 rounded-md border border-border p-2">
                     {crewsNuevas.map((id) => (
-                      <span key={id} className="bg-info/10 text-info flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold">{codigo(id)}
+                      <span key={id} className="border-info-border bg-info-bg text-info-ink flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium">{codigo(id)}
                         <button aria-label={`Quitar ${codigo(id)}`} onClick={() => setCrewsSel(crewsNuevas.filter((x) => x !== id))}>×</button></span>
                     ))}
                     <select value="" onChange={(e) => e.target.value && setCrewsSel([...crewsNuevas, e.target.value])} className="min-w-28 flex-1 bg-transparent text-[12px] outline-none">
@@ -195,12 +196,12 @@ export function RolesPermisos() {
                   {diff.length === 0 && !alcanceCambia ? <p className="text-muted-foreground p-2">Sin cambios</p> : diff.map((c) => <p key={c.m + c.k} className="flex items-center justify-between gap-1 p-2">{nombreModulo(c.m)} – {etiqueta(c.k)} <Toggle on={c.antes} /></p>)}
                   {alcanceCambia && <p className="p-2">Cuadrillas: {crewsActuales.map(codigo).join(', ') || 'ninguna'}</p>}</div>
                 <span className="pt-6">→</span>
-                <div className="border-success/40 rounded-lg border"><p className="bg-success/10 text-success rounded-t-lg px-2 py-1 font-semibold">Después (nuevo)</p>
+                <div className="border-success-border rounded-lg border"><p className="border-success-border bg-success-bg text-success-ink rounded-t-lg px-2 py-1 font-semibold">Después (nuevo)</p>
                   {diff.length === 0 && !alcanceCambia ? <p className="text-muted-foreground p-2">Sin cambios</p> : diff.map((c) => <p key={c.m + c.k} className="flex items-center justify-between gap-1 p-2">{nombreModulo(c.m)} – {etiqueta(c.k)} <Toggle on={c.nuevo} /></p>)}
                   {alcanceCambia && <p className="text-success p-2">Cuadrillas: {crewsNuevas.map(codigo).join(', ') || 'ninguna'}</p>}</div>
               </div>
               {avisos.length > 0 && (
-                <ul className="bg-warning/10 border-warning/30 space-y-1 rounded-lg border p-2 text-[12px]">
+                <ul className="bg-warning-bg border-warning-border space-y-1 rounded-lg border p-2 text-[12px]">
                   {avisos.map((a) => <li key={a} className="flex gap-1.5"><Info className="text-warning mt-0.5 size-3.5 shrink-0" />{a}</li>)}
                 </ul>
               )}
@@ -217,7 +218,7 @@ export function RolesPermisos() {
           <span className="flex items-center gap-1.5"><User className="size-3.5" />Actor: {d?.ultimo?.profiles?.full_name ?? '—'}</span>
           <span className="flex items-center gap-1.5"><Calendar className="size-3.5" />Fecha: {d?.ultimo ? fmtDateTime(d.ultimo.cuando) : '—'}</span>
           <span className="flex items-center gap-1.5"><Layers className="size-3.5" />Versión: {d?.ultimo ? `v${d.ultimo.version}` : '—'}{d?.ultimo ? ` · ${nombreRol(d.ultimo.rol)} · ${d.ultimo.motivo}` : ''}</span>
-          <span className="bg-success/10 text-success rounded-md px-2 py-1">✓ Permisos verificados en servidor. No auto-validación.</span>
+          <span className="border-success-border bg-success-bg text-success-ink rounded-md px-2 py-1">✓ Permisos verificados en servidor. No auto-validación.</span>
         </CardContent></Card>
       </PageBody>
     </>
@@ -227,7 +228,7 @@ export function RolesPermisos() {
 function Toggle({ on, disabled, cambiado, etiqueta, onChange }: { on: boolean; disabled?: boolean; cambiado?: boolean; etiqueta?: string; onChange?: (v: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={etiqueta} disabled={disabled} onClick={() => onChange?.(!on)}
-      className={cn('relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors', on ? 'bg-success' : 'bg-muted-foreground/30', disabled && onChange && 'opacity-50', !disabled && 'cursor-pointer', cambiado && 'ring-warning ring-2 ring-offset-1')}>
+      className={cn('relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors', on ? 'bg-primary' : 'bg-border-strong', disabled && onChange && 'opacity-50', !disabled && 'cursor-pointer', cambiado && 'ring-warning ring-2 ring-offset-1')}>
       <span className={cn('inline-block size-3.5 rounded-full bg-white shadow transition-transform', on ? 'translate-x-4' : 'translate-x-0.5')} />
     </button>
   )

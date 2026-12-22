@@ -7,7 +7,6 @@ import { encolarOriginal } from '@/lib/offline/original'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { motion, AnimatePresence } from 'motion/react'
 import {
   ArrowLeft, Plus, Camera, Send, CircleCheck, CircleX, MapPin,
   Trash2, Clock, CloudUpload, TriangleAlert, ChevronDown, Ruler, Pencil,
@@ -18,6 +17,7 @@ import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input, Textarea, Field } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -262,7 +262,7 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
             </span>
             {editable && isOwner && puede('reporte_diario', 'crear') && (
               // En el celular este botón vive en la barra inferior, al alcance del pulgar
-              <Button variant="accent" className="hidden lg:inline-flex" onClick={submit} disabled={!entries.data?.length}>
+              <Button className="hidden lg:inline-flex" onClick={submit} disabled={!entries.data?.length}>
                 <Send className="size-4" />
                 Enviar a validación
               </Button>
@@ -291,40 +291,40 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
                   {versionPublicada > 0 ? `Publicado a COVINCA v${versionPublicada}` : 'No publicado a COVINCA'}
                 </Badge>
               )}
-              {o.weather && <span className="text-muted-foreground text-[12.5px]">Clima: {o.weather}</span>}
+              {o.weather && <span className="text-muted-foreground text-[13px]">Clima: {o.weather}</span>}
               {o.start_time && (
-                <span className="text-muted-foreground flex items-center gap-1 text-[12.5px]">
+                <span className="text-muted-foreground flex items-center gap-1 text-[13px]">
                   <Clock className="size-3.5" />
                   {o.start_time.slice(0, 5)} – {o.end_time?.slice(0, 5) ?? '—'}
                 </span>
               )}
-              {o.headcount && <span className="text-muted-foreground text-[12.5px]">{o.headcount} personas</span>}
+              {o.headcount && <span className="text-muted-foreground text-[13px]">{o.headcount} personas</span>}
             </div>
             <div className="grid w-full grid-cols-3 gap-2 sm:ml-auto sm:flex sm:w-auto sm:gap-6">
-              <div className="bg-card rounded-lg border border-border px-3 py-2 sm:border-0 sm:bg-transparent sm:p-0 sm:text-right">
-                <div className="text-[18px] font-bold tabular-nums leading-none">{fmtNumber(entries.data?.length ?? 0)}</div>
+              <div className="bg-card rounded-md border border-border px-3 py-2 sm:border-0 sm:bg-transparent sm:p-0 sm:text-right">
+                <div className="text-base leading-none font-semibold tabular-nums">{fmtNumber(entries.data?.length ?? 0)}</div>
                 <div className="text-muted-foreground mt-1 text-[12px]">actividades</div>
               </div>
-              <div className="bg-card rounded-lg border border-border px-3 py-2 sm:border-0 sm:bg-transparent sm:p-0 sm:text-right" title={porUnidad.length > 1 ? `Metrado por unidad: ${textoPorUnidad(porUnidad)}` : undefined} data-metrado-parte>
+              <div className="bg-card rounded-md border border-border px-3 py-2 sm:border-0 sm:bg-transparent sm:p-0 sm:text-right" title={porUnidad.length > 1 ? `Metrado por unidad: ${textoPorUnidad(porUnidad)}` : undefined} data-metrado-parte>
                 {unico ? (
                   <>
-                    <div className="text-[18px] font-bold tabular-nums leading-none">{fmtNumber(unico.valor, Number.isInteger(unico.valor) ? 0 : 2)} <span className="text-[12px] font-semibold">{unico.unidad}</span></div>
+                    <div className="text-base leading-none font-semibold tabular-nums">{fmtNumber(unico.valor, Number.isInteger(unico.valor) ? 0 : 2)} <span className="text-text-secondary text-xs font-normal">{unico.unidad}</span></div>
                     <div className="text-muted-foreground mt-1 text-[12px]">metrado</div>
                   </>
                 ) : porUnidad.length > 1 ? (
                   <>
-                    <div className="text-[13px] font-bold tabular-nums leading-tight">{textoPorUnidad(porUnidad)}</div>
+                    <div className="text-[13px] leading-tight font-semibold tabular-nums">{textoPorUnidad(porUnidad)}</div>
                     <div className="text-muted-foreground mt-1 text-[12px]">metrado por unidad</div>
                   </>
                 ) : (
                   <>
-                    <div className="text-[18px] font-bold tabular-nums leading-none">—</div>
+                    <div className="text-base leading-none font-semibold tabular-nums">—</div>
                     <div className="text-muted-foreground mt-1 text-[12px]">metrado</div>
                   </>
                 )}
               </div>
-              <div className="bg-card rounded-lg border border-border px-3 py-2 sm:border-0 sm:bg-transparent sm:p-0 sm:text-right">
-                <div className="text-[18px] font-bold tabular-nums leading-none">{fmtNumber(totalFotos)}</div>
+              <div className="bg-card rounded-md border border-border px-3 py-2 sm:border-0 sm:bg-transparent sm:p-0 sm:text-right">
+                <div className="text-base leading-none font-semibold tabular-nums">{fmtNumber(totalFotos)}</div>
                 <div className="text-muted-foreground mt-1 text-[12px]">fotos</div>
               </div>
             </div>
@@ -336,9 +336,8 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
           (dentro de la app Android, pegada al borde: la barra es nativa) */}
       {editable && isOwner && puede('reporte_diario', 'crear') && (
         <>
-          <div aria-hidden className="h-20 lg:hidden" />
-          <div className="safe-bottom fixed inset-x-0 bottom-16 z-30 border-t border-border bg-card/95 px-4 py-3 shadow-[0_-10px_30px_-18px_rgb(1_50_102/0.5)] backdrop-blur-md lg:hidden en-app:bottom-0">
-            <Button variant="accent" size="field" className="w-full" onClick={submit} disabled={!entries.data?.length}>
+          <div className="safe-bottom fixed inset-x-0 bottom-16 z-30 border-t border-border bg-card px-4 py-3 lg:hidden en-app:bottom-0">
+            <Button size="field" className="w-full" onClick={submit} disabled={!entries.data?.length}>
               <Send className="size-5" />
               Enviar a validación
             </Button>
@@ -349,29 +348,26 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
         </>
       )}
 
-      <PageBody className="space-y-4">
+      <PageBody className={cn('space-y-4', editable && isOwner && puede('reporte_diario', 'crear') && 'max-lg:pb-28')}>
         {o?.status === 'enviado' && can.manage && puede('reporte_diario', 'validar') && (
-          <div className="border-primary/25 bg-primary/[0.05] flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
-            <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg"><CircleCheck className="size-5" /></span>
+          <div className="bg-info-bg border-primary flex flex-wrap items-center gap-3 rounded-md border-l-[3px] px-4 py-3">
             <div className="min-w-0 flex-1">
               <p className="text-[14px] leading-snug font-semibold">Este parte espera tu revisión</p>
-              <p className="text-muted-foreground text-[12.5px] leading-snug">Revisa cada actividad con su metrado y sus fotos Antes, Durante y Después; luego valídalo u obsérvalo con un motivo.</p>
+              <p className="text-muted-foreground text-[13px] leading-snug">Revisa cada actividad con su metrado y sus fotos Antes, Durante y Después; luego valídalo u obsérvalo con un motivo.</p>
             </div>
-            <Button className="w-full sm:w-auto" onClick={() => setReviewOpen(true)}>Revisar parte</Button>
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setReviewOpen(true)}>Revisar parte</Button>
           </div>
         )}
         {editable && (sinAdjuntos.data?.length ?? 0) > 0 && (
-          <div className="bg-warning/10 border-warning/30 flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px]">
-            <TriangleAlert className="text-warning mt-0.5 size-4 shrink-0" />
+          <div className="bg-warning-bg border-sem-ambar flex items-start gap-3 rounded-md border-l-[3px] px-4 py-3 text-[13px]">
             {/* Ronda 6 (SSOMA-01): la jornada del parte, no la de hoy, y quién lo carga */}
             <p>Para enviar el reporte falta el adjunto de: <strong>{sinAdjuntos.data!.join(', ')}</strong> de la jornada del <strong>{fmtDate(o?.work_date)}</strong>. El jefe de cuadrilla lo carga desde este reporte en la app («Documentos de esta jornada»); el Encargado SSOMA o el Administrador también pueden regularizarlo en Seguridad › Documentos, en la celda de esa fecha.</p>
           </div>
         )}
         {o?.status === 'observado' && o.review_notes && (
-          <div className="bg-observado/[0.07] border-observado/30 flex items-start gap-3 rounded-xl border px-4 py-3">
-            <TriangleAlert className="text-observado mt-0.5 size-4 shrink-0" />
+          <div className="bg-observado-bg border-observado flex items-start gap-3 rounded-md border-l-[3px] px-4 py-3">
             <div>
-              <p className="text-[13px] font-semibold">Observación del supervisor</p>
+              <p className="text-observado-ink text-[13px] font-semibold">Observación del supervisor</p>
               <p className="mt-0.5 text-[13px]">{o.review_notes}</p>
             </div>
           </div>
@@ -382,11 +378,10 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
           const sin = (entries.data ?? []).filter((e: any) => !(Number(e.quantity) > 0))
           if (!sin.length || o?.status === 'validado') return null
           return (
-            <div className="border-accent/40 bg-accent/[0.08] flex items-start gap-3 rounded-xl border px-4 py-3">
-              <TriangleAlert className="text-accent-foreground mt-0.5 size-4 shrink-0" />
+            <div className="bg-warning-bg border-sem-ambar flex items-start gap-3 rounded-md border-l-[3px] px-4 py-3">
               <div>
-                <p className="text-[13px] font-semibold">Reporte incompleto</p>
-                <p className="text-muted-foreground mt-0.5 text-[12.5px]">
+                <p className="text-warning-ink text-[13px] font-semibold">Reporte incompleto</p>
+                <p className="text-text-secondary mt-0.5 text-[13px]">
                   {sin.map((e: any) => `«${e.activity_name ?? 'Actividad'}»`).join(', ')} {sin.length === 1 ? 'no tiene' : 'no tienen'} metrado.
                   El FOR:001 sale como «BORRADOR – REPORTE INCOMPLETO» y no se puede enviar ni validar hasta completarlo.
                 </p>
@@ -398,15 +393,15 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
         <HistorialDelParte orderId={orderId} estado={o?.status} revisadoEn={o?.reviewed_at} />
 
         {editable && isOwner && (
-          <Button variant="accent" size="field" className="w-full sm:w-auto" onClick={() => setEntryOpen(true)}>
+          <Button size="field" className="w-full sm:w-auto" onClick={() => setEntryOpen(true)}>
             <Plus className="size-5" />
             Registrar actividad
           </Button>
         )}
 
         {!!entries.data?.length && (
-          <h2 className="text-muted-foreground px-1 pt-1 text-[12.5px] font-semibold tracking-wide uppercase">
-            Actividades del parte · {entries.data.length}
+          <h2 className="text-heading flex items-baseline gap-2 pt-2 text-base font-semibold">
+            Actividades del parte <span className="text-muted-foreground text-[13px] font-normal tabular-nums">{entries.data.length}</span>
           </h2>
         )}
         {entries.isLoading ? (
@@ -421,7 +416,7 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
                   ? 'Registra la primera actividad ejecutada. Puedes hacerlo sin conexión: se guardará en el dispositivo.'
                   : 'La cuadrilla aún no registra actividades en este parte.'}
                 action={editable && isOwner && (
-                  <Button variant="accent" onClick={() => setEntryOpen(true)}>
+                  <Button variant="outline" onClick={() => setEntryOpen(true)}>
                     <Plus className="size-4" />
                     Registrar actividad
                   </Button>
@@ -431,13 +426,8 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
           </Card>
         ) : (
           <ul className="space-y-3">
-            {entries.data.map((e: any, i: number) => (
-              <motion.li
-                key={e.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.04 }}
-              >
+            {entries.data.map((e: any) => (
+              <li key={e.id}>
                 <Card className="overflow-hidden">
                   <CardContent className="p-4">
                     <div className="flex items-start gap-3">
@@ -447,7 +437,7 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
                       />
                       <div className="min-w-0 flex-1">
                         <p className="text-[14px] font-semibold leading-snug">{e.activity_name}</p>
-                        <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
+                        <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
                           <span className="flex items-center gap-1">
                             <MapPin className="size-3.5" />
                             {e.section_name}
@@ -469,11 +459,11 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
                           {e.ejecutado_por && <span>Ejecutó: {e.ejecutado_por}</span>}
                         </p>
                         {e.observation && (
-                          <p className="bg-secondary/60 mt-2 rounded-md px-2.5 py-1.5 text-[12.5px] italic">&laquo;{e.observation}&raquo;</p>
+                          <p className="bg-surface-subtle text-text-secondary mt-2 rounded-md px-2.5 py-1.5 text-[13px]">&laquo;{e.observation}&raquo;</p>
                         )}
                       </div>
-                      <div className={cn('shrink-0 rounded-lg px-2.5 py-1.5 text-right', Number(e.quantity) > 0 ? 'bg-success/10' : 'bg-warning/15')}>
-                        <div className="text-[18px] font-bold tabular-nums leading-none">
+                      <div className={cn('shrink-0 rounded-md border px-2.5 py-1.5 text-right', Number(e.quantity) > 0 ? 'border-border' : 'border-warning-border bg-warning-bg text-warning-ink')}>
+                        <div className="text-base leading-none font-semibold tabular-nums">
                           {fmtMetrado(e.quantity)}
                         </div>
                         <div className="text-muted-foreground mt-0.5 text-[12px]">{e.unit_symbol}</div>
@@ -549,7 +539,7 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
                     />
                   </CardContent>
                 </Card>
-              </motion.li>
+              </li>
             ))}
           </ul>
         )}
@@ -943,7 +933,7 @@ function EntryDialog({
           </Field>
 
           {activity?.requires_photo && (
-            <div className="bg-accent/10 text-accent-foreground flex items-start gap-2 rounded-lg px-3 py-2.5 text-[12px]">
+            <div className="bg-info-bg text-info-ink flex items-start gap-2 rounded-md px-3 py-2.5 text-[12px]">
               <Camera className="mt-0.5 size-3.5 shrink-0" />
               Esta actividad exige al menos {activity.min_photos} fotos con GPS. Podrás capturarlas
               después de guardar el registro.
@@ -988,7 +978,7 @@ function ReviewDialog({
             <CircleX className="size-4" />
             Pedir subsanación
           </Button>
-          <Button variant="success" onClick={() => onReview(true)}>
+          <Button onClick={() => onReview(true)}>
             <CircleCheck className="size-4" />
             Validar revisión
           </Button>
@@ -1019,22 +1009,22 @@ function MovimientosDelParte({ orderId, validado }: { orderId: string; validado:
           <p className="text-[14px] font-semibold">Movimientos de materiales</p>
           <Badge variant={validado ? 'success' : 'warning'}>{validado ? 'Confirmados: cuentan en el saldo' : 'Por validar: entran al saldo cuando el Supervisor valide el parte'}</Badge>
         </div>
-        <table className="w-full text-[12.5px]">
-          <thead className="text-muted-foreground text-[12px]"><tr>
-            <th className="py-1 text-left font-medium">Material</th><th className="text-left font-medium">Tipo</th>
-            <th className="text-right font-medium">Cantidad</th><th className="pl-3 text-left font-medium">Nota</th>
-          </tr></thead>
-          <tbody>
+        <Table className="text-[13px]">
+          <TableHeader><TableRow className="hover:bg-transparent">
+            <TableHead>Material</TableHead><TableHead>Tipo</TableHead>
+            <TableHead className="text-right">Cantidad</TableHead><TableHead>Nota</TableHead>
+          </TableRow></TableHeader>
+          <TableBody>
             {movs.data.map((m) => (
-              <tr key={m.id} className="border-t border-border">
-                <td className="py-1">{m.supplies?.name ?? '—'}</td>
-                <td>{m.tipo === 'consumo' ? 'Salida por consumo' : m.tipo === 'merma' ? 'Merma' : m.tipo === 'traslado' ? 'Traslado' : m.tipo === 'ajuste' ? 'Ajuste' : m.tipo}</td>
-                <td className="text-right tabular-nums">{fmtNumber(Math.abs(Number(m.qty)), 2)} {m.supplies?.units?.symbol ?? ''}</td>
-                <td className="text-muted-foreground pl-3">{m.notes ?? ''}</td>
-              </tr>
+              <TableRow key={m.id}>
+                <TableCell>{m.supplies?.name ?? '—'}</TableCell>
+                <TableCell>{m.tipo === 'consumo' ? 'Salida por consumo' : m.tipo === 'merma' ? 'Merma' : m.tipo === 'traslado' ? 'Traslado' : m.tipo === 'ajuste' ? 'Ajuste' : m.tipo}</TableCell>
+                <TableCell className="text-right tabular-nums">{fmtNumber(Math.abs(Number(m.qty)), 2)} {m.supplies?.units?.symbol ?? ''}</TableCell>
+                <TableCell className="text-muted-foreground">{m.notes ?? ''}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </CardContent>
     </Card>
   )

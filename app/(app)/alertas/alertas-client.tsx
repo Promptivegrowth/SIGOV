@@ -13,6 +13,7 @@ import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/misc'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { fmtNumber, fmtRelative, cn } from '@/lib/utils'
 import { agruparPorDia, hora } from '../notificaciones/por-dia'
@@ -43,6 +44,7 @@ const SEVERIDAD = {
     caja: 'bg-destructive/8 border-destructive/25',
     cajaLg: 'lg:bg-destructive/8 lg:border-destructive/25',
     texto: 'text-destructive',
+    badge: 'danger',
   },
   alta: {
     label: 'Alta',
@@ -50,6 +52,7 @@ const SEVERIDAD = {
     caja: 'bg-warning/10 border-warning/30',
     cajaLg: 'lg:bg-warning/10 lg:border-warning/30',
     texto: 'text-warning',
+    badge: 'neutral',
   },
   media: {
     label: 'Media',
@@ -57,6 +60,7 @@ const SEVERIDAD = {
     caja: 'bg-info/8 border-info/25',
     cajaLg: 'lg:bg-info/8 lg:border-info/25',
     texto: 'text-info',
+    badge: 'neutral',
   },
   baja: {
     label: 'Baja',
@@ -64,6 +68,7 @@ const SEVERIDAD = {
     caja: 'bg-secondary border-border',
     cajaLg: 'lg:bg-secondary lg:border-border',
     texto: 'text-muted-foreground',
+    badge: 'neutral',
   },
 } as const
 
@@ -166,9 +171,9 @@ export function AlertasClient() {
         {/* ═══ Lo que está abierto ══════════════════════════════════════ */}
         <section aria-label="Alertas de la operación">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 className="text-[15px] font-bold">Estado de la operación</h2>
+            <h2 className="text-sm font-semibold">Estado de la operación</h2>
             {!alertas.isLoading && filas.length > 0 && (
-              <span className="text-muted-foreground text-[12px]">
+              <span className="text-muted-foreground text-xs">
                 {filas.length} {filas.length === 1 ? 'alerta abierta' : 'alertas abiertas'}
                 {criticas > 0 && <span className="text-destructive font-semibold"> · {criticas} crítica{criticas === 1 ? '' : 's'}</span>}
               </span>
@@ -178,17 +183,17 @@ export function AlertasClient() {
           {alertas.isLoading ? (
             <SkeletonList rows={3} />
           ) : !filas.length ? (
-            <div className="bg-success/8 border-success/25 flex items-center gap-3 rounded-xl border px-4 py-3.5">
-              <ShieldCheck className="text-success size-5 shrink-0" />
+            <div className="bg-card flex items-center gap-3 rounded-md border border-border px-4 py-3.5">
+              <ShieldCheck className="text-muted-foreground size-4 shrink-0" />
               <div>
-                <p className="text-[13.5px] font-semibold">La operación está al día</p>
-                <p className="text-muted-foreground text-[12.5px]">
+                <p className="text-[13px] font-semibold">La operación está al día</p>
+                <p className="text-muted-foreground text-xs">
                   Sin ítems de PCI vencidos, sin partes por validar y sin documentos por caducar.
                 </p>
               </div>
             </div>
           ) : (
-            <ul className="stagger divide-y divide-border overflow-hidden rounded-xl border border-border bg-card lg:grid lg:grid-cols-2 lg:gap-3 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent">
+            <ul className="divide-y divide-border overflow-hidden rounded-md border border-border bg-card">
               {filas.map((a) => {
                 const s = SEVERIDAD[a.severidad] ?? SEVERIDAD.baja
                 return (
@@ -196,28 +201,23 @@ export function AlertasClient() {
                     <Link
                       href={a.url}
                       className={cn(
-                        'group flex min-h-11 min-w-0 items-center gap-3 px-4 py-3 transition-colors hover:bg-secondary/50',
-                        'lg:h-full lg:items-start lg:rounded-xl lg:border lg:py-3.5 lg:hover:shadow-sm',
-                        s.cajaLg
+                        'group flex min-h-11 min-w-0 items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-surface-subtle'
                       )}
                     >
-                      <span className={cn('grid h-10 min-w-10 shrink-0 place-items-center rounded-lg px-1.5 text-[17px] font-bold tabular-nums lg:hidden', s.texto, s.caja.split(' ')[0])}>
-                        {fmtNumber(a.cantidad)}
-                      </span>
-                      <s.icon className={cn('mt-0.5 hidden size-5 shrink-0 lg:block', s.texto)} />
+                      <span aria-hidden className={cn('size-2 shrink-0 rounded-full', s.texto.replace('text-', 'bg-'))} />
                       <div className="min-w-0 flex-1">
-                        <p className="flex items-baseline gap-2 text-[13.5px] font-semibold leading-snug">
-                          <span className={cn('hidden text-[17px] tabular-nums lg:inline', s.texto)}>
+                        <p className="flex items-baseline gap-2 text-sm font-semibold leading-5">
+                          <span className={cn('tabular-nums', a.severidad === 'critica' && 'text-destructive')}>
                             {fmtNumber(a.cantidad)}
                           </span>
                           {a.titulo}
                         </p>
-                        <p className="text-muted-foreground mt-0.5 line-clamp-2 text-[12px] leading-snug lg:line-clamp-none">
+                        <p className="text-muted-foreground mt-0.5 line-clamp-2 text-xs leading-snug lg:line-clamp-none">
                           {a.detalle}
                         </p>
                       </div>
-                      <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold lg:hidden', s.texto)}>{s.label}</span>
-                      <ChevronRight className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5 lg:mt-1" />
+                      <Badge variant={s.badge}>{s.label}</Badge>
+                      <ChevronRight className="text-muted-foreground size-4 shrink-0" />
                     </Link>
                   </li>
                 )
@@ -228,17 +228,17 @@ export function AlertasClient() {
 
         {/* ═══ Alertas técnicas (solo administrador) ═════════════════════ */}
         {role === 'admin' && (
-          <section aria-label="Alertas del sistema" className="rounded-xl border border-border bg-card">
+          <section aria-label="Alertas del sistema" className="rounded-lg border border-border bg-card">
             <button
               type="button"
               aria-expanded={sistemaAbierto}
               onClick={() => setSistemaAbierto((v) => !v)}
-              className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left hover:bg-secondary/40"
+              className="flex min-h-12 w-full items-center gap-3 rounded-md px-4 py-3 text-left transition-colors duration-150 hover:bg-surface-subtle"
             >
-              <span className="bg-primary/10 text-primary grid size-9 shrink-0 place-items-center rounded-lg"><Settings2 className="size-4.5" /></span>
+              <Settings2 aria-hidden className="text-muted-foreground size-4 shrink-0" />
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-bold">Alertas del sistema</span>
-                <span className="text-muted-foreground block text-[12px] leading-snug">Sincronización, usuarios, caja, vehículos, programación y datos inconsistentes</span>
+                <span className="block text-sm font-semibold">Alertas del sistema</span>
+                <span className="text-muted-foreground block text-xs leading-snug">Sincronización, usuarios, caja, vehículos, programación y datos inconsistentes</span>
               </span>
               <ChevronDown className={cn('text-muted-foreground size-5 shrink-0 transition-transform', sistemaAbierto && 'rotate-180')} />
             </button>
@@ -251,11 +251,11 @@ export function AlertasClient() {
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <CardTitle className="text-[15px]">
+                <CardTitle className="text-sm">
                   Notificaciones
-                  {sinLeer > 0 && <span className="bg-primary text-primary-foreground ml-2 rounded-full px-2 py-0.5 align-middle text-[12px] font-semibold">{sinLeer} sin leer</span>}
+                  {sinLeer > 0 && <span className="bg-primary text-primary-foreground ml-2 rounded-sm px-1.5 py-0.5 align-middle text-xs font-semibold tabular-nums">{sinLeer} sin leer</span>}
                 </CardTitle>
-                <CardDescription className="text-[12.5px]">
+                <CardDescription className="text-xs">
                   Avisos dirigidos a ti. A diferencia de las alertas de arriba, estos se
                   marcan como leídos y no vuelven.
                 </CardDescription>
@@ -279,7 +279,7 @@ export function AlertasClient() {
               <div className="space-y-3">
                 {gruposAvisos.map((g) => (
                   <div key={g.clave}>
-                    <p className="text-muted-foreground px-2 pb-1 text-[12px] font-semibold tracking-wide uppercase">{g.titulo}</p>
+                    <p className="text-muted-foreground px-2 pb-1 text-xs font-semibold">{g.titulo}</p>
                     <ul className="space-y-0.5">
                       {g.filas.map((n: any) => {
                         const s = SEVERIDAD[(n.severity as Severidad)] ?? SEVERIDAD.baja
@@ -296,13 +296,13 @@ export function AlertasClient() {
                                 {n.title}
                               </span>
                               {n.body && (
-                                <span className="text-muted-foreground line-clamp-2 block text-[12px] leading-snug">{n.body}</span>
+                                <span className="text-muted-foreground line-clamp-2 block text-xs leading-snug">{n.body}</span>
                               )}
                               {/* Ronda 6 (SUP-06): lo ya resuelto se dice, con su motivo */}
                               {n.resuelta_at && (
-                                <span className="text-success block text-[12px] font-medium">Atendida: {n.data?.resuelta_motivo ?? 'ya no requiere acción'}</span>
+                                <span className="text-success-ink block text-xs font-medium">Atendida: {n.data?.resuelta_motivo ?? 'ya no requiere acción'}</span>
                               )}
-                              <span className="text-muted-foreground mt-0.5 block text-[12px] tabular-nums" title={fmtRelative(n.created_at)}>
+                              <span className="text-muted-foreground mt-0.5 block text-xs tabular-nums" title={fmtRelative(n.created_at)}>
                                 {hora(n.created_at)}
                               </span>
                             </span>
@@ -311,9 +311,9 @@ export function AlertasClient() {
                         return (
                           <li key={n.id}>
                             {n.url ? (
-                              <Link href={n.url} className="group hover:bg-secondary/60 flex min-h-11 items-start gap-3 rounded-lg px-2 py-2.5 transition-colors">
+                              <Link href={n.url} className="group hover:bg-surface-subtle flex min-h-11 items-start gap-3 rounded-lg px-2 py-2.5 transition-colors">
                                 {cuerpo}
-                                <ChevronRight className="text-muted-foreground mt-1 size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                                <ChevronRight className="text-muted-foreground mt-1 size-4 shrink-0" />
                               </Link>
                             ) : (
                               <div className="flex items-start gap-3 rounded-lg px-2 py-2.5">{cuerpo}</div>

@@ -90,7 +90,7 @@ export function ProgramarObservacion({ o, fecha, onClose, onDone }: {
           <DialogTitle>Programar observación</DialogTitle>
           <DialogDescription>
             {o.descripcion}
-            <span className="mt-1 block text-[12px]">
+            <span className="mt-1 block text-xs">
               {[o.section_numero ? `Tramo ${o.section_numero}` : o.section_code, o.sector_code && `Sector ${o.sector_code}`,
                 o.progresiva_txt && `km ${o.progresiva_txt}${o.progresiva_fin_txt ? ' → ' + o.progresiva_fin_txt : ''}`,
                 o.side && `lado ${codigoDeLado(o.side)}`].filter(Boolean).join(' · ')}
@@ -99,13 +99,13 @@ export function ProgramarObservacion({ o, fecha, onClose, onDone }: {
         </DialogHeader>
         {/* Ronda 5: el punto GPS lejos de la progresiva se advierte antes de programar */}
         {Number(o.gps_distancia_m) > 500 && (
-          <p className="bg-warning/10 text-warning rounded-lg px-3 py-2 text-[12.5px]">
+          <p className="bg-warning-bg text-warning-ink rounded-lg px-3 py-2 text-[13px]">
             Atención: el GPS de esta observación quedó a {Number(o.gps_distancia_m) >= 1000 ? `${(Number(o.gps_distancia_m) / 1000).toFixed(1)} km` : `${Math.round(Number(o.gps_distancia_m))} m`} de la progresiva registrada. Confirma la progresiva antes de programarla.
           </p>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1">
-            <span className="text-muted-foreground text-[12px] font-medium">Categoría</span>
+            <span className="text-muted-foreground text-xs font-medium">Categoría</span>
             {/* Radix avisa '' al montar si aún no hay opciones: eso borraba la precarga (OBS-02) */}
             <Select value={categoria} onValueChange={(v) => { if (!v || v === categoria) return; setCategoria(v); setActividad('') }}>
               <SelectTrigger><SelectValue placeholder="Berma, calzada…" /></SelectTrigger>
@@ -113,25 +113,25 @@ export function ProgramarObservacion({ o, fecha, onClose, onDone }: {
             </Select>
           </label>
           <label className="space-y-1">
-            <span className="text-muted-foreground text-[12px] font-medium">Actividad</span>
+            <span className="text-muted-foreground text-xs font-medium">Actividad</span>
             <Select value={actividad} onValueChange={(v) => { if (v) setActividad(v) }} disabled={!categoria}>
               <SelectTrigger><SelectValue placeholder={categoria ? 'Elige la partida' : 'Primero la categoría'} /></SelectTrigger>
               <SelectContent>{delTipo.map((a) => <SelectItem key={a.id} value={a.id}>{a.code} · {a.name}</SelectItem>)}</SelectContent>
             </Select>
           </label>
           <label className="space-y-1">
-            <span className="text-muted-foreground text-[12px] font-medium">Día</span>
+            <span className="text-muted-foreground text-xs font-medium">Día</span>
             <Input type="date" value={dia} onChange={(e) => setDia(e.target.value)} />
           </label>
           <label className="space-y-1">
-            <span className="text-muted-foreground text-[12px] font-medium">Cuadrilla</span>
+            <span className="text-muted-foreground text-xs font-medium">Cuadrilla</span>
             <Select value={crew} onValueChange={setCrew}>
               <SelectTrigger><SelectValue placeholder="Sin asignar" /></SelectTrigger>
               <SelectContent>{(crews.data ?? []).map((c: any) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
             </Select>
           </label>
           <label className="space-y-1 sm:col-span-2">
-            <span className="text-muted-foreground text-[12px] font-medium">Metrado a programar{o.unit_symbol ? ` (${o.unit_symbol})` : ''}</span>
+            <span className="text-muted-foreground text-xs font-medium">Metrado a programar{o.unit_symbol ? ` (${o.unit_symbol})` : ''}</span>
             <Input type="number" min={0} step="any" value={metrado} onChange={(e) => setMetrado(e.target.value)} placeholder="0" />
           </label>
         </div>

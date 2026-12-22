@@ -30,7 +30,7 @@ import { mensajeAmigable } from '@/lib/errores'
 /** Los estados de un movimiento, con el tono que les corresponde. */
 const MOVIMIENTO_ESTADO = {
   registrado: { label: 'Por revisar', variant: 'warning' as const },
-  observado:  { label: 'Observado',   variant: 'destructive' as const },
+  observado:  { label: 'Observado',   variant: 'observado' as const },
   aprobado:   { label: 'Aprobado',    variant: 'success' as const },
   anulado:    { label: 'Anulado',     variant: 'outline' as const },
 }
@@ -40,7 +40,7 @@ const SOLICITUD_ESTADO = {
   solicitado:    { label: 'Solicitado',    variant: 'warning' as const },
   en_evaluacion: { label: 'En evaluación', variant: 'info' as const },
   aprobado:      { label: 'Aprobado',      variant: 'info' as const },
-  observado:     { label: 'Observado',     variant: 'destructive' as const },
+  observado:     { label: 'Observado',     variant: 'observado' as const },
   depositado:    { label: 'Atendido',      variant: 'success' as const },
   rechazado:     { label: 'Rechazado',     variant: 'destructive' as const },
 }
@@ -188,7 +188,7 @@ export function CajaClient() {
             {solicitudes.data?.map((s: any) => {
               const estado = SOLICITUD_ESTADO[s.status as keyof typeof SOLICITUD_ESTADO]
               return (
-                <Card key={s.id} className={cn(SOLICITUD_ABIERTA.includes(s.status) && (s.priority === 'urgente' ? 'border-l-destructive border-l-4' : 'border-l-info border-l-4'))}>
+                <Card key={s.id}>
                   <CardContent className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4">
                     <div className="min-w-0 flex-1 basis-48">
                       <div className="flex flex-wrap items-center gap-2">
@@ -211,7 +211,7 @@ export function CajaClient() {
                       )}
                     </div>
 
-                    <p className="text-lg font-bold whitespace-nowrap tabular-nums">{soles(Number(s.amount))}</p>
+                    <p className="text-base font-semibold whitespace-nowrap tabular-nums">{soles(Number(s.amount))}</p>
 
                     <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
                       {s.voucher_path && (
@@ -249,17 +249,17 @@ export function CajaClient() {
           <div className="mb-4 grid gap-2 sm:grid-cols-2">
             {pendientes.length > 0 && (
               <button type="button" onClick={() => setTab('gastos')}
-                className="border-warning/40 bg-warning/8 hover:bg-warning/12 flex min-h-12 items-center gap-3 rounded-xl border px-4 py-2.5 text-left transition-colors">
-                <ReceiptText className="text-warning size-5 shrink-0" />
-                <span className="min-w-0 flex-1 text-[13.5px]"><strong className="tabular-nums">{pendientes.length}</strong> {pendientes.length === 1 ? 'gasto por revisar' : 'gastos por revisar'} <span className="text-muted-foreground text-[12.5px]">en el período</span></span>
+                className="border-warning-border bg-warning-bg hover:border-warning flex min-h-12 items-center gap-3 rounded-md border px-4 py-2.5 text-left transition-colors border-l-[3px] border-l-warning">
+                <ReceiptText className="text-warning-ink size-4 shrink-0" />
+                <span className="min-w-0 flex-1 text-sm"><strong className="tabular-nums">{pendientes.length}</strong> {pendientes.length === 1 ? 'gasto por revisar' : 'gastos por revisar'} <span className="text-muted-foreground text-[13px]">en el período</span></span>
                 <ChevronRight className="text-muted-foreground size-4 shrink-0" />
               </button>
             )}
             {solicitudesAbiertas.length > 0 && (
               <button type="button" onClick={() => setTab('depositos')}
-                className="border-info/30 bg-info/8 hover:bg-info/12 flex min-h-12 items-center gap-3 rounded-xl border px-4 py-2.5 text-left transition-colors">
-                <Landmark className="text-info size-5 shrink-0" />
-                <span className="min-w-0 flex-1 text-[13.5px]"><strong className="tabular-nums">{solicitudesAbiertas.length}</strong> {solicitudesAbiertas.length === 1 ? 'solicitud de depósito abierta' : 'solicitudes de depósito abiertas'}</span>
+                className="border-info-border bg-info-bg hover:border-primary flex min-h-12 items-center gap-3 rounded-md border px-4 py-2.5 text-left transition-colors border-l-[3px] border-l-primary">
+                <Landmark className="text-info-ink size-4 shrink-0" />
+                <span className="min-w-0 flex-1 text-sm"><strong className="tabular-nums">{solicitudesAbiertas.length}</strong> {solicitudesAbiertas.length === 1 ? 'solicitud de depósito abierta' : 'solicitudes de depósito abiertas'}</span>
                 <ChevronRight className="text-muted-foreground size-4 shrink-0" />
               </button>
             )}
@@ -267,7 +267,7 @@ export function CajaClient() {
         )}
 
         {/* Los saldos: lo primero que administración necesita ver (la caja presupuestal los resume en sus KPIs) */}
-        {!presupuestal && <h2 className="text-muted-foreground mb-2 text-[12px] font-semibold tracking-wide uppercase">Saldo por caja{caja !== 'todas' && <span className="font-normal normal-case"> · toca de nuevo la caja elegida para ver todas</span>}</h2>}
+        {!presupuestal && <h2 className="text-foreground mb-2 text-base font-semibold">Saldo por caja{caja !== 'todas' && <span className="text-muted-foreground text-[13px] font-normal"> · toca de nuevo la caja elegida para ver todas</span>}</h2>}
         <div className={cn('grid gap-3 sm:grid-cols-2 xl:grid-cols-3', presupuestal && 'hidden')}>
           {cajas.isLoading && <SkeletonList rows={3} />}
           {cajas.data?.map((c: any) => {
@@ -282,9 +282,8 @@ export function CajaClient() {
                 onClick={() => setCaja(elegida ? 'todas' : c.id)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setCaja(elegida ? 'todas' : c.id) } }}
                 className={cn(
-                  'cursor-pointer border-l-4 transition-all hover:shadow-sm',
-                  bajo ? 'border-l-destructive' : 'border-l-success',
-                  elegida && 'ring-primary/40 ring-2'
+                  'hover:bg-surface-subtle cursor-pointer transition-colors',
+                  elegida && 'border-primary ring-primary ring-1'
                 )}
               >
                 <CardContent className="p-4">
@@ -292,7 +291,7 @@ export function CajaClient() {
                     <div className="min-w-0">
                       <p className="truncate text-[13px] font-semibold">{c.crew_name ?? c.name}</p>
                       <p className="text-muted-foreground text-[12px]">Saldo disponible</p>
-                      <p className={cn('text-2xl font-bold tabular-nums', bajo ? 'text-destructive' : 'text-foreground')}>
+                      <p className={cn('text-2xl font-semibold tabular-nums', bajo ? 'text-destructive' : 'text-foreground')}>
                         {soles(Number(c.balance))}
                       </p>
                       <p className="text-muted-foreground mt-0.5 truncate text-[12px]">
@@ -312,7 +311,7 @@ export function CajaClient() {
                         <Badge variant="warning">{c.pending_review} por revisar</Badge>
                       )}
                       {Number(c.observed) > 0 && (
-                        <Badge variant="destructive">{c.observed} observado</Badge>
+                        <Badge variant="observado">{c.observed} observado</Badge>
                       )}
                     </div>
                   )}
@@ -344,7 +343,7 @@ export function CajaClient() {
           {presupuestal && <TabsContent value="resumen" className="mt-4"><ResumenCaja cajas={cajas.data ?? []} onRevisar={revisarPorId} verComprobante={verComprobante} irA={irA} /></TabsContent>}
           {presupuestal && <TabsContent value="movimientos" className="mt-4">
             <MovimientosCaja cajas={cajas.data ?? []} onRevisar={revisarPorId} verComprobante={verComprobante} nuevo={nuevoMov}
-              extra={<div className="space-y-2"><p className="text-[14px] font-semibold">Solicitudes de depósito de las cuadrillas</p>{listaDepositos}</div>} />
+              extra={<div className="space-y-2"><p className="text-sm font-semibold">Solicitudes de depósito de las cuadrillas</p>{listaDepositos}</div>} />
           </TabsContent>}
 
           {/* ─── Gastos ───────────────────────────────────────────────── */}
@@ -364,7 +363,7 @@ export function CajaClient() {
               const entra = Number(m.signed_amount) >= 0
               const porRevisar = can.admin && m.status !== 'aprobado' && m.kind !== 'apertura'
               return (
-                <Card key={m.id} className={cn(m.status === 'registrado' && 'border-l-warning border-l-4', m.status === 'observado' && 'border-l-destructive border-l-4')}>
+                <Card key={m.id}>
                   <CardContent className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4">
                     <div className="min-w-0 flex-1 basis-48">
                       <div className="flex flex-wrap items-center gap-2">
@@ -396,7 +395,7 @@ export function CajaClient() {
                       )}
                     </div>
 
-                    <p className={cn('text-lg font-bold whitespace-nowrap tabular-nums', entra ? 'text-success' : '')}>
+                    <p className={'text-base font-semibold whitespace-nowrap tabular-nums'}>
                       {entra ? '+' : '−'}{soles(Math.abs(Number(m.signed_amount)))}
                     </p>
 
@@ -503,9 +502,9 @@ function RevisionDialog({
           <DialogDescription>{movimiento.description}</DialogDescription>
         </DialogHeader>
 
-        <p className="bg-secondary/60 flex items-baseline justify-between rounded-lg px-3 py-2">
-          <span className="text-muted-foreground text-[12.5px]">Importe</span>
-          <span className="text-xl font-bold tabular-nums">{soles(Number(movimiento.amount))}</span>
+        <p className="bg-surface-subtle flex items-baseline justify-between rounded-md border border-border px-3 py-2">
+          <span className="text-muted-foreground text-[13px]">Importe</span>
+          <span className="text-xl font-semibold tabular-nums">{soles(Number(movimiento.amount))}</span>
         </p>
         <dl className="grid grid-cols-2 gap-3 text-[13px]">
           <Dato titulo="Fecha" valor={fmtDate(movimiento.occurred_on)} />
@@ -518,7 +517,7 @@ function RevisionDialog({
         </dl>
 
         {movimiento.receipt_kind === 'sin_comprobante' && (
-          <div className="bg-warning/10 rounded-lg px-3 py-2 text-[13px]">
+          <div className="bg-warning-bg rounded-md px-3 py-2 text-[13px] border-l-[3px] border-l-warning">
             <p className="font-medium">Sin comprobante</p>
             <p className="text-muted-foreground">{movimiento.justification ?? 'Sin justificación'}</p>
           </div>
@@ -698,7 +697,7 @@ function DepositoDialog({
           <Textarea value={nota} onChange={(e) => setNota(e.target.value)} rows={2} />
         </Field>
 
-        <p className="text-muted-foreground text-[12px] font-semibold tracking-wide uppercase">Cambiar estado</p>
+        <p className="text-text-secondary text-[13px] font-medium">Cambiar estado</p>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           {solicitud.status === 'solicitado' && (
             <Button size="sm" variant="outline" disabled={enviando} onClick={() => mover('en_evaluacion')}>
@@ -733,7 +732,7 @@ function DepositoDialog({
 function Dato({ titulo, valor }: { titulo: string; valor: string }) {
   return (
     <div>
-      <dt className="text-muted-foreground text-[12px] uppercase tracking-wide">{titulo}</dt>
+      <dt className="text-muted-foreground text-[12px]">{titulo}</dt>
       <dd className="font-medium">{valor}</dd>
     </div>
   )

@@ -45,13 +45,13 @@ export function ObservacionesPorProgramar({ lunes }: { lunes: string }) {
       <Button variant="outline" onClick={() => setAbierto(true)}>
         <MessageSquareWarning className="size-4" />
         Observaciones de campo
-        {n > 0 && <Badge className="bg-destructive/15 text-destructive ml-1 tabular-nums">{n}</Badge>}
+        {n > 0 && <Badge variant="neutral" className="ml-1">{n}</Badge>}
       </Button>
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <SheetContent side="right" className="w-full max-w-xl gap-0 overflow-y-auto p-0">
           <div className="border-b border-border p-5">
-            <DialogTitle className="text-[16px]">Observaciones por programar</DialogTitle>
-            <DialogDescription className="text-[12.5px]">
+            <DialogTitle className="text-base">Observaciones por programar</DialogTitle>
+            <DialogDescription className="text-[13px]">
               Lo que registraron las cuadrillas en la vía. «Programar» crea la partida con su actividad, tramo, progresivas, lado, metrado y foto.
             </DialogDescription>
           </div>
@@ -62,11 +62,11 @@ export function ObservacionesPorProgramar({ lunes }: { lunes: string }) {
               {pendientes.data!.map((o) => (
                 <li key={o.id} className="flex items-start gap-3 px-5 py-3">
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-semibold">{o.codigo && <span className="text-muted-foreground mr-1.5 font-mono text-[12px]">{o.codigo}</span>}{o.descripcion}</span>
+                    <span className="block text-[13px] font-semibold">{o.codigo && <span className="text-muted-foreground mr-1.5 font-mono text-xs">{o.codigo}</span>}{o.descripcion}</span>
                     {(o.activity_name || o.activity_category) && (
-                      <span className="text-primary block text-[12px]">{[o.activity_category, o.activity_code, o.activity_name].filter(Boolean).join(' · ')}</span>
+                      <span className="text-primary block text-xs">{[o.activity_category, o.activity_code, o.activity_name].filter(Boolean).join(' · ')}</span>
                     )}
-                    <span className="text-muted-foreground block text-[12px]">
+                    <span className="text-muted-foreground block text-xs">
                       {[o.sector_code ? `Sector ${o.sector_code}` : o.section_code,
                         o.progresiva_txt && `km ${o.progresiva_txt}${o.progresiva_fin_txt ? ' → ' + o.progresiva_fin_txt : ''}`,
                         o.side && `lado ${codigoDeLado(o.side)}`, // Ronda 6 (OBS-01): el metrado como en la ficha (0,50 · 20), no «20.00»

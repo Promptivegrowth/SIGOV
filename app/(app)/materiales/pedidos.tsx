@@ -208,13 +208,13 @@ export function PedidosTab({ serviceId, can, profileId }: {
 
 const PASO = {
   solicitado: { label: 'Pedido', color: 'text-foreground' },
-  aprobado_residente: { label: 'Aprobado por el residente', color: 'text-info' },
+  aprobado_residente: { label: 'Aprobado por el residente', color: 'text-info-ink' },
   observado:  { label: 'Observado por COVINCA', color: 'text-destructive' },
   reenviado:  { label: 'Corregido y reenviado', color: 'text-foreground' },
-  aprobado:   { label: 'Aprobado', color: 'text-info' },
+  aprobado:   { label: 'Aprobado', color: 'text-info-ink' },
   rechazado:  { label: 'Rechazado', color: 'text-destructive' },
-  entregado:  { label: 'Entregado', color: 'text-success' },
-  devolucion: { label: 'Devuelto', color: 'text-warning' },
+  entregado:  { label: 'Entregado', color: 'text-success-ink' },
+  devolucion: { label: 'Devuelto', color: 'text-warning-ink' },
   anulado:    { label: 'Anulado', color: 'text-muted-foreground' },
 } as Record<string, { label: string; color: string }>
 
@@ -387,7 +387,7 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
           <div className="space-y-5">
             {p.reason && <p className="text-[13px]">«{p.reason}»</p>}
             {p.status === 'observado' && p.review_note && (
-              <p className="bg-destructive/10 text-destructive rounded-md px-3 py-2 text-[13px]">
+              <p className="bg-danger-bg text-danger-ink rounded-md px-3 py-2 text-[13px] border-l-[3px] border-l-destructive">
                 <AlertTriangle className="mr-1 inline size-3.5" />
                 Observación de COVINCA: «{p.review_note}»
               </p>
@@ -396,15 +396,15 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
             {/* Renglones */}
             <div className="w-0 min-w-full overflow-x-auto rounded-lg border">
               <table className="w-full text-[13px]">
-                <thead className="bg-secondary/50 text-muted-foreground text-left text-[12px]">
+                <thead className="bg-surface-subtle text-text-secondary text-xs text-left">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Insumo</th>
-                    <th className="px-2 py-2 text-right font-medium">Pedido</th>
-                    <th className="px-2 py-2 text-right font-medium">Autorizado</th>
-                    <th className="px-2 py-2 text-right font-medium">Entregado</th>
-                    <th className="px-2 py-2 text-right font-medium" title="Stock físico del almacén del contrato; debajo, lo comprometido con pedidos aprobados y lo libre">En almacén (físico)</th>
+                    <th className="h-10 px-3 font-semibold">Insumo</th>
+                    <th className="h-10 px-2 text-right font-semibold">Pedido</th>
+                    <th className="h-10 px-2 text-right font-semibold">Autorizado</th>
+                    <th className="h-10 px-2 text-right font-semibold">Entregado</th>
+                    <th className="h-10 px-2 text-right font-semibold" title="Stock físico del almacén del contrato; debajo, lo comprometido con pedidos aprobados y lo libre">En almacén (físico)</th>
                     {editaCantidades && (
-                      <th className="px-3 py-2 text-right font-medium">{esRevision ? 'Aprobar' : esCorreccion ? 'Corregido' : 'Entregar ahora'}</th>
+                      <th className="h-10 px-3 text-right font-semibold">{esRevision ? 'Aprobar' : esCorreccion ? 'Corregido' : 'Entregar ahora'}</th>
                     )}
                   </tr>
                 </thead>
@@ -416,7 +416,7 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
                     const disponible = s ? (esEntrega ? Number(s.stock) : estadoDeStock(s).disponible) : null
                     const falta = esEntrega && disponible != null && valor(r) > disponible
                     return (
-                      <tr key={r.id} className={cn('border-t', r.fuera_de_catalogo && 'bg-warning/5')}>
+                      <tr key={r.id} className={cn('border-t', r.fuera_de_catalogo && 'bg-warning-bg')}>
                         <td className="px-3 py-2">
                           <p className="font-medium">{r.nombre}</p>
                           <p className="text-muted-foreground text-[12px]">
@@ -451,7 +451,7 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
                               className={cn('ml-auto h-8 w-24 text-right', falta && 'border-warning')}
                               aria-label={`Cantidad de ${r.nombre}`}
                             />
-                            {falta && <p className="text-warning mt-1 text-[12px]">No alcanza el stock</p>}
+                            {falta && <p className="text-warning-ink mt-1 text-[12px]">No alcanza el stock</p>}
                           </td>
                         )}
                       </tr>
@@ -481,7 +481,7 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
                   const s = stockDe(r.supply_id)
                   return s && valor(r) > Number(s.stock)
                 }) && (
-                  <p className="bg-warning/10 text-warning rounded-md px-3 py-2 text-[12.5px]">
+                  <p className="bg-warning-bg text-warning-ink rounded-md px-3 py-2 text-[13px] border-l-[3px] border-l-warning">
                     Algún insumo no tiene stock suficiente en el sistema. Si el material sí está en el almacén,
                     falta registrar su ingreso; la entrega se registra igual y el stock quedará en negativo.
                   </p>
@@ -490,14 +490,14 @@ function DetallePedido({ pedidoId, serviceId, can, profileId, onClose, onCambio 
             )}
 
             {errorAccion && (
-              <p role="alert" className="bg-destructive/10 text-destructive rounded-md px-3 py-2 text-[12.5px]">
+              <p role="alert" className="bg-danger-bg text-danger-ink rounded-md px-3 py-2 text-[13px] border-l-[3px] border-l-destructive">
                 <AlertTriangle className="mr-1 inline size-3.5" />{errorAccion}
               </p>
             )}
 
             {/* Historial */}
             <div>
-              <p className="text-muted-foreground mb-2 text-[12px] font-semibold tracking-wide uppercase">Trazabilidad</p>
+              <p className="text-muted-foreground mb-2 text-[12px] font-semibold">Trazabilidad</p>
               <ol className="space-y-2.5">
                 {(pedido.data?.historial ?? []).map((h, i) => {
                   const paso = PASO[h.paso] ?? { label: h.paso, color: '' }

@@ -3,12 +3,15 @@
 import * as React from 'react'
 import Link from 'next/link'
 import {
-  CircleCheck, MessageSquareWarning, CalendarClock, ClipboardList, Clock, ClipboardCheck, Send, Camera,
-  FileStack, RefreshCw, ChevronRight, ShieldCheck, ArrowRight, Info, type LucideIcon,
+  MessageSquareWarning, CalendarClock, ClipboardList, Clock, ClipboardCheck, Send, Camera,
+  FileStack, RefreshCw, ChevronRight, ArrowRight, type LucideIcon,
 } from 'lucide-react'
 import { usePendingCounts } from '@/lib/hooks/use-pending-counts'
 import { SkeletonKpi, SkeletonList } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { StatStrip } from '@/components/shared/stat-card'
+import { ProgressBar } from '@/components/shared/misc'
 import { cn, fmtDate, fmtNumber } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 
@@ -24,13 +27,14 @@ import { mensajeAmigable } from '@/lib/errores'
 type Rol = 'admin' | 'supervisor' | 'residente' | 'visor'
 type Tono = 'rojo' | 'naranja' | 'ambar' | 'verde' | 'azul' | 'gris'
 
-const TONO: Record<Tono, { chip: string; texto: string; barra: string }> = {
-  rojo: { chip: 'bg-destructive/10 text-destructive', texto: 'text-destructive', barra: 'bg-destructive' },
-  naranja: { chip: 'bg-observado/12 text-observado', texto: 'text-observado', barra: 'bg-observado' },
-  ambar: { chip: 'bg-warning/15 text-warning', texto: 'text-warning', barra: 'bg-warning' },
-  verde: { chip: 'bg-success/12 text-success', texto: 'text-success', barra: 'bg-success' },
-  azul: { chip: 'bg-primary/10 text-primary', texto: 'text-primary', barra: 'bg-primary' },
-  gris: { chip: 'bg-secondary text-muted-foreground', texto: 'text-foreground', barra: 'bg-muted-foreground/40' },
+// Sobrio (DESIGN.md): el tono solo pinta el punto de estado y el badge de la fila
+const TONO: Record<Tono, { punto: string; badge: 'vencido' | 'observado' | 'warning' | 'info' | 'neutral' }> = {
+  rojo: { punto: 'bg-destructive', badge: 'vencido' },
+  naranja: { punto: 'bg-observado', badge: 'observado' },
+  ambar: { punto: 'bg-warning', badge: 'warning' },
+  verde: { punto: 'bg-primary', badge: 'info' },
+  azul: { punto: 'bg-primary', badge: 'neutral' },
+  gris: { punto: 'bg-muted-foreground', badge: 'neutral' },
 }
 
 const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios)
@@ -152,104 +156,106 @@ export function ResumenInicio({
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}</div>
         <div className="grid gap-4 xl:grid-cols-[1.45fr_1fr]">
-          <div className="bg-card rounded-xl border border-border p-4"><SkeletonList rows={5} /></div>
-          <div className="bg-card rounded-xl border border-border p-4"><SkeletonList rows={4} /></div>
+          <div className="bg-card rounded-lg border border-border p-4"><SkeletonList rows={5} /></div>
+          <div className="bg-card rounded-lg border border-border p-4"><SkeletonList rows={4} /></div>
         </div>
       </div>
     )
   }
 
+  // Una sola fila por bloque lleva el botón primario
+  const primera = acciones.findIndex((a) => a.primaria)
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {!!error && (
-        <div className="border-destructive/30 bg-destructive/[0.06] rounded-lg border px-4 py-3 text-[13px]">
+        <div className="border-l-destructive bg-danger-bg rounded-md border-l-[3px] px-4 py-3 text-[13px]">
           No se pudo cargar el Inicio: {mensajeAmigable(error)}. Usa Actualizar para reintentar.
         </div>
       )}
 
       {filtrosActivos && (
-        <div className="bg-info/[0.07] flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-3.5 py-2.5 text-[12.5px]">
-          <Info className="text-info size-4 shrink-0" />
-          <span className="min-w-0 flex-1">Cifras acotadas por los filtros de «Detalle»: <strong>{filtrosActivos}</strong></span>
+        <div className="border-l-primary bg-info-bg flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border-l-[3px] px-4 py-2.5 text-[13px]">
+          <span className="min-w-0 flex-1">Cifras acotadas por los filtros de «Detalle»: <strong className="font-semibold">{filtrosActivos}</strong></span>
           <Button size="sm" variant="outline" onClick={alQuitarFiltros}>Quitar filtros</Button>
         </div>
       )}
 
       {borrador && d && (
-        <div className="border-warning/40 bg-warning/8 rounded-xl border px-4 py-3" role="note">
-          <p className="text-[13.5px] font-semibold">PCI en borrador · no publicado a las cuadrillas</p>
-          <p className="text-muted-foreground text-[12.5px]">
+        <div className="border-l-warning bg-warning-bg rounded-md border-l-[3px] px-4 py-3" role="note">
+          <p className="text-sm font-semibold">PCI en borrador · no publicado a las cuadrillas</p>
+          <p className="text-text-secondary text-[13px]">
             Sus {fmtNumber(total)} ítems están en preparación: no son pendientes de atención ni cuentan en el avance. Quita el filtro de PCI para ver el resumen del contrato.
           </p>
         </div>
       )}
 
-      {/* ═══ Cuatro cifras ═══════════════════════════════════════════ */}
+      {/* ═══ Cuatro cifras: una franja con divisores ═════════════════ */}
       {d && (
-        <section aria-label="Cifras principales" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <Kpi
-            etiqueta="Ítems PCI atendidos" icono={CircleCheck} tono="verde"
-            valor={fmtNumber(atendidos)} de={fmtNumber(total)}
-            barra={borrador ? undefined : total > 0 ? (100 * atendidos) / total : 0}
-            pie={borrador ? 'PCI en borrador · sin avance operativo' : <>{d.avance == null ? 'Sin registros' : `${fmtNumber(Number(d.avance), 1)} %`} · {fmtNumber(completa)} con sus 3 fotos</>}
-            onClick={alVerDetalle}
-          />
-          <Kpi
-            etiqueta="Observaciones abiertas" icono={MessageSquareWarning} tono={observaciones > 0 ? 'naranja' : 'gris'}
-            valor={fmtNumber(observaciones)}
-            pie={`${fmtNumber(Number(ev.conformes_covinca ?? 0))} conformes COVINCA`}
-            href={observaciones > 0 ? '/revision' : undefined}
-          />
-          <Kpi
-            etiqueta={borrador ? 'Con plazo vencido (borrador)' : 'Vencidos al corte'} icono={Clock} tono={vencidos > 0 ? 'rojo' : 'verde'}
-            valor={fmtNumber(vencidos)}
-            pie={porVencer7 != null && !borrador
-              ? <><strong className={cn(porVencer7 > 0 && 'text-warning')}>{fmtNumber(porVencer7)} {plural(porVencer7, 'vence', 'vencen')} en 7 días</strong> · {fmtNumber(Number(d.plazos_por_completar ?? 0))} {plural(Number(d.plazos_por_completar ?? 0), 'plazo abierto', 'plazos abiertos')}</>
-              : `${fmtNumber(Number(d.plazos_por_completar ?? 0))} ${plural(Number(d.plazos_por_completar ?? 0), 'plazo', 'plazos')} por completar`}
-            href={vencidos > 0 ? '/pci' : undefined}
-          />
-          <Kpi
-            etiqueta="Reportes diarios por revisar" icono={ClipboardList} tono="azul"
-            valor={fmtNumber(partesPorValidar)}
-            pie={`${fmtNumber(porValidar)} ${plural(porValidar, 'ítem', 'ítems')} por validar SERVICON`}
-            href="/campo"
-          />
+        <section aria-label="Cifras principales">
+          <StatStrip movil={2}>
+            <Kpi
+              etiqueta="Ítems PCI atendidos"
+              valor={fmtNumber(atendidos)} de={fmtNumber(total)}
+              barra={borrador ? undefined : total > 0 ? (100 * atendidos) / total : 0}
+              pie={borrador ? 'PCI en borrador · sin avance operativo' : <>{d.avance == null ? 'Sin registros' : `${fmtNumber(Number(d.avance), 1)} %`} · {fmtNumber(completa)} con sus 3 fotos</>}
+              onClick={alVerDetalle}
+            />
+            <Kpi
+              etiqueta="Observaciones abiertas"
+              valor={fmtNumber(observaciones)}
+              pie={`${fmtNumber(Number(ev.conformes_covinca ?? 0))} conformes COVINCA`}
+              href={observaciones > 0 ? '/revision' : undefined}
+            />
+            <Kpi
+              etiqueta={borrador ? 'Con plazo vencido (borrador)' : 'Vencidos al corte'} alerta={vencidos > 0}
+              valor={fmtNumber(vencidos)}
+              pie={porVencer7 != null && !borrador
+                ? <><span className="text-text-secondary font-medium">{fmtNumber(porVencer7)} {plural(porVencer7, 'vence', 'vencen')} en 7 días</span> · {fmtNumber(Number(d.plazos_por_completar ?? 0))} {plural(Number(d.plazos_por_completar ?? 0), 'plazo abierto', 'plazos abiertos')}</>
+                : `${fmtNumber(Number(d.plazos_por_completar ?? 0))} ${plural(Number(d.plazos_por_completar ?? 0), 'plazo', 'plazos')} por completar`}
+              href={vencidos > 0 ? '/pci' : undefined}
+            />
+            <Kpi
+              etiqueta="Reportes diarios por revisar"
+              valor={fmtNumber(partesPorValidar)}
+              pie={`${fmtNumber(porValidar)} ${plural(porValidar, 'ítem', 'ítems')} por validar SERVICON`}
+              href="/campo"
+            />
+          </StatStrip>
         </section>
       )}
 
       {/* ═══ Requiere tu acción + avance por plazo ═══════════════════ */}
-      <div className="grid items-start gap-5 xl:grid-cols-[1.45fr_1fr]">
+      <div className="grid items-start gap-6 xl:grid-cols-[1.45fr_1fr]">
         <section aria-labelledby="requiere-accion">
-          <div className="mb-2 flex items-center justify-between gap-3 px-1">
-            {/* Lo primero que hay que hacer, con el peso de un título y no de una etiqueta gris */}
-            <h2 id="requiere-accion" className="font-marca flex items-center gap-2 text-[18px] font-bold tracking-tight">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 id="requiere-accion" className="text-foreground flex items-center gap-2 text-base leading-6 font-semibold">
               Requiere tu acción
-              <span className={cn('rounded-full px-2 py-0.5 font-sans text-[12px] font-bold tabular-nums', acciones.length ? 'bg-accent text-accent-foreground' : 'bg-success/15 text-success-ink')}>{acciones.length}</span>
+              <Badge variant="neutral">{acciones.length}</Badge>
             </h2>
-            <button type="button" onClick={alVerDetalle} className="text-primary min-h-11 px-1 text-[13px] font-semibold hover:underline sm:min-h-0">
+            <button type="button" onClick={alVerDetalle} className="text-primary min-h-11 px-1 text-[13px] font-medium hover:underline sm:min-h-0">
               Ver detalle
             </button>
           </div>
           {acciones.length === 0 ? (
-            <div className="bg-success/8 border-success/25 flex items-center gap-3 rounded-xl border px-4 py-4">
-              <ShieldCheck className="text-success size-5 shrink-0" />
-              <p className="text-[13.5px] font-medium">Nada pendiente por ahora: sin vencidos, observaciones ni validaciones en espera.</p>
+            <div className="border-l-success bg-success-bg rounded-md border-l-[3px] px-4 py-3">
+              <p className="text-[13px] font-medium">Nada pendiente por ahora: sin vencidos, observaciones ni validaciones en espera.</p>
             </div>
           ) : (
-            <ul className="bg-card divide-y divide-border overflow-hidden rounded-xl border border-border">
-              {acciones.map((a) => <FilaAccion key={a.clave} a={a} />)}
+            <ul className="bg-card divide-y divide-border overflow-hidden rounded-md border border-border">
+              {acciones.map((a, i) => <FilaAccion key={a.clave} a={a} primaria={i === primera} />)}
             </ul>
           )}
         </section>
 
         <section aria-labelledby="avance-plazo" className="space-y-3">
-          <div className="flex items-center justify-between gap-3 px-1">
-            <h2 id="avance-plazo" className="font-marca text-[18px] font-bold tracking-tight">Avance por plazo</h2>
-            <Link href="/mis-cuadrillas" className="text-primary inline-flex min-h-11 items-center px-1 text-[13px] font-semibold hover:underline sm:min-h-0">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="avance-plazo" className="text-foreground text-base leading-6 font-semibold">Avance por plazo</h2>
+            <Link href="/mis-cuadrillas" className="text-primary inline-flex min-h-11 items-center px-1 text-[13px] font-medium hover:underline sm:min-h-0">
               {rol === 'supervisor' ? 'Mis cuadrillas' : 'Cuadrillas'}
             </Link>
           </div>
-          <div className="bg-card rounded-xl border border-border px-4 py-1">
+          <div className="bg-card rounded-md border border-border px-4">
             {plazos.length === 0 ? (
               <p className="text-muted-foreground py-8 text-center text-[13px]">Sin ítems en los PCI publicados.</p>
             ) : (
@@ -260,46 +266,32 @@ export function ResumenInicio({
                   const pend = Number(p.pendientes)
                   return (
                     <li key={p.plazo} className="py-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-[14px] font-semibold">Plazo {p.plazo} {p.plazo === 1 ? 'día' : 'días'}</p>
-                          <p className="text-muted-foreground text-[12px]">Vence desde el {fmtDate(p.vencimiento)}</p>
-                        </div>
-                        <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold', pend > 0 ? TONO.naranja.chip : TONO.verde.chip)}>
-                          {pend > 0 ? `${fmtNumber(pend)} ${plural(pend, 'pendiente', 'pendientes')}` : 'Completo'}
-                        </span>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="text-sm font-semibold">Plazo {p.plazo} {p.plazo === 1 ? 'día' : 'días'}</p>
+                        <span className="text-sm font-semibold tabular-nums">{fmtNumber(a)} / {fmtNumber(t)}</span>
                       </div>
-                      <div className="mt-2 flex items-center gap-3">
-                        <div className="bg-secondary h-2 flex-1 overflow-hidden rounded-full" role="img" aria-label={`${a} de ${t} atendidos`}>
-                          <div className="bg-success h-full rounded-full" style={{ width: `${t > 0 ? (100 * a) / t : 0}%` }} />
-                        </div>
-                        <span className="w-20 shrink-0 text-right text-[13px] font-semibold tabular-nums">{fmtNumber(a)} / {fmtNumber(t)}</span>
+                      <div className="text-muted-foreground mt-0.5 mb-2 flex items-baseline justify-between gap-3 text-xs">
+                        <span>Vence desde el {fmtDate(p.vencimiento)}</span>
+                        <span className="tabular-nums">{pend > 0 ? `${fmtNumber(pend)} ${plural(pend, 'pendiente', 'pendientes')}` : 'Completo'}</span>
+                      </div>
+                      <div role="img" aria-label={`${a} de ${t} atendidos`}>
+                        <ProgressBar value={a} max={t || 1} showValue={false} tone="primary" />
                       </div>
                     </li>
                   )
                 })}
               </ul>
             )}
-            {plazos.length > 0 && (
-              <p className="text-muted-foreground flex items-center gap-4 border-t border-border py-2.5 text-[12px]">
-                <span className="flex items-center gap-1.5"><span className="bg-success size-2.5 rounded-sm" />Atendidos</span>
-                <span className="flex items-center gap-1.5"><span className="bg-secondary size-2.5 rounded-sm border border-border" />Pendientes</span>
-              </p>
-            )}
           </div>
 
-          <div className={cn('flex items-center gap-2.5 rounded-xl px-4 py-3 text-[13px] font-medium', alDia ? 'bg-success/10 text-success' : 'bg-warning/12 text-warning')}>
-            <RefreshCw className="size-4 shrink-0" />
-            <span className="min-w-0">
-              {alDia ? 'Sincronización al día' : 'Sincronización pendiente'}
-              <span className="text-muted-foreground font-normal"> · última: {ultimaSync ? new Date(ultimaSync).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }) : 'sin registro'}</span>
-            </span>
+          <div className={cn('rounded-md border-l-[3px] px-4 py-3 text-[13px]', alDia ? 'border-l-success bg-success-bg' : 'border-l-warning bg-warning-bg')}>
+            <span className="font-medium">{alDia ? 'Sincronización al día' : 'Sincronización pendiente'}</span>
+            <span className="text-text-secondary"> · última: {ultimaSync ? new Date(ultimaSync).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }) : 'sin registro'}</span>
           </div>
 
-          <button type="button" onClick={alVerDetalle}
-            className="text-primary hover:bg-primary/[0.05] flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-border text-[13px] font-semibold">
+          <Button type="button" variant="outline" onClick={alVerDetalle} className="w-full">
             Filtros, tablas y exportación en «Detalle» <ArrowRight className="size-4" />
-          </button>
+          </Button>
         </section>
       </div>
     </div>
@@ -307,38 +299,41 @@ export function ResumenInicio({
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-function Kpi({ etiqueta, icono: Icono, tono, valor, de, pie, barra, href, onClick }: {
+/** Celda de la franja: mismo estilo que `StatCard`, con clic propio y barra de avance */
+function Kpi({ etiqueta, valor, de, pie, barra, href, onClick, alerta }: {
   etiqueta: string
-  icono: LucideIcon
-  tono: Tono
   valor: string
   de?: string
   pie?: React.ReactNode
   barra?: number
   href?: string
   onClick?: () => void
+  /** Solo un incumplimiento real (vencidos) pinta el valor en rojo */
+  alerta?: boolean
 }) {
-  const t = TONO[tono]
   const clase = cn(
-    'bg-card relative flex h-full flex-col gap-2 overflow-hidden rounded-xl border border-border/80 p-4 text-left shadow-[0_1px_2px_rgb(1_50_102/0.05)] sm:p-5 dark:shadow-none',
-    (href || onClick) && 'hover:border-primary/40 transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgb(1_50_102/0.35)] focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
+    'bg-card group flex h-full w-full flex-col px-4 py-4 text-left transition-colors duration-150 ease-out lg:px-5',
+    (href || onClick) && 'hover:bg-surface-subtle focus-visible:ring-ring cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset',
   )
   const contenido = (
     <>
-      <span className="flex items-start justify-between gap-2">
-        <span className="text-muted-foreground text-[13px] leading-snug font-medium">{etiqueta}</span>
-        <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', t.chip)}><Icono className="size-4" /></span>
+      <span className="flex items-center gap-2">
+        {alerta && <span aria-hidden className="bg-destructive size-2 shrink-0 rounded-full" />}
+        <span className="text-text-secondary min-w-0 flex-1 text-[13px] leading-4 font-medium">{etiqueta}</span>
+        {(href || onClick) && (
+          <ArrowRight aria-hidden className="text-muted-foreground group-hover:text-primary size-3.5 shrink-0 transition-colors" />
+        )}
       </span>
-      <span className="flex items-baseline gap-1.5">
-        <span className={cn('font-marca text-[30px] leading-none font-bold tabular-nums sm:text-[36px]', tono === 'gris' ? 'text-foreground' : t.texto)}>{valor}</span>
-        {de && <span className="text-muted-foreground text-[14px] tabular-nums">/ {de}</span>}
+      <span className="mt-2 flex items-baseline gap-1">
+        <span className={cn('text-[28px] leading-8 font-semibold tracking-[-0.01em] tabular-nums', alerta ? 'text-destructive' : 'text-foreground')}>{valor}</span>
+        {de && <span className="text-text-secondary text-sm leading-5 tabular-nums">/ {de}</span>}
       </span>
       {barra != null && (
-        <span className="bg-secondary block h-1.5 overflow-hidden rounded-full">
-          <span className="bg-success block h-full rounded-full" style={{ width: `${Math.min(Math.max(barra, 0), 100)}%` }} />
+        <span className="bg-muted mt-2 block h-1 overflow-hidden rounded-[2px]">
+          <span className="bg-primary block h-full rounded-[2px]" style={{ width: `${Math.min(Math.max(barra, 0), 100)}%` }} />
         </span>
       )}
-      {pie && <span className="text-muted-foreground mt-auto text-[12px] leading-snug">{pie}</span>}
+      {pie && <span className="text-muted-foreground mt-1.5 text-xs leading-4">{pie}</span>}
     </>
   )
   if (href) return <Link href={href} className={clase}>{contenido}</Link>
@@ -346,30 +341,27 @@ function Kpi({ etiqueta, icono: Icono, tono, valor, de, pie, barra, href, onClic
   return <div className={clase}>{contenido}</div>
 }
 
-function FilaAccion({ a }: { a: Accion }) {
+/** Fila de acción: punto de estado, título, meta, un badge y un botón */
+function FilaAccion({ a, primaria }: { a: Accion; primaria: boolean }) {
   const t = TONO[a.tono]
-  const Icono = a.icono
   return (
     <li>
       <Link
         href={a.href}
-        className="group hover:bg-secondary/50 focus-visible:bg-secondary/60 relative flex min-h-16 items-center gap-3 px-4 py-3 outline-none"
+        className="group hover:bg-surface-subtle focus-visible:ring-ring flex min-h-14 items-center gap-3 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset"
       >
-        <span aria-hidden className={cn('absolute inset-y-2.5 left-0 w-1 rounded-r-full', t.barra)} />
-        <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', t.chip)}><Icono className="size-5" /></span>
+        <span aria-hidden className={cn('mt-1.5 size-2 shrink-0 self-start rounded-full', t.punto)} />
         <span className="min-w-0 flex-1">
-          <span className="block text-[14px] leading-snug font-semibold">{a.titulo}</span>
-          <span className="text-muted-foreground line-clamp-2 block text-[12.5px] leading-snug">{a.detalle}</span>
+          <span className="block text-sm leading-5 font-semibold">{a.titulo}</span>
+          <span className="text-muted-foreground block text-xs leading-4">{a.detalle}</span>
         </span>
-        {a.etiqueta && (
-          <span className={cn('hidden shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold md:inline', t.chip)}>{a.etiqueta}</span>
-        )}
+        {a.etiqueta && <Badge variant={t.badge} className="hidden md:inline-flex">{a.etiqueta}</Badge>}
         <span
           className={cn(
-            'hidden h-9 min-w-24 shrink-0 items-center justify-center rounded-lg border px-4 text-[13px] font-semibold transition-colors sm:inline-flex',
-            a.primaria
-              ? 'border-primary bg-primary text-primary-foreground group-hover:bg-primary/90'
-              : 'text-primary border-border bg-card group-hover:border-primary/50',
+            'hidden h-8 min-w-20 shrink-0 items-center justify-center rounded-md border px-3 text-[13px] font-medium transition-colors sm:inline-flex',
+            primaria
+              ? 'border-primary bg-primary text-primary-foreground group-hover:bg-primary-hover'
+              : 'border-border-strong bg-card text-foreground group-hover:bg-surface-subtle',
           )}
         >
           {a.boton}

@@ -255,9 +255,9 @@ export function ChecklistRunner({
   }
 
   const OPCIONES: { key: Answer; label: string; icon: any; on: string }[] = [
-    { key: 'ok', label: 'Conforme', icon: Check, on: 'bg-success text-white border-success' },
-    { key: 'no', label: 'No conforme', icon: X, on: 'bg-destructive text-white border-destructive' },
-    { key: 'na', label: 'No aplica', icon: MinusCircle, on: 'bg-muted-foreground text-white border-muted-foreground' },
+    { key: 'ok', label: 'Conforme', icon: Check, on: 'bg-success-bg text-success-ink border-success font-semibold' },
+    { key: 'no', label: 'No conforme', icon: X, on: 'bg-danger-bg text-danger-ink border-destructive font-semibold' },
+    { key: 'na', label: 'No aplica', icon: MinusCircle, on: 'bg-neutral-bg text-neutral-ink border-border-strong font-semibold' },
   ]
 
   return (
@@ -310,7 +310,7 @@ export function ChecklistRunner({
             <Field label="Ubicación">
               <Button
                 variant="outline"
-                className={cn('h-10 w-full justify-start', gps && 'border-success/50 text-success')}
+                className={cn('h-10 w-full justify-start', gps && 'border-success-border text-success-ink')}
                 onClick={async () => {
                   setGpsBusy(true)
                   try {
@@ -332,7 +332,7 @@ export function ChecklistRunner({
 
           {/* ── Preguntas ─────────────────────────────────────────────── */}
           {!tplId ? (
-            <div className="border-border rounded-xl border border-dashed">
+            <div className="border-border rounded-lg border border-dashed">
               <EmptyState
                 icon={ClipboardCheck}
                 title="Elige una plantilla"
@@ -345,8 +345,8 @@ export function ChecklistRunner({
                 <div
                   key={q.id}
                   className={cn(
-                    'rounded-xl border p-3',
-                    answers[q.id] === 'no' ? 'border-destructive/40 bg-destructive/[0.04]' : 'border-border'
+                    'rounded-lg border p-3',
+                    answers[q.id] === 'no' ? 'border-danger-border bg-danger-bg/40' : 'border-border'
                   )}
                 >
                   <p className="mb-2 flex items-start gap-2 text-[13px] font-medium">
@@ -368,8 +368,8 @@ export function ChecklistRunner({
                             type="button"
                             onClick={() => setAnswers((a) => ({ ...a, [q.id]: o.key }))}
                             className={cn(
-                              'flex h-10 items-center justify-center gap-1.5 rounded-lg border text-[12px] font-medium transition-colors',
-                              on ? o.on : 'border-border hover:bg-secondary'
+                              'flex h-10 items-center justify-center gap-1.5 rounded-md border text-[13px] font-medium transition-colors max-lg:h-11',
+                              on ? o.on : 'border-border-strong bg-card hover:bg-surface-subtle'
                             )}
                           >
                             <o.icon className="size-3.5" />
@@ -416,7 +416,7 @@ export function ChecklistRunner({
                       />
                       <Button
                         variant={photos[q.id] ? 'outline' : 'default'}
-                        className={cn('h-10 flex-1', photos[q.id] && 'border-success/50 text-success')}
+                        className={cn('h-10 flex-1', photos[q.id] && 'border-success-border text-success-ink')}
                         loading={photoBusy === q.id}
                         onClick={() => fileRefs.current[q.id]?.click()}
                       >
@@ -433,7 +433,7 @@ export function ChecklistRunner({
           {/* ── Resumen ───────────────────────────────────────────────── */}
           {tplId && (
             <div className="space-y-3">
-              <div className="bg-muted/50 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl px-3.5 py-2.5 text-[12.5px]">
+              <div className="bg-surface-subtle border-border flex flex-wrap items-center gap-x-5 gap-y-2 rounded-md border px-3.5 py-2.5 text-[13px]">
                 <span>
                   <span className="text-muted-foreground">Respondidas </span>
                   <span className="font-semibold tabular-nums">{respondidasBool.length}/{boolQs.length}</span>
@@ -544,10 +544,7 @@ export function ChecklistTemplates({
 
           <ul className="max-h-[calc(var(--vh)_*_55)] space-y-2 overflow-y-auto">
             {(tpls.data ?? []).map((t: any) => (
-              <li key={t.id} className="border-border flex items-center gap-3 rounded-xl border p-3">
-                <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
-                  <ClipboardCheck className="size-4" />
-                </span>
+              <li key={t.id} className="border-border flex items-center gap-3 rounded-md border p-3">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-semibold">{t.name}</span>
                   <span className="text-muted-foreground block text-[12px]">
@@ -710,7 +707,7 @@ function TemplateEditor({
 
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-muted-foreground text-[12px] font-medium tracking-wide uppercase">
+            <p className="text-muted-foreground text-[12px] font-medium">
               Puntos de verificación ({qs.length})
             </p>
             <Button variant="outline" size="sm" onClick={addQ}>
@@ -742,7 +739,7 @@ function TemplateEditor({
                       <SelectItem value="photo">Foto</SelectItem>
                     </SelectContent>
                   </Select>
-                  <label className="bg-muted/40 flex h-9 cursor-pointer items-center justify-between rounded-lg px-2.5 text-[12px]">
+                  <label className="bg-surface-subtle flex h-9 cursor-pointer items-center justify-between rounded-lg px-2.5 text-[12px]">
                     Obligatorio
                     <Switch
                       checked={!!q.required}
@@ -757,7 +754,7 @@ function TemplateEditor({
               </li>
             ))}
             {!qs.length && (
-              <li className="text-muted-foreground border-border rounded-lg border border-dashed px-3 py-6 text-center text-[12.5px]">
+              <li className="text-muted-foreground border-border rounded-lg border border-dashed px-3 py-6 text-center text-[13px]">
                 Todavía no hay puntos. Agrega el primero.
               </li>
             )}
@@ -765,7 +762,7 @@ function TemplateEditor({
         </div>
 
         <DialogFooter>
-          <label className="mr-auto flex cursor-pointer items-center gap-2 text-[12.5px]">
+          <label className="mr-auto flex cursor-pointer items-center gap-2 text-[13px]">
             <Switch checked={active} onCheckedChange={setActive} />
             Plantilla activa
           </label>

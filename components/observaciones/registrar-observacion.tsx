@@ -128,7 +128,7 @@ export function RegistrarObservacion({ open, onClose, onDone }: { open: boolean;
               <Input value={v.prog} onChange={(e) => setV({ ...v, prog: e.target.value })} placeholder="956+131" inputMode="decimal" /></label>
             <label className="space-y-1"><span className="font-medium">Progresiva fin (si es lineal)</span>
               <Input value={v.progFin} onChange={(e) => setV({ ...v, progFin: e.target.value })} placeholder="956+180" inputMode="decimal" /></label>
-            {fuera && <p className="text-warning sm:col-span-2 text-[12px]">La progresiva está fuera del tramo elegido ({sec.code}); revísala antes de programar.</p>}
+            {fuera && <p className="text-warning-ink sm:col-span-2 text-xs">La progresiva está fuera del tramo elegido ({sec.code}); revísala antes de programar.</p>}
             <label className="space-y-1"><span className="font-medium">Categoría</span>
               <Select value={v.categoria || 'todas'} onValueChange={(x) => setV({ ...v, categoria: x === 'todas' ? '' : x })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -162,13 +162,13 @@ export function RegistrarObservacion({ open, onClose, onDone }: { open: boolean;
           </div>
           <label className="block space-y-1 text-[13px]"><span className="font-medium">Observación *</span>
             <Textarea rows={2} value={v.descripcion} onChange={(e) => setV({ ...v, descripcion: e.target.value })} placeholder="Ej.: placa sucia y poste despintado" /></label>
-          <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+          <div className="flex flex-wrap items-center gap-2 text-[13px]">
             <Button size="sm" variant="outline" onClick={() => setSubiendo(true)} disabled={fotos.length >= 3}><Camera className="size-3.5" />Adjuntar fotos ({fotos.length}/3)</Button>
             {fotos.length > 0 && <Button size="sm" variant="ghost" onClick={() => setFotos([])}>Quitar fotos</Button>}
             <span className="text-muted-foreground">Se sellan como las de la app; van como evidencia general del punto.</span>
           </div>
           <DialogFooter className="items-center">
-            {falta && <span className="text-muted-foreground mr-auto text-[12px]">{falta}</span>}
+            {falta && <span className="text-muted-foreground mr-auto text-xs">{falta}</span>}
             <Button variant="outline" onClick={onClose}>Cancelar</Button>
             <Button onClick={guardar} loading={guardando} disabled={!!falta}><Save className="size-4" />Guardar observación</Button>
           </DialogFooter>

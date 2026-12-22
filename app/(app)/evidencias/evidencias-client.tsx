@@ -14,6 +14,7 @@ import { EmptyState, Progresiva } from '@/components/shared/misc'
 import { ImageViewer } from '@/components/shared/image-viewer'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Checkbox, Tip } from '@/components/ui/primitives'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -344,7 +345,7 @@ export function EvidenciasClient() {
             Ordenar: {reciente ? 'más reciente' : 'más antiguo'}
           </Button>
           {puedeExportar ? (
-            <Button className="bg-success hover:bg-success/90 w-full text-white sm:ml-auto sm:w-auto" disabled={!visibles.length}
+            <Button className="w-full sm:ml-auto sm:w-auto" disabled={!visibles.length}
               onClick={() => setExportar(true)}>
               <Download className="size-4" />
               Exportar ZIP
@@ -514,8 +515,8 @@ function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => v
     <button
       onClick={onClick}
       className={cn(
-        'inline-flex min-h-11 items-center gap-1 rounded-lg border px-3 text-[13px] font-medium transition-all lg:min-h-8 lg:text-[12.5px]',
-        activo ? 'border-success bg-success text-white' : 'border-border bg-card hover:border-success/40'
+        'inline-flex min-h-11 items-center gap-1 rounded-md border px-3 text-[13px] font-medium transition-colors duration-150 lg:min-h-8',
+        activo ? 'border-primary bg-info-bg text-primary' : 'border-border-strong bg-card text-text-secondary hover:bg-surface-subtle'
       )}
     >
       {children}
@@ -527,7 +528,7 @@ function CampoFecha({ etiqueta, valor, min, max, alCambiar }: {
   etiqueta: string; valor: string; min?: string; max?: string; alCambiar: (v: string) => void
 }) {
   return (
-    <label className="bg-card flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-border px-3 py-1.5">
+    <label className="bg-card flex min-h-11 min-w-0 items-center gap-2 rounded-md border border-border-strong px-3 py-1.5">
       <CalendarDays className="text-muted-foreground size-4" />
       <span className="flex min-w-0 flex-col">
         <span className="text-muted-foreground text-[12px] leading-tight">{etiqueta}</span>
@@ -537,7 +538,7 @@ function CampoFecha({ etiqueta, valor, min, max, alCambiar }: {
           min={min}
           max={max}
           onChange={(e) => e.target.value && alCambiar(e.target.value)}
-          className="w-full min-w-0 bg-transparent text-[13px] font-semibold outline-none"
+          className="w-full min-w-0 bg-transparent text-[13px] font-medium tabular-nums outline-none"
         />
       </span>
     </label>
@@ -548,17 +549,17 @@ function Etapas({ a, d, dp, g }: { a: number; d: number; dp: number; g: number }
   // Solo generales: «General: N foto(s)», sin contadores en cero (OBS 6)
   if (a + d + dp === 0 && g > 0) {
     return (
-      <span className="flex items-center gap-1 text-[12px] font-semibold tabular-nums">
-        <span className="bg-secondary text-foreground rounded px-1.5 py-0.5">General: {g} {g === 1 ? 'foto' : 'fotos'}</span>
+      <span className="flex items-center gap-1">
+        <Badge variant="neutral">General: {g} {g === 1 ? 'foto' : 'fotos'}</Badge>
       </span>
     )
   }
   return (
-    <span className="flex items-center gap-1 text-[12px] font-semibold tabular-nums">
-      <span className="bg-warning/15 text-warning rounded px-1.5 py-0.5">A {a}</span>
-      <span className="bg-success/15 text-success rounded px-1.5 py-0.5">D {d}</span>
-      <span className="bg-destructive/12 text-destructive rounded px-1.5 py-0.5">DP {dp}</span>
-      {g > 0 && <span className="bg-secondary text-foreground rounded px-1.5 py-0.5">General {g}</span>}
+    <span className="flex items-center gap-1">
+      <Badge variant="neutral" title="Antes">A {a}</Badge>
+      <Badge variant="neutral" title="Durante">D {d}</Badge>
+      <Badge variant="neutral" title="Después">DP {dp}</Badge>
+      {g > 0 && <Badge variant="neutral">General {g}</Badge>}
     </span>
   )
 }
@@ -570,11 +571,11 @@ function Bloque({ icono: Icono, titulo, etiqueta, resumen, etapas: e, abierto, a
 }) {
   return (
     <Card className="overflow-hidden">
-      <button onClick={alAlternar} aria-expanded={abierto} className="bg-primary flex min-h-11 w-full items-center gap-2 px-4 py-2.5 text-left text-white">
-        <Icono className="size-4" />
-        <span className="flex-1 text-[13.5px] font-semibold">{titulo}</span>
-        <span className="hidden text-[12px] opacity-80 sm:inline">{etiqueta}</span>
-        <ChevronDown className={cn('size-4 transition-transform', !abierto && '-rotate-90')} />
+      <button onClick={alAlternar} aria-expanded={abierto} className="bg-surface-subtle hover:bg-muted focus-visible:ring-ring flex min-h-11 w-full items-center gap-2 border-b border-border px-4 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset">
+        <Icono className="text-muted-foreground size-4" />
+        <span className="flex-1 text-sm font-semibold">{titulo}</span>
+        <span className="text-muted-foreground hidden text-[12px] sm:inline">{etiqueta}</span>
+        <ChevronDown className={cn('text-muted-foreground size-4 transition-transform', !abierto && '-rotate-90')} />
       </button>
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2 text-[12px]">
         <span className="text-muted-foreground flex items-center gap-1"><ListChecks className="size-3.5" />{etiqueta}</span>
@@ -593,7 +594,7 @@ function Fila({ titulo, detalle, fotos, url, alAbrir }: {
   return (
     <div className="flex flex-wrap items-center gap-3 px-4 py-3">
       <div className="min-w-0 flex-1 basis-64">
-        <p className="line-clamp-2 text-[13.5px] leading-snug font-semibold sm:truncate">{titulo}</p>
+        <p className="line-clamp-2 text-sm leading-snug font-semibold sm:truncate">{titulo}</p>
         <p className="text-muted-foreground flex flex-wrap items-center gap-x-2.5 text-[12px]">{detalle}</p>
         <div className="mt-1.5"><Etapas {...e} /></div>
       </div>
@@ -638,13 +639,13 @@ function Galeria({ titulo, fotos, i, alCerrar, alMover }: {
   })
   const etapa = { antes: 'Antes', durante: 'Durante', despues: 'Después' }[f.phase as string] ?? 'General'
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black/90 backdrop-blur-sm">
-      <div className="flex items-start gap-3 px-4 py-3 text-white">
+    <div className="fixed inset-0 z-50 flex flex-col bg-black/90">
+      <div className="bg-card text-foreground flex items-start gap-3 border-b border-border px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold">{titulo} · {etapa}</p>
-          <p className="flex flex-wrap items-center gap-x-3 text-[12px] text-white/70">
+          <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-[12px]">
             {f.section_name && <span>{f.section_name}</span>}
-            <Progresiva from={f.progresiva_m} className="text-[12px] text-white/70" />
+            <Progresiva from={f.progresiva_m} className="text-muted-foreground text-[12px]" />
             <span className="flex items-center gap-1" title="Fecha de captura"><Clock className="size-3" />Captura {fmtDateTime(f.taken_at)}</span>
             {f.cargada_at && Math.abs(new Date(f.cargada_at).getTime() - new Date(f.taken_at ?? f.cargada_at).getTime()) > 60_000 && (
               <span title="Cuándo se cargó al sistema">Carga {fmtDateTime(f.cargada_at)}</span>
@@ -656,21 +657,21 @@ function Galeria({ titulo, fotos, i, alCerrar, alMover }: {
             {f.lat != null && (
               <span className="flex items-center gap-1"><MapPin className="size-3" />{Number(f.lat).toFixed(5)}, {Number(f.lng).toFixed(5)}</span>
             )}
-            {f.revision === 'observada' && <span className="text-red-300">Observada por COVINCA{f.revision_nota ? `: ${f.revision_nota}` : ''}</span>}
-            <span>{i + 1} de {fotos.length}</span>
+            {f.revision === 'observada' && <span className="text-observado-ink font-medium">Observada por COVINCA{f.revision_nota ? `: ${f.revision_nota}` : ''}</span>}
+            <span className="tabular-nums">{i + 1} de {fotos.length}</span>
           </p>
         </div>
-        <Button variant="ghost" size="icon" onClick={alCerrar} aria-label="Cerrar"><X className="size-5 text-white" /></Button>
+        <Button variant="ghost" size="icon" onClick={alCerrar} aria-label="Cerrar"><X className="size-5" /></Button>
       </div>
-      <div className="relative mx-4 mb-4 flex min-h-0 flex-1 items-center gap-2">
-        <Button variant="ghost" size="icon" disabled={i === 0} onClick={() => alMover(i - 1)} aria-label="Anterior">
+      <div className="relative mx-4 my-4 flex min-h-0 flex-1 items-center gap-2">
+        <Button variant="ghost" size="icon" className="hover:bg-white/10" disabled={i === 0} onClick={() => alMover(i - 1)} aria-label="Anterior">
           <ChevronLeft className="size-6 text-white" />
         </Button>
         {/* La foto ocupa el alto disponible: los controles (zoom y descarga) quedan a la vista */}
         <div className="relative h-full min-h-0 flex-1">
           {url.data && <ImageViewer src={url.data} alt={titulo} descargar={`SIGOV_evidencia_${f.id}.webp`} className="absolute inset-0" />}
         </div>
-        <Button variant="ghost" size="icon" disabled={i >= fotos.length - 1} onClick={() => alMover(i + 1)} aria-label="Siguiente">
+        <Button variant="ghost" size="icon" className="hover:bg-white/10" disabled={i >= fotos.length - 1} onClick={() => alMover(i + 1)} aria-label="Siguiente">
           <ChevronRight className="size-6 text-white" />
         </Button>
       </div>
@@ -774,7 +775,7 @@ function DialogoDeExportacion({ fotos, desde, hasta, origen, pcis, cuadrilla, se
         <DialogTitle>Exportar evidencias</DialogTitle>
         <DialogDescription>Un ZIP con las fotos filtradas, en la estructura de carpetas para COVINCA.</DialogDescription>
 
-        <section className="bg-muted/40 space-y-1 rounded-lg p-3 text-[12.5px]">
+        <section className="bg-muted/40 space-y-1 rounded-lg p-3 text-[13px]">
           <p className="mb-1 font-semibold">Resumen de filtro aplicado</p>
           <p>Fecha inicio: <strong>{fmtDate(desde)}</strong></p>
           <p>Fecha fin: <strong>{fmtDate(hasta)}</strong></p>
@@ -819,7 +820,7 @@ function DialogoDeExportacion({ fotos, desde, hasta, origen, pcis, cuadrilla, se
         </section>
 
         {rutas.length > 1500 && !ocupado && (
-          <p className="text-warning text-[12px]">
+          <p className="text-warning-ink text-[12px]">
             Son muchas fotos: el navegador arma el ZIP en memoria. Si falla, exporta por menos días o por PCI.
           </p>
         )}
@@ -827,15 +828,15 @@ function DialogoDeExportacion({ fotos, desde, hasta, origen, pcis, cuadrilla, se
         {ocupado && avance && (
           <div className="space-y-1">
             <p className="text-[12px]">{avance.paso} {avance.total > 1 && `· ${avance.hechos} de ${avance.total}`}</p>
-            <div className="bg-secondary h-1.5 overflow-hidden rounded-full">
-              <div className="bg-success h-full transition-all" style={{ width: `${(avance.hechos / Math.max(avance.total, 1)) * 100}%` }} />
+            <div className="bg-muted h-1.5 overflow-hidden rounded-full">
+              <div className="bg-primary h-full transition-[width]" style={{ width: `${(avance.hechos / Math.max(avance.total, 1)) * 100}%` }} />
             </div>
           </div>
         )}
 
         <div className="flex gap-2 pt-1">
           <Button variant="outline" className="flex-1" onClick={alCerrar} disabled={ocupado}>Cancelar</Button>
-          <Button className="bg-success hover:bg-success/90 flex-1 text-white" onClick={exportar} loading={ocupado} disabled={!rutas.length}>
+          <Button className="flex-1" onClick={exportar} loading={ocupado} disabled={!rutas.length}>
             <Download className="size-4" />
             Exportar ZIP
           </Button>

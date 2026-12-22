@@ -29,15 +29,15 @@ import { totalesPorUnidad, type FilaAvanceUnidad } from '@/lib/avance-unidad'
  * aún no se envió y lo enviado no está validado: ninguno cuenta como validado.
  */
 const ESTADO_PARTE: Record<string, { label: string; className: string }> = {
-  borrador:  { label: 'Borrador · sin enviar', className: 'bg-secondary text-muted-foreground border-border' },
-  enviado:   { label: 'Enviado · por validar', className: 'bg-warning/15 text-warning border-warning/35' },
-  observado: { label: 'Observado · por corregir', className: 'bg-destructive/10 text-destructive border-destructive/30' },
-  validado:  { label: 'Validado', className: 'bg-success/12 text-success border-success/30' },
+  borrador:  { label: 'Borrador · sin enviar', className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
+  enviado:   { label: 'Enviado · por validar', className: 'border-info-border bg-info-bg text-info-ink' },
+  observado: { label: 'Observado · por corregir', className: 'border-observado-border bg-observado-bg text-observado-ink' },
+  validado:  { label: 'Validado', className: 'border-success-border bg-success-bg text-success-ink' },
 }
 
 const MiniMap = dynamic(() => import('@/components/dashboard/mini-map').then((m) => m.MiniMap), {
   ssr: false,
-  loading: () => <div className="skeleton h-[320px] rounded-xl" />,
+  loading: () => <div className="skeleton h-[320px] rounded-lg" />,
 })
 
 /**
@@ -53,11 +53,11 @@ const MiniMap = dynamic(() => import('@/components/dashboard/mini-map').then((m)
 
 // ── Cómo se dice cada estado de cuadrilla en la tabla ─────────────────────
 const ESTADO_CUADRILLA: Record<string, { label: string; className: string }> = {
-  culminada:    { label: 'Culminada',    className: 'bg-success/12 text-success border-success/30' },
-  en_ejecucion: { label: 'En ejecución', className: 'bg-info/12 text-info border-info/30' },
-  con_retraso:  { label: 'Con retraso',  className: 'bg-warning/15 text-warning border-warning/35' },
-  normal:       { label: 'En plazo',     className: 'bg-secondary text-muted-foreground border-border' },
-  sin_programa: { label: 'Sin programa', className: 'bg-secondary text-muted-foreground border-border' },
+  culminada:    { label: 'Culminada',    className: 'border-success-border bg-success-bg text-success-ink' },
+  en_ejecucion: { label: 'En ejecución', className: 'border-info-border bg-info-bg text-info-ink' },
+  con_retraso:  { label: 'Con retraso',  className: 'border-warning-border bg-warning-bg text-warning-ink' },
+  normal:       { label: 'En plazo',     className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
+  sin_programa: { label: 'Sin programa', className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
 }
 
 interface FilaCuadrilla {
@@ -179,17 +179,16 @@ export function SupervisorDashboard() {
         {/* ═══ Ámbito: todas o una cuadrilla (CP-04) ═══════════════════ */}
         {todas.length > 1 && (
           <div role="tablist" aria-label="Cuadrilla" className="flex flex-wrap items-center gap-2">
-            <span className="text-muted-foreground text-[12.5px]">Ver:</span>
+            <span className="text-muted-foreground text-xs">Ver:</span>
             {[{ crew_id: '', name: 'Todas mis cuadrillas', code: '', color: null as string | null }, ...todas].map((c) => (
               <button
                 key={c.crew_id || 'todas'}
                 role="tab"
                 aria-selected={crewSel === c.crew_id}
                 onClick={() => setCrewSel(c.crew_id)}
-                className={cn('flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors sm:min-h-8 sm:px-3 sm:text-[12.5px]',
-                  crewSel === c.crew_id ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-secondary')}
+                className={cn('flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-[13px] font-medium transition-colors sm:min-h-8',
+                  crewSel === c.crew_id ? 'border-primary bg-info-bg text-primary font-semibold' : 'border-border-strong bg-card text-text-secondary hover:bg-surface-subtle')}
               >
-                {c.crew_id && <span className="size-2 rounded-full" style={{ background: c.color ?? 'var(--primary)' }} />}
                 {c.code || c.name}
               </button>
             ))}
@@ -197,9 +196,9 @@ export function SupervisorDashboard() {
         )}
         {/* R7-SUP-01: sin cuadrillas, se dice; el contrato es solo referencia */}
         {!resumen.isLoading && !cuadrillas.isLoading && todas.length === 0 && (
-          <div className="border-warning/40 bg-warning/8 rounded-xl border px-4 py-3" data-sin-cuadrillas>
-            <p className="text-[13.5px] font-semibold">Sin cuadrillas asignadas</p>
-            <p className="text-muted-foreground text-[12.5px]">
+          <div className="border-l-warning bg-warning-bg rounded-md border-l-[3px] px-4 py-3" data-sin-cuadrillas>
+            <p className="text-[13px] font-semibold">Sin cuadrillas asignadas</p>
+            <p className="text-muted-foreground text-xs">
               No tienes cuadrillas a tu cargo en {service.name}: no tienes programación ni pendientes de PCI propios.
               Pide al Residente o al Administrador que te asigne una cuadrilla.
               {pciAlcance ? ` Como referencia, el contrato tiene ${fmtNumber(pciAlcance.total_contrato)} ítems de PCI vencidos o por vencer en 7 días.` : ''}
@@ -222,7 +221,8 @@ export function SupervisorDashboard() {
               {Array.from({ length: 6 }).map((_, i) => <SkeletonKpi key={i} />)}
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 2xl:grid-cols-6">
+            <div className="border-border overflow-hidden rounded-md border">
+            <div className="bg-border grid grid-cols-2 gap-px sm:grid-cols-3 2xl:grid-cols-6 [&>*]:bg-card">
               <Cifra etiqueta="Cuadrillas" icono={Users} tono="azul" valor={Number(r?.cuadrillas ?? 0)} pie={elegida ? `elegida: ${elegida.code}` : 'a tu cargo'} />
               <Cifra etiqueta="Actividades asignadas" icono={CalendarRange} tono="azul" valor={Number(r?.asignadas ?? 0)} pie="en la semana" href="/programacion" />
               <Cifra etiqueta="En ejecución" icono={Hammer} tono="azul" valor={Number(r?.en_ejecucion ?? 0)} pie="empezadas y sin cerrar" />
@@ -242,6 +242,7 @@ export function SupervisorDashboard() {
                 href="/materiales"
               />
             </div>
+            </div>
           )}
         </section>
 
@@ -249,8 +250,8 @@ export function SupervisorDashboard() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card>
             <CardHeader className="pb-1">
-              <CardTitle className="text-[15px]">Avance de la programación</CardTitle>
-              <CardDescription className="text-[12px]">Semana {String(semana.numero).padStart(2, '0')} · {semana.etiqueta}</CardDescription>
+              <CardTitle className="text-sm">Avance de la programación</CardTitle>
+              <CardDescription className="text-xs">Semana {String(semana.numero).padStart(2, '0')} · {semana.etiqueta}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-row items-center gap-4 pb-5 lg:flex-col">
               {resumen.isLoading ? (
@@ -275,8 +276,8 @@ export function SupervisorDashboard() {
 
           <Card>
             <CardHeader className="pb-1">
-              <CardTitle className="text-[15px]">Estado de los PCI</CardTitle>
-              <CardDescription className="text-[12px]">
+              <CardTitle className="text-sm">Estado de los PCI</CardTitle>
+              <CardDescription className="text-xs">
                 {resumen.isLoading
                   ? 'Ítems de tus cuadrillas'
                   : `${fmtNumber(r?.pcis_abiertos ?? 0)} PCI abiertos · cifras por ítem`}
@@ -306,8 +307,8 @@ export function SupervisorDashboard() {
           <Card>
             <CardHeader className="flex-row items-start gap-2 pb-1">
               <div className="min-w-0">
-                <CardTitle className="text-[15px]">Solicitudes de materiales</CardTitle>
-                <CardDescription className="text-[12px]">Pedidos de tus cuadrillas</CardDescription>
+                <CardTitle className="text-sm">Solicitudes de materiales</CardTitle>
+                <CardDescription className="text-xs">Pedidos de tus cuadrillas</CardDescription>
               </div>
               <CardAction className="ml-auto shrink-0">
                 <Button variant="outline" size="sm" asChild>
@@ -329,11 +330,11 @@ export function SupervisorDashboard() {
                   { label: 'Entregadas', value: Number(materiales.entregadas ?? 0), color: 'var(--success)' },
                 ].map((f) => (
                   <div key={f.label} className="flex items-center justify-between gap-3">
-                    <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-[12.5px]">
+                    <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
                       <span className="size-2 shrink-0 rounded-full" style={{ background: f.color }} />
                       <span className="truncate">{f.label}</span>
                     </span>
-                    <span className="shrink-0 text-[15px] font-bold tabular-nums">{fmtNumber(f.value)}</span>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums">{fmtNumber(f.value)}</span>
                   </div>
                 ))
               )}
@@ -349,8 +350,8 @@ export function SupervisorDashboard() {
             <Card className="overflow-hidden xl:col-span-2">
               <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <CardTitle className="text-[15px]">Mapa de ejecución</CardTitle>
-                  <CardDescription className="text-[12px]">
+                  <CardTitle className="text-sm">Mapa de ejecución</CardTitle>
+                  <CardDescription className="text-xs">
                     Dónde está trabajando cada cuadrilla esta semana
                   </CardDescription>
                 </div>
@@ -371,17 +372,17 @@ export function SupervisorDashboard() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-[15px]">Últimas actividades reportadas</CardTitle>
-              <CardDescription className="text-[12px]">En vivo desde tus cuadrillas · cada metrado con el estado de su parte</CardDescription>
+              <CardTitle className="text-sm">Últimas actividades reportadas</CardTitle>
+              <CardDescription className="text-xs">En vivo desde tus cuadrillas · cada metrado con el estado de su parte</CardDescription>
             </CardHeader>
             <CardContent className="max-h-[420px] overflow-y-auto px-3 pb-3 lg:max-h-[520px]">
               {/* Totales de la semana por unidad: lo registrado no es lo validado */}
               {!!metrado.data?.length && (
-                <div className="mb-2 overflow-x-auto rounded-lg border border-border">
-                  <table className="w-full text-[12px] tabular-nums">
-                    <caption className="text-muted-foreground px-2 pt-1.5 text-left text-[12px] font-semibold">Metrado de la semana por unidad</caption>
+                <div className="mb-2 overflow-x-auto rounded-md border border-border">
+                  <table className="w-full text-xs tabular-nums">
+                    <caption className="text-muted-foreground px-2 pt-1.5 text-left text-xs font-semibold">Metrado de la semana por unidad</caption>
                     <thead>
-                      <tr className="text-muted-foreground">
+                      <tr className="bg-surface-subtle text-text-secondary [&_th]:font-semibold">
                         <th className="px-2 py-1 text-left font-medium">Unidad</th>
                         <th className="px-2 py-1 text-right font-medium whitespace-nowrap">Registrado</th>
                         <th className="px-2 py-1 text-right font-medium whitespace-nowrap">Por validar</th>
@@ -393,10 +394,10 @@ export function SupervisorDashboard() {
                         <tr key={t.unidad}>
                           <td className="px-2 py-1 font-semibold">{t.unidad}</td>
                           <td className="px-2 py-1 text-right" title={t.borrador > 0 ? `${fmtMetrado(t.borrador)} ${t.unidad} en borrador` : undefined}>
-                            {fmtMetrado(t.registrado)}{t.borrador > 0 && <span className="text-muted-foreground block text-[12px]">borrador {fmtMetrado(t.borrador)}</span>}
+                            {fmtMetrado(t.registrado)}{t.borrador > 0 && <span className="text-muted-foreground block text-xs">borrador {fmtMetrado(t.borrador)}</span>}
                           </td>
                           <td className="px-2 py-1 text-right">{fmtMetrado(t.por_validar + t.observado)}</td>
-                          <td className="text-success px-2 py-1 text-right font-semibold">{fmtMetrado(t.validado)}</td>
+                          <td className="px-2 py-1 text-right font-semibold">{fmtMetrado(t.validado)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -413,27 +414,23 @@ export function SupervisorDashboard() {
                   className="py-8"
                 />
               ) : (
-                <ul className="space-y-0.5">
+                <ul className="divide-y divide-border">
                   {ultimas.data.map((e) => (
                     <li
                       key={e.id}
-                      className="hover:bg-secondary/60 flex items-start gap-3 rounded-lg px-2 py-2.5 transition-colors"
+                      className="flex items-start gap-3 px-2 py-2.5"
                     >
-                      <span
-                        className="mt-1.5 size-2 shrink-0 rounded-full"
-                        style={{ background: e.crew_color ?? 'var(--primary)' }}
-                      />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] font-medium">{e.activity_name ?? 'Actividad'}</p>
-                        <p className="text-muted-foreground flex items-center gap-1 truncate text-[12px]">
+                        <p className="text-muted-foreground flex items-center gap-1 truncate text-xs">
                           <MapPin className="size-3 shrink-0" />
                           {e.progresiva}
                         </p>
-                        <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px]">
+                        <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
                           <Clock className="size-3" />
                           {fmtRelative(e.reportado_en)} · {e.crew_name ?? '—'}
                           {e.evidencias > 0 && (
-                            <span className="text-success flex items-center gap-0.5">
+                            <span className="flex items-center gap-0.5">
                               <Camera className="size-3" />
                               {e.evidencias}
                             </span>
@@ -441,12 +438,12 @@ export function SupervisorDashboard() {
                         </p>
                       </div>
                       <span className="shrink-0 text-right">
-                        <span className="block text-[13px] font-bold tabular-nums">
+                        <span className="block text-[13px] font-semibold tabular-nums">
                           {fmtMetrado(e.cantidad ?? 0)}
                         </span>
-                        <span className="text-muted-foreground block text-[12px]">{e.unidad ?? ''}</span>
+                        <span className="text-muted-foreground block text-xs">{e.unidad ?? ''}</span>
                         {e.estado && (
-                          <Badge variant="outline" className={cn('mt-0.5 h-auto px-1.5 py-0 text-[12px] whitespace-nowrap', ESTADO_PARTE[e.estado]?.className)}>
+                          <Badge variant="outline" className={cn('mt-0.5 h-auto px-1.5 py-0 text-xs whitespace-nowrap', ESTADO_PARTE[e.estado]?.className)}>
                             {ESTADO_PARTE[e.estado]?.label ?? e.estado}
                           </Badge>
                         )}
@@ -476,18 +473,14 @@ function Mini({
   value: number
   tone?: 'info' | 'warning' | 'danger' | 'success'
 }) {
-  const color = {
-    info: 'text-info',
-    warning: 'text-warning',
-    danger: 'text-destructive',
-    success: 'text-success',
-  }
+  // Cifras en el color del texto; solo un incumplimiento real (vencidos) va en rojo
+  const alerta = tone === 'danger' && value > 0
   return (
-    <div className="bg-secondary/50 flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 min-[420px]:block min-[420px]:px-2 min-[420px]:py-2">
-      <span className={cn('order-2 block text-[16px] font-bold tabular-nums', tone && color[tone])}>
+    <div className="border-border flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 min-[420px]:block min-[420px]:px-2 min-[420px]:py-2">
+      <span className={cn('order-2 block text-base font-semibold tabular-nums', alerta ? 'text-destructive' : 'text-foreground')}>
         {fmtNumber(value)}
       </span>
-      <span className="text-muted-foreground block text-[12px] leading-tight">{label}</span>
+      <span className="text-muted-foreground block text-xs leading-tight">{label}</span>
     </div>
   )
 }
@@ -506,8 +499,8 @@ function TablaCuadrillas({
     <Card>
       <CardHeader className="flex-col gap-3 pb-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <CardTitle className="text-[15px]">Cuadrillas a cargo</CardTitle>
-          <CardDescription className="text-[12px]">Avance del {semana}</CardDescription>
+          <CardTitle className="text-sm">Cuadrillas a cargo</CardTitle>
+          <CardDescription className="text-xs">Avance del {semana}</CardDescription>
         </div>
         <CardAction className="ml-0 shrink-0 sm:ml-auto">
           <Button variant="outline" size="sm" asChild>
@@ -535,22 +528,21 @@ function TablaCuadrillas({
             {filas.map((c) => {
               const estado = ESTADO_CUADRILLA[c.estado] ?? ESTADO_CUADRILLA.normal
               return (
-                <li key={c.crew_id} className="rounded-xl border border-border p-3">
+                <li key={c.crew_id} className="rounded-md border border-border p-3">
                   <div className="flex items-start gap-2.5">
-                    <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: c.color ?? 'var(--primary)' }} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14px] font-semibold">{c.code} <span className="text-muted-foreground font-normal">· {c.name}</span></p>
-                      <p className="text-muted-foreground truncate text-[12px]">{c.leader_name ?? 'Sin jefe asignado'}</p>
+                      <p className="truncate text-sm font-semibold">{c.code} <span className="text-muted-foreground font-normal">· {c.name}</span></p>
+                      <p className="text-muted-foreground truncate text-xs">{c.leader_name ?? 'Sin jefe asignado'}</p>
                     </div>
-                    <Badge variant="outline" className={cn('shrink-0 text-[12px]', estado.className)}>{estado.label}</Badge>
+                    <Badge variant="outline" className={cn('shrink-0 text-xs', estado.className)}>{estado.label}</Badge>
                   </div>
                   <div className="mt-2.5 flex items-center gap-3">
                     <ProgressBar value={Number(c.avance)} className="min-w-0 flex-1" />
                   </div>
-                  <p className="text-muted-foreground mt-1.5 flex items-center justify-between gap-2 text-[12px]">
+                  <p className="text-muted-foreground mt-1.5 flex items-center justify-between gap-2 text-xs">
                     <span><strong className="text-foreground tabular-nums">{fmtNumber(c.ejecutadas)}</strong> / {fmtNumber(c.actividades)} actividades</span>
                     {c.pci_abiertos > 0 ? (
-                      <Link href="/pci" className="text-warning inline-flex min-h-11 items-center font-semibold">{fmtNumber(c.pci_abiertos)} ítems PCI abiertos</Link>
+                      <Link href="/pci" className="text-primary inline-flex min-h-11 items-center font-medium">{fmtNumber(c.pci_abiertos)} ítems PCI abiertos</Link>
                     ) : <span>0 ítems PCI abiertos</span>}
                   </p>
                 </li>
@@ -560,7 +552,7 @@ function TablaCuadrillas({
           <div className="hidden overflow-x-auto lg:block">
             <table className="w-full min-w-[720px] text-[13px]">
               <thead>
-                <tr className="text-muted-foreground border-b border-border text-left text-[12px] uppercase tracking-wide">
+                <tr className="bg-surface-subtle text-text-secondary border-b border-border text-left text-xs [&_th]:font-semibold">
                   <th className="px-4 py-2 font-medium">Cuadrilla</th>
                   <th className="px-3 py-2 font-medium">Jefe</th>
                   <th className="px-3 py-2 text-right font-medium">Actividades</th>
@@ -573,16 +565,12 @@ function TablaCuadrillas({
                 {filas.map((c) => {
                   const estado = ESTADO_CUADRILLA[c.estado] ?? ESTADO_CUADRILLA.normal
                   return (
-                    <tr key={c.crew_id} className="hover:bg-secondary/40 border-b border-border/60 last:border-0">
+                    <tr key={c.crew_id} className="hover:bg-surface-subtle border-b border-border last:border-0">
                       <td className="px-4 py-2.5">
                         <span className="flex min-w-0 items-center gap-2">
-                          <span
-                            className="size-2.5 shrink-0 rounded-full"
-                            style={{ background: c.color ?? 'var(--primary)' }}
-                          />
                           <span className="min-w-0">
                             <span className="block truncate font-medium">{c.name}</span>
-                            <span className="text-muted-foreground block text-[12px]">{c.code}</span>
+                            <span className="text-muted-foreground block text-xs">{c.code}</span>
                           </span>
                         </span>
                       </td>
@@ -597,7 +585,7 @@ function TablaCuadrillas({
                       </td>
                       <td className="px-3 py-2.5 text-right tabular-nums">
                         {c.pci_abiertos > 0 ? (
-                          <Link href="/pci" className="text-warning font-semibold hover:underline">
+                          <Link href="/pci" className="text-primary font-medium hover:underline">
                             {fmtNumber(c.pci_abiertos)}
                           </Link>
                         ) : (
@@ -681,8 +669,7 @@ function AlertasDelSupervisor({
 
   if (!alertas.length) {
     return (
-      <div className="bg-success/8 border-success/25 flex items-center gap-3 rounded-xl border px-4 py-3">
-        <ShieldCheck className="text-success size-5 shrink-0" />
+      <div className="border-l-success bg-success-bg rounded-md border-l-[3px] px-4 py-3">
         <p className="text-[13px] font-medium">
           Ninguna alerta abierta en tus cuadrillas esta semana.
         </p>
@@ -691,34 +678,32 @@ function AlertasDelSupervisor({
   }
 
   const tonos = {
-    danger: 'bg-destructive/8 border-destructive/25 text-destructive',
-    warning: 'bg-warning/10 border-warning/30 text-warning',
-    info: 'bg-info/8 border-info/25 text-info',
+    danger: 'bg-danger-bg border-l-destructive',
+    warning: 'bg-warning-bg border-l-warning',
+    info: 'bg-info-bg border-l-primary',
   }
 
   return (
     <section aria-label="Alertas y notificaciones">
-      <h2 className="text-muted-foreground mb-2 text-[12px] font-semibold uppercase tracking-wide">
+      <h2 className="text-foreground mb-3 text-base leading-6 font-semibold">
         Alertas y notificaciones
       </h2>
-      <div className="stagger grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
         {alertas.map((a) => (
           <Link
             key={a.title}
             href={a.href}
             className={cn(
-              'group flex min-w-0 items-center gap-3 rounded-xl border px-3.5 py-3 transition-all hover:shadow-sm sm:px-4',
+              'group flex min-w-0 items-center gap-3 rounded-md border-l-[3px] px-4 py-3 transition-colors',
               tonos[a.tone]
             )}
           >
-            <a.icon className="size-5 shrink-0" />
             <div className="min-w-0 flex-1">
-              <p className="text-foreground text-[13px] font-semibold leading-snug">{a.title}</p>
-              <p className="text-muted-foreground truncate text-[12px]">{a.body}</p>
+              <p className="text-foreground text-sm leading-5 font-semibold">{a.title}</p>
+              <p className="text-text-secondary line-clamp-2 text-xs leading-4">{a.body}</p>
             </div>
-            <span className="flex shrink-0 items-center gap-1 text-[12px] font-semibold">
-              <span className="hidden sm:inline">{a.cta}</span>
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+            <span className="border-border-strong bg-card text-foreground group-hover:bg-surface-subtle inline-flex h-8 shrink-0 items-center rounded-md border px-3 text-[13px] font-medium transition-colors">
+              {a.cta}
             </span>
           </Link>
         ))}
@@ -729,29 +714,23 @@ function AlertasDelSupervisor({
 
 // ═══════════════════════════════════════════════════════════════════════════
 type TonoCifra = 'azul' | 'verde' | 'ambar' | 'rojo' | 'gris'
-const TONO_CIFRA: Record<TonoCifra, { chip: string; texto: string }> = {
-  azul: { chip: 'bg-primary/10 text-primary', texto: 'text-primary' },
-  verde: { chip: 'bg-success/12 text-success', texto: 'text-success' },
-  ambar: { chip: 'bg-warning/15 text-warning', texto: 'text-warning' },
-  rojo: { chip: 'bg-destructive/10 text-destructive', texto: 'text-destructive' },
-  gris: { chip: 'bg-secondary text-muted-foreground', texto: 'text-foreground' },
-}
-
 /** Cifra compacta (mismo estilo que el Resumen del Inicio): dos por fila en el celular */
 function Cifra({ etiqueta, icono: Icono, tono, valor, pie, href }: {
   etiqueta: string; icono: React.ComponentType<{ className?: string }>; tono: TonoCifra; valor: number; pie?: string; href?: string
 }) {
-  const t = TONO_CIFRA[tono]
-  const clase = cn('bg-card flex h-full flex-col gap-1.5 rounded-xl border border-border p-3 sm:p-4',
-    href && 'hover:border-primary/40 transition-colors hover:shadow-sm')
+  // Celda de la franja (mismo estilo que StatCard): sin burbuja; solo el rojo es dato
+  const alerta = tono === 'rojo'
+  const clase = cn('bg-card group flex h-full flex-col px-4 py-4 transition-colors duration-150 ease-out',
+    href && 'hover:bg-surface-subtle focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-inset')
   const contenido = (
     <>
-      <span className="flex items-start justify-between gap-2">
-        <span className="text-[12px] leading-snug font-medium sm:text-[13px]">{etiqueta}</span>
-        <span className={cn('hidden size-8 shrink-0 items-center justify-center rounded-lg sm:flex', t.chip)}><Icono className="size-4" /></span>
+      <span className="flex items-center gap-2">
+        {alerta && <span aria-hidden className="bg-destructive size-2 shrink-0 rounded-full" />}
+        <span className="text-text-secondary min-w-0 flex-1 text-[13px] leading-4 font-medium">{etiqueta}</span>
+        {href && <ArrowRight aria-hidden className="text-muted-foreground group-hover:text-primary size-3.5 shrink-0 transition-colors" />}
       </span>
-      <span className={cn('text-[24px] leading-none font-bold tabular-nums sm:text-[28px]', t.texto)}>{fmtNumber(valor)}</span>
-      {pie && <span className="text-muted-foreground mt-auto line-clamp-2 text-[12px] leading-snug">{pie}</span>}
+      <span className={cn('mt-2 text-[28px] leading-8 font-semibold tracking-[-0.01em] tabular-nums', alerta ? 'text-destructive' : 'text-foreground')}>{fmtNumber(valor)}</span>
+      {pie && <span className="text-muted-foreground mt-1 line-clamp-2 text-xs leading-4">{pie}</span>}
     </>
   )
   return href ? <Link href={href} className={clase}>{contenido}</Link> : <div className={clase}>{contenido}</div>

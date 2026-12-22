@@ -27,7 +27,7 @@ import { useSearchParams } from 'next/navigation'
  * auditoría con su motivo.
  */
 type Tab = 'vehiculos' | 'asignaciones' | 'equipos'
-const ESTADO_V: Record<string, string> = { operativo: 'bg-success/12 text-success', taller: 'bg-warning/15 text-warning', inoperativo: 'bg-destructive/12 text-destructive', dado_de_baja: 'bg-secondary text-muted-foreground' }
+const ESTADO_V: Record<string, string> = { operativo: 'bg-success-bg text-success-ink', taller: 'bg-warning-bg text-warning-ink', inoperativo: 'bg-danger-bg text-danger-ink', dado_de_baja: 'bg-secondary text-muted-foreground' }
 
 export function RecursosOperativos() {
   const { service } = useSession()
@@ -59,9 +59,9 @@ export function RecursosOperativos() {
       <PageHeader title="Recursos operativos" description="Gestión de vehículos, equipos y asignaciones operativas · Uso interno SERVICON" />
       <PageBody className="space-y-4">
         {/* Rediseño UX (22/12): pestañas a todo lo ancho y de 44 px en el celular */}
-        <div role="tablist" aria-label="Recursos" className="bg-secondary grid grid-cols-3 gap-1 rounded-lg p-1 sm:inline-flex">
+        <div role="tablist" aria-label="Recursos" className="bg-surface-subtle grid grid-cols-3 gap-0.5 rounded-md border border-border p-0.5 sm:inline-flex">
           {([['vehiculos', 'Vehículos', Truck], ['equipos', 'Equipos', Wrench], ['asignaciones', 'Asignaciones', Link2]] as const).map(([k, t, I]) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('flex min-w-0 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] font-semibold max-lg:min-h-11 sm:px-3.5', tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}><I className="size-3.5 shrink-0" /><span className="truncate">{t}</span></button>
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('flex min-w-0 items-center justify-center gap-1.5 rounded-sm border px-2 py-1 text-[13px] font-medium max-lg:min-h-11 sm:px-3.5', tab === k ? 'bg-card text-foreground border-border-strong' : 'text-text-secondary hover:text-foreground border-transparent')}><I className="size-3.5 shrink-0" /><span className="truncate">{t}</span></button>
           ))}
         </div>
         {tab === 'vehiculos' && x && <VehiculosTab v={x.v} a={x.a} c={x.c} onEditar={setEditar} onAsignar={setAsignar} />}
@@ -134,12 +134,12 @@ function AsignarVehiculo({ inicial, vehiculos, cuadrillas, cerrar, alGuardar }: 
             opciones={(personas.data ?? []).map((p: any) => [p.profile_id, p.full_name])} />
           <div className="grid grid-cols-2 gap-2"><label><span className="text-muted-foreground block text-[12px]">Desde *</span><Input type="date" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} /></label><label><span className="text-muted-foreground block text-[12px]">Hasta (vacío = hasta finalizarla)</span><Input type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} /></label></div>
           {conflictos.length > 0 && (
-            <p className="bg-destructive/10 text-destructive rounded-md px-2.5 py-2 text-[12.5px] font-semibold"><TriangleAlert className="mr-1 inline size-3.5" />Asignación en conflicto: {conflictos.map((c) => `${c.cuadrilla} (${fmtDate(c.desde)} – ${c.hasta ? fmtDate(c.hasta) : 'vigente'})`).join(', ')}. Finaliza esa asignación o cambia las fechas.</p>
+            <p className="bg-danger-bg text-danger-ink rounded-md px-2.5 py-2 text-[13px] font-semibold border-l-[3px] border-l-destructive"><TriangleAlert className="mr-1 inline size-3.5" />Asignación en conflicto: {conflictos.map((c) => `${c.cuadrilla} (${fmtDate(c.desde)} – ${c.hasta ? fmtDate(c.hasta) : 'vigente'})`).join(', ')}. Finaliza esa asignación o cambia las fechas.</p>
           )}
           {ver.data?.vehiculo && ver.data.vehiculo.apto === false && (
-            <p className="bg-destructive/10 text-destructive rounded-md px-2.5 py-2 text-[12.5px] font-semibold"><TriangleAlert className="mr-1 inline size-3.5" />No apto para circular: {ver.data.vehiculo.motivo_no_apto}. Operativo mecánico no equivale a apto; renueva el documento antes de asignarlo.</p>
+            <p className="bg-danger-bg text-danger-ink rounded-md px-2.5 py-2 text-[13px] font-semibold border-l-[3px] border-l-destructive"><TriangleAlert className="mr-1 inline size-3.5" />No apto para circular: {ver.data.vehiculo.motivo_no_apto}. Operativo mecánico no equivale a apto; renueva el documento antes de asignarlo.</p>
           )}
-          {ver.data && conflictos.length === 0 && ver.data.vehiculo?.apto !== false && <p className="bg-success/10 text-success rounded-md px-2.5 py-2 text-[12.5px]">Disponible en esas fechas. La cuadrilla tiene {ver.data.de_la_cuadrilla} vehículo(s) vigente(s) (máximo 2).</p>}
+          {ver.data && conflictos.length === 0 && ver.data.vehiculo?.apto !== false && <p className="bg-success-bg text-success-ink rounded-md px-2.5 py-2 text-[13px] border-l-[3px] border-l-success">Disponible en esas fechas. La cuadrilla tiene {ver.data.de_la_cuadrilla} vehículo(s) vigente(s) (máximo 2).</p>}
           <Textarea rows={2} value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} placeholder="Motivo de la asignación (obligatorio)" />
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={cerrar}>Cancelar</Button><Button onClick={guardar} disabled={!f.vehicle || !f.crew || !f.responsable || !f.motivo.trim() || conflictos.length > 0 || ver.data?.vehiculo?.apto === false}><Save className="size-4" />Guardar asignación</Button></div>
         </div>

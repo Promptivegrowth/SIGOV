@@ -93,7 +93,7 @@ export function ServiceForm({
       <DialogContent size="lg" className="max-h-[calc(var(--vh)_*_92)]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2.5">
-            <span className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
+            <span className="text-muted-foreground flex size-5 items-center justify-center">
               <Building2 className="size-4.5" />
             </span>
             Nuevo servicio o contrato
@@ -140,7 +140,7 @@ export function ServiceForm({
           </Field>
 
           <div className="sm:col-span-2">
-            <p className="text-muted-foreground mb-2 text-[11px] font-medium tracking-wide uppercase">
+            <p className="text-foreground mb-2 text-[13px] font-semibold">
               Módulos habilitados
             </p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -149,7 +149,7 @@ export function ServiceForm({
                   key={m.key}
                   className={cn(
                     'flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors',
-                    modules[m.key] ? 'border-success/30 bg-success/5' : 'border-border bg-muted/30'
+                    modules[m.key] ? 'border-success-border bg-success-bg' : 'border-border bg-surface-subtle'
                   )}
                 >
                   <Switch
@@ -157,8 +157,8 @@ export function ServiceForm({
                     onCheckedChange={(v) => setModules((p) => ({ ...p, [m.key]: v }))}
                   />
                   <span className="min-w-0">
-                    <span className="block text-[12.5px] font-medium">{m.label}</span>
-                    <span className="text-muted-foreground block text-[11px]">{m.hint}</span>
+                    <span className="block text-[13px] font-medium">{m.label}</span>
+                    <span className="text-muted-foreground block text-[12px]">{m.hint}</span>
                   </span>
                 </label>
               ))}

@@ -31,18 +31,18 @@ const TIPOS: Record<string, { nombre: string; sigla: string }> = {
 const ORDEN = Object.keys(TIPOS)
 
 const ESTADOS: Record<string, { label: string; className: string; dot: string }> = {
-  pendiente: { label: 'Pendiente', className: 'bg-destructive/15 text-destructive', dot: 'bg-destructive' },
-  observado: { label: 'Observado', className: 'bg-destructive/15 text-destructive', dot: 'bg-destructive' },
-  pendiente_revision: { label: 'Por revisar', className: 'bg-info/15 text-info', dot: 'bg-info' },
-  subsanado: { label: 'Subsanado · por revisar', className: 'bg-info/15 text-info', dot: 'bg-info' },
-  cargado: { label: 'Registrado en la app', className: 'bg-warning/20 text-warning', dot: 'bg-warning' },
-  conforme: { label: 'Conforme', className: 'bg-success/15 text-success', dot: 'bg-success' },
-  borrador: { label: 'En borrador', className: 'bg-warning/20 text-warning', dot: 'bg-warning' },
-  enviado: { label: 'Enviado · por validar', className: 'bg-info/15 text-info', dot: 'bg-info' },
-  validado: { label: 'Validado', className: 'bg-success/15 text-success', dot: 'bg-success' },
+  pendiente: { label: 'Pendiente', className: 'border-danger-border bg-danger-bg text-danger-ink', dot: 'bg-sem-rojo' },
+  observado: { label: 'Observado', className: 'border-observado-border bg-observado-bg text-observado-ink', dot: 'bg-observado' },
+  pendiente_revision: { label: 'Por revisar', className: 'border-info-border bg-info-bg text-info-ink', dot: 'bg-info' },
+  subsanado: { label: 'Subsanado · por revisar', className: 'border-info-border bg-info-bg text-info-ink', dot: 'bg-info' },
+  cargado: { label: 'Registrado en la app', className: 'border-warning-border bg-warning-bg text-warning-ink', dot: 'bg-sem-ambar' },
+  conforme: { label: 'Conforme', className: 'border-success-border bg-success-bg text-success-ink', dot: 'bg-sem-verde' },
+  borrador: { label: 'En borrador', className: 'border-warning-border bg-warning-bg text-warning-ink', dot: 'bg-sem-ambar' },
+  enviado: { label: 'Enviado · por validar', className: 'border-info-border bg-info-bg text-info-ink', dot: 'bg-info' },
+  validado: { label: 'Validado', className: 'border-success-border bg-success-bg text-success-ink', dot: 'bg-sem-verde' },
   // Ronda 7 (R7-SSO-04): el checklist de higiene con estado propio
-  incompleto: { label: 'Incompleto · «No» sin motivo', className: 'bg-destructive/15 text-destructive', dot: 'bg-destructive' },
-  incumplimiento: { label: 'Observado · incumplimiento', className: 'bg-destructive/15 text-destructive', dot: 'bg-destructive' },
+  incompleto: { label: 'Incompleto · «No» sin motivo', className: 'border-danger-border bg-danger-bg text-danger-ink', dot: 'bg-sem-rojo' },
+  incumplimiento: { label: 'Observado · incumplimiento', className: 'border-observado-border bg-observado-bg text-observado-ink', dot: 'bg-observado' },
 }
 
 const ESTADO_PARTE: Record<string, string> = {
@@ -60,10 +60,10 @@ type Pagina = {
   motivo: string | null; revisada_at: string | null; url?: string
 }
 const ESTADO_TOMA: Record<Pagina['estado_toma'], { label: string; className: string }> = {
-  observada: { label: 'observada', className: 'bg-destructive/15 text-destructive' },
-  por_revisar: { label: 'pendiente de revisión', className: 'bg-info/15 text-info' },
-  vigente: { label: 'vigente · conforme', className: 'bg-success/15 text-success' },
-  reemplazada: { label: 'reemplazada', className: 'bg-muted text-muted-foreground' },
+  observada: { label: 'observada', className: 'border-observado-border bg-observado-bg text-observado-ink' },
+  por_revisar: { label: 'pendiente de revisión', className: 'border-info-border bg-info-bg text-info-ink' },
+  vigente: { label: 'vigente · conforme', className: 'border-success-border bg-success-bg text-success-ink' },
+  reemplazada: { label: 'reemplazada', className: 'border-neutral-border bg-neutral-bg text-neutral-ink' },
 }
 const hora = (iso: string | null) => iso ? new Date(iso).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '—'
 
@@ -128,16 +128,16 @@ export function TableroDocumentos({ crewFilter }: { crewFilter: string }) {
         </Button>
         <Button variant="ghost" size="sm" onClick={() => setLunes(startOfWeek(new Date()))}>Esta semana</Button>
         <div className="ml-auto flex flex-wrap gap-2 text-[12px]">
-          <Badge className={ESTADOS.pendiente_revision.className}>{porRevisar} por revisar</Badge>
-          <Badge className={ESTADOS.pendiente.className}>{faltan} faltantes</Badge>
+          <Badge variant="info">{porRevisar} por revisar</Badge>
+          <Badge variant={faltan ? 'danger' : 'neutral'}>{faltan} faltantes</Badge>
         </div>
       </div>
 
       <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
-        {['pendiente', 'pendiente_revision', 'cargado', 'conforme'].map((k) => (
+        {['pendiente', 'observado', 'pendiente_revision', 'cargado', 'conforme'].map((k) => (
           <span key={k} className="flex items-center gap-1.5">
             <span className={cn('size-2 rounded-full', ESTADOS[k].dot)} />
-            {k === 'pendiente' ? 'Falta / observado' : ESTADOS[k].label}
+            {k === 'pendiente' ? 'Falta' : ESTADOS[k].label}
           </span>
         ))}
         <span>RD reporte · ATS · CH charla · CV checklist vehicular · HI higiene</span>
@@ -151,9 +151,9 @@ export function TableroDocumentos({ crewFilter }: { crewFilter: string }) {
             <table className="w-full min-w-[860px] text-[12px]">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="sticky left-0 bg-card px-3 py-2 text-left font-semibold">Cuadrilla</th>
+                  <th className="bg-surface-subtle text-text-secondary sticky left-0 h-10 px-3 text-left font-semibold">Cuadrilla</th>
                   {dias.map((d) => (
-                    <th key={d} className={cn('px-2 py-2 text-center font-semibold', d === hoy && 'text-primary')}>
+                    <th key={d} className={cn('bg-surface-subtle text-text-secondary h-10 px-2 text-center font-semibold first-letter:uppercase', d === hoy && 'text-primary')}>
                       {new Date(d + 'T12:00:00').toLocaleDateString('es-PE', { weekday: 'short', day: '2-digit' })}
                     </th>
                   ))}
@@ -163,7 +163,7 @@ export function TableroDocumentos({ crewFilter }: { crewFilter: string }) {
                 {cuadrillas.map((c) => (
                   <tr key={c.crew_id} className="border-b border-border last:border-0">
                     <td className="sticky left-0 bg-card px-3 py-2">
-                      <span className="font-semibold">{c.crew_code}</span>
+                      <span className="font-mono text-[13px] font-medium">{c.crew_code}</span>
                       <span className="text-muted-foreground block max-w-40 truncate">{c.crew_name}</span>
                     </td>
                     {dias.map((d) => {
@@ -176,7 +176,7 @@ export function TableroDocumentos({ crewFilter }: { crewFilter: string }) {
                           <button
                             onClick={() => setCelda({ crew: c.crew_id, fecha: d })}
                             className={cn(
-                              'hover:bg-secondary flex w-full flex-wrap justify-center gap-1 rounded-md p-1.5',
+                              'hover:bg-surface-subtle flex min-h-9 w-full flex-wrap items-center justify-center gap-1 rounded-md p-1.5 transition-colors',
                               futuro && 'opacity-40',
                             )}
                             aria-label={`Documentos de ${c.crew_code} el ${d}`}
@@ -188,8 +188,8 @@ export function TableroDocumentos({ crewFilter }: { crewFilter: string }) {
                                   key={i}
                                   title={`${nombreDe(f)}: ${ESTADOS[f.estado]?.label ?? f.estado}`}
                                   className={cn(
-                                    'rounded px-1 py-px text-[12px] font-semibold',
-                                    e ? e.className : 'bg-muted text-muted-foreground',
+                                    'rounded-sm border px-1 py-px font-mono text-[12px] font-medium',
+                                    e ? e.className : 'border-neutral-border bg-neutral-bg text-neutral-ink',
                                   )}
                                 >
                                   {TIPOS[f.tipo]?.sigla ?? '?'}
@@ -235,7 +235,7 @@ function DocumentosDeLaCelda({ filas, puedeRevisar, onClose }: { filas: Fila[]; 
           {[...filas]
             .sort((a, b) => ORDEN.indexOf(a.tipo) - ORDEN.indexOf(b.tipo))
             .map((f, i) => (
-              <span key={i} className={cn('rounded px-1.5 py-0.5 font-medium', ESTADOS[f.estado]?.className)}>
+              <span key={i} className={cn('rounded-sm border px-1.5 py-0.5 font-medium', ESTADOS[f.estado]?.className ?? 'border-neutral-border bg-neutral-bg text-neutral-ink')}>
                 {f.tipo === 'reporte_diario' ? 'Parte' : TIPOS[f.tipo]?.sigla ?? f.tipo}{f.placa ? ` ${f.placa}` : ''}: {f.tipo === 'reporte_diario' ? (ESTADO_PARTE[f.estado] ?? f.estado) : (ESTADOS[f.estado]?.label ?? f.estado)}
               </span>
             ))}
@@ -353,7 +353,7 @@ function DocumentoRevisable({ fila, puedeRevisar, estadoParte }: { fila: Fila; p
       <div className="flex flex-wrap items-center gap-2">
         <FileImage className="text-muted-foreground size-4" />
         <span className="text-[13px] font-semibold">{nombreDe(fila)}</span>
-        <Badge className={cn('ml-auto', e?.className)}>{e?.label ?? fila.estado}</Badge>
+        <Badge className={cn('ml-auto', e?.className)} variant="neutral">{e?.label ?? fila.estado}</Badge>
       </div>
       <p className="text-muted-foreground mt-1 text-[12px]">Fecha {fmtDate(fila.fecha)} · {nombreDe(fila)} · {e?.label ?? fila.estado}</p>
       {/* Lo que falta, dicho en el cuadro (ronda 5). Ronda 7: si se registró en la app no es «Falta» */}
@@ -362,7 +362,7 @@ function DocumentoRevisable({ fila, puedeRevisar, estadoParte }: { fila: Fila; p
       )}
       {/* Ronda 7 (R7-SSO-01): quién regulariza y por dónde, según el estado del parte; sin abrir permisos */}
       {fila.tipo !== 'reporte_diario' && fila.fecha <= hoy && faltaAlgo && (
-        <div className="bg-muted/60 mt-1.5 rounded-md px-2.5 py-1.5 text-[12px]">
+        <div className="bg-surface-subtle border-border mt-1.5 rounded-md border px-2.5 py-1.5 text-[12px]">
           <p className="font-semibold">Quién lo regulariza</p>
           {parteValidado ? (
             <p className="text-muted-foreground">Jornada cerrada: el parte del {fmtDate(fila.fecha)} ya está validado, así que el jefe de cuadrilla ya no puede cargarlo desde la app{fila.estado === 'observado' ? ' (salvo subsanar este documento observado desde su reporte)' : ''}. Lo regulariza el <b>Encargado SSOMA</b> o el <b>Administrador</b> en <b>Seguridad › Documentos › semana del {fmtDate(fila.fecha)} › celda {fila.crew_code} / día</b>, con «Regularizar: cargar foto». La validación del parte no cambia.</p>
@@ -370,7 +370,7 @@ function DocumentoRevisable({ fila, puedeRevisar, estadoParte }: { fila: Fila; p
             <p className="text-muted-foreground">El <b>jefe de cuadrilla</b> lo {fila.tipo === 'higiene' ? 'completa en la app (Mi jornada › Checklist de higiene)' : 'carga desde el reporte de esa jornada en la app'} mientras el parte no esté validado (parte {ESTADO_PARTE[estadoParte ?? 'pendiente'] ?? estadoParte}). También el <b>Encargado SSOMA</b> o el <b>Administrador</b> aquí, en Seguridad › Documentos.</p>
           )}
           {puedeRegularizar
-            ? <p className="text-success mt-0.5">Tu perfil puede regularizarlo aquí: la página queda en la jornada del {fmtDate(fila.fecha)}, con la fecha real de carga.</p>
+            ? <p className="text-foreground mt-0.5 font-medium">Tu perfil puede regularizarlo aquí: la página queda en la jornada del {fmtDate(fila.fecha)}, con la fecha real de carga.</p>
             : <p className="text-muted-foreground mt-0.5">Tu perfil es de consulta para este documento.</p>}
         </div>
       )}
@@ -393,8 +393,8 @@ function DocumentoRevisable({ fila, puedeRevisar, estadoParte }: { fila: Fila; p
             return (
               <div key={k} className="flex items-start gap-2 border-b border-border px-2.5 py-1 text-[12px] last:border-0">
                 <span className="min-w-44">{nombre}</span>
-                {!it ? <span className="text-destructive font-semibold">Sin marcar</span>
-                  : it.done ? <span className="text-success font-semibold">Sí</span>
+                {!it ? <span className="text-destructive font-medium">Sin marcar</span>
+                  : it.done ? <span className="text-success font-medium">Sí</span>
                   : (
                     <span className="text-destructive">
                       <b>No</b> · {it.notes?.trim() ? <>motivo: {it.notes.trim()}</> : <b>sin motivo (incompleto)</b>}
@@ -406,7 +406,7 @@ function DocumentoRevisable({ fila, puedeRevisar, estadoParte }: { fila: Fila; p
         </div>
       )}
       {fila.observacion && ['observado', 'subsanado'].includes(fila.estado) && (
-        <p className="text-destructive mt-2 flex items-start gap-1.5 text-[12px]">
+        <p className="text-observado-ink mt-2 flex items-start gap-1.5 text-[12px]">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
           {fila.observacion}
         </p>
@@ -425,7 +425,7 @@ function DocumentoRevisable({ fila, puedeRevisar, estadoParte }: { fila: Fila; p
                 </button>
                 <div className="space-y-0.5 p-1.5">
                   <p className="font-semibold">{rotulo} {i + 1} · {pg.etiqueta}</p>
-                  <span className={cn('inline-block rounded px-1 font-semibold', et.className)}>{et.label}</span>
+                  <span className={cn('inline-block rounded-sm border px-1 font-medium', et.className)}>{et.label}</span>
                   <p className="text-muted-foreground">Tomada {hora(pg.taken_at)}</p>
                   <p className="text-muted-foreground">Cargada {hora(pg.recibida_at)}</p>
                   {pg.motivo && <p className="text-destructive">Motivo: {pg.motivo}</p>}
@@ -457,7 +457,7 @@ function DocumentoRevisable({ fila, puedeRevisar, estadoParte }: { fila: Fila; p
             <Button variant="outline" size="sm" loading={busy} onClick={() => revisar(false)}>
               <CircleX className="size-4" />Observar
             </Button>
-            <Button variant="success" size="sm" loading={busy} onClick={() => revisar(true)}>
+            <Button size="sm" loading={busy} onClick={() => revisar(true)}>
               <CircleCheck className="size-4" />Conforme
             </Button>
           </div>

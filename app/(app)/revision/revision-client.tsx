@@ -12,6 +12,7 @@ import { useCuadrillasDelAlcance } from '@/lib/hooks/use-cuadrillas-alcance'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Badge } from "@/components/ui/badge"
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SkeletonList } from '@/components/ui/skeleton'
@@ -30,8 +31,8 @@ const PESTANAS = [
   { k: 'respondida', t: 'Respondidas', d: 'Con respuesta, por cerrar', icono: MessagesSquare, c: 'text-info', activo: 'border-info ring-info/25' },
   { k: 'cerrada', t: 'Cerradas', d: 'Resueltas', icono: CheckCircle2, c: 'text-success', activo: 'border-success ring-success/25' },
 ] as const
-const ESTADO: Record<string, string> = {
-  abierta: 'bg-observado/12 text-observado', respondida: 'bg-info/12 text-info', cerrada: 'bg-success/12 text-success',
+const ESTADO: Record<string, 'observado' | 'info' | 'success'> = {
+  abierta: 'observado', respondida: 'info', cerrada: 'success',
 }
 const fase = (f?: string | null) => ({ antes: 'Antes', durante: 'Durante', despues: 'Después', general: 'General', metrado: 'Metrado' } as Record<string, string>)[f ?? ''] ?? null
 
@@ -79,18 +80,18 @@ export function RevisionClient() {
       <PageHeader title="Observaciones" description="Observaciones de revisión SERVICON y COVINCA sobre la misma intervención." />
       <PageBody className="space-y-4">
         {/* Las tres tarjetas son las pestañas (antes había además un segmentado con lo mismo) */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-3" role="tablist" aria-label="Estado de la observación">
+        <div className="bg-border grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border" role="tablist" aria-label="Estado de la observación">
           {PESTANAS.map((p) => {
             const n = d?.[p.k === 'abierta' ? 'abiertas' : p.k === 'respondida' ? 'respondidas' : 'cerradas'] ?? 0
             const activa = f.estado === p.k
             return (
               <button key={p.k} type="button" role="tab" aria-selected={activa} onClick={() => fijar({ estado: p.k })}
-                className={cn('bg-card flex min-h-11 flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors sm:flex-row sm:items-center sm:gap-3 sm:p-4',
-                  activa ? cn('shadow-sm ring-2', p.activo) : 'border-border hover:border-primary/30')}>
-                <p.icono className={cn('size-5 shrink-0 sm:size-6', p.c)} />
+                className={cn('bg-card focus-visible:ring-ring flex min-h-11 flex-col items-start px-3 py-3 text-left transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset sm:px-4',
+                  activa ? 'shadow-[inset_0_-2px_0_var(--primary)]' : 'hover:bg-surface-subtle')}>
                 <span className="min-w-0">
-                  <strong className="block text-[20px] leading-tight tabular-nums sm:text-[22px]">{fmtNumber(n)}</strong>
-                  <span className={cn('block text-[13px] font-semibold', activa ? p.c : 'text-foreground')}>{p.t}</span>
+                  <span className={cn('flex items-center gap-2 text-[13px] leading-4', activa ? 'text-primary font-semibold' : 'text-text-secondary font-medium')}>
+                    {p.k === 'abierta' && <span aria-hidden className="bg-observado size-2 shrink-0 rounded-full" />}{p.t}</span>
+                  <strong className="mt-1.5 block text-xl leading-7 font-semibold tabular-nums sm:text-[28px] sm:leading-8">{fmtNumber(n)}</strong>
                   <span className="text-muted-foreground hidden text-[12px] sm:block">{p.d}</span>
                 </span>
               </button>
@@ -112,7 +113,7 @@ export function RevisionClient() {
               <label className="text-[12px]"><span className="text-muted-foreground mb-1 block">Hasta</span><Input type="date" value={f.hasta} onChange={(e) => fijar({ hasta: e.target.value })} /></label>
               <AtajosFecha desde={f.desde} hasta={f.hasta} alElegir={(desde, hasta) => fijar({ desde, hasta })} />
               {(f.desde || f.hasta) && (
-                <button type="button" onClick={() => fijar({ desde: '', hasta: '' })} className="text-primary min-h-9 text-[12.5px] font-medium hover:underline max-lg:min-h-11">Quitar fechas</button>
+                <button type="button" onClick={() => fijar({ desde: '', hasta: '' })} className="text-primary min-h-9 text-[13px] font-medium hover:underline max-lg:min-h-11">Quitar fechas</button>
               )}
             </div>
           </CardContent>
@@ -145,7 +146,7 @@ export function RevisionClient() {
                             {o.plazo ? `Plazo ${o.plazo} ${o.plazo === 1 ? 'día' : 'días'} · ` : ''}{o.cuadrilla ?? 'Sin cuadrilla'} · {o.origen}
                           </p>
                         </div>
-                        <span className={cn('shrink-0 rounded-md px-2 py-0.5 text-[12px] font-semibold capitalize', ESTADO[o.estado])}>{o.estado}</span>
+                        <Badge variant={ESTADO[o.estado] ?? 'neutral'} className="capitalize">{o.estado}</Badge>
                       </div>
                       <div>
                         <p className="font-medium">{o.motivo}</p>
@@ -164,12 +165,12 @@ export function RevisionClient() {
                   )
                 })}
               </ul>
-              <table className="w-full text-[12.5px] max-lg:hidden">
-                <thead className="bg-secondary/50 text-muted-foreground text-[12px]"><tr>
-                  <th className="px-3 py-2 text-left font-medium">PCI</th><th className="text-left font-medium">Ítem</th>
-                  <th className="text-left font-medium">Plazo</th><th className="text-left font-medium">Observación</th>
-                  <th className="text-left font-medium">Cuadrilla</th><th className="text-left font-medium">Origen</th>
-                  <th className="text-left font-medium">Fecha</th><th className="text-left font-medium">Estado</th><th />
+              <table className="w-full text-[13px] max-lg:hidden [&_td]:h-10 [&_td]:px-3 [&_td]:py-2 [&_th]:h-10 [&_th]:px-3">
+                <thead className="bg-surface-subtle text-text-secondary text-xs"><tr>
+                  <th className="px-3 py-2 text-left font-semibold">PCI</th><th className="text-left font-semibold">Ítem</th>
+                  <th className="text-left font-semibold">Plazo</th><th className="text-left font-semibold">Observación</th>
+                  <th className="text-left font-semibold">Cuadrilla</th><th className="text-left font-semibold">Origen</th>
+                  <th className="text-left font-semibold">Fecha</th><th className="text-left font-semibold">Estado</th><th />
                 </tr></thead>
                 <tbody>
                   {filas.map((o) => (
@@ -184,7 +185,7 @@ export function RevisionClient() {
                       <td className="whitespace-nowrap"><User className="mr-1 inline size-3" />{o.cuadrilla ?? '—'}</td>
                       <td><Layers className="mr-1 inline size-3" />{o.origen}</td>
                       <td className="whitespace-nowrap">{new Date(o.creada_at).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
-                      <td><span className={cn('rounded-md px-2 py-0.5 text-[12px] font-semibold capitalize', ESTADO[o.estado])}>{o.estado}</span></td>
+                      <td><Badge variant={ESTADO[o.estado] ?? 'neutral'} className="capitalize">{o.estado}</Badge></td>
                       <td className="pr-3 text-right">
                         <span className="inline-flex items-center gap-1">
                         {o.item_id ? (
@@ -207,7 +208,7 @@ export function RevisionClient() {
               </>
             )}
             {filas.length > 0 && (
-              <div className="flex items-center justify-between px-4 py-3 text-[12.5px]">
+              <div className="flex items-center justify-between px-4 py-3 text-[13px]">
                 <span className="text-muted-foreground">Mostrando {filas.length} de {fmtNumber(d?.total ?? 0)}</span>
                 {filas.length < (d?.total ?? 0) && <Button size="sm" onClick={() => setLimite((l) => l + 25)}>Ver más</Button>}
               </div>

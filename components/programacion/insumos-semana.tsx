@@ -3,7 +3,8 @@
 import { SiPuede } from '@/components/shared/si-puede'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileDown, FileSpreadsheet, Save, RefreshCw, ListChecks, Ruler, Info, TriangleAlert } from 'lucide-react'
+import { FileDown, FileSpreadsheet, Save, RefreshCw, ListChecks, Ruler, TriangleAlert } from 'lucide-react'
+import { StatCard, StatStrip } from '@/components/shared/stat-card'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -183,67 +184,59 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-muted-foreground text-[12.5px]">Derivado de la programación semanal · Semana {semana} · versión {version} · {crewNombre}.</p>
-        <div className="flex gap-2">
+        <p className="text-muted-foreground text-xs">Derivado de la programación semanal · Semana {semana} · versión {version} · {crewNombre}.</p>
+        <div className="flex flex-wrap gap-2">
           <SiPuede modulo="materiales" accion="exportar"><Button size="sm" variant="outline" disabled={!lineas.length} onClick={() => tablaPdf(nombre, [tablaReq(), tablaResumen(), tablaPlanilla()])}><FileDown className="size-4" />PDF</Button></SiPuede>
           <SiPuede modulo="materiales" accion="exportar"><Button size="sm" variant="outline" disabled={!lineas.length} onClick={() => tablaXlsx(nombre, [{ ...tablaReq(), hoja: HOJA_REQ }, { ...tablaResumen(), hoja: HOJA_RES }, { ...tablaPlanilla(), hoja: HOJA_PLA }])}><FileSpreadsheet className="size-4" />Excel</Button></SiPuede>
           {canEdit && <Button size="sm" onClick={guardar} loading={guardando} disabled={!lineas.length || faltaMotivo}><Save className="size-4" />Guardar requerimiento</Button>}
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          ['ACTIVIDAD ORIGEN', primera ? `${num(primera.metrado)} ${primera.unidad_partida ?? ''}` : '—', primera?.partida ?? 'Sin partidas con rendimiento'],
-          ['CATÁLOGO BASE', `${d?.catalogo?.rendimientos ?? 0} rendimientos`, `Administración · vigente al cálculo${d?.catalogo?.actualizado ? ` (${fmtDate(d.catalogo.actualizado)})` : ''}`],
-          ['ESTADO', d?.guardado ? `Guardado v${version}` : 'Borrador', 'Aún no modifica existencias'],
-        ].map(([e, v, s]) => (
-          <div key={e} className="bg-card min-w-0 rounded-xl border border-border px-3.5 py-2.5 sm:px-4 sm:py-3">
-            <p className="text-muted-foreground text-[12px] font-semibold tracking-wide">{e}</p>
-            <p className="text-primary mt-1 text-[18px] leading-tight font-bold sm:text-xl">{v}</p><p className="text-muted-foreground truncate text-[12px]">{s}</p>
-          </div>
-        ))}
-      </div>
+      <StatStrip className="sm:[&>div]:grid-cols-3 xl:[&>div]:grid-cols-3">
+        <StatCard label="Actividad origen" value={primera ? `${num(primera.metrado)} ${primera.unidad_partida ?? ''}` : '—'} hint={primera?.partida ?? 'Sin partidas con rendimiento'} />
+        <StatCard label="Catálogo base" value={`${d?.catalogo?.rendimientos ?? 0} rendimientos`} hint={`Administración · vigente al cálculo${d?.catalogo?.actualizado ? ` (${fmtDate(d.catalogo.actualizado)})` : ''}`} />
+        <StatCard label="Estado" value={d?.guardado ? `Guardado v${version}` : 'Borrador'} hint="Aún no modifica existencias" />
+      </StatStrip>
 
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-          <CardTitle className="text-[14px]">Requerimiento de insumos</CardTitle>
+          <CardTitle className="text-sm">Requerimiento de insumos</CardTitle>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => setVista('resumen')}><ListChecks className="size-4" />Resumen de metrado</Button>
             <Button size="sm" variant="outline" onClick={() => setVista('planilla')}><Ruler className="size-4" />Planilla de metrado</Button>
-            <Button size="sm" onClick={() => { q.refetch().then(() => generar(false)) }}><RefreshCw className="size-4" />Generar desde Semana</Button>
+            <Button size="sm" variant="outline" onClick={() => { q.refetch().then(() => generar(false)) }}><RefreshCw className="size-4" />Generar desde Semana</Button>
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <p className="bg-[#17365D] py-1.5 text-center text-[12.5px] font-bold text-white">REQUERIMIENTO DE RECURSOS</p>
-          <p className="px-3 py-1.5 text-[12px] font-bold text-[#17365D]">{meta}</p>
+          <p className="text-muted-foreground border-border border-t px-4 py-2 text-xs">{meta}</p>
           <div className="overflow-x-auto">
-            <table className="w-max min-w-full border-collapse text-[12px]">
-              <thead className="bg-[#17365D] text-white"><tr>
+            <table className="w-max min-w-full border-collapse text-xs">
+              <thead className="bg-surface-subtle text-text-secondary"><tr>
                 {['N°', 'Partida', 'Unid. part.', 'Metrado', 'Unid. rend.', 'Rendi.', 'Recursos (mano de obra, materiales y/o equipos)', 'Unid. recurso', 'MR / PCI / E', 'Pre-cantidad a requerir', 'Stock en cuadrilla', 'Cantidad a requerir', 'Cantidad a pedir por practicidad', 'Remanente', 'Almacén de retiro', 'Fecha de retiro', 'Encargado de retiro', 'Nota de salida', 'Nota'].map((t) => (
-                  <th key={t} className={cn('border border-[#9FB4CD] px-1.5 py-1 font-bold', t.includes('practicidad') && 'bg-[#DCE6F1] text-[#17365D]')}>{t}</th>
+                  <th key={t} className={cn('border-border h-10 border px-2 py-1 font-semibold', t.includes('practicidad') && 'bg-info-bg text-info-ink')}>{t}</th>
                 ))}
               </tr></thead>
               <tbody>
                 {lineas.length === 0 && <tr><td colSpan={19} className="text-muted-foreground px-3 py-6 text-center">La semana de esta cuadrilla no tiene partidas con rendimiento en el catálogo.</td></tr>}
                 {lineas.map((x, i) => (
-                  <tr key={i} onClick={() => setSel(i)} className={cn('cursor-pointer text-center', sel === i ? 'bg-[#DCE6F1]/70' : 'hover:bg-secondary/60')}>
-                    <td className="border border-[#C9D6E5] px-1">{String(i + 1).padStart(2, '0')}</td>
-                    <td className="border border-[#C9D6E5] px-1 text-left">{x.partida}</td>
-                    <td className="border border-[#C9D6E5] px-1">{x.unidad_partida}</td>
-                    <td className="border border-[#C9D6E5] px-1 tabular-nums">{num(x.metrado)}</td>
-                    <td className="border border-[#C9D6E5] px-1">{x.unidad_rend}</td>
-                    <td className="border border-[#C9D6E5] px-1 tabular-nums">{rend(x.rendimiento)}</td>
-                    <td className="border border-[#C9D6E5] px-1 text-left">{x.recurso}</td>
-                    <td className="border border-[#C9D6E5] px-1">{x.unidad_recurso}</td>
-                    <td className="border border-[#C9D6E5] px-1">{x.origen}</td>
-                    <td className="border border-[#C9D6E5] px-1 tabular-nums">{num(x.pre)}</td>
-                    <td className="border border-[#C9D6E5] px-1 text-destructive tabular-nums">{num(x.stock)}</td>
-                    <td className="border border-[#C9D6E5] px-1 tabular-nums">{num(x.requerir)}</td>
-                    <td className="border border-[#C9D6E5] bg-[#DCE6F1]/60 px-1 font-bold tabular-nums">{num(x.practica)}</td>
-                    <td className="border border-[#C9D6E5] px-1 tabular-nums">{num(remanente(x))}</td>
+                  <tr key={i} onClick={() => setSel(i)} className={cn('cursor-pointer text-center', sel === i ? 'bg-info-bg' : 'hover:bg-surface-subtle')}>
+                    <td className="border border-border px-2">{String(i + 1).padStart(2, '0')}</td>
+                    <td className="border border-border px-2 text-left">{x.partida}</td>
+                    <td className="border border-border px-2">{x.unidad_partida}</td>
+                    <td className="border border-border px-2 text-right tabular-nums">{num(x.metrado)}</td>
+                    <td className="border border-border px-2">{x.unidad_rend}</td>
+                    <td className="border border-border px-2 text-right tabular-nums">{rend(x.rendimiento)}</td>
+                    <td className="border border-border px-2 text-left">{x.recurso}</td>
+                    <td className="border border-border px-2">{x.unidad_recurso}</td>
+                    <td className="border border-border px-2">{x.origen}</td>
+                    <td className="border border-border px-2 text-right tabular-nums">{num(x.pre)}</td>
+                    <td className="border border-border px-2 text-right tabular-nums">{num(x.stock)}</td>
+                    <td className="border border-border px-2 text-right tabular-nums">{num(x.requerir)}</td>
+                    <td className="border border-border bg-info-bg/60 px-2 text-right font-medium tabular-nums">{num(x.practica)}</td>
+                    <td className="border border-border px-2 text-right tabular-nums">{num(remanente(x))}</td>
                     {CAMPOS_LIBRES.map((k) => (
-                      <td key={k} className="border border-[#C9D6E5] px-0.5" onClick={(e) => e.stopPropagation()}>
+                      <td key={k} className="border border-border px-0.5" onClick={(e) => e.stopPropagation()}>
                         <input type={k === 'fecha_retiro' ? 'date' : 'text'} disabled={!canEdit} value={x[k] ?? ''} onChange={(e) => fijar(i, { [k]: e.target.value })}
-                          className="text-info w-24 bg-transparent px-1 text-center outline-none" placeholder={k === 'encargado' ? 'Por asignar' : '—'} />
+                          className="text-primary h-9 w-24 bg-transparent px-1 text-center outline-none" placeholder={k === 'encargado' ? 'Por asignar' : '—'} />
                       </td>
                     ))}
                   </tr>
@@ -252,7 +245,7 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
             </table>
           </div>
           {(d?.sin_rendimiento ?? []).length > 0 && (
-            <p className="text-warning flex items-start gap-2 px-3 py-2 text-[12px]"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+            <p className="text-warning-ink flex items-start gap-2 px-4 py-2 text-xs"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
               Sin rendimiento en el catálogo (no generan insumos): {(d.sin_rendimiento as any[]).map((s) => `${s.codigo} · ${s.partida}`).join('; ')}.</p>
           )}
         </CardContent>
@@ -261,29 +254,29 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
       {l && (
         <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-[14px]">Ajuste del supervisor · {l.recurso}</CardTitle></CardHeader>
-            <CardContent className="space-y-3 text-[12.5px]">
+            <CardHeader className="pb-2"><CardTitle className="text-sm">Ajuste del supervisor · {l.recurso}</CardTitle></CardHeader>
+            <CardContent className="space-y-3 text-[13px]">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                {[['BASE DEL CATÁLOGO', `${rend(l.rendimiento)} ${l.unidad_rend}`], ['PRE-CANTIDAD', `${num(l.pre)} ${l.unidad_recurso}`],
-                  ['STOCK', `${num(l.stock)} ${l.unidad_recurso}`], ['NECESIDAD NETA', `${num(l.requerir)} ${l.unidad_recurso}`]].map(([e, v]) => (
-                  <div key={e}><p className="text-muted-foreground text-[12px] font-semibold">{e}</p><p className="bg-secondary/60 mt-0.5 rounded-md px-2 py-1.5">{v}</p></div>
+                {[['Base del catálogo', `${rend(l.rendimiento)} ${l.unidad_rend}`], ['Pre-cantidad', `${num(l.pre)} ${l.unidad_recurso}`],
+                  ['Stock', `${num(l.stock)} ${l.unidad_recurso}`], ['Necesidad neta', `${num(l.requerir)} ${l.unidad_recurso}`]].map(([e, v]) => (
+                  <div key={e}><p className="text-muted-foreground text-xs">{e}</p><p className="mt-0.5 py-1.5 font-medium tabular-nums">{v}</p></div>
                 ))}
-                <label><span className="text-muted-foreground text-[12px] font-semibold">PEDIDO PRÁCTICO</span>
-                  <Input type="number" min={0} step="0.01" disabled={!canEdit} value={l.practica} onChange={(e) => fijar(sel, { practica: e.target.value === '' ? 0 : Number(e.target.value) })} className="border-primary mt-0.5 h-8" /></label>
+                <label><span className="text-muted-foreground text-xs">Pedido práctico</span>
+                  <Input type="number" min={0} step="0.01" disabled={!canEdit} value={l.practica} onChange={(e) => fijar(sel, { practica: e.target.value === '' ? 0 : Number(e.target.value) })} className="mt-0.5 h-9" /></label>
               </div>
-              <label className="block"><span className="text-muted-foreground text-[12px] font-semibold">MOTIVO DE AJUSTE{ajustada(l) ? ' *' : ''}</span>
-                <Input disabled={!canEdit} value={l.motivo ?? ''} onChange={(e) => fijar(sel, { motivo: e.target.value })} placeholder="Presentación de despacho y margen operativo" className="mt-0.5 h-8" /></label>
-              {l.presentacion && <p className="text-info text-[12px]">Pedido sugerido en múltiplos de {num(l.presentacion, 0)} {l.unidad_recurso}{l.presentacion_nombre ? ` (${l.presentacion_nombre})` : ''}.</p>}
+              <label className="block"><span className="text-muted-foreground text-xs">Motivo de ajuste{ajustada(l) ? ' *' : ''}</span>
+                <Input disabled={!canEdit} value={l.motivo ?? ''} onChange={(e) => fijar(sel, { motivo: e.target.value })} placeholder="Presentación de despacho y margen operativo" className="mt-0.5 h-9" /></label>
+              {l.presentacion && <p className="text-text-secondary text-xs">Pedido sugerido en múltiplos de {num(l.presentacion, 0)} {l.unidad_recurso}{l.presentacion_nombre ? ` (${l.presentacion_nombre})` : ''}.</p>}
               <p className="text-muted-foreground">El ajuste se registra en esta versión y no modifica la constante administrada.</p>
-              {faltaMotivo && <p className="text-warning text-[12px]">Hay pedidos ajustados (distintos del redondeo sugerido) sin motivo: complétalos para guardar.</p>}
+              {faltaMotivo && <p className="text-warning-ink text-xs">Hay pedidos ajustados (distintos del redondeo sugerido) sin motivo: complétalos para guardar.</p>}
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-[14px]">Resultado previsto</CardTitle></CardHeader>
-            <CardContent className="space-y-3 text-[12.5px]">
+            <CardHeader className="pb-2"><CardTitle className="text-sm">Resultado previsto</CardTitle></CardHeader>
+            <CardContent className="space-y-3 text-[13px]">
               <p>{num(l.stock)} de stock + {num(l.practica)} de pedido − {num(l.pre)} de consumo previsto = <strong>{num(remanente(l))} {l.unidad_recurso}</strong> de remanente.</p>
-              <p className="bg-warning/12 text-warning flex items-center gap-2 rounded-md px-3 py-2"><Info className="size-4" />El pedido no modifica existencias.</p>
-              {d?.guardado && <p className="text-muted-foreground text-[12px]">Última versión: v{version} · {d.guardado.quien ?? '—'} · {fmtDateTime(d.guardado.cuando)}</p>}
+              <p className="border-warning-border bg-warning-bg text-warning-ink rounded-md border border-l-[3px] border-l-sem-ambar px-3 py-2 text-xs">El pedido no modifica existencias.</p>
+              {d?.guardado && <p className="text-muted-foreground text-xs">Última versión: v{version} · {d.guardado.quien ?? '—'} · {fmtDateTime(d.guardado.cuando)}</p>}
             </CardContent>
           </Card>
         </div>
@@ -304,12 +297,12 @@ export function InsumosSemana({ plan, crewId, crewNombre, semana, rows, canEdit 
 
 export function TablaSimple({ t }: { t: Tabla }) {
   return (
-    <table className="w-full border-collapse text-[12px]">
-      <thead className="bg-[#17365D] text-white">
-        {t.cabecera.map((f, i) => <tr key={i}>{f.map((c, j) => <th key={j} colSpan={c.cs} rowSpan={c.rs} className="border border-[#9FB4CD] px-1.5 py-1">{c.t}</th>)}</tr>)}
+    <table className="w-full border-collapse text-xs">
+      <thead className="bg-surface-subtle text-text-secondary">
+        {t.cabecera.map((f, i) => <tr key={i}>{f.map((c, j) => <th key={j} colSpan={c.cs} rowSpan={c.rs} className="border-border border px-2 py-1.5 font-semibold">{c.t}</th>)}</tr>)}
       </thead>
       <tbody>
-        {t.filas.map((f, i) => <tr key={i} className={cn(typeof f[2] === 'number' && 'bg-[#DCE6F1]/60 font-semibold')}>{f.map((v, j) => <td key={j} className="border border-[#C9D6E5] px-1.5 py-0.5 text-center">{textoCelda(v)}</td>)}</tr>)}
+        {t.filas.map((f, i) => <tr key={i} className={cn(typeof f[2] === 'number' && 'bg-surface-subtle font-medium')}>{f.map((v, j) => <td key={j} className="border border-border px-2 py-1 text-center tabular-nums">{textoCelda(v)}</td>)}</tr>)}
         {t.filas.length === 0 && <tr><td colSpan={12} className="text-muted-foreground px-3 py-4 text-center">Sin datos.</td></tr>}
       </tbody>
     </table>

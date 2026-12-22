@@ -107,7 +107,7 @@ export function UsoDeVehiculos() {
           <CardContent className="space-y-2 p-4">
             <p className="text-[13px] font-semibold">Vehículos dados de alta en campo, por validar</p>
             {pendientes.data!.map((v) => (
-              <div key={v.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-border px-3 py-2 text-[12.5px]">
+              <div key={v.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-border px-3 py-2 text-[13px]">
                 <span className="font-semibold">{v.plate}</span>
                 <span className="text-muted-foreground">{[v.kind, v.brand, v.model].filter(Boolean).join(' · ')}</span>
                 <span className="text-muted-foreground">{v.crew_name ?? 'Sin cuadrilla'}</span>
@@ -147,28 +147,28 @@ export function UsoDeVehiculos() {
           {filas.length === 0 ? (
             <EmptyState title="Sin uso de vehículos en el periodo" />
           ) : (
-            <table className="w-full min-w-[900px] text-[12.5px]">
-              <thead className="text-muted-foreground text-left text-[11px]">
+            <table className="w-full min-w-[900px] text-[13px]">
+              <thead className="bg-surface-subtle text-text-secondary text-xs text-left">
                 <tr>
                   {['Cuadrilla', 'Placa', 'Asignación', 'Desde', 'Hasta', 'Días', 'Km inicial', 'Km final', 'Motivo', 'Checklists'].map((h) =>
-                    <th key={h} className="px-3 py-2">{h}</th>)}
+                    <th key={h} className="h-10 px-3 font-semibold">{h}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {filas.map((f) => (
                   <tr key={f.id} className="border-t border-border">
                     <td className="px-3 py-2"><span className="font-medium">{f.crew_code}</span></td>
-                    <td className="px-3 py-2 font-semibold">{f.plate}{f.is_temporary && <Badge variant="outline" className="ml-1.5 text-[10px]">temporal</Badge>}</td>
+                    <td className="px-3 py-2 font-semibold">{f.plate}{f.is_temporary && <Badge variant="outline" className="ml-1.5 text-[12px]">temporal</Badge>}</td>
                     <td className="px-3 py-2">
                       <Badge variant={TIPO[f.assignment_kind]?.variant}>{TIPO[f.assignment_kind]?.label ?? f.assignment_kind}</Badge>
-                      {f.reemplaza_a && <span className="text-muted-foreground block text-[11px]">de {f.reemplaza_a}</span>}
+                      {f.reemplaza_a && <span className="text-muted-foreground block text-[12px]">de {f.reemplaza_a}</span>}
                     </td>
                     <td className="px-3 py-2">{fmtDate(f.start_on)}</td>
-                    <td className="px-3 py-2">{f.end_on ? fmtDate(f.end_on) : <span className="text-success">vigente</span>}</td>
+                    <td className="px-3 py-2">{f.end_on ? fmtDate(f.end_on) : <span className="text-success-ink">vigente</span>}</td>
                     <td className="px-3 py-2 tabular-nums">{f.dias}</td>
                     <td className="px-3 py-2 tabular-nums">{f.km_inicial != null ? fmtNumber(f.km_inicial) : '—'}</td>
                     <td className="px-3 py-2 tabular-nums">{f.km_final != null ? fmtNumber(f.km_final) : '—'}</td>
-                    <td className="px-3 py-2">{motivo(f.reason)}{f.end_reason && <span className="text-muted-foreground block text-[11px]">cierre: {motivo(f.end_reason)}</span>}</td>
+                    <td className="px-3 py-2">{motivo(f.reason)}{f.end_reason && <span className="text-muted-foreground block text-[12px]">cierre: {motivo(f.end_reason)}</span>}</td>
                     <td className="px-3 py-2 tabular-nums">{f.checklists}</td>
                   </tr>
                 ))}

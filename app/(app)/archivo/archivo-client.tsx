@@ -145,7 +145,7 @@ export function ArchivoClient() {
       >
         <div className="mb-2 flex flex-wrap items-center gap-2">
         {/* Rediseño UX (22/12): selector de vista de 44 px en el celular */}
-        <div role="tablist" aria-label="Vista del archivo" className="bg-muted inline-flex rounded-lg p-0.5">
+        <div role="tablist" aria-label="Vista del archivo" className="bg-surface-subtle inline-flex rounded-md border border-border p-0.5">
           {([['lista', 'Documentos'], ['carpetas', 'Carpetas']] as const).map(([k, t]) => (
             <button
               key={k}
@@ -154,8 +154,8 @@ export function ArchivoClient() {
               aria-selected={vista === k}
               onClick={() => setVista(k)}
               className={cn(
-                'rounded-md px-3 py-1.5 text-[13px] font-medium transition-all max-lg:min-h-11 max-lg:px-4 lg:text-[12px]',
-                vista === k ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                'rounded-sm border px-3 py-1 text-[13px] font-medium transition-colors duration-150 max-lg:min-h-11 max-lg:px-4',
+                vista === k ? 'bg-card text-foreground border-border-strong' : 'text-text-secondary hover:text-foreground border-transparent'
               )}
             >
               {t}
@@ -222,14 +222,14 @@ export function ArchivoClient() {
                 aria-pressed={kind === k}
                 onClick={() => setKind(kind === k ? 'todos' : k)}
                 className={cn(
-                  'flex shrink-0 items-center gap-2 rounded-lg border px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-all max-lg:min-h-11 lg:text-[12px]',
-                  kind === k ? 'border-primary bg-primary/8' : 'border-border bg-card hover:border-primary/30',
+                  'flex shrink-0 items-center gap-2 rounded-md border px-3 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 max-lg:min-h-11',
+                  kind === k ? 'border-primary bg-card text-primary' : 'border-border bg-card text-text-secondary hover:border-border-strong',
                   !n && 'opacity-50'
                 )}
               >
                 <span className="size-2 rounded-full" style={{ background: KINDS[k].color }} />
                 {KINDS[k].label}
-                <span className="font-bold tabular-nums">{n}</span>
+                <span className="font-semibold tabular-nums">{n}</span>
               </button>
             )
           })}
@@ -247,7 +247,7 @@ export function ArchivoClient() {
                   ? `No hay documentos que coincidan con "${debounced}" en el periodo seleccionado.`
                   : 'Sube el contrato, los PCIs recibidos, las actas y los planos. Aquí quedan ordenados y accesibles para todo el equipo.'}
                 action={can.write && !debounced && (
-                  <Button onClick={() => setUpload(true)}>
+                  <Button variant="outline" onClick={() => setUpload(true)}>
                     <Upload className="size-4" />
                     Subir el primer documento
                   </Button>
@@ -256,25 +256,20 @@ export function ArchivoClient() {
             </CardContent>
           </Card>
         ) : (
-          <ul className="stagger space-y-2">
+          <ul className="space-y-2">
             {docs.data.map((d: any) => {
               const Icon = iconFor(d.mime_type)
               const k = KINDS[(d.kind as Kind) ?? 'otro']
               return (
                 <motion.li key={d.id} layout>
-                  <Card className="transition-shadow hover:shadow-sm">
+                  <Card className="transition-colors hover:border-border-strong">
                     <CardContent className="flex flex-wrap items-center gap-3 p-3 sm:gap-3.5 sm:p-4">
-                      <span
-                        className="flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-11"
-                        style={{ background: `color-mix(in oklch, ${k.color} 14%, transparent)`, color: k.color }}
-                      >
-                        <Icon className="size-5" />
-                      </span>
+                      <Icon aria-hidden className="text-muted-foreground size-5 shrink-0" />
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="truncate text-[13.5px] font-semibold">{d.title}</h3>
-                          <Badge variant="outline" style={{ color: k.color, borderColor: k.color }}>
+                          <h3 className="truncate text-sm font-semibold">{d.title}</h3>
+                          <Badge variant="neutral">
                             {k.label}
                           </Badge>
                           {d.pcis?.code && <Badge variant="secondary">{d.pcis.code}</Badge>}
@@ -376,7 +371,7 @@ export function ArchivoClient() {
                   {preview.doc_date ? ` · ${fmtDate(preview.doc_date)}` : ''}
                 </DialogDescription>
               </DialogHeader>
-              <div className="min-h-[calc(var(--vh)_*_60)] bg-muted/30">
+              <div className="min-h-[calc(var(--vh)_*_60)] bg-surface-subtle">
                 {preview.mime_type?.includes('pdf') ? (
                   <VisorPdf url={preview.url} nombre={preview.file_name ?? preview.title} className="h-[calc(var(--vh)_*_70)] rounded-none border-0" />
                 ) : preview.mime_type?.startsWith('image/') ? (
@@ -526,7 +521,7 @@ function UploadDialog({
 
         <label
           className={cn(
-            'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-card px-6 py-8 text-center transition-colors',
+            'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border bg-card px-6 py-8 text-center transition-colors',
             'hover:border-primary hover:bg-primary/[0.03]',
             file && 'border-success/40 bg-success/[0.04]'
           )}
@@ -592,7 +587,7 @@ function UploadDialog({
 
         {busy && (
           <div className="bg-secondary h-1.5 overflow-hidden rounded-full">
-            <div className="bg-primary h-full rounded-full transition-all" style={{ width: `${progress}%` }} />
+            <div className="bg-primary h-full rounded-full transition-colors" style={{ width: `${progress}%` }} />
           </div>
         )}
 

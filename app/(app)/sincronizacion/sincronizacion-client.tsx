@@ -91,10 +91,10 @@ export function SincronizacionClient() {
     return (
       <GestionSincronizacion esteEquipo={
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-[14px]">Este equipo</CardTitle>
-            <CardDescription className="text-[12px]">Lo registrado en este navegador que todavía no sube.</CardDescription></CardHeader>
-          <CardContent className="space-y-3 text-[12.5px]">
-            <p className="flex items-center gap-2">{todoArriba ? <CloudCheck className="text-success size-5" /> : <CloudUpload className="text-info size-5" />}
+          <CardHeader className="pb-2"><CardTitle className="text-sm">Este equipo</CardTitle>
+            <CardDescription className="text-xs">Lo registrado en este navegador que todavía no sube.</CardDescription></CardHeader>
+          <CardContent className="space-y-3 text-xs">
+            <p className="flex flex-wrap items-center gap-2 text-[13px]">{todoArriba ? <CloudCheck className="text-muted-foreground size-4" /> : <CloudUpload className="text-muted-foreground size-4" />}
               {todoArriba ? 'Todo sincronizado' : `${fmtNumber(total)} por enviar${conError.length ? ` · ${conError.length} con error` : ''}`}
               {ultimo && <span className="text-muted-foreground"> · último envío {fmtRelative(new Date(ultimo.synced_at ?? ultimo.created_at))}</span>}</p>
             <Button onClick={sincronizar} disabled={sincronizando} loading={sincronizando}><RefreshCw className="size-4" />Sincronizar ahora</Button>
@@ -122,20 +122,20 @@ export function SincronizacionClient() {
 
         {/* ═══ El estado, de un vistazo ═════════════════════════════════ */}
         <div className={cn(
-          'flex items-center gap-4 rounded-xl border px-5 py-4',
-          conError.length ? 'bg-warning/10 border-warning/30'
-            : todoArriba ? 'bg-success/8 border-success/25'
-            : 'bg-info/8 border-info/25'
+          'flex items-center gap-3 rounded-md border-l-[3px] px-4 py-3',
+          conError.length ? 'bg-warning-bg border-l-warning'
+            : todoArriba ? 'bg-success-bg border-l-success'
+            : 'bg-info-bg border-l-info'
         )}>
           {todoArriba
-            ? <CloudCheck className="text-success size-7 shrink-0" />
-            : <CloudUpload className={cn('size-7 shrink-0', conError.length ? 'text-warning' : 'text-info')} />}
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-bold">
+            ? <CloudCheck className="text-muted-foreground size-5 shrink-0" />
+            : <CloudUpload className="text-muted-foreground size-5 shrink-0" />}
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">
               {todoArriba ? 'Todo sincronizado'
                 : `${fmtNumber(total)} ${total === 1 ? 'registro por enviar' : 'registros por enviar'}`}
             </p>
-            <p className="text-muted-foreground text-[12px]">
+            <p className="text-text-secondary text-xs">
               {ultimo
                 ? `Último envío ${fmtRelative(new Date(ultimo.synced_at ?? ultimo.created_at))}.`
                 : 'Todavía no se ha enviado nada desde este equipo.'}
@@ -147,8 +147,8 @@ export function SincronizacionClient() {
         {/* ═══ Lo que espera ════════════════════════════════════════════ */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-[15px]">Esperando para subir</CardTitle>
-            <CardDescription className="text-[12px]">
+            <CardTitle className="text-sm">Esperando para subir</CardTitle>
+            <CardDescription className="text-xs">
               Mientras estén aquí, este trabajo solo existe en este navegador.
             </CardDescription>
           </CardHeader>
@@ -161,30 +161,30 @@ export function SincronizacionClient() {
                 className="py-12"
               />
             ) : (
-              <ul className="space-y-0.5">
+              <ul className="divide-y divide-border">
                 {(pendientes ?? []).map((p: any) => {
                   const fallo = p.status === 'error'
                   return (
-                    <li key={p.client_id} className="hover:bg-secondary/50 flex items-start gap-3 rounded-lg px-2 py-2.5 transition-colors">
+                    <li key={p.client_id} className="flex items-start gap-3 px-2 py-2.5">
                       <span className={cn('mt-1.5 size-2 shrink-0 rounded-full',
-                        fallo ? 'bg-warning' : 'bg-info')} />
+                        fallo ? 'bg-warning' : 'bg-border-strong')} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[12.5px] font-medium">
+                        <span className="block truncate text-[13px] font-medium">
                           {p.label || EN_CASTELLANO[p.table] || p.table}
                         </span>
-                        <span className="text-muted-foreground flex items-center gap-2 text-[11px]">
-                          <Clock className="size-2.5" />
+                        <span className="text-muted-foreground flex items-center gap-2 text-xs">
+                          <Clock className="size-3" />
                           {EN_CASTELLANO[p.table] ?? p.table} · registrado {fmtRelative(new Date(p.created_at))}
                         </span>
                         {fallo && p.last_error && (
-                          <span className="text-muted-foreground mt-0.5 block truncate text-[10.5px]">
+                          <span className="text-muted-foreground mt-0.5 block truncate text-xs">
                             {/* Se guarda el error crudo para soporte; aquí, en castellano */}
                             {mensajeAmigable(p.last_error)}
                           </span>
                         )}
                       </span>
                       {fallo && (
-                        <Badge variant="outline" className="border-warning/40 text-warning shrink-0">
+                        <Badge variant="warning">
                           {p.attempts > 1 ? `${p.attempts} intentos` : 'Reintentando'}
                         </Badge>
                       )}

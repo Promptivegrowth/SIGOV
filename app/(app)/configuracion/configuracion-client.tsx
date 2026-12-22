@@ -443,8 +443,8 @@ export function ConfiguracionClient() {
           <TabsContent value="usuarios" className="mt-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-[15px] font-semibold">Usuarios del servicio</h2>
-                <p className="text-muted-foreground text-[12.5px]">
+                <h2 className="text-base font-semibold">Usuarios del servicio</h2>
+                <p className="text-muted-foreground text-[13px]">
                   {members.data?.length ?? 0} personas con acceso a {service.name}
                 </p>
               </div>
@@ -470,26 +470,26 @@ export function ConfiguracionClient() {
                       <Card className="p-4">
                         <div className="flex items-start gap-3">
                           <Avatar className="size-10">
-                            <AvatarFallback style={{ background: role.color, color: 'white' }}>
+                            <AvatarFallback className="bg-surface-subtle text-heading text-[12px] font-semibold">
                               {initials(p?.full_name)}
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0 flex-1">
-                            <p className="text-[14.5px] leading-snug font-semibold">{p?.full_name}</p>
-                            <p className="text-muted-foreground truncate text-[12.5px]">{usuarioDeCorreo(p?.email)}</p>
+                            <p className="text-sm leading-snug font-semibold">{p?.full_name}</p>
+                            <p className="text-muted-foreground truncate text-[13px]">{usuarioDeCorreo(p?.email)}</p>
                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                              <Badge variant="outline" className="text-[12px]" style={{ color: role.color, borderColor: role.color }}>
+                              <Badge variant="neutral">
                                 {role.label}{role.alias ? ` · ${role.alias}` : ''}
                               </Badge>
                               {p?.is_active ? (
-                                <Badge variant="success" className="text-[12px]"><CircleCheck />Activo</Badge>
+                                <Badge variant="success"><CircleCheck />Activo</Badge>
                               ) : (
-                                <Badge variant="secondary" className="text-[12px]"><CircleX />Inactivo</Badge>
+                                <Badge variant="secondary"><CircleX />Inactivo</Badge>
                               )}
                             </div>
                           </div>
                         </div>
-                        <dl className="text-muted-foreground mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12.5px]">
+                        <dl className="text-muted-foreground mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
                           <div className="min-w-0"><dt className="text-[12px]">Cargo</dt><dd className="text-foreground truncate">{p?.position ?? '—'}</dd></div>
                           <div className="min-w-0"><dt className="text-[12px]">Última actividad</dt><dd className="text-foreground truncate">{p?.last_seen_at ? fmtRelative(p.last_seen_at) : 'sin registro'}</dd></div>
                           <div className="min-w-0"><dt className="text-[12px]">Teléfono</dt><dd className="text-foreground tabular-nums">{p?.phone ?? '—'}</dd></div>
@@ -505,11 +505,11 @@ export function ConfiguracionClient() {
               {/* Escritorio: la tabla de siempre */}
               <Card className="hidden overflow-hidden lg:block">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-[12.5px]">
-                    <thead className="bg-muted/40 text-muted-foreground text-[12px] tracking-wide uppercase">
+                  <table className="w-full text-[13px]">
+                    <thead className="bg-surface-subtle text-text-secondary text-left text-xs">
                       <tr>
                         {['Usuario', 'Rol', 'Cargo', 'Contacto', 'Estado', 'Última actividad', ''].map((h) => (
-                          <th key={h} className="px-4 py-2.5 text-left font-semibold whitespace-nowrap">{h}</th>
+                          <th key={h} className="h-10 px-4 text-left font-semibold whitespace-nowrap">{h}</th>
                         ))}
                       </tr>
                     </thead>
@@ -518,11 +518,11 @@ export function ConfiguracionClient() {
                         const p = m.profiles
                         const role = ROLES[m.role as Role]
                         return (
-                          <tr key={m.id} className="hover:bg-secondary/40">
+                          <tr key={m.id} className="hover:bg-surface-subtle">
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2.5">
                                 <Avatar className="size-8">
-                                  <AvatarFallback style={{ background: role.color, color: 'white' }}>
+                                  <AvatarFallback className="bg-surface-subtle text-heading text-[12px] font-semibold">
                                     {initials(p?.full_name)}
                                   </AvatarFallback>
                                 </Avatar>
@@ -533,7 +533,7 @@ export function ConfiguracionClient() {
                               </div>
                             </td>
                             <td className="px-4 py-3">
-                              <Badge variant="outline" style={{ color: role.color, borderColor: role.color }}>
+                              <Badge variant="neutral">
                                 {role.label}
                               </Badge>
                               <span className="text-muted-foreground mt-0.5 block text-[12px]">{role.alias}</span>
@@ -572,8 +572,8 @@ export function ConfiguracionClient() {
 
             <Card>
               <CardContent className="p-5">
-                <h3 className="text-[14px] font-semibold">Los 5 roles y cómo se llaman en obra</h3>
-                <p className="text-muted-foreground mt-1 text-[12.5px]">
+                <h3 className="text-sm font-semibold">Los 5 roles y cómo se llaman en obra</h3>
+                <p className="text-muted-foreground mt-1 text-[13px]">
                   El control de accesos se aplica en tres capas: políticas RLS en la base de datos,
                   middleware de rutas y guardas en la interfaz. La base de datos es la fuente de verdad.
                 </p>
@@ -582,16 +582,16 @@ export function ConfiguracionClient() {
                     const r = ROLES[k]
                     const n = (members.data ?? []).filter((m: any) => m.role === k).length
                     return (
-                      <li key={k} className="bg-muted/40 flex items-start gap-3 rounded-lg p-3">
+                      <li key={k} className="bg-surface-subtle flex items-start gap-3 rounded-lg p-3">
                         <span className="mt-1 size-2.5 shrink-0 rounded-full" style={{ background: r.color }} />
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2">
                             <span className="text-[13px] font-semibold">{r.label}</span>
-                            <Badge variant="secondary" className="text-[12px]">{r.alias}</Badge>
+                            <Badge variant="secondary">{r.alias}</Badge>
                           </span>
                           <span className="text-muted-foreground block text-[12px] leading-snug">{r.description}</span>
                         </span>
-                        <span className="text-[13px] font-bold tabular-nums">{n}</span>
+                        <span className="text-[13px] font-semibold tabular-nums">{n}</span>
                       </li>
                     )
                   })}
@@ -604,8 +604,8 @@ export function ConfiguracionClient() {
           <TabsContent value="cuadrillas" className="mt-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-[15px] font-semibold">Cuadrillas</h2>
-                <p className="text-muted-foreground text-[12.5px]">
+                <h2 className="text-base font-semibold">Cuadrillas</h2>
+                <p className="text-muted-foreground text-[13px]">
                   {crews.data?.length ?? 0} cuadrillas ·{' '}
                   {(crews.data ?? []).reduce((s: number, c: any) => s + (c.crew_members?.length ?? 0), 0)} integrantes
                 </p>
@@ -632,7 +632,7 @@ export function ConfiguracionClient() {
                     <div className="flex flex-wrap items-start gap-3">
                       <span className="mt-1 size-3 shrink-0 rounded-full" style={{ background: c.color }} />
                       <div className="min-w-0 flex-1">
-                        <h3 className="text-[14.5px] font-semibold">{c.name}</h3>
+                        <h3 className="text-sm font-semibold">{c.name}</h3>
                         <p className="text-muted-foreground text-[12px]">
                           {c.code} · Jefe: {c.profiles?.full_name ?? 'sin asignar'}
                           {c.subjefe_nombre ? ` · Subjefe: ${c.subjefe_nombre}` : ''}
@@ -666,13 +666,13 @@ export function ConfiguracionClient() {
                     </div>
                     <ul className="mt-3.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
                       {c.crew_members?.map((m: any) => (
-                        <li key={m.id} className="bg-muted/40 flex items-center gap-2.5 rounded-lg px-3 py-2 text-[12px]">
-                          <span className="bg-card flex size-7 shrink-0 items-center justify-center rounded-full text-[9.5px] font-bold">
+                        <li key={m.id} className="bg-surface-subtle flex items-center gap-2.5 rounded-lg px-3 py-2 text-[12px]">
+                          <span className="bg-card flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold">
                             {initials(m.full_name)}
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate font-medium">{m.full_name}</span>
-                            <span className="text-muted-foreground block text-[10.5px]">
+                            <span className="text-muted-foreground block text-[12px]">
                               {m.position}{m.dni ? ` · DNI ${m.dni}` : ''}
                             </span>
                           </span>
@@ -708,8 +708,8 @@ export function ConfiguracionClient() {
           <TabsContent value="tramos" className="mt-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-[15px] font-semibold">Tramos y progresivas</h2>
-                <p className="text-muted-foreground text-[12.5px]">
+                <h2 className="text-base font-semibold">Tramos y progresivas</h2>
+                <p className="text-muted-foreground text-[13px]">
                   {sections.data?.length ?? 0} tramos ·{' '}
                   {fmtNumber((sections.data ?? []).reduce((s: number, r: any) => s + Number(r.length_m ?? 0), 0) / 1000, 1)} km
                 </p>
@@ -727,18 +727,18 @@ export function ConfiguracionClient() {
             ) : (
               <Card className="overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-[12.5px]">
-                    <thead className="bg-muted/40 text-muted-foreground text-[11px] tracking-wide uppercase">
+                  <table className="w-full text-[13px]">
+                    <thead className="bg-surface-subtle text-text-secondary text-left text-xs">
                       <tr>
                         {['Código', 'Tramo', 'Ruta', 'Progresivas', 'Longitud', 'Superficie', 'Carriles', 'Geometría', ''].map((h) => (
-                          <th key={h} className="px-4 py-2.5 text-left font-semibold whitespace-nowrap">{h}</th>
+                          <th key={h} className="h-10 px-4 text-left font-semibold whitespace-nowrap">{h}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
                       {sections.data?.map((s: any) => (
-                        <tr key={s.id} className="hover:bg-secondary/40">
-                          <td className="px-4 py-3 font-mono text-[11.5px]">{s.code}</td>
+                        <tr key={s.id} className="hover:bg-surface-subtle">
+                          <td className="px-4 py-3 font-mono text-[12px]">{s.code}</td>
                           <td className="px-4 py-3">
                             <span className="flex items-center gap-2">
                               <span className="size-2 rounded-full" style={{ background: s.color }} />
@@ -811,8 +811,8 @@ export function ConfiguracionClient() {
           <TabsContent value="servicios" className="mt-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-[15px] font-semibold">Servicios y contratos</h2>
-                <p className="text-muted-foreground text-[12.5px]">
+                <h2 className="text-base font-semibold">Servicios y contratos</h2>
+                <p className="text-muted-foreground text-[13px]">
                   {services.length} contrato{services.length === 1 ? '' : 's'} con tu usuario dentro
                 </p>
               </div>
@@ -829,25 +829,25 @@ export function ConfiguracionClient() {
                 <CardContent className="p-5">
                   <div className="flex flex-wrap items-start gap-3">
                     <span
-                      className="flex size-11 shrink-0 items-center justify-center rounded-xl text-[12px] font-bold text-white"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-lg text-[12px] font-semibold text-white"
                       style={{ background: s.color }}
                     >
                       {s.code}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-[15px] font-semibold">{s.name}</h3>
+                        <h3 className="text-sm font-semibold">{s.name}</h3>
                         {s.id === service.id && <Badge>Servicio activo</Badge>}
                         <Badge variant="outline">{ROLES[s.role].label}</Badge>
                       </div>
-                      <p className="text-muted-foreground mt-0.5 text-[12.5px]">
+                      <p className="text-muted-foreground mt-0.5 text-[13px]">
                         {s.client_name}{s.contract_code ? ` · Contrato ${s.contract_code}` : ''}
                       </p>
                     </div>
                   </div>
 
                   <div className="mt-4">
-                    <p className="text-muted-foreground mb-2 text-[11px] font-medium tracking-wide uppercase">
+                    <p className="text-foreground mb-2 text-[13px] font-semibold">
                       Módulos habilitados en este servicio
                     </p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -856,7 +856,7 @@ export function ConfiguracionClient() {
                           key={k}
                           className={cn(
                             'flex items-center gap-2 rounded-lg border px-3 py-2 text-[12px]',
-                            v ? 'border-success/30 bg-success/5' : 'border-border bg-muted/30 opacity-60'
+                            v ? 'border-success-border bg-success-bg' : 'border-border bg-surface-subtle opacity-60'
                           )}
                         >
                           {v ? <CircleCheck className="text-success size-3.5" /> : <CircleX className="text-muted-foreground size-3.5" />}
@@ -864,7 +864,7 @@ export function ConfiguracionClient() {
                         </div>
                       ))}
                     </div>
-                    <p className="text-muted-foreground mt-2.5 text-[11.5px] leading-snug">
+                    <p className="text-muted-foreground mt-2.5 text-[12px] leading-snug">
                       El multi-servicio permite operar contratos completos (con PCI y SSOMA) junto a otros
                       más simples, manteniendo la información completamente separada por servicio.
                     </p>
@@ -894,10 +894,10 @@ export function ConfiguracionClient() {
                 ].map((c) => (
                   <Card key={c.title}>
                     <CardContent className="p-4">
-                      <span className="bg-success/12 text-success flex size-9 items-center justify-center rounded-lg">
+                      <span className="text-muted-foreground flex size-5 items-center justify-center">
                         <c.icon className="size-4" />
                       </span>
-                      <h4 className="mt-3 text-[13.5px] font-semibold">{c.title}</h4>
+                      <h4 className="mt-3 text-sm font-semibold">{c.title}</h4>
                       <p className="text-muted-foreground mt-1 text-[12px] leading-snug">{c.body}</p>
                     </CardContent>
                   </Card>
@@ -906,8 +906,8 @@ export function ConfiguracionClient() {
 
               <Card className="overflow-hidden">
                 <div className="border-b border-border px-4 py-3">
-                  <h3 className="text-[13.5px] font-semibold">Registro de auditoría</h3>
-                  <p className="text-muted-foreground text-[11.5px]">Últimos 60 eventos del servicio activo</p>
+                  <h3 className="text-sm font-semibold">Registro de auditoría</h3>
+                  <p className="text-muted-foreground text-[12px]">Últimos 60 eventos del servicio activo</p>
                 </div>
                 {audit.isLoading ? (
                   <SkeletonTable rows={8} cols={4} />
@@ -918,22 +918,22 @@ export function ConfiguracionClient() {
                     <table className="w-full text-[12px]">
                       <tbody className="divide-y divide-border">
                         {audit.data.map((a: any) => (
-                          <tr key={a.id} className="hover:bg-secondary/40">
+                          <tr key={a.id} className="hover:bg-surface-subtle">
                             <td className="w-24 px-4 py-2">
                               <Badge
                                 variant="outline"
                                 className={cn(
-                                  a.action === 'INSERT' && 'border-success/40 text-success',
-                                  a.action === 'UPDATE' && 'border-info/40 text-info',
-                                  a.action === 'DELETE' && 'border-destructive/40 text-destructive'
+                                  a.action === 'INSERT' && 'border-success-border bg-success-bg text-success-ink',
+                                  a.action === 'UPDATE' && 'border-info-border bg-info-bg text-info-ink',
+                                  a.action === 'DELETE' && 'border-danger-border bg-danger-bg text-danger-ink'
                                 )}
                               >
                                 {a.action}
                               </Badge>
                             </td>
-                            <td className="px-4 py-2 font-mono text-[11px]">{a.table_name}</td>
+                            <td className="px-4 py-2 font-mono text-[12px]">{a.table_name}</td>
                             <td className="text-muted-foreground px-4 py-2">{a.actor_email ?? 'sistema'}</td>
-                            <td className="text-muted-foreground px-4 py-2 text-right text-[11px]">
+                            <td className="text-muted-foreground px-4 py-2 text-right text-[12px]">
                               {fmtRelative(a.created_at)}
                             </td>
                           </tr>
@@ -1087,17 +1087,17 @@ function DeviceSettings() {
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       <Card>
         <CardContent className="p-5">
-          <h3 className="flex items-center gap-2 text-[14px] font-semibold">
+          <h3 className="flex items-center gap-2 text-sm font-semibold">
             <HardDrive className="size-4" />
             Almacenamiento local
           </h3>
-          <p className="text-muted-foreground mt-1 text-[12.5px]">
+          <p className="text-muted-foreground mt-1 text-[13px]">
             Espacio que la app usa en este dispositivo para trabajar sin conexión.
           </p>
           {storage && (
             <>
               <div className="mt-4 flex items-baseline justify-between">
-                <span className="text-xl font-bold tabular-nums">{bytes(storage.usage)}</span>
+                <span className="text-xl font-semibold tabular-nums">{bytes(storage.usage)}</span>
                 <span className="text-muted-foreground text-[12px]">de {bytes(storage.quota)}</span>
               </div>
               <div className="bg-secondary mt-2 h-2 overflow-hidden rounded-full">
@@ -1106,7 +1106,7 @@ function DeviceSettings() {
                   style={{ width: `${Math.min(storage.pct, 100)}%` }}
                 />
               </div>
-              <p className="text-muted-foreground mt-2 text-[11.5px]">
+              <p className="text-muted-foreground mt-2 text-[12px]">
                 Las evidencias ya sincronizadas se purgan automáticamente a los 7 días.
               </p>
             </>
@@ -1116,11 +1116,11 @@ function DeviceSettings() {
 
       <Card>
         <CardContent className="p-5">
-          <h3 className="flex items-center gap-2 text-[14px] font-semibold">
+          <h3 className="flex items-center gap-2 text-sm font-semibold">
             <Bell className="size-4" />
             Notificaciones push
           </h3>
-          <p className="text-muted-foreground mt-1 text-[12.5px]">
+          <p className="text-muted-foreground mt-1 text-[13px]">
             Avisos de PCIs por vencer, partes observados y reprogramaciones, aun con la app cerrada.
           </p>
 
@@ -1163,11 +1163,11 @@ function DeviceSettings() {
 
 function StatusRow({ ok, label, hint }: { ok: boolean; label: string; hint: string }) {
   return (
-    <div className="bg-muted/40 flex items-start gap-2.5 rounded-lg px-3 py-2.5">
+    <div className="bg-surface-subtle flex items-start gap-2.5 rounded-lg px-3 py-2.5">
       {ok ? <CircleCheck className="text-success mt-0.5 size-4 shrink-0" /> : <CircleX className="text-muted-foreground mt-0.5 size-4 shrink-0" />}
       <div className="min-w-0">
-        <p className="text-[12.5px] font-medium">{label}</p>
-        <p className="text-muted-foreground text-[11px]">{hint}</p>
+        <p className="text-[13px] font-medium">{label}</p>
+        <p className="text-muted-foreground text-[12px]">{hint}</p>
       </div>
     </div>
   )
@@ -1185,7 +1185,7 @@ function HistorialDeSupervisor({ crewId }: { crewId: string }) {
   })
   if (!q.data?.length) return null
   return (
-    <div className="space-y-1 text-[11.5px]">
+    <div className="space-y-1 text-[12px]">
       <p className="font-semibold">Historial de supervisor</p>
       {q.data.slice(0, 5).map((h, i) => (
         <p key={i} className="text-muted-foreground">

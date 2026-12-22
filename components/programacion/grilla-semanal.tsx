@@ -4,8 +4,9 @@ import { SiPuede } from '@/components/shared/si-puede'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { History, Plus, FileDown, FileSpreadsheet, ArrowRight, Info, Link2, Rows3, Link as LinkIcon, CircleDot, CalendarRange, MousePointerClick } from 'lucide-react'
+import { History, Plus, FileDown, FileSpreadsheet, ArrowRight, Link2, CalendarRange, MousePointerClick } from 'lucide-react'
 import { EmptyState } from '@/components/shared/misc'
+import { StatCard, StatStrip } from '@/components/shared/stat-card'
 import { createClient } from '@/lib/supabase/client'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -183,35 +184,20 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
 
   return (
     <div className="space-y-4">
-      {/* Tres cifras con su riel de color; el estado se tiñe según esté publicada o no */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        {([
-          // Programación: «N actividades» cuenta cada día programado; aquí cada fila agrupa la misma partida de lunes a sábado
-          ['Filas de actividad', String(lineas.length), `Una fila por partida (agrupa ${rows.filter((r) => r.status !== 'cancelado').length - domingo} actividades de lun. a sáb.)${domingo ? ` · ${domingo} del domingo fuera del formato` : ''}`, Rows3, 'var(--primary)'],
-          ['Vinculadas', String(vinculadas), 'Desde el banco de observaciones', LinkIcon, 'var(--info)'],
-          ['Estado', estado, detalleEstado, CircleDot, publicada ? 'var(--success)' : 'var(--warning)'],
-        ] as const).map(([e, v, d, Icono, tono]) => (
-          <div key={e} className="bg-card relative min-w-0 overflow-hidden rounded-xl border border-border/80 px-3 py-3 shadow-[0_1px_2px_rgb(1_50_102/0.05)] sm:px-5 sm:py-4 dark:shadow-none">
-            <span aria-hidden className="absolute inset-y-3 left-0 w-[3px] rounded-r-full" style={{ background: tono }} />
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-muted-foreground truncate text-[12.5px] font-medium">{e}</p>
-              <span className="hidden size-8 shrink-0 place-items-center rounded-lg sm:grid" style={{ background: `color-mix(in oklch, ${tono} 14%, transparent)`, color: tono }}>
-                <Icono className="size-4" />
-              </span>
-            </div>
-            <p className="font-marca mt-1 truncate text-[20px] leading-tight font-bold sm:text-[26px]">{v}</p>
-            <p className="text-muted-foreground mt-1 hidden text-[12px] leading-snug sm:block">{d}</p>
-          </div>
-        ))}
-      </div>
+      {/* Tres cifras en una franja (sin riel, burbuja ni tinte) */}
+      <StatStrip className="sm:[&>div]:grid-cols-3 xl:[&>div]:grid-cols-3">
+        <StatCard label="Filas de actividad" value={lineas.length}
+          hint={`Una fila por partida (agrupa ${rows.filter((r) => r.status !== 'cancelado').length - domingo} actividades de lun. a sáb.)${domingo ? ` · ${domingo} del domingo fuera del formato` : ''}`} />
+        <StatCard label="Vinculadas" value={vinculadas} hint="Desde el banco de observaciones" />
+        <StatCard label="Estado" value={estado} hint={detalleEstado} />
+      </StatStrip>
 
       <Card className="overflow-hidden">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-border/70">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-9 place-items-center rounded-xl bg-[linear-gradient(135deg,#013266,#014B97)] text-white shadow-sm"><CalendarRange className="size-4.5" /></span>
             <div>
               <CardTitle>Grilla semanal editable</CardTitle>
-              <CardDescription className="text-[12.5px]">Semana {semana} · lunes a sábado</CardDescription>
+              <CardDescription className="text-xs">Semana {semana} · lunes a sábado</CardDescription>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -224,7 +210,7 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
         </CardHeader>
         <CardContent className="p-0">
           {contrato.noOperativo && (
-            <p role="note" className="bg-destructive px-3 py-1.5 text-center text-[12px] font-bold tracking-wide text-white">
+            <p role="note" className="border-warning-border bg-warning-bg text-warning-ink border-b px-4 py-1.5 text-xs">
               {ROTULO_NO_OPERATIVO} · documento de prueba, sin validez operativa (también en PDF, Excel e impresión)
             </p>
           )}
@@ -240,73 +226,73 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
           ) : (
           <>
           {/* Cabecera del formato: la misma información del modelo, con la marca */}
-          <div className="bg-[linear-gradient(90deg,#011F42,#013266_60%,#014B97)] px-4 py-2.5 text-white">
-            <p className="font-marca text-[14px] font-bold tracking-wide">PROGRAMACIÓN SEMANAL · SEMANA {semana}</p>
-            <p className="mt-0.5 text-[12px] text-white/75">{meta}</p>
+          <div className="bg-brand-deep px-4 py-2.5 text-white">
+            <p className="text-sm font-semibold">Programación semanal · Semana {semana}</p>
+            <p className="mt-0.5 text-xs text-white/75">{meta}</p>
           </div>
           {/* Formato COVINCA: columnas fijas; en el celular se desliza a lo ancho */}
-          <p className="text-muted-foreground flex items-center gap-1.5 px-4 pt-2 text-[12px] lg:hidden"><MousePointerClick className="size-3.5" />Desliza la tabla a los lados para ver de lunes a sábado.</p>
+          <p className="text-muted-foreground flex items-center gap-1.5 px-4 pt-2 text-xs lg:hidden"><MousePointerClick className="size-3.5" />Desliza la tabla a los lados para ver de lunes a sábado.</p>
           <div className="overflow-x-auto overscroll-x-contain">
-            <table className="w-max min-w-full border-collapse text-[12.5px] [&_td]:py-2">
-              <thead className="text-white [&_th]:border [&_th]:border-white/15 [&_th]:font-semibold">
-                <tr className="bg-[#013266]">
-                  {['N°', 'CODIGO', 'ST', 'PCI', 'Origen de Partida', 'Código de Partida', 'Descripción de Partida', 'UND (Unidad de trabajo)', 'ITEM'].map((t) => (
+            <table className="w-max min-w-full border-collapse text-xs [&_td]:py-2">
+              <thead className="bg-brand-deep text-white [&_th]:border [&_th]:border-white/15 [&_th]:font-semibold">
+                <tr>
+                  {['N°', 'Código', 'ST', 'PCI', 'Origen de partida', 'Código de partida', 'Descripción de partida', 'UND (unidad de trabajo)', 'Ítem'].map((t) => (
                     <th key={t} rowSpan={3} className={cn('px-2 py-1.5', t.startsWith('Descripción') && 'min-w-52')}>{t}</th>
                   ))}
                   {DIAS.map((d, i) => (
-                    <th key={d} colSpan={4} className={cn('px-1 py-1.5 font-marca text-[13px]', i % 2 ? 'bg-[#0A4482]' : 'bg-[#014B97]')}>
+                    <th key={d} colSpan={4} className="px-1 py-1.5 text-[13px]">
                       {d} {String(addDays(monday, i).getDate()).padStart(2, '0')}
                     </th>
                   ))}
-                  <th colSpan={3} className="bg-[#0B8637] px-1 py-1.5 font-marca text-[13px]">Total</th>
+                  <th colSpan={3} className="bg-white/10 px-1 py-1.5 text-[13px]">Total</th>
                 </tr>
-                <tr className="bg-[#0A3D78] text-[12px]">
+                <tr className="text-xs">
                   {DIAS.map((d) => (
                     <React.Fragment key={d}>
                       <th rowSpan={2} className="px-1">Lado</th>
-                      <th rowSpan={2} className="bg-white/15 px-1.5">Metrado</th>
+                      <th rowSpan={2} className="px-1.5">Metrado</th>
                       <th colSpan={2} className="px-1">Progresiva</th>
                     </React.Fragment>
                   ))}
-                  <th rowSpan={2} className="bg-[#0A7232] px-1.5">Metrado</th>
-                  <th colSpan={2} className="bg-[#0A7232] px-1">Progresiva</th>
+                  <th rowSpan={2} className="bg-white/10 px-1.5">Metrado</th>
+                  <th colSpan={2} className="bg-white/10 px-1">Progresiva</th>
                 </tr>
-                <tr className="bg-[#0A3D78] text-[12px]">
+                <tr className="text-xs">
                   {[...DIAS, 'T'].map((d) => (
-                    <React.Fragment key={d}><th className={cn('px-1', d === 'T' && 'bg-[#0A7232]')}>De</th><th className={cn('px-1', d === 'T' && 'bg-[#0A7232]')}>A</th></React.Fragment>
+                    <React.Fragment key={d}><th className={cn('px-1', d === 'T' && 'bg-white/10')}>De</th><th className={cn('px-1', d === 'T' && 'bg-white/10')}>A</th></React.Fragment>
                   ))}
                 </tr>
               </thead>
-              <tbody className="[&_td]:border [&_td]:border-border/70">
-                {lineas.map((l, idx) => {
+              <tbody className="[&_td]:border [&_td]:border-border">
+                {lineas.map((l) => {
                   const activa = sel === l.clave + l.n
                   return (
                     <tr key={l.clave + l.n} onClick={() => setSel(activa ? '' : l.clave + l.n)}
                       aria-selected={activa}
                       className={cn('cursor-pointer text-center transition-colors',
-                        activa ? 'bg-primary/10 shadow-[inset_3px_0_0_var(--primary)]' : idx % 2 ? 'bg-muted/40 hover:bg-primary/[0.05]' : 'hover:bg-primary/[0.05]')}>
-                      <td className="text-muted-foreground px-1.5 font-medium tabular-nums">{String(l.n).padStart(2, '0')}</td>
-                      <td className="px-1.5 font-mono text-[12px] whitespace-nowrap">{l.codigo}</td>
+                        activa ? 'bg-info-bg shadow-[inset_3px_0_0_var(--primary)]' : 'hover:bg-surface-subtle')}>
+                      <td className="text-muted-foreground px-1.5 tabular-nums">{String(l.n).padStart(2, '0')}</td>
+                      <td className="px-1.5 font-mono text-xs whitespace-nowrap">{l.codigo}</td>
                       <td className="px-1">{l.st}</td>
-                      <td className={cn('px-1', l.pci !== '—' && 'text-success font-semibold')}>{l.pci}</td>
+                      <td className={cn('px-1', l.pci !== '—' && 'font-mono')}>{l.pci}</td>
                       <td className="px-1">{l.origen}</td>
                       <td className="px-1">{l.codPartida}</td>
-                      <td className="px-2 text-left font-medium">{l.descripcion}{obsDe(l).length > 0 && <Link2 className="text-info ml-1 inline size-3" />}</td>
+                      <td className="px-2 text-left">{l.descripcion}{obsDe(l).length > 0 && <Link2 className="text-info ml-1 inline size-3" />}</td>
                       <td className="px-1">{l.und}</td>
                       <td className="px-1">{l.item}</td>
                       {l.dias.map((d, i) => (
                         <React.Fragment key={i}>
                           <td className="px-1">{d?.lado}</td>
-                          <td className="bg-primary/[0.06] px-1.5 font-semibold tabular-nums">
+                          <td className="px-1.5 text-right tabular-nums">
                             {d ? (canEdit ? <button className="text-primary rounded px-1 underline decoration-dotted underline-offset-2 hover:bg-primary/10" onClick={(e) => { e.stopPropagation(); onEdit(d.row) }}>{num(d.metrado)}</button> : num(d.metrado)) : ''}
                           </td>
                           <td className="px-1 whitespace-nowrap tabular-nums">{d?.de != null ? fmtProgresiva(d.de) : ''}</td>
                           <td className="px-1 whitespace-nowrap tabular-nums">{d?.a != null ? fmtProgresiva(d.a) : ''}</td>
                         </React.Fragment>
                       ))}
-                      <td className="bg-success/[0.08] px-1.5 font-bold tabular-nums">{num(l.total)}</td>
-                      <td className="bg-success/[0.08] px-1 whitespace-nowrap tabular-nums">{l.de != null ? fmtProgresiva(l.de) : ''}</td>
-                      <td className="bg-success/[0.08] px-1 whitespace-nowrap tabular-nums">{l.a != null ? fmtProgresiva(l.a) : ''}</td>
+                      <td className="bg-surface-subtle px-1.5 text-right font-medium tabular-nums">{num(l.total)}</td>
+                      <td className="bg-surface-subtle px-1 whitespace-nowrap tabular-nums">{l.de != null ? fmtProgresiva(l.de) : ''}</td>
+                      <td className="bg-surface-subtle px-1 whitespace-nowrap tabular-nums">{l.a != null ? fmtProgresiva(l.a) : ''}</td>
                     </tr>
                   )
                 })}
@@ -315,7 +301,7 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
           </div>
           </>
           )}
-          <p className="text-muted-foreground border-t border-border/70 px-4 py-2.5 text-[12px]">
+          <p className="text-muted-foreground border-t border-border px-4 py-2.5 text-xs">
             Totales por metrado y unidad. Las progresivas de cada día conservan sus tramos; el rango total no representa continuidad.
             {domingo > 0 && ` ${domingo} ${domingo === 1 ? 'actividad programada en domingo no entra' : 'actividades programadas en domingo no entran'} en la grilla de lunes a sábado.`}
             {canEdit && ' Pulsa un metrado para editar esa actividad del día.'}
@@ -325,41 +311,41 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-[14px]">Detalle de actividad seleccionada</CardTitle></CardHeader>
-          <CardContent className="space-y-2 text-[12.5px]">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">Detalle de actividad seleccionada</CardTitle></CardHeader>
+          <CardContent className="space-y-3 text-[13px]">
             {!linea ? <p className="text-muted-foreground">Elige una fila de la grilla.</p> : (
               <>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {[
-                    ['OBSERVACIONES', obsDe(linea).map((o) => o.codigo).join(' y ') || '—'],
-                    ['METRADO PREVISTO', `${num(linea.total)} ${linea.und}`],
-                    ['DÍAS', DIAS.filter((_, i) => linea.dias[i]).join(' y ').toLowerCase().replace(/^./, (c) => c.toUpperCase()) || '—'],
-                    ['CUADRILLA', linea.crew || '—'],
+                    ['Observaciones', obsDe(linea).map((o) => o.codigo).join(' y ') || '—'],
+                    ['Metrado previsto', `${num(linea.total)} ${linea.und}`],
+                    ['Días', DIAS.filter((_, i) => linea.dias[i]).join(' y ').toLowerCase().replace(/^./, (c) => c.toUpperCase()) || '—'],
+                    ['Cuadrilla', linea.crew || '—'],
                   ].map(([e, v]) => (
-                    <div key={e}><p className="text-muted-foreground text-[12px] font-semibold tracking-wide">{e}</p>
-                      <p className="bg-secondary/60 mt-0.5 rounded-md px-2 py-1.5 font-medium">{v}</p></div>
+                    <div key={e}><p className="text-muted-foreground text-xs">{e}</p>
+                      <p className="mt-0.5 font-medium">{v}</p></div>
                   ))}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {linea.dias.map((d, i) => d && (
                     <Button key={i} size="sm" variant="outline" onClick={() => onEdit(d.row)}>{DIAS[i]} · {num(d.metrado)} {linea.und}</Button>
                   ))}
-                  {obsDe(linea).map((o) => <Link key={o.id} href={`/observaciones?id=${o.id}`} className="text-primary self-center text-[12px] underline">{o.codigo}</Link>)}
+                  {obsDe(linea).map((o) => <Link key={o.id} href={`/observaciones?id=${o.id}`} className="text-primary self-center text-xs underline">{o.codigo}</Link>)}
                 </div>
-                <p className="text-primary text-[12px]">Abrir registro y evidencia originales desde el vínculo de cada fila.</p>
+                <p className="text-muted-foreground text-xs">Abrir registro y evidencia originales desde el vínculo de cada fila.</p>
               </>
             )}
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-[14px]">Paso siguiente</CardTitle></CardHeader>
-          <CardContent className="space-y-3 text-[12.5px]">
-            <p>Los insumos se calculan desde esta misma revisión de la semana.</p>
-            <Button onClick={onInsumos}>Ir a Insumos<ArrowRight className="size-4" /></Button>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">Paso siguiente</CardTitle></CardHeader>
+          <CardContent className="space-y-3 text-[13px]">
+            <p className="text-text-secondary">Los insumos se calculan desde esta misma revisión de la semana.</p>
+            <Button variant="outline" onClick={onInsumos}>Ir a Insumos<ArrowRight className="size-4" /></Button>
           </CardContent>
         </Card>
       </div>
-      <p className="bg-info/[0.07] border-info/20 text-info flex items-center gap-2 rounded-xl border px-4 py-2.5 text-[12.5px]"><Info className="size-4 shrink-0" />
+      <p className="border-info-border bg-info-bg text-info-ink rounded-md border border-l-[3px] border-l-primary px-4 py-2.5 text-xs">
         Para PDF y Excel se conserva la cabecera del modelo, sus grupos por día y el orden de las columnas.</p>
 
       <Dialog open={historial} onOpenChange={setHistorial}>
@@ -369,7 +355,7 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
           <ul className="max-h-[calc(var(--vh)_*_60)] space-y-2 overflow-y-auto">
             {(hist.data ?? []).length === 0 && <p className="text-muted-foreground text-[13px]">Aún no hay versiones guardadas.</p>}
             {(hist.data ?? []).map((h: any, k: number) => (
-              <li key={k} className="rounded-lg border border-border px-3 py-2 text-[12.5px]">
+              <li key={k} className="rounded-md border border-border px-3 py-2 text-xs">
                 <p className="flex flex-wrap items-center gap-2">
                   <Badge variant={h.tipo === 'publicada' ? 'success' : 'outline'}>{h.tipo === 'publicada' ? `Publicada v${h.version}` : `Borrador sobre v${h.version}`}</Badge>
                   <span>{h.filas} actividades</span>

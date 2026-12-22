@@ -143,7 +143,7 @@ export function FotosReferencialesLote({
         {(() => {
           const conFoto = [...porNumero.values()].filter((i: any) => i.foto_referencia_path)
           return (
-            <p className="bg-secondary/50 rounded-lg px-3 py-2 text-[12.5px]">
+            <p className="bg-surface-subtle rounded-lg px-3 py-2 text-[13px]">
               {conFoto.length
                 ? <>{conFoto.length} {conFoto.length === 1 ? 'ítem ya tiene' : 'ítems ya tienen'} foto referencial: {conFoto.slice(0, 30).map((i: any) => i.item_number).join(', ')}{conFoto.length > 30 ? '…' : ''}. Se ven en la ficha de cada ítem.</>
                 : 'Este PCI aún no tiene fotos referenciales. No confundir con las fotos de ejecución de la cuadrilla.'}
@@ -166,19 +166,19 @@ export function FotosReferencialesLote({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={f.vista} alt="" className="bg-muted size-14 shrink-0 rounded-md object-cover" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12px] font-medium">{f.archivo.name}</p>
-                    <p className={cn('text-[11.5px]', item && !repetido ? 'text-muted-foreground' : 'text-destructive')}>
+                    <p className="truncate text-xs font-medium">{f.archivo.name}</p>
+                    <p className={cn('text-xs', item && !repetido ? 'text-muted-foreground' : 'text-destructive')}>
                       {!f.numero ? 'Escribe el número de ítem'
                         : !item ? `Este PCI no tiene el ítem ${f.numero}`
                         : repetido ? `Otra foto de la lista va al ítem ${f.numero}; vale la última`
                         : <>
                             {truncate(item.description ?? '', 70)}
-                            {item.foto_referencia_path && <span className="text-warning"> · reemplaza la actual</span>}
+                            {item.foto_referencia_path && <span className="text-warning-ink"> · reemplaza la actual</span>}
                           </>}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-muted-foreground text-[11.5px]">Ítem</span>
+                    <span className="text-muted-foreground text-xs">Ítem</span>
                     <Input
                       value={f.numero}
                       inputMode="numeric"
@@ -191,7 +191,7 @@ export function FotosReferencialesLote({
                       className="h-8 w-16 text-center tabular-nums"
                     />
                     {item && !repetido
-                      ? <CircleCheck className="text-success size-4" />
+                      ? <CircleCheck className="text-success-ink size-4" />
                       : <TriangleAlert className="text-destructive size-4" />}
                     <button
                       type="button"
@@ -210,7 +210,7 @@ export function FotosReferencialesLote({
         )}
 
         <DialogFooter>
-          <span className="text-muted-foreground mr-auto self-center text-[12px]">
+          <span className="text-muted-foreground mr-auto self-center text-xs">
             {subiendo ? `Cargando ${hechos} de ${listas.length}…` : filas.length ? `${listas.length} de ${filas.length} listas para cargar` : ''}
           </span>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={subiendo}>Cancelar</Button>

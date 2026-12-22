@@ -82,27 +82,27 @@ export function ConfigContrato() {
     <>
       <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-[14px]"><FileText className="size-4" />Contrato <Badge variant="info">v{q.data?.versiones[0]?.version ?? 1}</Badge></CardTitle>
+          <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><FileText className="size-4" />Contrato <Badge variant="info">v{q.data?.versiones[0]?.version ?? 1}</Badge></CardTitle>
             <CardDescription>Datos generales del contrato y parámetros base de operación.</CardDescription></CardHeader>
-          <CardContent className="space-y-2.5 text-[12.5px]">
+          <CardContent className="space-y-2.5 text-[13px]">
             <div className="grid gap-2 sm:grid-cols-2">
-              <label><span className="text-muted-foreground">Código del contrato</span><div className="relative"><Input value={f.code} disabled readOnly className="h-9" /><Lock className="text-muted-foreground absolute top-2.5 right-2.5 size-4" /></div></label>
-              <label><span className="text-muted-foreground">Código contractual *</span><Input value={f.contract_code} onChange={(e) => setF({ ...f, contract_code: e.target.value })} className="h-9" /></label>
-              <label className="sm:col-span-2"><span className="text-muted-foreground">Nombre del contrato *</span><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className="h-9" /></label>
-              <label><span className="text-muted-foreground">Cliente *</span><Input value={f.client_name} onChange={(e) => setF({ ...f, client_name: e.target.value })} className="h-9" /></label>
-              <label><span className="text-muted-foreground">Operador *</span><Input value={f.operador} onChange={(e) => setF({ ...f, operador: e.target.value })} className="h-9" /></label>
-              <label><span className="text-muted-foreground">Zona horaria *</span><Input value={f.zona_horaria} disabled readOnly className="h-9" /></label>
+              <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Código del contrato</span><div className="relative"><Input value={f.code} disabled readOnly className="h-9" /><Lock className="text-muted-foreground absolute top-2.5 right-2.5 size-4" /></div></label>
+              <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Código contractual *</span><Input value={f.contract_code} onChange={(e) => setF({ ...f, contract_code: e.target.value })} className="h-9" /></label>
+              <label className="sm:col-span-2"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Nombre del contrato *</span><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className="h-9" /></label>
+              <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Cliente *</span><Input value={f.client_name} onChange={(e) => setF({ ...f, client_name: e.target.value })} className="h-9" /></label>
+              <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Operador *</span><Input value={f.operador} onChange={(e) => setF({ ...f, operador: e.target.value })} className="h-9" /></label>
+              <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Zona horaria *</span><Input value={f.zona_horaria} disabled readOnly className="h-9" /></label>
             </div>
             <p className="flex items-center gap-1.5 font-semibold"><Calendar className="size-3.5" />Vigencia del contrato</p>
-            <div className="grid grid-cols-2 gap-2"><label><span className="text-muted-foreground">Inicio *</span><Input type="date" value={f.starts_on} onChange={(e) => setF({ ...f, starts_on: e.target.value })} className="h-9" /></label>
-              <label><span className="text-muted-foreground">Fin *</span><Input type="date" value={f.ends_on} onChange={(e) => setF({ ...f, ends_on: e.target.value })} className="h-9" /></label></div>
+            <div className="grid grid-cols-2 gap-2"><label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Inicio *</span><Input type="date" value={f.starts_on} onChange={(e) => setF({ ...f, starts_on: e.target.value })} className="h-9" /></label>
+              <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Fin *</span><Input type="date" value={f.ends_on} onChange={(e) => setF({ ...f, ends_on: e.target.value })} className="h-9" /></label></div>
             <p className="flex items-center gap-1.5 font-semibold"><Layers className="size-3.5" />Alcance · Sectores configurados * <Badge variant="success">{f.sectores.length} sectores seleccionados</Badge></p>
             <div className="flex flex-wrap gap-1.5 rounded-md border border-border p-2">
               {todos.map((s) => {
                 const on = f.sectores.includes(s)
                 return (
                   <button key={s} type="button" onClick={() => setF({ ...f, sectores: on ? f.sectores.filter((x: string) => x !== s) : [...f.sectores, s].sort() })}
-                    className={cn('rounded-full border px-2.5 py-0.5 text-[12px] font-semibold', on ? 'border-success bg-success/12 text-success' : 'border-border text-muted-foreground')}>
+                    className={cn('rounded-sm border px-2 py-0.5 text-xs font-medium', on ? 'border-success-border bg-success-bg text-success-ink' : 'border-border text-muted-foreground')}>
                     {on ? '✓ ' : ''}Sector {s}
                   </button>
                 )
@@ -112,9 +112,9 @@ export function ConfigContrato() {
         </Card>
         <div className="space-y-4">
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-[14px]">Plazos PCI (no se alteran automáticamente)</CardTitle>
+            <CardHeader className="pb-2"><CardTitle className="text-sm">Plazos PCI (no se alteran automáticamente)</CardTitle>
               <CardDescription>Parámetros contractuales de plazos del PCI. Solo se modifican mediante un cambio de versión del PCI.</CardDescription></CardHeader>
-            <CardContent className="space-y-2 text-[12.5px]">
+            <CardContent className="space-y-2 text-[13px]">
               <div className="flex flex-wrap gap-1.5">{plazos.map((p) => <Badge key={p} variant="outline">{etiquetaPlazo(p)}</Badge>)}</div>
               <p className="flex items-center justify-between"><span><FileText className="mr-1 inline size-3.5" />Oficio{q.data?.pci ? ` · ${q.data.pci.code}` : ''}</span>
                 <button onClick={abrirOficio} className="text-primary inline-flex items-center gap-1 font-semibold">Consultar documento <ExternalLink className="size-3" /></button></p>
@@ -123,28 +123,28 @@ export function ConfigContrato() {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-[14px]">Vinculación y fuente</CardTitle>
+            <CardHeader className="pb-2"><CardTitle className="text-sm">Vinculación y fuente</CardTitle>
               <CardDescription>Catálogo relacionado y fuente contractual de los parámetros.</CardDescription></CardHeader>
-            <CardContent className="space-y-2 text-[12.5px]">
-              <label className="block"><span className="text-muted-foreground">Catálogo vinculado</span>
+            <CardContent className="space-y-2 text-[13px]">
+              <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Catálogo vinculado</span>
                 <span className="flex items-center gap-2"><Input readOnly value={`Catálogo PCI – Contrato ${f.contract_code || f.code}`} className="bg-secondary h-9" />
                   <Link href="/gestion/catalogos" aria-label="Abrir catálogo"><Link2 className="text-primary size-4" /></Link></span></label>
-              <label className="block"><span className="text-muted-foreground">Fuente contractual</span>
+              <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Fuente contractual</span>
                 <Input value={f.fuente_contractual} onChange={(e) => setF({ ...f, fuente_contractual: e.target.value })} placeholder="Documento contractual autorizado (contrato, adenda, cláusula)" className="h-9" /></label>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-[14px]">Cambio de versión</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-[12.5px]">
-              <label className="block"><span className="text-muted-foreground">Versión *</span><Input value={f.version_etiqueta} onChange={(e) => setF({ ...f, version_etiqueta: e.target.value })} className="h-9" /></label>
-              <label className="block"><span className="text-muted-foreground">Motivo del cambio *</span><Textarea rows={2} maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Se guarda como nueva versión" /></label>
+            <CardHeader className="pb-2"><CardTitle className="text-sm">Cambio de versión</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-[13px]">
+              <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Versión *</span><Input value={f.version_etiqueta} onChange={(e) => setF({ ...f, version_etiqueta: e.target.value })} className="h-9" /></label>
+              <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Motivo del cambio *</span><Textarea rows={2} maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Se guarda como nueva versión" /></label>
             </CardContent>
           </Card>
           <Card className="h-fit">
-            <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-[14px]"><History className="size-4" />Historial de versiones</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><History className="size-4" />Historial de versiones</CardTitle></CardHeader>
             <CardContent className="p-0">
               <table className="w-full text-[12px]">
-                <thead className="text-muted-foreground text-[12px]"><tr className="border-b border-border"><th className="px-3 py-1.5 text-left font-medium">Fecha</th><th className="text-left font-medium">Versión</th><th className="text-left font-medium">Motivo</th><th className="text-left font-medium">Actor</th><th /></tr></thead>
+                <thead className="text-text-secondary text-xs"><tr className="border-b border-border"><th className="px-3 py-1.5 text-left font-semibold">Fecha</th><th className="text-left font-semibold">Versión</th><th className="text-left font-semibold">Motivo</th><th className="text-left font-semibold">Actor</th><th /></tr></thead>
                 <tbody>
                   {(q.data?.versiones ?? []).map((v) => (
                     <tr key={v.id} className="border-b border-border/60">
@@ -160,7 +160,7 @@ export function ConfigContrato() {
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="bg-info/[0.08] text-info flex items-center gap-2 rounded-md px-2.5 py-2 text-[12.5px]"><Info className="size-3.5" />Guardar configuración no reasigna cuadrillas ni modifica plazos oficiales.</p>
+        <p className="border-l-[3px] border-info bg-info-bg text-info-ink flex items-center gap-2 rounded-md px-2.5 py-2 text-[13px]"><Info className="size-3.5" />Guardar configuración no reasigna cuadrillas ni modifica plazos oficiales.</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setVista('previa')}><Eye className="size-4" />Vista previa</Button>
           <Button variant="outline" onClick={() => setVista('cambios')}><RefreshCw className="size-4" />Revisar cambios{cambios.length ? ` (${cambios.length})` : ''}</Button>
@@ -172,8 +172,8 @@ export function ConfigContrato() {
         <DialogContent className="max-w-xl">
           <DialogHeader><DialogTitle>{vista === 'previa' ? 'Vista previa de la versión' : 'Revisar cambios'}</DialogTitle>
             <DialogDescription>{vista === 'previa' ? 'Así quedará el contrato al guardar.' : 'Antes (versión vigente) → Después (nueva versión).'}</DialogDescription></DialogHeader>
-          <table className="w-full text-[12.5px]">
-            <thead className="text-muted-foreground text-[12px]"><tr className="border-b border-border"><th className="py-1 text-left font-medium">Campo</th>{vista === 'cambios' && <th className="text-left font-medium">Antes</th>}<th className="text-left font-medium">{vista === 'cambios' ? 'Después' : 'Valor'}</th></tr></thead>
+          <table className="w-full text-[13px]">
+            <thead className="text-text-secondary text-xs"><tr className="border-b border-border"><th className="py-1 text-left font-semibold">Campo</th>{vista === 'cambios' && <th className="text-left font-semibold">Antes</th>}<th className="text-left font-semibold">{vista === 'cambios' ? 'Después' : 'Valor'}</th></tr></thead>
             <tbody>
               {(vista === 'cambios' ? cambios : CAMPOS).map(([k, t]) => (
                 <tr key={k} className="border-b border-border/60">
@@ -192,7 +192,7 @@ export function ConfigContrato() {
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Versión {detalle?.datos?.version_etiqueta ?? `v${detalle?.version}`}</DialogTitle>
             <DialogDescription>{detalle ? `${fmtDateTime(detalle.cuando)} · ${detalle.profiles?.full_name ?? 'Sistema'} · ${detalle.motivo}` : ''}</DialogDescription></DialogHeader>
-          <div className="space-y-1 text-[12.5px]">
+          <div className="space-y-1 text-[13px]">
             {CAMPOS.map(([k, t]) => <p key={k} className="flex justify-between gap-3"><span className="text-muted-foreground">{t}</span><span>{texto(k, detalle?.datos?.[k])}</span></p>)}
           </div>
         </DialogContent>

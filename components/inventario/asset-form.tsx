@@ -253,7 +253,7 @@ export function AssetForm({
                     <span className="flex items-center gap-2">
                       <span className="size-2 rounded-full" style={{ background: t.color }} />
                       {t.name}
-                      <span className="text-muted-foreground text-[11px]">· {t.category}</span>
+                      <span className="text-muted-foreground text-[12px]">· {t.category}</span>
                     </span>
                   </SelectItem>
                 ))}
@@ -278,7 +278,7 @@ export function AssetForm({
               {!editing && (
                 <Button variant="outline" size="icon-lg" onClick={sugerirCodigo} loading={codeBusy} title="Sugerir código">
                   <Loader2 className={cn('size-4', !codeBusy && 'hidden')} />
-                  {!codeBusy && <span className="text-[11px] font-bold">N°</span>}
+                  {!codeBusy && <span className="text-[12px] font-semibold">N°</span>}
                 </Button>
               )}
             </div>
@@ -347,7 +347,7 @@ export function AssetForm({
           {/* ── Atributos propios del tipo ───────────────────────────── */}
           {esquema.length > 0 && (
             <div className="border-border mt-1 border-t pt-3 sm:col-span-2">
-              <p className="text-muted-foreground mb-2.5 text-[11px] font-medium tracking-wide uppercase">
+              <p className="text-foreground mb-2.5 text-base font-semibold">
                 Atributos técnicos de {tipo?.name?.toLowerCase()}
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -366,7 +366,7 @@ export function AssetForm({
                         </SelectContent>
                       </Select>
                     ) : campo.type === 'bool' ? (
-                      <label className="bg-muted/40 flex h-10 cursor-pointer items-center justify-between rounded-lg px-3">
+                      <label className="flex h-10 cursor-pointer items-center justify-between rounded-md border border-border px-3">
                         <span className="text-[13px] font-medium">{campo.label}</span>
                         <Switch
                           checked={!!attrs[campo.key]}
@@ -495,9 +495,6 @@ export function InterventionForm({
       <DialogContent size="md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2.5">
-            <span className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
-              <Wrench className="size-4.5" />
-            </span>
             Registrar intervención
           </DialogTitle>
           <DialogDescription>
@@ -558,7 +555,7 @@ export function InterventionForm({
         </div>
 
         {asset && (
-          <div className="bg-muted/50 flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-[12.5px]">
+          <div className="bg-surface-subtle flex items-center gap-3 rounded-md border border-border px-3.5 py-2.5 text-[13px]">
             <span className="text-muted-foreground">Estado actual</span>
             <span className="flex items-center gap-1.5 font-medium">
               <span className="size-2 rounded-full" style={{ background: ASSET_CONDITION[asset.condition as keyof typeof ASSET_CONDITION]?.dot }} />

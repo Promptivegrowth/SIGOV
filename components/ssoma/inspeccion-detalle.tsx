@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { SkeletonList } from '@/components/ui/skeleton'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { StatStrip } from '@/components/shared/stat-card'
 import { cn, fmtDate, fmtDateTime, toISODate, addDays } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { ChipSsoma, TIPOS_INSPECCION, NotaSsoma, abrirArchivoSsoma, subirArchivoSsoma, adjuntarEvidenciaSsoma } from './comun-ssoma'
@@ -81,58 +83,59 @@ export function InspeccionDetalle({ id }: { id: string }) {
           <Link href="/dashboard" className="hover:text-foreground">Inicio</Link> › <Link href="/ssoma/inspecciones" className="hover:text-foreground">Inspecciones</Link> › <strong className="text-foreground">{i.codigo}</strong></nav>
       </PageHeader>
       <PageBody className="space-y-4">
-        <div role="tablist" aria-label="Secciones de la inspección" className="bg-secondary no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-xl p-1 sm:inline-flex">
+        {/* Pestañas subrayadas (2 px en el activo), 44 px en el celular */}
+        <div role="tablist" aria-label="Secciones de la inspección" className="no-scrollbar border-border flex max-w-full gap-5 overflow-x-auto border-b">
           {([['general', 'General', Info], ['documentos', 'Documentos', FolderOpen], ['evidencias', 'Evidencias', ImageIcon], ['hallazgos', `Hallazgos (${d.hallazgos.length})`, TriangleAlert], ['historial', 'Historial', Clock]] as const).map(([k, t, I]) => (
-            <button key={k} role="tab" aria-selected={tab === k} onClick={() => irA(k)} className={cn('flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold whitespace-nowrap lg:min-h-9',
-              tab === k ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-card hover:text-foreground')}><I className="size-4 shrink-0" />{t}</button>
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => irA(k)} className={cn('-mb-px flex h-11 shrink-0 items-center gap-1.5 border-b-2 px-0.5 text-[14px] whitespace-nowrap transition-colors lg:h-10',
+              tab === k ? 'border-primary text-primary font-semibold' : 'text-text-secondary hover:text-foreground border-transparent font-medium')}><I className="size-4 shrink-0" />{t}</button>
           ))}
         </div>
 
         <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
           <div className="min-w-0 space-y-4">
             <Card>
-              <CardContent className="grid grid-cols-2 gap-3 p-4 text-[12.5px] sm:grid-cols-4">
+              <CardContent className="grid grid-cols-2 gap-3 p-4 text-[13px] sm:grid-cols-4">
                 {[[Users, 'Cuadrilla', i.crew_name ?? '—'], [i.vehicle_id ? Truck : tipo.i, i.vehicle_id ? 'Vehículo' : 'Objeto', i.objeto ?? tipo.t],
                   [User, 'Inspector', i.inspector_nombre ?? '—'], [Calendar, 'Fecha', fmtDateTime(i.fecha)]].map(([I, k, v]: any) => (
                   <div key={k} className="flex items-center gap-2"><I className="text-muted-foreground size-4" /><div><p className="text-muted-foreground text-[12px]">{k}</p><p className="font-semibold">{v}</p></div></div>
                 ))}
               </CardContent>
             </Card>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatStrip movil={2}>
               {[[Wrench, 'Estado mecánico', i.estado_mecanico ? i.estado_mecanico.toLowerCase().replace(/ /g, '_') : 'no_aplica', i.estado_mecanico],
-                [FileText, 'Vigencia documental', i.vigencia, undefined], [ClipboardCheck, 'Última revisión', i.ultima_revision, undefined], [ShieldX, 'Aptitud', i.aptitud, undefined]].map(([I, t, e, txt]: any) => (
-                <div key={t} className="bg-card rounded-xl border border-border px-3 py-2.5">
-                  <p className="text-muted-foreground flex items-center gap-1.5 text-[12px]"><I className="size-3.5" />{t}</p>
-                  <ChipSsoma estado={e} texto={txt} mayus className="mt-1" />
+                [FileText, 'Vigencia documental', i.vigencia, undefined], [ClipboardCheck, 'Última revisión', i.ultima_revision, undefined], [ShieldX, 'Aptitud', i.aptitud, undefined]].map(([, t, e, txt]: any) => (
+                <div key={t} className="px-4 py-3">
+                  <p className="text-text-secondary text-[13px] leading-4 font-medium">{t}</p>
+                  <ChipSsoma estado={e} texto={txt} mayus className="mt-2" />
                 </div>
               ))}
-            </div>
+            </StatStrip>
             {banner && <NotaSsoma tono="rojo">{banner}</NotaSsoma>}
 
             {(tab === 'general' || tab === 'documentos') && (
               <Card>
                 <CardHeader className="pb-2"><CardTitle className="text-[14px]">Documentos y controles</CardTitle></CardHeader>
                 <CardContent className="overflow-x-auto p-0">
-                  <table className="w-full text-[12.5px]">
-                    <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>{['Tipo', 'Referencia', 'Vencimiento', 'Resultado', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}</tr></thead>
-                    <tbody>
+                  <Table className="text-[13px]">
+                    <TableHeader><TableRow className="hover:bg-transparent">{['Tipo', 'Referencia', 'Vencimiento', 'Resultado', ''].map((t, n) => <TableHead key={t || n}>{t || <span className="sr-only">Acciones</span>}</TableHead>)}</TableRow></TableHeader>
+                    <TableBody>
                       {(d.documentos as any[]).map((x) => (
-                        <tr key={x.id} className="border-t border-border">
-                          <td className="px-3 py-2"><FileText className="text-muted-foreground mr-1 inline size-3.5" />{x.nombre.split(' · ')[0]}</td>
-                          <td className="px-3">{x.codigo} · v{x.version}</td>
-                          <td className="px-3">{x.vence_on ? fmtDate(x.vence_on) : '—'}</td>
-                          <td className="px-3"><span className="flex gap-1"><ChipSsoma estado={x.vigencia} /><ChipSsoma estado={x.revision} /></span></td>
-                          <td className="px-3"><Button size="sm" variant="outline" disabled={!x.archivo_path} onClick={() => abrirArchivoSsoma(x.archivo_path).catch((e) => toast.error(mensajeAmigable(e)))}><Eye className="size-3.5" />Ver archivo</Button></td>
-                        </tr>
+                        <TableRow key={x.id}>
+                          <TableCell><FileText className="text-muted-foreground mr-1 inline size-3.5" />{x.nombre.split(' · ')[0]}</TableCell>
+                          <TableCell className="font-mono">{x.codigo} · v{x.version}</TableCell>
+                          <TableCell className="tabular-nums">{x.vence_on ? fmtDate(x.vence_on) : '—'}</TableCell>
+                          <TableCell><span className="flex gap-1"><ChipSsoma estado={x.vigencia} /><ChipSsoma estado={x.revision} /></span></TableCell>
+                          <TableCell className="text-right"><Button size="sm" variant="outline" disabled={!x.archivo_path} onClick={() => abrirArchivoSsoma(x.archivo_path).catch((e) => toast.error(mensajeAmigable(e)))}><Eye className="size-3.5" />Ver archivo</Button></TableCell>
+                        </TableRow>
                       ))}
-                      <tr className="border-t border-border">
-                        <td className="px-3 py-2"><ClipboardCheck className="text-muted-foreground mr-1 inline size-3.5" />{tipo.t === 'Vehículo' ? 'Checklist' : tipo.t}</td>
-                        <td className="px-3">{i.codigo}</td><td className="px-3">{fmtDate(i.fecha)}</td>
-                        <td className="px-3"><ChipSsoma estado={i.ultima_revision} /></td>
-                        <td className="px-3"><Button size="sm" variant="outline" onClick={() => irA('evidencias')}><Eye className="size-3.5" />Ver detalle</Button></td>
-                      </tr>
-                    </tbody>
-                  </table>
+                      <TableRow>
+                        <TableCell><ClipboardCheck className="text-muted-foreground mr-1 inline size-3.5" />{tipo.t === 'Vehículo' ? 'Checklist' : tipo.t}</TableCell>
+                        <TableCell className="font-mono">{i.codigo}</TableCell><TableCell className="tabular-nums">{fmtDate(i.fecha)}</TableCell>
+                        <TableCell><ChipSsoma estado={i.ultima_revision} /></TableCell>
+                        <TableCell className="text-right"><Button size="sm" variant="outline" onClick={() => irA('evidencias')}><Eye className="size-3.5" />Ver detalle</Button></TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
                   {tab === 'documentos' && (i.vehicle_id || i.equipment_id) && (
                     <div className="border-t border-border p-3"><DocumentosSsoma filtroObjeto={{ vehicle_id: i.vehicle_id, equipment_id: i.equipment_id }} /></div>
                   )}
@@ -143,23 +146,23 @@ export function InspeccionDetalle({ id }: { id: string }) {
             {(tab === 'general' || tab === 'hallazgos') && (
               <Card>
                 <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-[14px]">Hallazgos vinculados</CardTitle>
-                  {puedeRevisar && <Button size="sm" onClick={() => setNuevoHz(true)}><Plus className="size-4" />Registrar hallazgo</Button>}</CardHeader>
+                  {puedeRevisar && <Button size="sm" variant="outline" onClick={() => setNuevoHz(true)}><Plus className="size-4" />Registrar hallazgo</Button>}</CardHeader>
                 <CardContent className="overflow-x-auto p-0">
-                  <table className="w-full text-[12.5px]">
-                    <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>{['Código', 'Descripción', 'Responsable', 'Fecha', 'Estado', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}</tr></thead>
-                    <tbody>
-                      {(d.hallazgos as any[]).length === 0 && <tr><td colSpan={6} className="text-muted-foreground px-3 py-4 text-center">Sin hallazgos.</td></tr>}
+                  <Table className="text-[13px]">
+                    <TableHeader><TableRow className="hover:bg-transparent">{['Código', 'Descripción', 'Responsable', 'Fecha', 'Estado', ''].map((t, n) => <TableHead key={t || n}>{t || <span className="sr-only">Acciones</span>}</TableHead>)}</TableRow></TableHeader>
+                    <TableBody>
+                      {(d.hallazgos as any[]).length === 0 && <TableRow className="hover:bg-transparent"><TableCell colSpan={6} className="text-muted-foreground text-center">Sin hallazgos.</TableCell></TableRow>}
                       {(d.hallazgos as any[]).map((h) => (
-                        <tr key={h.id} className="border-t border-border">
-                          <td className="px-3 py-2"><Link href={`/ssoma/hallazgos/${h.id}`} className="text-primary font-semibold underline">{h.codigo}</Link></td>
-                          <td className="px-3">{h.descripcion}</td><td className="px-3">{h.responsable ?? '—'}</td>
-                          <td className={cn('px-3', h.vencido && 'text-destructive font-semibold')}>{fmtDate(h.fecha_limite)}</td>
-                          <td className="px-3"><span className="flex gap-1"><ChipSsoma estado={h.estado} />{h.vencido && <ChipSsoma estado="vencido" />}</span></td>
-                          <td className="px-3"><Link href={`/ssoma/hallazgos/${h.id}`}><Button size="sm" variant="outline"><Eye className="size-3.5" />Ver</Button></Link></td>
-                        </tr>
+                        <TableRow key={h.id}>
+                          <TableCell><Link href={`/ssoma/hallazgos/${h.id}`} className="text-primary font-mono font-medium hover:underline">{h.codigo}</Link></TableCell>
+                          <TableCell>{h.descripcion}</TableCell><TableCell>{h.responsable ?? '—'}</TableCell>
+                          <TableCell className={cn('tabular-nums', h.vencido && 'text-destructive font-semibold')}>{fmtDate(h.fecha_limite)}</TableCell>
+                          <TableCell><span className="flex gap-1"><ChipSsoma estado={h.estado} />{h.vencido && <ChipSsoma estado="vencido" />}</span></TableCell>
+                          <TableCell className="text-right"><Link href={`/ssoma/hallazgos/${h.id}`}><Button size="sm" variant="outline"><Eye className="size-3.5" />Ver</Button></Link></TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </CardContent>
               </Card>
             )}
@@ -176,14 +179,14 @@ export function InspeccionDetalle({ id }: { id: string }) {
             {puedeRevisar && <FormRevision id={id} borrador={d.revision_borrador} alCambiar={refrescar} />}
             <Card>
               <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-[14px]">Historial</CardTitle>
-                <button onClick={() => irA('historial')} className="text-primary flex items-center gap-1 text-[12px] underline"><ExternalLink className="size-3" />Ver historial</button></CardHeader>
+                <button onClick={() => irA('historial')} className="text-primary flex min-h-11 items-center gap-1 text-[13px] font-medium hover:underline lg:min-h-0"><ExternalLink className="size-3" />Ver historial</button></CardHeader>
               <CardContent>
-                <ul className="space-y-2 border-l-2 border-info/30 pl-3 text-[12.5px]">
+                <ul className="border-border space-y-3 border-l pl-3 text-[13px]">
                   {(hist.data ?? []).filter((e: any) => e.tipo !== 'inspeccion_registrada').slice(0, 4).map((e: any, k: number) => (
-                    <li key={e.id} className="relative"><span className={cn('absolute top-1.5 -left-[17px] size-2.5 rounded-full', k === 0 ? 'bg-info' : 'bg-info/40')} />
-                      <strong>{fmtDate(e.cuando)}</strong><span className="block">{e.titulo}</span></li>
+                    <li key={e.id} className="relative"><span className={cn('absolute top-1.5 -left-[16.5px] size-2 rounded-full', k === 0 ? 'bg-primary' : 'bg-border-strong')} />
+                      <span className="text-muted-foreground block text-[12px] tabular-nums">{fmtDate(e.cuando)}</span><span className="block">{e.titulo}</span></li>
                   ))}
-                  <li className="relative"><span className="bg-info/40 absolute top-1.5 -left-[17px] size-2.5 rounded-full" /><strong>{fmtDate(i.fecha)}</strong><span className="block">Inspección registrada</span></li>
+                  <li className="relative"><span className="bg-border-strong absolute top-1.5 -left-[16.5px] size-2 rounded-full" /><span className="text-muted-foreground block text-[12px] tabular-nums">{fmtDate(i.fecha)}</span><span className="block">Inspección registrada</span></li>
                 </ul>
               </CardContent>
             </Card>
@@ -234,14 +237,14 @@ function FormRevision({ id, borrador, alCambiar }: { id: string; borrador: any; 
   return (
     <Card id="form-revision">
       <CardHeader className="pb-2"><CardTitle className="text-[14px]">Registrar revisión</CardTitle></CardHeader>
-      <CardContent className="space-y-3 text-[12.5px]">
+      <CardContent className="space-y-3 text-[13px]">
         <Elegir etiqueta="Resultado" valor={resultado} cambiar={setResultado} todos="Seleccionar" opciones={[['conforme', '● Conforme'], ['observado', '● Observado']]} />
         <label className="block space-y-1"><span className="font-medium">Motivo</span>
           <Textarea rows={3} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo o detalle de la revisión" /></label>
         <input ref={input} type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="outline" onClick={() => input.current?.click()}><Paperclip className="size-3.5" />Adjuntar evidencia</Button>
-          {archivo && <span className="bg-secondary flex items-center gap-1 rounded-md px-2 py-1 text-[12px]"><ImageIcon className="size-3" />{archivo.name}<button onClick={() => setArchivo(null)}>✕</button></span>}
+          {archivo && <span className="border-border text-text-secondary flex items-center gap-1 rounded-sm border px-2 py-1 text-[12px]"><ImageIcon className="size-3" />{archivo.name}<button onClick={() => setArchivo(null)} aria-label="Quitar archivo" className="hover:text-foreground ml-1">✕</button></span>}
         </div>
         <NotaSsoma>Registrar no cierra hallazgos automáticamente</NotaSsoma>
         <div className="grid grid-cols-2 gap-2">

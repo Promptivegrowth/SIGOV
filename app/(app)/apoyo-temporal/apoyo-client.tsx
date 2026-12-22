@@ -153,7 +153,7 @@ export function ApoyoClient() {
             <div className="grid gap-4 xl:grid-cols-[1fr_400px]">
               <Card>
                 <CardContent className="space-y-3 p-4 text-[13px] sm:p-5">
-                  <p className="bg-info/[0.08] text-info flex items-center gap-2 rounded-md px-3 py-2 font-semibold"><Info className="size-4" />
+                  <p className="bg-info-bg text-info-ink border-primary flex items-center gap-2 rounded-md border-l-[3px] px-3 py-2 font-medium">
                     Titular conservado: {destino ? nombre(destino) : 'elige la cuadrilla de destino'}.</p>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Campo t="Origen (cuadrilla que apoya)">
@@ -172,7 +172,7 @@ export function ApoyoClient() {
                     </Campo>
                     <Campo t="PCI">
                       <Select value={pciId || '__'} onValueChange={(x) => { fijar({ pci: x === '__' ? '' : x }); setItems([]) }}>
-                        <SelectTrigger className="h-9 max-sm:h-11"><Cone className="text-success size-3.5" /><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="h-9 max-sm:h-11"><Cone className="text-muted-foreground size-3.5" /><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem value="__">Elegir PCI publicado</SelectItem>
                           {(pcis.data ?? []).map((p) => <SelectItem key={p.id} value={p.id}>{p.code}</SelectItem>)}</SelectContent>
                       </Select>
@@ -188,11 +188,11 @@ export function ApoyoClient() {
                     </Campo>
                   </div>
                   {alcance === 'items' && destino && pciId && (
-                    <div className="max-h-56 overflow-y-auto rounded-lg border border-border p-2">
+                    <div className="max-h-56 overflow-y-auto rounded-md border border-border p-2">
                       {(itemsDestino.data ?? []).length === 0 && <p className="text-muted-foreground text-[12px]">La cuadrilla titular no tiene ítems en este PCI.</p>}
                       <div className="flex flex-wrap gap-1.5">
                         {(itemsDestino.data ?? []).map((i) => (
-                          <label key={i.id} className={cn('flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[13px] sm:min-h-8 sm:text-[12.5px]', items.includes(i.id) ? 'border-primary bg-primary/[0.07]' : 'border-border')}>
+                          <label key={i.id} className={cn('flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[13px] tabular-nums sm:min-h-8', items.includes(i.id) ? 'border-primary bg-info-bg' : 'border-border-strong')}>
                             <input type="checkbox" className="size-4" checked={items.includes(i.id)}
                               onChange={(e) => setItems(e.target.checked ? [...items, i.id] : items.filter((x) => x !== i.id))} />Ítem {i.item_number}
                           </label>
@@ -200,7 +200,7 @@ export function ApoyoClient() {
                       </div>
                     </div>
                   )}
-                  <p className="bg-info/[0.08] text-info flex items-center gap-2 rounded-md px-3 py-2 font-semibold"><Layers className="size-4" />
+                  <p className="bg-surface-subtle flex items-center gap-2 rounded-md px-3 py-2 font-medium tabular-nums"><Layers className="text-muted-foreground size-4" />
                     Alcance: {v ? `${fmtNumber(v.items)} ítems${plazosTxt ? ` · ${plazosTxt}` : ''}` : '—'}</p>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Campo t="Desde"><Input type="datetime-local" value={desde} onChange={(e) => setDesde(e.target.value)} className="h-9 max-sm:h-11" /></Campo>
@@ -221,7 +221,7 @@ export function ApoyoClient() {
                   icono={KeyRound}
                   titulo="Permiso temporal"
                   resumen="Consultar y registrar evidencias · nunca validar ni publicar"
-                  cuerpoClassName="space-y-2 text-[12.5px]"
+                  cuerpoClassName="space-y-2 text-[13px]"
                 >
                     <p className="text-muted-foreground">Acciones habilitadas únicamente para los ítems y el período indicado.</p>
                     {[
@@ -229,12 +229,12 @@ export function ApoyoClient() {
                       [true, 'Registrar evidencias', `Cargar y gestionar evidencias en los ${v ? fmtNumber(v.items) : 'N'} ítems autorizados.`],
                       [false, 'Validar o publicar', 'No permitido en el apoyo temporal.'],
                     ].map(([ok, t, dsc]) => (
-                      <label key={String(t)} className={cn('flex items-start gap-2 rounded-md px-3 py-2', ok ? 'bg-success/10' : 'bg-secondary text-muted-foreground')}>
+                      <label key={String(t)} className={cn('flex items-start gap-2 rounded-md border px-3 py-2', ok ? 'border-border' : 'border-border bg-surface-subtle text-muted-foreground')}>
                         <input type="checkbox" checked={!!ok} disabled readOnly className="mt-0.5 size-4" />
-                        <span><strong className="block">{t}</strong>{dsc}</span>
+                        <span><strong className="block font-semibold">{t}</strong><span className="text-muted-foreground">{dsc}</span></span>
                       </label>
                     ))}
-                    <p className="bg-info/[0.08] text-info flex items-start gap-2 rounded-md px-3 py-2"><Info className="mt-0.5 size-4 shrink-0" />
+                    <p className="bg-info-bg text-info-ink border-primary flex items-start gap-2 rounded-md border-l-[3px] px-3 py-2">
                       <span><strong>Solo se permite la consulta temporal y el registro de evidencias.</strong> No cambia titular, cuadrilla permanente, roles globales ni vencimientos PCI.</span></p>
                 </Plegable>
                 <Plegable
@@ -244,17 +244,17 @@ export function ApoyoClient() {
                   tono={!v ? 'gris' : v.solapamientos.length ? 'rojo' : syncOk ? 'verde' : 'ambar'}
                   titulo="Validaciones"
                   resumen={!v ? 'Elige origen, destino y PCI para comprobar' : v.solapamientos.length ? 'Se solapa con otro apoyo vigente' : syncOk ? 'Sin solapes · sincronización al día' : 'Sin solapes · revisa la sincronización'}
-                  cuerpoClassName="space-y-2 text-[12.5px]"
+                  cuerpoClassName="space-y-2 text-[13px]"
                 >
                     {!v ? <p className="text-muted-foreground">Elige origen, destino y PCI para comprobar.</p> : (
                       <>
-                        <p className={cn('flex items-start gap-2 rounded-md px-3 py-2', v.solapamientos.length ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success')}>
+                        <p className={cn('flex items-start gap-2 rounded-md px-3 py-2', v.solapamientos.length ? 'bg-danger-bg text-danger-ink' : 'bg-success-bg text-success-ink')}>
                           {v.solapamientos.length ? <TriangleAlert className="mt-0.5 size-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 size-4 shrink-0" />}
                           <span><strong>Disponibilidad y solapamientos:</strong> {v.solapamientos.length
                             ? `se solapa con ${v.solapamientos.map((x: any) => `${x.pci} (${x.destino})`).join(', ')}.`
                             : 'sin apoyos solapados.'} {v.carga_origen > 0 && `La cuadrilla de origen tiene ${v.carga_origen} ítems propios que vencen en el período.`}</span>
                         </p>
-                        <p className={cn('flex items-start gap-2 rounded-md px-3 py-2', syncOk ? 'bg-success/10 text-success' : 'bg-warning/12 text-warning')}>
+                        <p className={cn('flex items-start gap-2 rounded-md px-3 py-2', syncOk ? 'bg-success-bg text-success-ink' : 'bg-warning-bg text-warning-ink')}>
                           <RefreshCw className="mt-0.5 size-4 shrink-0" />
                           <span><strong>Sincronización:</strong> {sync?.ultimo ? `último contacto del jefe de origen ${fmtRelative(new Date(sync.ultimo))}${sync.fallos_ultima > 0 ? ', con error en el último envío' : ''}.` : 'el jefe de origen aún no sincroniza; recibirá el permiso al conectarse.'}</span>
                         </p>
@@ -264,22 +264,22 @@ export function ApoyoClient() {
                 </Plegable>
               </div>
             </div>
-            <p className="bg-warning/12 text-warning flex items-start gap-2 rounded-md px-3 py-2 text-[12.5px]"><Info className="mt-0.5 size-4 shrink-0" />
+            <p className="bg-warning-bg text-warning-ink border-sem-ambar flex items-start gap-2 rounded-md border-l-[3px] px-3 py-2 text-[13px]">
               La revocación requiere un motivo; conserva la autoría y el historial de evidencias. Las cargas fuera de la vigencia (por trabajo sin conexión) se mantienen y quedarán pendientes de revisión y autorización; no se eliminan de forma automática.</p>
             {verItems && v && (
-              <p className="bg-secondary/60 rounded-md px-3 py-2 text-[12.5px]">
+              <p className="bg-surface-subtle rounded-md px-3 py-2 text-[13px] tabular-nums">
                 {fmtNumber(v.items)} ítems de {v.titular?.cuadrilla} en el alcance ({plazosTxt || 'sin plazos'}). Titular: {v.titular?.jefe ?? '—'}; apoyo: {v.origen?.cuadrilla} · {v.origen?.jefe ?? '—'}.
               </p>
             )}
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end [&>button]:max-sm:min-h-11">
-              {falta && <span className="text-muted-foreground col-span-2 text-[12.5px] sm:mr-auto">{falta}</span>}
+              {falta && <span className="text-muted-foreground col-span-2 text-[13px] sm:mr-auto">{falta}</span>}
               <Button variant="outline" onClick={() => setVerItems(!verItems)} disabled={!v}><Layers className="size-4" />Ver ítems ({v ? fmtNumber(v.items) : 0})</Button>
               <Button variant="outline" onClick={() => ver.refetch()} disabled={!v}><CalendarCheck className="size-4" />Revisar disponibilidad</Button>
               <Button variant="outline" onClick={() => fijar({ tab: 'historial' })}><ArrowLeftRight className="size-4" />Revisar cambios</Button>
               {role === 'supervisor' && (
                 <Button onClick={autorizar} loading={ocupado} disabled={!!falta} className="max-sm:order-first max-sm:col-span-2"><CheckCircle2 className="size-4" />Autorizar apoyo</Button>
               )}
-              <Button variant="outline" className="border-warning/50 text-warning" disabled={!vigenteDelPar?.puedo_revocar}
+              <Button variant="outline" className="text-destructive" disabled={!vigenteDelPar?.puedo_revocar}
                 onClick={() => vigenteDelPar && revocar(vigenteDelPar.id)}><Ban className="size-4" />Revocar apoyo</Button>
               <Button variant="outline" onClick={() => router.back()}>Cancelar</Button>
             </div>
@@ -304,7 +304,7 @@ function Historial({ lista, cargando, revocar, refrescar }: { lista: any[]; carg
       <CardContent className="space-y-2">
         {lista.length === 0 && <p className="text-muted-foreground text-[13px]">Sin apoyos registrados.</p>}
         {lista.map((a) => (
-          <div key={a.id} className="rounded-xl border border-border px-3.5 py-3 text-[13px] leading-snug">
+          <div key={a.id} className="rounded-md border border-border px-3.5 py-3 text-[13px] leading-snug">
             <p className="flex flex-wrap items-center gap-2">
               <Handshake className="text-muted-foreground size-4" />
               <Badge variant={ESTADO[a.estado]?.v}>{ESTADO[a.estado]?.t ?? a.estado}</Badge>
@@ -313,11 +313,11 @@ function Historial({ lista, cargando, revocar, refrescar }: { lista: any[]; carg
               <span className="flex w-full gap-2 sm:ml-auto sm:w-auto [&>button]:max-sm:min-h-11 [&>button]:max-sm:flex-1">
                 {a.fotos > 0 && <Button size="sm" variant="outline" onClick={() => setAbierto(abierto === a.id ? '' : a.id)}>
                   <Camera className="size-3.5" />{a.fotos} fotos{a.pendientes ? ` · ${a.pendientes} por autorizar` : ''}</Button>}
-                {a.puedo_revocar && <Button size="sm" variant="outline" className="text-warning" onClick={() => revocar(a.id)}><Ban className="size-3.5" />Revocar</Button>}
+                {a.puedo_revocar && <Button size="sm" variant="outline" className="text-destructive" onClick={() => revocar(a.id)}><Ban className="size-3.5" />Revocar</Button>}
               </span>
             </p>
-            <p className="text-muted-foreground mt-1 text-[12.5px]">Autorizó {a.por ?? '—'} el {fmtDateTime(a.cuando)} · Motivo: {a.motivo}</p>
-            {a.revocado_at && <p className="text-warning mt-1 text-[12.5px]">Revocó {a.revocado_por ?? '—'} el {fmtDateTime(a.revocado_at)} · Motivo: {a.motivo_revocacion}</p>}
+            <p className="text-muted-foreground mt-1 text-[13px]">Autorizó {a.por ?? '—'} el {fmtDateTime(a.cuando)} · Motivo: {a.motivo}</p>
+            {a.revocado_at && <p className="text-danger-ink mt-1 text-[13px]">Revocó {a.revocado_por ?? '—'} el {fmtDateTime(a.revocado_at)} · Motivo: {a.motivo_revocacion}</p>}
             {abierto === a.id && <FotosDelApoyo apoyoId={a.id} alCambiar={refrescar} />}
           </div>
         ))}
@@ -353,7 +353,7 @@ function FotosDelApoyo({ apoyoId, alCambiar }: { apoyoId: string; alCambiar: () 
     <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
       {(fotos.data ?? []).map((f) => (
         <div key={f.id} className={cn('overflow-hidden rounded-md border', f.autorizacion_pendiente ? 'border-warning' : 'border-border')}>
-          {f.url ? <img src={f.url} alt="" className="aspect-[4/3] w-full object-cover" /> : <div className="bg-secondary aspect-[4/3]" />}
+          {f.url ? <img src={f.url} alt="" className="aspect-[4/3] w-full object-cover" /> : <div className="bg-muted aspect-[4/3]" />}
           <div className="space-y-1 p-1.5 text-[12px]">
             <p>Ítem {f.pci_items?.item_number} · {f.phase} · {f.taken_at ? fmtDateTime(f.taken_at) : ''}</p>
             {f.autorizacion_pendiente && (

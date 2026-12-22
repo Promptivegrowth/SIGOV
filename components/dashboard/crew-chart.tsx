@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Users } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
@@ -63,8 +63,8 @@ export function CrewChart({
   return (
     <Card className="h-full">
       <CardHeader className="pb-2">
-        <CardTitle className="text-[15px]">Producción por cuadrilla</CardTitle>
-        <CardDescription className="text-[12px]">
+        <CardTitle className="text-sm">Producción por cuadrilla</CardTitle>
+        <CardDescription className="text-xs">
           Metrado acumulado y cumplimiento del plan en el periodo
         </CardDescription>
       </CardHeader>
@@ -72,45 +72,41 @@ export function CrewChart({
         <div className="h-[200px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={rows} margin={{ top: 8, right: 8, left: -18, bottom: 0 }} barCategoryGap="26%">
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+              <CartesianGrid stroke="var(--border)" vertical={false} />
               <XAxis
                 dataKey="crew_name"
                 tickLine={false}
                 axisLine={false}
-                tick={{ fontSize: 10.5, fill: 'var(--muted-foreground)' }}
+                tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
                 tickFormatter={(v: string) => v.replace('Cuadrilla ', '').split(' · ')[0]}
               />
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                tick={{ fontSize: 10.5, fill: 'var(--muted-foreground)' }}
+                tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
                 width={56}
                 tickFormatter={(v) => new Intl.NumberFormat('es-PE', { notation: 'compact' }).format(v)}
               />
               <Tooltip cursor={{ fill: 'var(--muted)', opacity: 0.4 }} content={<CrewTooltip />} />
-              <Bar dataKey="metrado" name="Metrado" radius={[4, 4, 0, 0]} maxBarSize={54}>
-                {rows.map((r) => (
-                  <Cell key={r.crew_id} fill={r.crew_color || 'var(--chart-1)'} />
-                ))}
-              </Bar>
+              {/* Una sola serie: el primario; la cuadrilla se nombra en el eje y en la lista */}
+              <Bar dataKey="metrado" name="Metrado" fill="var(--primary)" radius={[2, 2, 0, 0]} maxBarSize={48} />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
         {/* Detalle por cuadrilla: identidad por nombre + color, nunca solo color */}
-        <ul className="mt-4 space-y-2.5">
+        <ul className="mt-4 divide-y divide-border">
           {rows.map((r) => (
-            <li key={r.crew_id} className="flex items-center gap-2.5">
-              <span className="size-2.5 shrink-0 rounded-full" style={{ background: r.crew_color }} />
-              <span className="min-w-0 flex-1 truncate text-[12px] font-medium sm:w-40 sm:flex-none">
+            <li key={r.crew_id} className="flex items-center gap-2.5 py-2">
+              <span className="min-w-0 flex-1 truncate text-xs font-medium sm:w-40 sm:flex-none">
                 {r.crew_name}
               </span>
               {/* La barra solo cabe a partir de tablet; en celular manda la cifra */}
-              <ProgressBar value={r.cumplimiento} className="hidden flex-1 sm:block" showValue={false} />
-              <span className="w-11 shrink-0 text-right text-[12px] font-semibold tabular-nums">
+              <ProgressBar value={r.cumplimiento} className="hidden flex-1 sm:block" showValue={false} tone="primary" />
+              <span className="w-11 shrink-0 text-right text-xs font-semibold tabular-nums">
                 {r.cumplimiento.toFixed(0)}%
               </span>
-              <span className="text-muted-foreground hidden w-24 shrink-0 text-right text-[11px] tabular-nums sm:block">
+              <span className="text-muted-foreground hidden w-24 shrink-0 text-right text-xs tabular-nums sm:block">
                 {fmtNumber(r.registros)} reg · {r.dias}d
               </span>
             </li>
@@ -125,12 +121,11 @@ function CrewTooltip({ active, payload }: any) {
   if (!active || !payload?.length) return null
   const r = payload[0].payload
   return (
-    <div className="bg-popover rounded-lg border border-border px-3 py-2 shadow-xl">
-      <p className="flex items-center gap-1.5 text-[12px] font-semibold">
-        <span className="size-2 rounded-full" style={{ background: r.crew_color }} />
+    <div className="bg-popover shadow-overlay rounded-md border border-border px-3 py-2">
+      <p className="flex items-center gap-1.5 text-xs font-semibold">
         {r.crew_name}
       </p>
-      <dl className="mt-1.5 space-y-0.5 text-[11.5px]">
+      <dl className="mt-1.5 space-y-0.5 text-xs">
         {[
           ['Metrado', fmtNumber(r.metrado, 1)],
           ['Registros', fmtNumber(r.registros)],

@@ -4,7 +4,7 @@ import { useSello } from '@/lib/hooks/use-sello'
 import * as React from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Upload, Images, X, Check, MapPin, Loader2, TriangleAlert,
+  Images, X, Check, MapPin, Loader2, TriangleAlert,
   Camera, Trash2, SatelliteDish, ShieldCheck, Smartphone, Monitor,
 } from 'lucide-react'
 import {
@@ -239,10 +239,7 @@ export function PhotoUploader({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="xl" className="max-h-[calc(var(--vh)_*_92)]">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2.5">
-            <span className="bg-accent/15 text-accent-foreground flex size-9 items-center justify-center rounded-lg">
-              <Upload className="size-4.5" />
-            </span>
+          <DialogTitle>
             Subir fotos desde el dispositivo
           </DialogTitle>
           <DialogDescription>
@@ -255,19 +252,19 @@ export function PhotoUploader({
         {/* Estado del GPS */}
         <div
           className={cn(
-            'flex flex-wrap items-center gap-2.5 rounded-lg border px-3.5 py-2.5',
-            !gps ? 'border-border bg-muted/40'
-              : accuracyOk ? 'border-success/30 bg-success/[0.06]'
-              : 'border-accent/40 bg-accent/[0.08]'
+            'flex flex-wrap items-center gap-2.5 rounded-md border px-3.5 py-2.5',
+            !gps ? 'border-border bg-surface-subtle'
+              : accuracyOk ? 'border-success-border bg-success-bg'
+              : 'border-warning-border bg-warning-bg'
           )}
         >
           {!gps ? (
-            <SatelliteDish className="text-muted-foreground size-4 shrink-0 animate-pulse" />
+            <SatelliteDish className="text-muted-foreground size-4 shrink-0" />
           ) : (
-            <MapPin className={cn('size-4 shrink-0', accuracyOk ? 'text-success' : 'text-accent')} />
+            <MapPin className={cn('size-4 shrink-0', accuracyOk ? 'text-success-ink' : 'text-warning-ink')} />
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-[12.5px] font-medium">
+            <p className="text-[13px] font-medium">
               {!gps
                 ? 'Buscando ubicación del dispositivo…'
                 : `${gps.lat.toFixed(6)}, ${gps.lng.toFixed(6)} · ±${gps.accuracy.toFixed(0)} m`}
@@ -296,8 +293,8 @@ export function PhotoUploader({
               if (e.dataTransfer.files?.length) addFiles(e.dataTransfer.files)
             }}
             className={cn(
-              'flex min-h-56 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors',
-              dragging ? 'border-primary bg-primary/[0.05]' : 'border-border bg-card hover:border-primary hover:bg-primary/[0.03]'
+              'flex min-h-56 cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-6 py-10 text-center transition-colors',
+              dragging ? 'border-primary bg-surface-subtle' : 'border-border-strong bg-card hover:border-primary hover:bg-surface-subtle'
             )}
           >
             <input
@@ -308,11 +305,9 @@ export function PhotoUploader({
               className="hidden"
               onChange={(e) => e.target.files && addFiles(e.target.files)}
             />
-            <span className="bg-primary/10 text-primary flex size-14 items-center justify-center rounded-2xl">
-              <Images className="size-6" />
-            </span>
-            <span className="text-[15px] font-semibold">Arrastra las fotos o haz clic para elegirlas</span>
-            <span className="text-muted-foreground text-[12.5px]">
+            <Images aria-hidden className="text-muted-foreground size-6" />
+            <span className="text-base font-semibold">Arrastra las fotos o haz clic para elegirlas</span>
+            <span className="text-muted-foreground text-[13px]">
               Hasta {MAX_FILES} fotos por carga · JPG, PNG o WebP · máximo 25 MB cada una
             </span>
             <span className="text-muted-foreground mt-2 flex flex-wrap items-center justify-center gap-4 text-[12px]">
@@ -336,11 +331,12 @@ export function PhotoUploader({
                     <motion.div
                       key={it.id}
                       layout
-                      initial={{ opacity: 0, scale: 0.94 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.94 }}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.15 }}
                       className={cn(
-                        'bg-card relative overflow-hidden rounded-xl border-2 transition-colors',
+                        'bg-card relative overflow-hidden rounded-md border transition-colors',
                         it.state === 'listo' ? 'border-success/50'
                           : it.state === 'error' ? 'border-destructive/50'
                           : 'border-border'
@@ -389,10 +385,10 @@ export function PhotoUploader({
                               key={ph}
                               onClick={() => setPhase(it.id, ph)}
                               className={cn(
-                                'flex-1 rounded px-1 py-1 text-[12px] font-semibold transition-colors',
+                                'flex-1 rounded-sm border px-1 py-1 text-[12px] font-medium transition-colors',
                                 it.phase === ph
-                                  ? 'bg-primary text-primary-foreground'
-                                  : 'bg-secondary text-muted-foreground hover:bg-secondary/70'
+                                  ? 'border-primary bg-info-bg text-primary'
+                                  : 'border-border text-text-secondary hover:bg-surface-subtle'
                               )}
                             >
                               {EVIDENCE_PHASE[ph].label}

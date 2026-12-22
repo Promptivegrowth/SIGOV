@@ -116,7 +116,7 @@ export function AlmacenTab({ serviceId, can }: {
                 <Badge variant="destructive"><AlertTriangle /> Bajo el mínimo de {cifra(s.min_stock)}</Badge>
               )}
               <div className="text-right">
-                <p className={cn('text-lg font-bold tabular-nums', estado === 'bajo_minimo' && 'text-destructive', estado === 'sin_stock' && 'text-muted-foreground')}>
+                <p className={cn('text-base font-semibold tabular-nums', estado === 'bajo_minimo' && 'text-destructive', estado === 'sin_stock' && 'text-muted-foreground')}>
                   {cifra(disponible)} {s.unit_symbol}
                 </p>
                 <p className="text-muted-foreground text-[12px]">
@@ -276,8 +276,8 @@ export function MovimientoDialog({ serviceId, tipoInicial, insumoInicial, onClos
                 </div>
               </Field>
               {actual && deltaAjuste !== 0 && (
-                <p className="text-[12.5px] sm:col-span-2">
-                  Ajuste de <b className={deltaAjuste < 0 ? 'text-destructive' : 'text-success'}>
+                <p className="text-[13px] sm:col-span-2">
+                  Ajuste de <b className={deltaAjuste < 0 ? 'text-destructive' : 'text-success-ink'}>
                     {deltaAjuste > 0 ? '+' : ''}{cifra(deltaAjuste)}
                   </b> · el stock queda en <b>{cifra(stock + deltaAjuste)}</b> {actual.unit_symbol ?? ''}
                 </p>
@@ -393,17 +393,17 @@ export function TablaKardex({ filas, conInsumo, onAnular }: {
 }) {
   return (
     <div className="w-0 min-w-full overflow-x-auto rounded-lg border">
-      <table className="w-full text-[12.5px]">
-        <thead className="bg-secondary/50 text-muted-foreground text-left text-[12px]">
+      <table className="w-full text-[13px]">
+        <thead className="bg-surface-subtle text-text-secondary text-xs text-left">
           <tr>
-            <th className="px-3 py-2 font-medium">Fecha</th>
-            <th className="px-2 py-2 font-medium">Movimiento</th>
-            {conInsumo && <th className="px-2 py-2 font-medium">Insumo</th>}
-            <th className="px-2 py-2 text-right font-medium">Cantidad</th>
-            <th className="px-2 py-2 text-right font-medium">Saldo</th>
-            <th className="px-2 py-2 font-medium">Cuadrilla · pedido · partida</th>
-            <th className="px-2 py-2 font-medium">Registró</th>
-            {onAnular && <th className="px-2 py-2" />}
+            <th className="h-10 px-3 font-semibold">Fecha</th>
+            <th className="h-10 px-2 font-semibold">Movimiento</th>
+            {conInsumo && <th className="h-10 px-2 font-semibold">Insumo</th>}
+            <th className="h-10 px-2 text-right font-semibold">Cantidad</th>
+            <th className="h-10 px-2 text-right font-semibold">Saldo</th>
+            <th className="h-10 px-2 font-semibold">Cuadrilla · pedido · partida</th>
+            <th className="h-10 px-2 font-semibold">Registró</th>
+            {onAnular && <th className="h-10 px-2 font-semibold" />}
           </tr>
         </thead>
         <tbody>
@@ -427,7 +427,7 @@ export function TablaKardex({ filas, conInsumo, onAnular }: {
                     <p className="text-muted-foreground text-[12px]">{m.supply_code}</p>
                   </td>
                 )}
-                <td className={cn('px-2 py-2 text-right whitespace-nowrap tabular-nums', Number(m.delta) < 0 ? 'text-destructive' : 'text-success')}>
+                <td className={cn('px-2 py-2 text-right whitespace-nowrap tabular-nums', Number(m.delta) < 0 ? 'text-destructive' : 'text-success-ink')}>
                   {Number(m.delta) > 0 ? '+' : ''}{cifra(m.delta)} {m.unit_symbol ?? ''}
                 </td>
                 <td className="px-2 py-2 text-right tabular-nums">{cifra(m.saldo)}</td>

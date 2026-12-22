@@ -163,17 +163,17 @@ export function DocumentosItem({ item, fotos, historial, publicaciones, esVisor,
   }
   const todasMarcadas = filas.length > 0 && filas.every((d) => sel.has(d.id))
   const versionesDe = actual ? docs.filter((d) => d.tipo === actual.tipo && (d.parteId ?? '') === (actual.parteId ?? '')).sort((a, b) => b.version - a.version) : []
-  const Icono = (d: Doc) => (d.ext === 'xlsx' || d.ext === 'csv' ? <FileSpreadsheet className="text-success size-4" /> : <FileText className="text-destructive size-4" />)
+  const Icono = (d: Doc) => (d.ext === 'xlsx' || d.ext === 'csv' ? <FileSpreadsheet className="text-success-ink size-4" /> : <FileText className="text-destructive size-4" />)
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
       <Card className="min-w-0">
         <CardHeader className="pb-2">
-          <CardTitle className="text-[14px]">Documentos publicados · Ítem {item.item_number}</CardTitle>
-          <CardDescription className="bg-info/8 text-info rounded-md px-2 py-1"><Info className="mr-1 inline size-3.5" />{esVisor ? 'Sólo documentos autorizados para COVINCA.' : 'Generados de la misma intervención para cada versión publicada.'}</CardDescription>
+          <CardTitle className="text-sm">Documentos publicados · Ítem {item.item_number}</CardTitle>
+          <CardDescription className="bg-info-bg text-info-ink rounded-md px-2 py-1"><Info className="mr-1 inline size-3.5" />{esVisor ? 'Sólo documentos autorizados para COVINCA.' : 'Generados de la misma intervención para cada versión publicada.'}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+          <div className="flex flex-wrap items-center gap-2 text-[13px]">
             <div className="relative min-w-44 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
               <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar documento" className="h-9 pl-8" /></div>
             <label className="flex items-center gap-1">Tipo<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })} className="bg-card h-9 rounded-md border border-border px-2">
@@ -186,15 +186,15 @@ export function DocumentosItem({ item, fotos, historial, publicaciones, esVisor,
           {extra.isLoading ? <p className="text-muted-foreground text-[13px]">Cargando documentos…</p> : filas.length === 0 ? (
             <p className="text-muted-foreground py-4 text-[13px]">{docs.length ? 'Sin documentos con estos filtros.' : 'Aún no hay documentos publicados de este ítem.'}</p>
           ) : (
-            <div className="overflow-x-auto"><table className="w-full text-[12.5px]">
-              <thead className="bg-secondary/50 text-left"><tr>
+            <div className="overflow-x-auto"><table className="w-full text-[13px]">
+              <thead className="bg-surface-subtle text-left"><tr>
                 <th className="w-8 px-2 py-2"><input type="checkbox" aria-label="Seleccionar todo" checked={todasMarcadas} onChange={() => setSel(todasMarcadas ? new Set() : new Set(filas.map((d) => d.id)))} /></th>
                 <th className="px-2 font-semibold">Documento</th><th className="px-2 font-semibold">Tipo</th><th className="px-2 font-semibold">Versión</th>
                 <th className="px-2 font-semibold">Publicación</th><th className="px-2 font-semibold">Publicado por</th><th className="px-2 text-right font-semibold">Acciones</th>
               </tr></thead>
               <tbody className="divide-y divide-border">
                 {filas.map((d) => (
-                  <tr key={d.id} onClick={() => setElegido(d.id)} className={cn('cursor-pointer', actual?.id === d.id && 'bg-primary/[0.07] font-semibold outline outline-1 outline-primary/40')}>
+                  <tr key={d.id} onClick={() => setElegido(d.id)} className={cn('cursor-pointer', actual?.id === d.id && 'bg-info-bg font-semibold outline outline-1 outline-primary/40')}>
                     <td className="px-2 py-1.5" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={sel.has(d.id)} onChange={() => { const n = new Set(sel); n.has(d.id) ? n.delete(d.id) : n.add(d.id); setSel(n) }} aria-label="Seleccionar" /></td>
                     <td className="px-2"><span className="flex items-center gap-1.5">{Icono(d)}{d.nombre}</span></td><td className="px-2">{d.tipo}</td><td className="px-2">v{d.version}</td>
                     <td className="px-2">{fmtDate(d.fecha)}</td><td className="px-2">{d.por.split(' · ')[0]}</td>
@@ -207,13 +207,13 @@ export function DocumentosItem({ item, fotos, historial, publicaciones, esVisor,
               </tbody>
             </table></div>
           )}
-          <p className="text-muted-foreground text-[11.5px]"><Info className="mr-1 inline size-3.5" />Los documentos se consultan por versión; {esVisor ? 'no se editan desde el rol cliente.' : 'no se editan desde aquí.'}</p>
+          <p className="text-muted-foreground text-xs"><Info className="mr-1 inline size-3.5" />Los documentos se consultan por versión; {esVisor ? 'no se editan desde el rol cliente.' : 'no se editan desde aquí.'}</p>
         </CardContent>
       </Card>
       {actual && (
         <Card className="h-fit">
-          <CardHeader className="pb-2"><CardTitle className="text-[14px]">Documento seleccionado</CardTitle></CardHeader>
-          <CardContent className="space-y-2 text-[12.5px]">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">Documento seleccionado</CardTitle></CardHeader>
+          <CardContent className="space-y-2 text-[13px]">
             <p className="flex items-center gap-2 font-semibold">{Icono(actual)}{actual.nombre}</p>
             <p><Layers className="mr-1 inline size-3.5" />Publicación: v{actual.version}</p>
             <p><CalendarDays className="mr-1 inline size-3.5" />Fecha: {fmtDate(actual.fecha)}</p>
@@ -224,7 +224,7 @@ export function DocumentosItem({ item, fotos, historial, publicaciones, esVisor,
             <p className="pt-2 font-semibold">Historial de versiones</p>
             <div className={cn('space-y-1.5', !verHist && 'max-h-64 overflow-y-auto')}>
               {versionesDe.map((d, k) => (
-                <div key={d.id} className={cn('rounded-md border px-2.5 py-1.5', k === 0 ? 'border-success/40 bg-success/[0.07]' : 'border-info/30 bg-info/[0.05]')}>
+                <div key={d.id} className={cn('rounded-md border px-2.5 py-1.5', k === 0 ? 'border-success-border bg-success-bg' : 'border-border bg-surface-subtle')}>
                   <strong>● v{d.version} · {fmtDate(d.fecha)}</strong>
                   <p className="text-muted-foreground">{d.nota ?? d.p?.nota ?? (d.version === 1 ? 'Publicado' : 'Nueva versión publicada')}</p>
                 </div>

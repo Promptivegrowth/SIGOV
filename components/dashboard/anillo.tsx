@@ -56,7 +56,7 @@ export function Anillo({
             cy={tamano / 2}
             r={radio}
             fill="none"
-            stroke="var(--secondary)"
+            stroke="var(--muted)"
             strokeWidth={grosor}
           />
           <circle
@@ -66,25 +66,25 @@ export function Anillo({
             fill="none"
             stroke={color}
             strokeWidth={grosor}
-            strokeLinecap="round"
+            strokeLinecap="butt"
             strokeDasharray={circunferencia}
             strokeDashoffset={circunferencia * (1 - pct / 100)}
             transform={`rotate(-90 ${tamano / 2} ${tamano / 2})`}
-            style={{ transition: 'stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[26px] font-bold leading-none tabular-nums" style={{ color }}>
+          <span className="text-foreground text-2xl font-semibold leading-none tabular-nums">
             {Math.round(pct)}
-            <span className="text-[15px] font-semibold">%</span>
+            <span className="text-sm font-semibold">%</span>
           </span>
           {detalle && (
-            <span className="text-muted-foreground mt-1 text-[10.5px] leading-tight">{detalle}</span>
+            <span className="text-muted-foreground mt-1 text-xs leading-tight">{detalle}</span>
           )}
         </div>
       </div>
       {etiqueta && (
-        <span className="text-muted-foreground text-center text-[11.5px] font-medium">
+        <span className="text-muted-foreground text-center text-xs font-medium">
           {etiqueta}
         </span>
       )}

@@ -19,6 +19,7 @@ import { cn, fmtDate, fmtDateTime, toISODate } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { usuarioDeCorreo } from '@/lib/usuario'
 import { GestionNav, Kpi } from './gestion-nav'
+import { StatStrip } from '@/components/shared/stat-card'
 import { LoadError } from '@/components/shared/misc'
 import { ChevronRight } from 'lucide-react'
 import { Elegir } from '@/components/ssoma/control-ssoma'
@@ -71,13 +72,13 @@ export function GestionCuadrillas() {
       <PageHeader title="Cuadrillas" description="Administración de cuadrillas, sus jefes, supervisores y sectores" />
       <PageBody className="space-y-4">
         <GestionNav activo="/gestion/cuadrillas" />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <StatStrip movil={2} className="[&>div]:sm:grid-cols-3 [&>div]:xl:grid-cols-3">
           <Kpi icono={Users} valor={d?.crews.length} etiqueta="Cuadrillas registradas" tono="azul" />
           <Kpi icono={HardHat} valor={d?.crews.filter((x) => x.leader_id).length} etiqueta="Jefes asignados" tono="verde" />
           <Kpi icono={UserCog} valor={d?.personas.filter((p) => p.rol === 'supervisor').length} etiqueta="Cuentas de supervisor" tono="ambar" />
-        </div>
+        </StatStrip>
         {pendientes > 0 && (
-          <p className="bg-warning/12 text-warning flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold">
+          <p className="border-warning-border bg-warning-bg text-warning-ink flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold">
             <span className="flex items-center gap-2"><TriangleAlert className="size-4" />{pendientes} {pendientes === 1 ? 'cuadrilla pendiente' : 'cuadrillas pendientes'} de asignar supervisor y sector</span>
             <button className="text-primary min-h-11 underline lg:min-h-0" onClick={() => setF({ ...f, sup: 'sin' })}>Ver detalle</button></p>
         )}
@@ -104,13 +105,13 @@ export function GestionCuadrillas() {
                     const jefe = nombre(x.leader_id); const sup = nombre(x.supervisor_id)
                     return (
                       <li key={x.id}>
-                        <button type="button" onClick={() => { setSel(x.id); setTab('datos') }} className={cn('flex w-full items-start gap-3 px-4 py-3.5 text-left', sel === x.id ? 'bg-info/[0.07]' : 'hover:bg-secondary/40')}>
+                        <button type="button" onClick={() => { setSel(x.id); setTab('datos') }} className={cn('flex w-full items-start gap-3 px-4 py-3.5 text-left', sel === x.id ? 'bg-surface-subtle' : 'hover:bg-surface-subtle')}>
                           <div className="min-w-0 flex-1 space-y-1">
-                            <p className="flex flex-wrap items-center gap-2 text-[14px]"><strong>{x.name}</strong><span className="text-muted-foreground font-mono text-[12.5px]">{x.code}</span>
-                              <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', x.is_active ? 'bg-success/12 text-success' : 'bg-secondary text-muted-foreground')}>● {x.is_active ? 'Activo' : 'Inactivo'}</span></p>
-                            <p className="text-[12.5px]"><span className="text-muted-foreground">Jefe: </span>{jefe ? jefe.full_name : <Chip>Por asignar</Chip>}</p>
-                            <p className="text-[12.5px]"><span className="text-muted-foreground">Supervisor: </span>{sup ? sup.full_name : <Chip>Por asignar</Chip>}</p>
-                            <p className="text-[12.5px]"><span className="text-muted-foreground">Sector: </span>{(x.sectores ?? []).length ? (x.sectores as string[]).map((s) => `Sector ${s}`).join(', ') : <Chip>Por asignar</Chip>}</p>
+                            <p className="flex flex-wrap items-center gap-2 text-sm"><strong>{x.name}</strong><span className="text-muted-foreground font-mono text-[13px]">{x.code}</span>
+                              <span className={cn('rounded-sm border px-1.5 py-0.5 text-xs font-medium', x.is_active ? 'border-success-border bg-success-bg text-success-ink' : 'border-neutral-border bg-neutral-bg text-neutral-ink')}>{x.is_active ? 'Activo' : 'Inactivo'}</span></p>
+                            <p className="text-[13px]"><span className="text-muted-foreground">Jefe: </span>{jefe ? jefe.full_name : <Chip>Por asignar</Chip>}</p>
+                            <p className="text-[13px]"><span className="text-muted-foreground">Supervisor: </span>{sup ? sup.full_name : <Chip>Por asignar</Chip>}</p>
+                            <p className="text-[13px]"><span className="text-muted-foreground">Sector: </span>{(x.sectores ?? []).length ? (x.sectores as string[]).map((s) => `Sector ${s}`).join(', ') : <Chip>Por asignar</Chip>}</p>
                           </div>
                           <ChevronRight className="text-muted-foreground mt-1 size-5 shrink-0" />
                         </button>
@@ -120,20 +121,20 @@ export function GestionCuadrillas() {
                   {!filas.length && <li className="text-muted-foreground p-6 text-center text-[13px]">Ninguna cuadrilla coincide con el filtro.</li>}
                 </ul>
                 <table className="hidden w-full text-[13px] lg:table">
-                  <thead className="bg-secondary/60 text-muted-foreground text-[12px]"><tr>
-                    <th className="w-8" />{['Cuadrilla', 'Jefe', 'Supervisor', 'Sector', 'Estado', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}
+                  <thead className="bg-surface-subtle text-text-secondary text-left text-xs"><tr>
+                    <th className="w-8" />{['Cuadrilla', 'Jefe', 'Supervisor', 'Sector', 'Estado', 'Acciones'].map((t) => <th key={t} className="h-10 px-3 text-left font-semibold">{t}</th>)}
                   </tr></thead>
                   <tbody>
                     {filas.map((x) => {
                       const jefe = nombre(x.leader_id); const sup = nombre(x.supervisor_id)
                       return (
-                        <tr key={x.id} onClick={() => setSel(x.id)} className={cn('cursor-pointer border-t border-border', sel === x.id && 'bg-info/[0.07]')}>
+                        <tr key={x.id} onClick={() => setSel(x.id)} className={cn('cursor-pointer border-t border-border', sel === x.id && 'bg-surface-subtle')}>
                           <td className="pl-3"><input type="radio" readOnly checked={sel === x.id} /></td>
                           <td className="px-3 py-2"><strong>{x.name}</strong><span className="text-muted-foreground block text-[12px]">{x.code}</span></td>
                           <td className="px-3">{jefe ? <><strong>{jefe.full_name}</strong><span className="text-muted-foreground block text-[12px]">{usuarioDeCorreo(jefe.email)}</span></> : <Chip>Por asignar</Chip>}</td>
                           <td className="px-3">{sup ? sup.full_name : <Chip>Por asignar</Chip>}</td>
                           <td className="px-3">{(x.sectores ?? []).length ? (x.sectores as string[]).map((s) => `Sector ${s}`).join(', ') : <Chip>Por asignar</Chip>}</td>
-                          <td className="px-3"><span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', x.is_active ? 'bg-success/12 text-success' : 'bg-secondary text-muted-foreground')}>● {x.is_active ? 'Activo' : 'Inactivo'}</span></td>
+                          <td className="px-3"><span className={cn('rounded-sm border px-1.5 py-0.5 text-xs font-medium', x.is_active ? 'border-success-border bg-success-bg text-success-ink' : 'border-neutral-border bg-neutral-bg text-neutral-ink')}>{x.is_active ? 'Activo' : 'Inactivo'}</span></td>
                           <td className="px-3"><span className="flex gap-1" onClick={(e) => e.stopPropagation()}>
                             <Button size="icon-sm" variant="outline" aria-label="Ver" onClick={() => { setSel(x.id); setTab('datos') }}><Eye className="size-3.5" /></Button>
                             <Button size="icon-sm" variant="outline" aria-label="Editar" onClick={() => { setSel(x.id); setTab('datos') }}><Pencil className="size-3.5" /></Button>
@@ -153,12 +154,12 @@ export function GestionCuadrillas() {
             <Card ref={refFicha} className="h-fit scroll-mt-20 max-xl:order-first">
               <CardContent className="space-y-3 p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <div><p className="text-[15px] font-bold">{c.name}</p><p className="text-muted-foreground text-[12px]">Código de la base: <strong className="text-info">{c.code}</strong> · Cuadrilla</p></div>
+                  <div><p className="text-sm font-semibold">{c.name}</p><p className="text-muted-foreground text-[12px]">Código de la base: <strong className="text-info">{c.code}</strong> · Cuadrilla</p></div>
                   <button onClick={() => setSel('')} aria-label="Cerrar" className="text-muted-foreground hover:bg-secondary flex size-9 shrink-0 items-center justify-center rounded-md max-lg:size-11"><X className="size-4" /></button>
                 </div>
-                <div className="bg-secondary grid grid-cols-2 gap-1 rounded-lg p-1 sm:grid-cols-4">
+                <div className="bg-surface-subtle border border-border grid grid-cols-2 gap-1 rounded-md p-0.5 sm:grid-cols-4">
                   {([['datos', 'Datos', FileText], ['integrantes', 'Integrantes', Users], ['asignaciones', 'Asignaciones', Layers], ['historial', 'Historial', Clock]] as const).map(([k, t, I]) => (
-                    <button key={k} onClick={() => setTab(k)} className={cn('flex min-h-11 flex-1 items-center justify-center gap-1 rounded-md px-2 text-[13px] font-semibold lg:min-h-9', tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}><I className="size-3.5" />{t}</button>
+                    <button key={k} onClick={() => setTab(k)} className={cn('flex min-h-11 flex-1 items-center justify-center gap-1 rounded-md px-2 text-[13px] font-semibold lg:min-h-9', tab === k ? 'bg-card text-foreground ring-1 ring-border-strong' : 'text-muted-foreground')}><I className="size-3.5" />{t}</button>
                   ))}
                 </div>
                 {tab === 'datos' && <DatosCuadrilla key={c.id} c={c} personas={d.personas} sectores={d.sectores} alGuardar={refrescar} />}
@@ -176,7 +177,7 @@ export function GestionCuadrillas() {
 }
 
 function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="bg-secondary text-muted-foreground rounded-full px-2 py-0.5 text-[12px]">{children}</span>
+  return <span className="border-neutral-border bg-neutral-bg text-neutral-ink rounded-sm border px-1.5 py-0.5 text-xs font-medium">{children}</span>
 }
 
 function DatosCuadrilla({ c, personas, sectores, alGuardar }: { c: any; personas: any[]; sectores: string[]; alGuardar: () => void }) {
@@ -193,20 +194,20 @@ function DatosCuadrilla({ c, personas, sectores, alGuardar }: { c: any; personas
     setV({ ...v, motivo: '' }); alGuardar()
   }
   return (
-    <div className="space-y-2.5 text-[12.5px]">
+    <div className="space-y-2.5 text-[13px]">
       <Elegir etiqueta="Jefe de cuadrilla *" valor={v.leader} cambiar={(x) => setV({ ...v, leader: x })} todos="Por asignar"
         opciones={personas.filter((p) => p.rol === 'jefe_cuadrilla').map((p) => [p.id, `${p.full_name} (${usuarioDeCorreo(p.email)})`])} />
       <Elegir etiqueta="Supervisor *" valor={v.sup} cambiar={(x) => setV({ ...v, sup: x })} todos="Por asignar" opciones={personas.filter((p) => p.rol === 'supervisor').map((p) => [p.id, p.full_name])} />
       <div><p className="text-muted-foreground text-[12px]">Sector *</p>
         <div className="flex flex-wrap gap-1.5">{sectores.map((s) => (
-          <label key={s} className={cn('flex items-center gap-1 rounded border px-2 py-0.5', v.sectores.includes(s) ? 'border-primary bg-primary/[0.07]' : 'border-border')}>
+          <label key={s} className={cn('flex items-center gap-1 rounded border px-2 py-0.5', v.sectores.includes(s) ? 'border-primary bg-info-bg' : 'border-border')}>
             <input type="checkbox" checked={v.sectores.includes(s)} onChange={(e) => setV({ ...v, sectores: e.target.checked ? [...v.sectores, s] : v.sectores.filter((x) => x !== s) })} />Sector {s}</label>
         ))}{!sectores.length && <span className="text-muted-foreground">El contrato no tiene sectores registrados.</span>}</div></div>
       <div className="grid grid-cols-2 gap-2">
-        <label><span className="text-muted-foreground block text-[12px]">Vigencia desde *</span><Input type="date" value={v.desde} onChange={(e) => setV({ ...v, desde: e.target.value })} className="h-9" /></label>
-        <label><span className="text-muted-foreground block text-[12px]">Vigencia hasta</span><Input type="date" value={v.hasta} onChange={(e) => setV({ ...v, hasta: e.target.value })} className="h-9" /></label>
+        <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Vigencia desde *</span><Input type="date" value={v.desde} onChange={(e) => setV({ ...v, desde: e.target.value })} className="h-9" /></label>
+        <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Vigencia hasta</span><Input type="date" value={v.hasta} onChange={(e) => setV({ ...v, hasta: e.target.value })} className="h-9" /></label>
       </div>
-      <label className="block"><span className="text-muted-foreground text-[12px]">Motivo {(v.leader !== (c.leader_id ?? '') || v.sup !== (c.supervisor_id ?? '')) && <span className="text-destructive">*</span>}</span>
+      <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Motivo {(v.leader !== (c.leader_id ?? '') || v.sup !== (c.supervisor_id ?? '')) && <span className="text-destructive">*</span>}</span>
         <Textarea rows={2} maxLength={300} value={v.motivo} onChange={(e) => setV({ ...v, motivo: e.target.value })} placeholder="Asignación inicial de cuadrilla." /></label>
       <HistorialCuadrilla crew={c} corto />
       <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setV({ ...v, motivo: '' })}>Cancelar</Button>
@@ -239,19 +240,19 @@ function Integrantes({ crew, personas, alCambiar }: { crew: any; personas: any[]
     toast.success(vig.finalizar ? 'Integrante finalizado (se conserva su historial)' : 'Vigencia actualizada'); setVig(null); alCambiar()
   }
   return (
-    <div className="space-y-2 text-[12.5px]">
+    <div className="space-y-2 text-[13px]">
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={() => setAgregar(true)}><UserPlus className="size-4" />Agregar integrante</Button>
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar integrante..." className="h-8 flex-1" />
         <Elegir etiqueta="" valor={estado} cambiar={setEstado} todos="Todos" opciones={[['activo', 'Activo'], ['finalizado', 'Finalizado']]} />
       </div>
       <table className="w-full">
-        <thead className="text-muted-foreground text-[12px]"><tr><th className="py-1 text-left font-medium">Integrante</th><th className="text-left font-medium">Estado</th><th className="text-left font-medium">Desde</th><th className="text-left font-medium">Hasta</th><th /></tr></thead>
+        <thead className="text-text-secondary text-xs"><tr><th className="py-1 text-left font-semibold">Integrante</th><th className="text-left font-semibold">Estado</th><th className="text-left font-semibold">Desde</th><th className="text-left font-semibold">Hasta</th><th /></tr></thead>
         <tbody>
           {pag.visibles.map((x) => (
             <tr key={x.id} className="border-t border-border">
               <td className="py-1.5">{x.full_name}</td>
-              <td><span className={cn('rounded-full px-1.5 text-[12px] font-semibold', activo(x) ? 'bg-success/12 text-success' : 'bg-secondary text-muted-foreground')}>● {activo(x) ? 'Activo' : 'Finalizado'}</span></td>
+              <td><span className={cn('rounded-sm border px-1.5 py-0.5 text-xs font-medium', activo(x) ? 'border-success-border bg-success-bg text-success-ink' : 'border-neutral-border bg-neutral-bg text-neutral-ink')}>{activo(x) ? 'Activo' : 'Finalizado'}</span></td>
               <td>{x.desde ? fmtDate(x.desde) : '—'}</td><td>{x.hasta ? fmtDate(x.hasta) : '—'}</td>
               <td className="text-right"><span className="flex justify-end gap-1">
                 <Button size="sm" variant="outline" onClick={() => setFicha(x)}>Ver ficha</Button>
@@ -264,16 +265,16 @@ function Integrantes({ crew, personas, alCambiar }: { crew: any; personas: any[]
         </tbody>
       </table>
       <Paginador p={pag} />
-      <p className="bg-info/[0.08] text-info rounded-md px-2.5 py-2 text-[12px]">La pertenencia histórica de los integrantes nunca se elimina, solo se actualiza su vigencia y estado.</p>
+      <p className="border-l-[3px] border-info bg-info-bg text-info-ink rounded-md px-2.5 py-2 text-[12px]">La pertenencia histórica de los integrantes nunca se elimina, solo se actualiza su vigencia y estado.</p>
       {vig && (
         <Dialog open onOpenChange={(o) => !o && setVig(null)}>
           <DialogContent className="max-w-sm">
             <DialogHeader><DialogTitle>{vig.finalizar ? 'Finalizar integrante' : 'Editar vigencia'}</DialogTitle>
               <DialogDescription>{vig.x.full_name}. {vig.finalizar ? 'Deja de pertenecer a la cuadrilla desde hoy; su historial se conserva.' : 'Cambia la fecha de fin de su pertenencia.'}</DialogDescription></DialogHeader>
             <div className="space-y-2 text-[13px]">
-              {!vig.finalizar && <label className="block"><span className="text-muted-foreground text-[12px]">Vigente desde</span><Input type="date" value={vig.desde} onChange={(e) => setVig({ ...vig, desde: e.target.value })} className="h-9" /></label>}
-              {!vig.finalizar && <label className="block"><span className="text-muted-foreground text-[12px]">Vigente hasta (vacío = sin fecha)</span><Input type="date" value={vig.hasta} onChange={(e) => setVig({ ...vig, hasta: e.target.value })} className="h-9" /></label>}
-              <label className="block"><span className="text-muted-foreground text-[12px]">Motivo <span className="text-destructive">*</span></span><Textarea rows={2} maxLength={300} value={vig.motivo} onChange={(e) => setVig({ ...vig, motivo: e.target.value })} /></label>
+              {!vig.finalizar && <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Vigente desde</span><Input type="date" value={vig.desde} onChange={(e) => setVig({ ...vig, desde: e.target.value })} className="h-9" /></label>}
+              {!vig.finalizar && <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Vigente hasta (vacío = sin fecha)</span><Input type="date" value={vig.hasta} onChange={(e) => setVig({ ...vig, hasta: e.target.value })} className="h-9" /></label>}
+              <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Motivo <span className="text-destructive">*</span></span><Textarea rows={2} maxLength={300} value={vig.motivo} onChange={(e) => setVig({ ...vig, motivo: e.target.value })} /></label>
               <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setVig(null)}>Cancelar</Button><Button onClick={guardarVigencia} disabled={!vig.motivo.trim()}>{vig.finalizar ? 'Finalizar' : 'Guardar vigencia'}</Button></div>
             </div>
           </DialogContent>
@@ -310,23 +311,23 @@ function AgregarIntegrante({ crew, personas, cerrar, alGuardar }: { crew: any; p
       <DialogContent className="max-w-md">
         <DialogHeader><DialogTitle>Agregar integrante</DialogTitle><DialogDescription>Incorpore un personal existente a la cuadrilla {crew.name}.</DialogDescription></DialogHeader>
         <div className="space-y-2.5 text-[13px]">
-          <p className="bg-info/[0.08] text-info rounded-md px-2.5 py-2 text-[12px] font-semibold">Vincula personal del maestro o un trabajador sin cuenta. No crea cuentas de acceso. Sin asignaciones incompatibles superpuestas.</p>
-          <label className="flex items-center gap-2 text-[12.5px]"><input type="checkbox" checked={v.sinCuenta} onChange={(e) => setV({ ...v, sinCuenta: e.target.checked })} />Trabajador sin cuenta en SIGOV (obrero de la cuadrilla)</label>
+          <p className="border-l-[3px] border-info bg-info-bg text-info-ink rounded-md px-2.5 py-2 text-[12px] font-semibold">Vincula personal del maestro o un trabajador sin cuenta. No crea cuentas de acceso. Sin asignaciones incompatibles superpuestas.</p>
+          <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={v.sinCuenta} onChange={(e) => setV({ ...v, sinCuenta: e.target.checked })} />Trabajador sin cuenta en SIGOV (obrero de la cuadrilla)</label>
           {v.sinCuenta ? (
             <div className="grid gap-2 sm:grid-cols-2">
-              <label className="sm:col-span-2"><span className="text-muted-foreground block text-[12px]">Nombre completo *</span><Input value={v.nombre} onChange={(e) => setV({ ...v, nombre: e.target.value })} /></label>
-              <label><span className="text-muted-foreground block text-[12px]">DNI</span><Input value={v.dni} onChange={(e) => setV({ ...v, dni: e.target.value.replace(/\D/g, '').slice(0, 8) })} /></label>
-              <label><span className="text-muted-foreground block text-[12px]">Cargo</span><Input value={v.cargo} onChange={(e) => setV({ ...v, cargo: e.target.value })} placeholder="Peón, operario…" /></label>
+              <label className="sm:col-span-2"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Nombre completo *</span><Input value={v.nombre} onChange={(e) => setV({ ...v, nombre: e.target.value })} /></label>
+              <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">DNI</span><Input value={v.dni} onChange={(e) => setV({ ...v, dni: e.target.value.replace(/\D/g, '').slice(0, 8) })} /></label>
+              <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Cargo</span><Input value={v.cargo} onChange={(e) => setV({ ...v, cargo: e.target.value })} placeholder="Peón, operario…" /></label>
             </div>
           ) : (
             <Elegir etiqueta="Personal existente *" valor={v.persona} cambiar={(x) => setV({ ...v, persona: x })} todos="Seleccione persona del maestro..."
               opciones={personas.filter((p) => p.rol !== 'visor').map((p) => [p.id, `${p.full_name} · ${p.rol}`])} />
           )}
           <div className="grid grid-cols-2 gap-2">
-            <label><span className="text-muted-foreground block text-[12px]">Desde *</span><Input type="date" value={v.desde} onChange={(e) => setV({ ...v, desde: e.target.value })} /></label>
-            <label><span className="text-muted-foreground block text-[12px]">Hasta</span><Input type="date" value={v.hasta} onChange={(e) => setV({ ...v, hasta: e.target.value })} /></label>
+            <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Desde *</span><Input type="date" value={v.desde} onChange={(e) => setV({ ...v, desde: e.target.value })} /></label>
+            <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Hasta</span><Input type="date" value={v.hasta} onChange={(e) => setV({ ...v, hasta: e.target.value })} /></label>
           </div>
-          <label className="block"><span className="text-muted-foreground text-[12px]">Motivo *</span>
+          <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Motivo *</span>
             <Textarea rows={2} maxLength={500} value={v.motivo} onChange={(e) => setV({ ...v, motivo: e.target.value })} placeholder="Ingrese el motivo de la incorporación..." />
             <span className="text-muted-foreground block text-right text-[12px]">{v.motivo.length} / 500</span></label>
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={cerrar}>Cancelar</Button><Button onClick={guardar} disabled={(v.sinCuenta ? !v.nombre.trim() : !v.persona) || !v.desde || !v.motivo.trim()}><Save className="size-4" />Guardar integrante</Button></div>
@@ -350,7 +351,7 @@ function Asignaciones({ crew }: { crew: any }) {
     },
   })
   return (
-    <div className="space-y-2 text-[12.5px]">
+    <div className="space-y-2 text-[13px]">
       <p className="font-semibold">Vehículos</p>
       {(a.data?.v ?? []).map((x, i) => <p key={i} className="text-muted-foreground">{x.vehicles?.code ?? x.vehicles?.plate} · {x.kind} · {fmtDate(x.start_on)} – {x.end_on ? fmtDate(x.end_on) : 'vigente'}</p>)}
       {!a.data?.v.length && <p className="text-muted-foreground">Sin vehículos asignados.</p>}
@@ -380,10 +381,10 @@ function HistorialCuadrilla({ crew, corto }: { crew: any; corto?: boolean }) {
   const txt = (o: any) => !o ? '—' : Object.entries(o).filter(([, v]) => v != null && !(Array.isArray(v) && !v.length)).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : k === 'desde' || k === 'hasta' ? fmtDate(String(v)) : v}`).join(' · ') || '—'
   if (corto) {
     return (
-      <div className="space-y-2 text-[12.5px]">
+      <div className="space-y-2 text-[13px]">
         <p className="font-semibold">Historial de cambios</p>
         {todos.length === 0 && <p className="text-muted-foreground">Sin cambios registrados.</p>}
-        <ul className="space-y-1.5 border-l-2 border-success/40 pl-3">
+        <ul className="space-y-1.5 border-l-2 border-border pl-3">
           {todos.slice(0, 3).map((e: any) => (
             <li key={e.id}><p><strong>{e.accion}</strong> · {e.entidad}</p><p className="text-muted-foreground text-[12px]">{fmtDateTime(e.cuando)} · por {e.actor}{e.motivo ? ` · ${e.motivo}` : ''}</p></li>
           ))}
@@ -400,12 +401,12 @@ function HistorialCuadrilla({ crew, corto }: { crew: any; corto?: boolean }) {
       { header: 'Entidad', key: 'entidad', width: 30 }, { header: 'Antes', key: 'a', width: 40 }, { header: 'Después', key: 'd', width: 40 }, { header: 'Motivo', key: 'motivo', width: 30 }],
       rows: ev.map((e) => ({ ...e, cod: 'EVT' + String(e.id).padStart(6, '0'), fh: fmtDateTime(e.cuando), a: txt(e.antes), d: txt(e.despues) })) }])
   return (
-    <div className="space-y-3 text-[12.5px]">
+    <div className="space-y-3 text-[13px]">
       <div className="flex flex-wrap items-end gap-2">
-        <label><span className="text-muted-foreground block">Desde</span><Input type="date" value={borrador.desde} onChange={(e) => setBorrador({ ...borrador, desde: e.target.value })} className="h-9" /></label>
-        <label><span className="text-muted-foreground block">Hasta</span><Input type="date" value={borrador.hasta} onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })} className="h-9" /></label>
-        <label><span className="text-muted-foreground block">Actor</span><select value={borrador.actor} onChange={(e) => setBorrador({ ...borrador, actor: e.target.value })} className="bg-card h-9 rounded-md border border-border px-2"><option value="">Todos</option>{opts('actor').map((x) => <option key={x}>{x}</option>)}</select></label>
-        <label><span className="text-muted-foreground block">Acción</span><select value={borrador.accion} onChange={(e) => setBorrador({ ...borrador, accion: e.target.value })} className="bg-card h-9 rounded-md border border-border px-2"><option value="">Todas</option>{opts('accion').map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Desde</span><Input type="date" value={borrador.desde} onChange={(e) => setBorrador({ ...borrador, desde: e.target.value })} className="h-9" /></label>
+        <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Hasta</span><Input type="date" value={borrador.hasta} onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })} className="h-9" /></label>
+        <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Actor</span><select value={borrador.actor} onChange={(e) => setBorrador({ ...borrador, actor: e.target.value })} className="bg-card h-9 rounded-md border border-border px-2"><option value="">Todos</option>{opts('actor').map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Acción</span><select value={borrador.accion} onChange={(e) => setBorrador({ ...borrador, accion: e.target.value })} className="bg-card h-9 rounded-md border border-border px-2"><option value="">Todas</option>{opts('accion').map((x) => <option key={x}>{x}</option>)}</select></label>
         <Button size="sm" onClick={() => setF(borrador)}>Aplicar filtros</Button>
         <Button size="sm" variant="outline" onClick={() => { setBorrador(vacio); setF(vacio) }}>Limpiar</Button>
         <Button size="sm" variant="outline" onClick={exportar} disabled={!ev.length}>Exportar</Button>
@@ -414,11 +415,11 @@ function HistorialCuadrilla({ crew, corto }: { crew: any; corto?: boolean }) {
       <div className="grid gap-3">
         <div className="overflow-x-auto rounded-lg border border-border">
           <table className="w-full">
-            <thead className="bg-secondary/50 text-left"><tr>{['Fecha y hora', 'Actor', 'Acción', 'Entidad', 'Motivo'].map((t) => <th key={t} className="px-2.5 py-2 font-semibold">{t}</th>)}</tr></thead>
+            <thead className="bg-surface-subtle text-text-secondary text-left text-xs"><tr>{['Fecha y hora', 'Actor', 'Acción', 'Entidad', 'Motivo'].map((t) => <th key={t} className="h-10 px-3 font-semibold">{t}</th>)}</tr></thead>
             <tbody className="divide-y divide-border">
               {ev.length === 0 && <tr><td colSpan={5} className="text-muted-foreground px-2.5 py-6 text-center">Sin eventos con estos filtros.</td></tr>}
               {ev.map((e) => (
-                <tr key={e.id} onClick={() => setSel(e)} className={cn('hover:bg-secondary/30 cursor-pointer', sel?.id === e.id && 'bg-primary/5')}>
+                <tr key={e.id} onClick={() => setSel(e)} className={cn('hover:bg-surface-subtle cursor-pointer', sel?.id === e.id && 'bg-surface-subtle')}>
                   <td className="px-2.5 py-1.5 whitespace-nowrap">{fmtDateTime(e.cuando)}</td><td className="px-2.5">{e.actor}</td><td className="px-2.5 font-semibold">{e.accion}</td>
                   <td className="px-2.5">{e.entidad}</td><td className="text-muted-foreground px-2.5">{e.motivo ?? '—'}</td>
                 </tr>
@@ -429,7 +430,7 @@ function HistorialCuadrilla({ crew, corto }: { crew: any; corto?: boolean }) {
         {sel ? (
           <div className="h-fit space-y-2 rounded-lg border border-border p-3">
             <p className="flex items-center justify-between font-semibold">Detalle del evento<button onClick={() => setSel(null)} aria-label="Cerrar"><X className="size-4" /></button></p>
-            <p><span className="text-muted-foreground">Evento:</span> <strong>EVT{String(sel.id).padStart(6, '0')}</strong> · <span className="bg-success/12 text-success rounded-full px-2 py-0.5 text-[12px] font-semibold">● Correcto</span></p>
+            <p><span className="text-muted-foreground">Evento:</span> <strong>EVT{String(sel.id).padStart(6, '0')}</strong> · <span className="border-success-border bg-success-bg text-success-ink rounded-sm border px-1.5 py-0.5 text-xs font-medium">● Correcto</span></p>
             <p><span className="text-muted-foreground">Acción:</span> {sel.accion}</p>
             <p><span className="text-muted-foreground">Entidad:</span> {sel.entidad}</p>
             <p><span className="text-muted-foreground">Actor:</span> {sel.actor} · {fmtDateTime(sel.cuando)}</p>

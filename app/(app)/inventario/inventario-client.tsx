@@ -149,14 +149,14 @@ export function InventarioClient() {
         description="Cada elemento de la vía con su progresiva, su estado y cuándo se intervino por última vez. Lo que está en rojo es lo que hace tiempo que nadie toca."
         actions={
           <>
-            <div className="bg-muted inline-flex rounded-lg p-0.5">
+            <div className="bg-surface-subtle inline-flex rounded-md border border-border p-0.5">
               {([['mapa', 'Mapa'], ['lista', 'Lista']] as const).map(([k, t]) => (
                 <button
                   key={k}
                   onClick={() => setVista(k)}
                   className={cn(
-                    'rounded-md px-3 py-1.5 text-[12px] font-medium transition-all',
-                    vista === k ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                    'h-8 rounded-sm border px-3 text-[13px] font-medium transition-colors',
+                    vista === k ? 'bg-card text-foreground border-border-strong' : 'text-text-secondary hover:text-foreground border-transparent'
                   )}
                 >
                   {t}
@@ -192,10 +192,10 @@ export function InventarioClient() {
           </div>
         ) : (
           <StatStrip>
-            <StatCard index={0} label="Elementos registrados" value={stats.total} icon={Boxes} tone="primary" hint={`${types.data?.length ?? 0} tipos distintos`} />
-            <StatCard index={1} label="En estado malo" value={stats.malo} icon={Wrench} tone="warning" hint="requieren intervención" />
-            <StatCard index={2} label="En estado crítico" value={stats.critico} icon={TriangleAlert} tone={stats.critico ? 'danger' : 'success'} hint="atención prioritaria" />
-            <StatCard index={3} label="Inspección vencida" value={stats.overdue} icon={Calendar} tone={stats.overdue ? 'warning' : 'default'} hint="pasó la fecha prevista" />
+            <StatCard index={0} label="Elementos registrados" value={stats.total} icon={Boxes} hint={`${types.data?.length ?? 0} tipos distintos`} />
+            <StatCard index={1} label="En estado malo" value={stats.malo} icon={Wrench} hint="requieren intervención" />
+            <StatCard index={2} label="En estado crítico" value={stats.critico} icon={TriangleAlert} tone={stats.critico ? 'danger' : 'default'} hint="atención prioritaria" />
+            <StatCard index={3} label="Inspección vencida" value={stats.overdue} icon={Calendar} tone={stats.overdue ? 'danger' : 'default'} hint="pasó la fecha prevista" />
           </StatStrip>
         )}
 
@@ -203,7 +203,7 @@ export function InventarioClient() {
         {!assets.isLoading && (
           <Card>
             <CardContent className="p-4">
-              <p className="text-muted-foreground mb-2.5 text-[11px] font-medium tracking-wide uppercase">
+              <p className="text-text-secondary mb-2.5 text-[13px] font-medium">
                 Estado de conservación del inventario
               </p>
               <div className="flex h-2.5 overflow-hidden rounded-full">
@@ -226,8 +226,8 @@ export function InventarioClient() {
                     key={k}
                     onClick={() => setCondition(condition === k ? 'todos' : k)}
                     className={cn(
-                      'flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[11.5px] transition-colors',
-                      condition === k ? 'bg-secondary' : 'hover:bg-secondary/60'
+                      'flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[12px] transition-colors',
+                      condition === k ? 'bg-surface-subtle ring-1 ring-border-strong' : 'hover:bg-surface-subtle'
                     )}
                   >
                     <span className="size-2 rounded-full" style={{ background: ASSET_CONDITION[k].dot }} />
@@ -285,7 +285,7 @@ export function InventarioClient() {
           </Card>
         ) : (
           <Card className="overflow-hidden">
-            <div className="bg-muted/40 text-muted-foreground flex items-center gap-3 border-b border-border px-4 py-2.5 text-[11px] font-semibold tracking-wide uppercase">
+            <div className="bg-surface-subtle text-text-secondary flex h-10 items-center gap-3 border-b border-border px-4 text-xs font-semibold">
               <span className="w-32">Código</span>
               <span className="flex-1">Elemento</span>
               <span className="hidden w-40 md:block">Tramo</span>
@@ -306,15 +306,15 @@ export function InventarioClient() {
                     <button
                       key={r.id}
                       onClick={() => setDetail(r)}
-                      className="hover:bg-secondary/50 absolute inset-x-0 flex items-center gap-3 border-b border-border px-4 text-left text-[12.5px] transition-colors"
+                      className="hover:bg-surface-subtle absolute inset-x-0 flex items-center gap-3 border-b border-border px-4 text-left text-[13px] transition-colors"
                       style={{ height: v.size, transform: `translateY(${v.start}px)` }}
                     >
-                      <span className="w-32 truncate font-mono text-[11.5px]">{r.code}</span>
+                      <span className="w-32 truncate font-mono text-[12px]">{r.code}</span>
                       <span className="flex min-w-0 flex-1 items-center gap-2">
                         <span className="size-2 shrink-0 rounded-full" style={{ background: r.type_color }} />
                         <span className="min-w-0">
                           <span className="block truncate font-medium">{r.name ?? r.type_name}</span>
-                          <span className="text-muted-foreground block truncate text-[10.5px]">{r.type_name}</span>
+                          <span className="text-muted-foreground block truncate text-[12px]">{r.type_name}</span>
                         </span>
                       </span>
                       <span className="text-muted-foreground hidden w-40 truncate md:block">{r.section_name ?? '—'}</span>
@@ -325,7 +325,7 @@ export function InventarioClient() {
                       <span className="w-24">
                         <Badge className={cond.className}>{cond.label}</Badge>
                       </span>
-                      <span className={cn('hidden w-24 text-[11px] tabular-nums xl:block', overdue && 'text-destructive font-semibold')}>
+                      <span className={cn('hidden w-24 text-[12px] tabular-nums xl:block', overdue && 'text-destructive font-semibold')}>
                         {r.next_inspection_on ? fmtDate(r.next_inspection_on) : '—'}
                       </span>
                       <ChevronRight className="text-muted-foreground size-3.5 shrink-0" />
@@ -355,7 +355,7 @@ export function InventarioClient() {
                 </DialogDescription>
               </DialogHeader>
 
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-[12.5px]">
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-[13px]">
                 {[
                   ['Tramo', detail.section_name],
                   ['Progresiva', detail.progresiva_txt],
@@ -374,7 +374,7 @@ export function InventarioClient() {
                   ['Coordenadas', `${detail.lat?.toFixed(5)}, ${detail.lng?.toFixed(5)}`],
                 ].map(([k, v]) => (
                   <div key={String(k)}>
-                    <dt className="text-muted-foreground text-[11px]">{k}</dt>
+                    <dt className="text-muted-foreground text-[12px]">{k}</dt>
                     <dd className="font-medium capitalize">{v ?? '—'}</dd>
                   </div>
                 ))}
@@ -382,13 +382,13 @@ export function InventarioClient() {
 
               {detail.attributes && Object.keys(detail.attributes).length > 0 && (
                 <div className="border-border border-t pt-3">
-                  <p className="text-muted-foreground mb-2 text-[11px] font-medium tracking-wide uppercase">
+                  <p className="text-text-secondary mb-2 text-[13px] font-medium">
                     Atributos técnicos
                   </p>
                   <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-[12px]">
                     {Object.entries(detail.attributes).map(([k, v]) => (
                       <div key={k}>
-                        <dt className="text-muted-foreground text-[11px] capitalize">{k.replace(/_/g, ' ')}</dt>
+                        <dt className="text-muted-foreground text-[12px] capitalize">{k.replace(/_/g, ' ')}</dt>
                         <dd className="font-medium">{String(v)}</dd>
                       </div>
                     ))}
@@ -398,7 +398,7 @@ export function InventarioClient() {
 
               {/* Historial de intervenciones */}
               <div className="border-border border-t pt-3">
-                <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-[11px] font-medium tracking-wide uppercase">
+                <p className="text-text-secondary mb-2 flex items-center gap-1.5 text-[13px] font-medium">
                   <History className="size-3.5" />
                   Historial de intervenciones
                 </p>
@@ -411,7 +411,7 @@ export function InventarioClient() {
                 ) : (
                   <ul className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
                     {history.data.map((h: any) => (
-                      <li key={h.id} className="bg-muted/40 flex items-start gap-2.5 rounded-lg px-3 py-2 text-[12px]">
+                      <li key={h.id} className="flex items-start gap-2.5 rounded-md border border-border px-3 py-2 text-[12px]">
                         <span className="text-muted-foreground w-20 shrink-0 tabular-nums">
                           {fmtDate(h.intervened_on)}
                         </span>
@@ -419,7 +419,7 @@ export function InventarioClient() {
                           <span className="block font-medium">{h.action}</span>
                           {h.notes && <span className="text-muted-foreground block truncate">{h.notes}</span>}
                           {h.crews?.name && (
-                            <span className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
+                            <span className="text-muted-foreground flex items-center gap-1.5 text-[12px]">
                               <span className="size-1.5 rounded-full" style={{ background: h.crews.color }} />
                               {h.crews.name}
                             </span>

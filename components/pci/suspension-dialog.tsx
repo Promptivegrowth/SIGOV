@@ -2,7 +2,6 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { motion } from 'motion/react'
 import {
   Zap, ArrowRight, CalendarX2, CalendarPlus, TriangleAlert,
   RotateCcw, CircleCheck, Info,
@@ -100,13 +99,13 @@ export function SuspensionDialog({
       <DialogContent size="xl" className="max-h-[calc(var(--vh)_*_90)]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2.5">
-            <span className="bg-destructive/12 text-destructive flex size-9 items-center justify-center rounded-lg">
+            <span className="text-muted-foreground flex size-5 items-center justify-center">
               <Zap className="size-4.5" />
             </span>
             Reprogramación automática por PCI prioritario
           </DialogTitle>
           <DialogDescription>
-            {pci.code} · <Badge className={cn('ml-1', prio.className)}>{prio.label}</Badge>
+            {pci.code} · <Badge variant="neutral" className="ml-1">{['alta', 'critica'].includes(pci.priority) && <span aria-hidden className="bg-destructive size-1.5 rounded-full" />}{prio.label}</Badge>
             <span className="mt-1.5 block">
               El sistema detecta los ítems de la programación semanal que colisionan con este PCI
               (mismo tramo y solapamiento de progresivas), los suspende y los reordena, y crea los
@@ -122,14 +121,14 @@ export function SuspensionDialog({
             ))}
           </div>
         ) : !pv?.ok ? (
-          <div className="bg-muted/60 flex items-start gap-3 rounded-xl p-4">
+          <div className="bg-muted/60 flex items-start gap-3 rounded-lg p-4">
             <Info className="text-muted-foreground mt-0.5 size-4 shrink-0" />
             <p className="text-[13px]">{pv?.reason ?? 'No se pudo simular la reprogramación.'}</p>
           </div>
         ) : (
           <div className="space-y-4 overflow-y-auto">
             {/* Contexto del plan afectado */}
-            <div className="bg-muted/50 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl px-4 py-3 text-[12.5px]">
+            <div className="bg-muted/50 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg px-4 py-3 text-[13px]">
               <span>
                 <span className="text-muted-foreground">Semana afectada: </span>
                 <strong>N.º {pv.plan.week}</strong>
@@ -141,7 +140,7 @@ export function SuspensionDialog({
                 <strong>{fmtDate(pv.plan.ends_on)}</strong>
               </span>
               {applied && (
-                <Badge variant="outline" className="border-destructive/40 text-destructive ml-auto gap-1">
+                <Badge variant="danger" className="ml-auto">
                   <CircleCheck className="size-2.5" />
                   Ya aplicada
                 </Badge>
@@ -152,35 +151,32 @@ export function SuspensionDialog({
               {/* ── Se suspende ─────────────────────────────────────── */}
               <section>
                 <h4 className="mb-2 flex items-center gap-2 text-[13px] font-semibold">
-                  <CalendarX2 className="text-destructive size-4" />
+                  <CalendarX2 className="text-muted-foreground size-4" />
                   Se suspende y reprograma
-                  <Badge variant="destructive">{toSuspend.length}</Badge>
+                  <Badge variant="neutral">{toSuspend.length}</Badge>
                 </h4>
                 <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
                   {!toSuspend.length ? (
-                    <p className="text-muted-foreground rounded-lg border border-dashed border-border px-3 py-6 text-center text-[12px]">
+                    <p className="text-muted-foreground rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs">
                       Ningún ítem de la programación colisiona con este PCI.
                     </p>
                   ) : (
                     toSuspend.map((it: any, i: number) => (
-                      <motion.div
+                      <div
                         key={it.id}
-                        initial={{ opacity: 0, x: -8 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: i * 0.03 }}
-                        className="bg-card rounded-lg border border-border px-3 py-2"
+                        className="bg-card rounded-md border border-border px-3 py-2"
                       >
-                        <p className="truncate text-[12.5px] font-medium">{it.actividad}</p>
-                        <p className="text-muted-foreground truncate text-[11px]">
+                        <p className="truncate text-[13px] font-medium">{it.actividad}</p>
+                        <p className="text-muted-foreground truncate text-xs">
                           {it.tramo} · {it.progresiva}
                           {it.cuadrilla ? ` · ${it.cuadrilla}` : ''}
                         </p>
-                        <p className="mt-1 flex items-center gap-1.5 text-[11px]">
+                        <p className="mt-1 flex items-center gap-1.5 text-xs">
                           <span className="text-muted-foreground line-through">{fmtDate(it.fecha_actual)}</span>
                           <ArrowRight className="text-muted-foreground size-3" />
-                          <span className="text-warning font-semibold">{fmtDate(it.fecha_propuesta)}</span>
+                          <span className="text-foreground font-semibold">{fmtDate(it.fecha_propuesta)}</span>
                         </p>
-                      </motion.div>
+                      </div>
                     ))
                   )}
                 </div>
@@ -189,39 +185,36 @@ export function SuspensionDialog({
               {/* ── Se crea ─────────────────────────────────────────── */}
               <section>
                 <h4 className="mb-2 flex items-center gap-2 text-[13px] font-semibold">
-                  <CalendarPlus className="text-success size-4" />
+                  <CalendarPlus className="text-muted-foreground size-4" />
                   Se agrega para atender el PCI
-                  <Badge variant="success">{Math.min(toCreate.length, 60)}</Badge>
+                  <Badge variant="neutral">{Math.min(toCreate.length, 60)}</Badge>
                 </h4>
                 <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
                   {!toCreate.length ? (
-                    <p className="text-muted-foreground rounded-lg border border-dashed border-border px-3 py-6 text-center text-[12px]">
+                    <p className="text-muted-foreground rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs">
                       No hay ítems del PCI listos para programar (requieren tramo y actividad).
                     </p>
                   ) : (
                     toCreate.slice(0, 60).map((it: any, i: number) => (
-                      <motion.div
+                      <div
                         key={it.item_number}
-                        initial={{ opacity: 0, x: 8 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: i * 0.02 }}
-                        className="bg-success/5 border-success/20 rounded-lg border px-3 py-2"
+                        className="bg-card rounded-md border border-border px-3 py-2"
                       >
-                        <p className="truncate text-[12.5px] font-medium">
+                        <p className="truncate text-[13px] font-medium">
                           Ítem {it.item_number} · {truncate(it.descripcion, 60)}
                         </p>
-                        <p className="text-muted-foreground truncate text-[11px]">{it.tramo}</p>
-                        <p className="mt-1 flex items-center gap-2 text-[11px]">
-                          <span className="text-success font-semibold">
+                        <p className="text-muted-foreground truncate text-xs">{it.tramo}</p>
+                        <p className="mt-1 flex items-center gap-2 text-xs">
+                          <span className="text-foreground font-semibold">
                             Programar {fmtDate(it.fecha_propuesta)}
                           </span>
                           <span className="text-muted-foreground">vence {fmtDate(it.vence)}</span>
                         </p>
-                      </motion.div>
+                      </div>
                     ))
                   )}
                   {toCreate.length > 60 && (
-                    <p className="text-muted-foreground px-3 py-2 text-center text-[11px]">
+                    <p className="text-muted-foreground px-3 py-2 text-center text-xs">
                       + {toCreate.length - 60} ítems más se programarán en las semanas siguientes
                     </p>
                   )}
@@ -230,9 +223,9 @@ export function SuspensionDialog({
             </div>
 
             {result && (
-              <div className="bg-success/8 border-success/25 flex items-start gap-3 rounded-xl border px-4 py-3">
-                <CircleCheck className="text-success mt-0.5 size-4 shrink-0" />
-                <p className="text-[12.5px]">
+              <div className="bg-success-bg border-success-border border-l-success flex items-start gap-3 rounded-md border border-l-[3px] px-4 py-3">
+                <CircleCheck className="text-success-ink mt-0.5 size-4 shrink-0" />
+                <p className="text-[13px]">
                   Aplicado: <strong>{result.items_suspended}</strong> ítems suspendidos y reprogramados,{' '}
                   <strong>{result.items_created}</strong> creados con prioridad 1. Se notificó por push
                   a las cuadrillas afectadas.
@@ -241,9 +234,9 @@ export function SuspensionDialog({
             )}
 
             {!applied && (
-              <div className="bg-warning/8 border-warning/25 flex items-start gap-3 rounded-xl border px-4 py-3">
-                <TriangleAlert className="text-warning mt-0.5 size-4 shrink-0" />
-                <p className="text-[12.5px] leading-snug">
+              <div className="bg-warning-bg border-warning-border border-l-warning flex items-start gap-3 rounded-md border border-l-[3px] px-4 py-3">
+                <TriangleAlert className="text-warning-ink mt-0.5 size-4 shrink-0" />
+                <p className="text-[13px] leading-5">
                   La operación se aplica en una sola transacción y queda registrada en el historial de
                   suspensiones. Es reversible desde esta misma pantalla.
                 </p>

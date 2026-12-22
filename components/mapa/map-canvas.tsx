@@ -171,14 +171,14 @@ export const MapCanvas = React.forwardRef<MapCanvasHandle, MapCanvasProps>(funct
 
       {showStyleSwitcher && (
         <div className={cn('absolute left-3 z-10', styleSwitcherPosition === 'bottom-left' ? 'bottom-8' : 'top-3')}>
-          <div className="glass flex overflow-hidden rounded-lg border border-border shadow-md">
+          <div className="bg-card shadow-overlay flex overflow-hidden rounded-md border border-border">
             {(Object.keys(MAP_STYLES) as MapStyleKey[]).map((k) => (
               <button
                 key={k}
                 onClick={() => changeStyle(k)}
                 className={cn(
                   'px-2.5 py-1.5 text-[12px] font-medium transition-colors max-lg:min-h-11 max-lg:px-3.5',
-                  styleKey === k ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'
+                  styleKey === k ? 'bg-surface-subtle text-primary font-semibold' : 'text-text-secondary hover:bg-surface-subtle hover:text-foreground'
                 )}
               >
                 {MAP_STYLES[k].label}

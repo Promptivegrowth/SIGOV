@@ -14,8 +14,15 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
 import { Kpi } from '@/components/gestion/gestion-nav'
+import { StatStrip } from '@/components/shared/stat-card'
 import { cn, fmtDate, fmtDateTime, fmtNumber, toISODate } from '@/lib/utils'
+import { Badge } from '@/components/ui/badge'
 import { descargarExcel } from '@/lib/reports'
+
+/** Dirección sobria (22/12): el tinte del estado → la variante del Badge */
+const tonoBadge = (c?: string): 'default' | 'success' | 'warning' | 'danger' | 'info' | 'observado' =>
+  !c ? 'default' : c.includes('success') ? 'success' : c.includes('warning') ? 'warning' : c.includes('danger') || c.includes('destructive') ? 'danger'
+    : c.includes('observado') ? 'observado' : c.includes('info') || c.includes('primary') ? 'info' : 'default'
 
 /**
  * Recursos operativos › Vehículos y Asignaciones (ADMIN_Recursos_Asignaciones
@@ -38,11 +45,11 @@ export function aptitud(v: any) {
 }
 const mecanico = (v: any) => (v.status === 'taller' ? 'taller' : v.status === 'operativo' ? 'operativo' : 'inoperativo')
 const estadoV = (v: any) => (v.status === 'taller' ? 'mantenimiento' : aptitud(v).apto ? 'apto' : 'no_apto')
-const EST: Record<string, [string, string]> = { apto: ['Apto', 'bg-success/12 text-success'], no_apto: ['No apto', 'bg-destructive/10 text-destructive'], mantenimiento: ['Mantenimiento', 'bg-warning/15 text-warning'] }
-const MEC: Record<string, [string, string]> = { operativo: ['● Operativo', 'text-success'], taller: ['🔧 Taller', 'text-info'], inoperativo: ['● Inoperativo', 'text-destructive'] }
+const EST: Record<string, [string, string]> = { apto: ['Apto', 'bg-success-bg text-success-ink'], no_apto: ['No apto', 'bg-danger-bg text-danger-ink'], mantenimiento: ['Mantenimiento', 'bg-warning-bg text-warning-ink'] }
+const MEC: Record<string, [string, string]> = { operativo: ['● Operativo', 'text-success-ink'], taller: ['🔧 Taller', 'text-info-ink'], inoperativo: ['● Inoperativo', 'text-destructive'] }
 
 function Sel({ i: I, t, v, set, ops, todos = 'Todos' }: { i: any; t: string; v: string; set: (v: string) => void; ops: [string, string][]; todos?: string }) {
-  return <label className="bg-card flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[12.5px] max-lg:min-h-11 max-lg:w-full"><I className="text-muted-foreground size-4 shrink-0" /><span className="font-semibold">{t}:</span>
+  return <label className="bg-card flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[13px] max-lg:min-h-11 max-lg:w-full"><I className="text-muted-foreground size-4 shrink-0" /><span className="font-semibold">{t}:</span>
     <select value={v} onChange={(e) => set(e.target.value)} className="min-w-0 flex-1 bg-transparent outline-none lg:max-w-36 lg:flex-none"><option value="">{todos}</option>{ops.map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select></label>
 }
 /** «Filtros (n)»: en escritorio, rótulo; en el celular, botón que pliega o despliega los filtros */
@@ -51,7 +58,7 @@ function Filtros({ n, children }: { n: number; children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" aria-expanded={abierto} onClick={() => setAbierto((x) => !x)}
-        className="bg-card flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[12.5px] font-semibold max-lg:min-h-11 lg:pointer-events-none">
+        className="bg-card flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[13px] font-semibold max-lg:min-h-11 lg:pointer-events-none">
         <SlidersHorizontal className="size-4 lg:hidden" />Filtros ({n})<ChevronDown className={cn('size-4 transition-transform lg:hidden', abierto && 'rotate-180')} />
       </button>
       <div className={cn('contents', !abierto && 'max-lg:hidden')}>{children}</div>
@@ -69,7 +76,7 @@ function useTraerAVista(clave: unknown) {
 function Paginar({ total, pagina, setPagina, porPagina, setPorPagina, etiqueta }: { total: number; pagina: number; setPagina: (n: number) => void; porPagina: number; setPorPagina: (n: number) => void; etiqueta: string }) {
   const paginas = Math.max(1, Math.ceil(total / porPagina))
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 text-[12.5px]">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 text-[13px]">
       <span>Mostrando {Math.min(porPagina, Math.max(0, total - pagina * porPagina))} de {total} {etiqueta}</span>
       <span className="flex flex-wrap items-center gap-2">Filas por página: <select value={porPagina} onChange={(e) => { setPorPagina(Number(e.target.value)); setPagina(0) }} className="bg-card rounded-md border border-border px-2 py-0.5 max-lg:min-h-11">{[10, 25, 50].map((n) => <option key={n}>{n}</option>)}</select>
         <span className="flex items-center">
@@ -105,12 +112,12 @@ export function VehiculosTab({ v, a, c, onEditar, onAsignar }: { v: any[]; a: an
   const fichaRef = useTraerAVista(abierto ? `${abierto.id}:${abierto.tab}` : null)
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatStrip movil={2}>
         <Kpi icono={Truck} valor={fmtNumber(v.length)} etiqueta="Vehículos (total)" tono="azul" />
         <Kpi icono={CheckCircle2} valor={fmtNumber(v.filter((x) => estadoV(x) === 'apto').length)} etiqueta="Aptos para circular" tono="verde" />
         <Kpi icono={XCircle} valor={fmtNumber(v.filter((x) => estadoV(x) === 'no_apto').length)} etiqueta="No apto" tono="rojo" />
         <Kpi icono={Wrench} valor={fmtNumber(v.filter((x) => estadoV(x) === 'mantenimiento').length)} etiqueta="En mantenimiento" tono="ambar" />
-      </div>
+      </StatStrip>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 basis-full sm:basis-64"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar por placa o recurso (ej. DEM001, camión...)" className="pl-9" /></div>
@@ -132,18 +139,18 @@ export function VehiculosTab({ v, a, c, onEditar, onAsignar }: { v: any[]; a: an
               const e = EST[estadoV(x)]
               const cr = crew(x.crew_id)
               return (
-                <li key={x.id} className={cn('space-y-2 px-4 py-3 text-[13px]', abierto?.id === x.id && 'bg-primary/5', !ap.apto && 'border-l-destructive border-l-4')}>
+                <li key={x.id} className={cn('space-y-2 px-4 py-3 text-[13px]', abierto?.id === x.id && 'bg-surface-subtle')}>
                   <div className="flex items-start gap-3">
-                    <span className="bg-info/10 text-info grid size-9 shrink-0 place-items-center rounded-md"><Truck className="size-4" /></span>
+                    <span className="text-muted-foreground grid shrink-0 place-items-center"><Truck className="size-4" /></span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate"><strong>{x.plate ?? x.code}</strong> <span className="text-muted-foreground">{[x.kind, x.brand, x.model].filter(Boolean).join(' ')}</span></p>
                       <p className="text-muted-foreground truncate text-[12px]"><MapPin className="mr-1 inline size-3" />{cr?.name?.split('·').pop()?.trim() ?? 'Sin base'}{cr ? ` · Cuadrilla ${cr.code}` : ''}</p>
                     </div>
-                    <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold', e[1])}>● {e[0]}</span>
+                    <Badge variant={tonoBadge(e[1])} className="shrink-0">{e[0]}</Badge>
                   </div>
                   <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-[12px]">
                     <span className={cn('font-semibold', MEC[mecanico(x)][1])}>{MEC[mecanico(x)][0]}</span>
-                    {ap.apto ? <span className="text-success font-semibold">✓ Apto para circular</span> : <span className="text-destructive font-bold">⊗ No apto · <span className="font-normal">{ap.motivo}</span></span>}
+                    {ap.apto ? <span className="text-success-ink font-semibold">✓ Apto para circular</span> : <span className="text-destructive font-semibold">⊗ No apto · <span className="font-normal">{ap.motivo}</span></span>}
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <Button size="sm" variant="outline" onClick={() => setAbierto({ id: x.id, tab: 'detalle' })}><Eye className="size-3.5" />Ver ficha</Button>
@@ -155,8 +162,8 @@ export function VehiculosTab({ v, a, c, onEditar, onAsignar }: { v: any[]; a: an
               )
             })}
           </ul>
-          <div className="hidden overflow-x-auto lg:block"><table className="w-full text-[12.5px]">
-            <thead className="bg-secondary/50 text-left"><tr>{['Recurso / Placa', 'Tipo', 'Base / Cuadrilla', 'Mecánico', 'Documental', 'Estado', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 font-semibold">{t}</th>)}</tr></thead>
+          <div className="hidden overflow-x-auto lg:block"><table className="w-full text-[13px]">
+            <thead className="bg-surface-subtle text-text-secondary text-xs text-left"><tr>{['Recurso / Placa', 'Tipo', 'Base / Cuadrilla', 'Mecánico', 'Documental', 'Estado', 'Acciones'].map((t) => <th key={t} className="h-10 px-3 font-semibold">{t}</th>)}</tr></thead>
             <tbody className="divide-y divide-border">
               {visibles.length === 0 && <tr><td colSpan={7} className="text-muted-foreground px-3 py-8 text-center">Sin vehículos con estos filtros.</td></tr>}
               {visibles.map((x) => {
@@ -164,14 +171,14 @@ export function VehiculosTab({ v, a, c, onEditar, onAsignar }: { v: any[]; a: an
                 const e = EST[estadoV(x)]
                 const cr = crew(x.crew_id)
                 return (
-                  <tr key={x.id} className={cn('hover:bg-secondary/30', abierto?.id === x.id && 'bg-primary/5')}>
-                    <td className="px-3 py-2"><span className="flex items-center gap-2"><span className="bg-info/10 text-info grid size-8 place-items-center rounded-md"><Truck className="size-4" /></span>
+                  <tr key={x.id} className={cn('hover:bg-surface-subtle', abierto?.id === x.id && 'bg-surface-subtle')}>
+                    <td className="px-3 py-2"><span className="flex items-center gap-2"><span className="text-muted-foreground grid shrink-0 place-items-center"><Truck className="size-4" /></span>
                       <span><strong>{x.plate ?? x.code}</strong><span className="text-muted-foreground block">{[x.kind, x.brand, x.model].filter(Boolean).join(' ')}</span></span></span></td>
-                    <td className="px-3"><span className="bg-secondary rounded-md px-2 py-0.5">Vehículo</span></td>
+                    <td className="px-3"><Badge>Vehículo</Badge></td>
                     <td className="px-3"><MapPin className="text-muted-foreground mr-1 inline size-3.5" /><strong>{cr?.name?.split('·').pop()?.trim() ?? 'Sin base'}</strong><span className="text-muted-foreground block">{cr ? `Cuadrilla ${cr.code}` : '—'}</span></td>
                     <td className={cn('px-3 font-semibold whitespace-nowrap', MEC[mecanico(x)][1])}>{MEC[mecanico(x)][0]}</td>
-                    <td className="px-3 whitespace-nowrap">{ap.apto ? <span className="text-success font-semibold">✓ Apto</span> : <span className="text-destructive font-bold">⊗ NO APTO<span className="block text-[12px] font-normal">{ap.motivo}</span></span>}</td>
-                    <td className="px-3"><span className={cn('rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap', e[1])}>● {e[0]}</span></td>
+                    <td className="px-3 whitespace-nowrap">{ap.apto ? <span className="text-success-ink font-semibold">✓ Apto</span> : <span className="text-destructive font-semibold">⊗ NO APTO<span className="block text-[12px] font-normal">{ap.motivo}</span></span>}</td>
+                    <td className="px-3"><Badge variant={tonoBadge(e[1])}>{e[0]}</Badge></td>
                     <td className="relative px-3 py-1.5"><div className="flex gap-1">
                       <Button size="sm" variant="outline" onClick={() => setAbierto({ id: x.id, tab: 'detalle' })}><Eye className="size-3.5" />Ver ficha</Button>
                       <Button size="sm" variant="outline" onClick={() => onAsignar({ vehicle_id: x.id })}><UserPlus className="size-3.5" />Asignar</Button>
@@ -180,7 +187,7 @@ export function VehiculosTab({ v, a, c, onEditar, onAsignar }: { v: any[]; a: an
                     </div>
                       {menu === x.id && (<>
                         <button className="fixed inset-0 z-10 cursor-default" onClick={() => setMenu(null)} aria-label="Cerrar" />
-                        <div className="bg-popover absolute right-2 z-20 w-40 rounded-lg border border-border p-1 shadow-lg">
+                        <div className="bg-popover absolute right-2 z-20 w-40 rounded-lg border border-border p-1 shadow-overlay">
                           <button onClick={() => { setMenu(null); onEditar(x) }} className="hover:bg-secondary flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px]"><Pencil className="size-3.5" />Editar datos</button>
                         </div>
                       </>)}
@@ -193,7 +200,7 @@ export function VehiculosTab({ v, a, c, onEditar, onAsignar }: { v: any[]; a: an
           <Paginar total={filas.length} pagina={pagina} setPagina={setPagina} porPagina={porPagina} setPorPagina={setPorPagina} etiqueta="vehículos" />
         </CardContent></Card>
         {sel ? <div ref={fichaRef} className="scroll-mt-24"><FichaVehiculo v={sel} a={a.filter((x) => x.vehicle_id === sel.id)} c={c} tab={abierto!.tab} setTab={(t) => setAbierto({ id: sel.id, tab: t })} cerrar={() => setAbierto(null)} onAsignar={onAsignar} /></div>
-          : <Card className="h-fit max-xl:hidden"><CardContent className="text-muted-foreground p-8 text-center text-[12.5px]">Elige «Ver ficha» para ver la documentación, la asignación vigente y el historial.</CardContent></Card>}
+          : <Card className="h-fit max-xl:hidden"><CardContent className="text-muted-foreground p-8 text-center text-[13px]">Elige «Ver ficha» para ver la documentación, la asignación vigente y el historial.</CardContent></Card>}
       </div>
     </div>
   )
@@ -211,21 +218,21 @@ function FichaVehiculo({ v, a, c, tab, setTab, cerrar, onAsignar }: { v: any; a:
     const venc = f && f < h
     const prox = f && !venc && aviso && f <= toISODate(new Date(Date.now() + aviso * 86400000))
     return (
-      <p className={cn('flex items-center justify-between rounded-md px-2.5 py-1.5', !f ? 'bg-secondary' : venc ? 'bg-destructive/10 text-destructive' : prox ? 'bg-warning/12 text-warning' : 'bg-success/10 text-success')}>
+      <p className={cn('flex items-center justify-between rounded-md px-2.5 py-1.5', !f ? 'bg-surface-subtle' : venc ? 'bg-danger-bg text-danger-ink' : prox ? 'bg-warning-bg text-warning-ink' : 'bg-success-bg text-success-ink')}>
         <span className="flex items-center gap-1.5"><ShieldCheck className="size-3.5" />{t}</span><strong>{!f ? 'Sin dato' : venc ? `Vencido (${fmtDate(f)})` : `${aviso ? '' : 'Vigente '}(${fmtDate(f)})`}</strong></p>
     )
   }
   return (
-    <Card className="h-fit"><CardContent className="space-y-3 p-4 text-[12.5px]">
+    <Card className="h-fit"><CardContent className="space-y-3 p-4 text-[13px]">
       <div className="flex items-start gap-2">
-        <span className="bg-info/10 text-info grid size-10 place-items-center rounded-lg"><Truck className="size-5" /></span>
-        <div className="flex-1"><p className="text-[15px] font-bold">{v.plate ?? v.code}</p><p className="text-muted-foreground">{[v.kind, v.brand, v.model].filter(Boolean).join(' ')}</p></div>
-        <span className={cn('rounded-full px-2.5 py-0.5 text-[12px] font-semibold', EST[estadoV(v)][1])}>{ap.apto ? '● ' : '⊗ '}{EST[estadoV(v)][0]}</span>
+        <span className="text-muted-foreground grid shrink-0 place-items-center"><Truck className="size-4" /></span>
+        <div className="flex-1"><p className="text-sm font-semibold">{v.plate ?? v.code}</p><p className="text-muted-foreground">{[v.kind, v.brand, v.model].filter(Boolean).join(' ')}</p></div>
+        <Badge variant={tonoBadge(EST[estadoV(v)][1])}>{EST[estadoV(v)][0]}</Badge>
         <button type="button" onClick={cerrar} aria-label="Cerrar" className="hover:bg-secondary -mt-1 grid size-8 place-items-center rounded-md max-lg:size-11"><X className="size-4" /></button>
       </div>
-      <div className="bg-secondary flex gap-1 rounded-lg p-1">
+      <div className="bg-surface-subtle flex gap-0.5 rounded-md border border-border p-0.5">
         {([['detalle', 'Detalle'], ['asignacion', 'Asignación'], ['historial', 'Historial']] as const).map(([k, t]) => (
-          <button key={k} type="button" onClick={() => setTab(k)} className={cn('flex-1 rounded-md py-1.5 font-semibold max-lg:min-h-11', tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}>{t}</button>
+          <button key={k} type="button" onClick={() => setTab(k)} className={cn('flex-1 rounded-sm border py-1 font-medium max-lg:min-h-11', tab === k ? 'bg-card text-foreground border-border-strong' : 'text-text-secondary hover:text-foreground border-transparent')}>{t}</button>
         ))}
       </div>
       {tab === 'detalle' && (<>
@@ -239,8 +246,8 @@ function FichaVehiculo({ v, a, c, tab, setTab, cerrar, onAsignar }: { v: any; a:
         </div>
         <p className="font-semibold">Documentación y control</p>
         <div className="space-y-1">{doc('SOAT', v.soat_expires_on)}{doc('Revisión técnica', v.inspection_expires_on)}{doc('Póliza', v.policy_expires_on)}{doc('Próx. mantenimiento', v.next_service_on, 15)}</div>
-        <p className="bg-info/8 text-info flex gap-1.5 rounded-lg p-2"><Info className="mt-0.5 size-4 shrink-0" />Operativo mecánico <strong>no significa apto para circular.</strong></p>
-        <p className="flex items-center gap-2 font-semibold">Asignación vigente {vigente && <span className={cn('rounded-full px-2 py-0.5 text-[12px]', vigente.start_on > h ? 'bg-warning/15 text-warning' : 'bg-success/12 text-success')}>● {vigente.start_on > h ? 'Programada' : 'Vigente'}</span>}</p>
+        <p className="bg-info-bg text-info-ink flex gap-1.5 rounded-md p-2 border-l-[3px] border-l-primary"><Info className="mt-0.5 size-4 shrink-0" />Operativo mecánico <strong>no significa apto para circular.</strong></p>
+        <p className="flex items-center gap-2 font-semibold">Asignación vigente {vigente && <Badge variant={tonoBadge(vigente.start_on > h ? 'bg-warning-bg text-warning-ink' : 'bg-success-bg text-success-ink')}>{vigente.start_on > h ? 'Programada' : 'Vigente'}</Badge>}</p>
         {vigente ? (
           <div className="grid grid-cols-2 gap-2">
             <p><span className="text-muted-foreground block text-[12px]"><MapPin className="mr-1 inline size-3" />Origen</span><strong>{anterior?.crews?.name ?? 'Base'}</strong></p>
@@ -251,8 +258,8 @@ function FichaVehiculo({ v, a, c, tab, setTab, cerrar, onAsignar }: { v: any; a:
           </div>
         ) : <p className="text-muted-foreground">Sin asignación vigente.</p>}
         {!ap.apto && (<>
-          <p className="bg-warning/12 text-warning flex items-center gap-1.5 rounded-lg p-2"><AlertTriangle className="size-4" />Pendiente de habilitación documental</p>
-          <p className="bg-destructive/8 text-destructive flex items-center gap-1.5 rounded-lg p-2"><Ban className="size-4" />No permite circular mientras {ap.motivo?.toLowerCase()}.</p>
+          <p className="bg-warning-bg text-warning-ink flex items-center gap-1.5 rounded-md p-2 border-l-[3px] border-l-warning"><AlertTriangle className="size-4" />Pendiente de habilitación documental</p>
+          <p className="bg-danger-bg text-danger-ink flex items-center gap-1.5 rounded-md p-2 border-l-[3px] border-l-destructive"><Ban className="size-4" />No permite circular mientras {ap.motivo?.toLowerCase()}.</p>
         </>)}
         <div className="flex flex-wrap gap-2"><Button onClick={() => onAsignar({ vehicle_id: v.id })}>Revisar asignación</Button><Button variant="outline" onClick={() => setTab('historial')}><History className="size-4" />Ver historial</Button></div>
       </>)}
@@ -306,8 +313,8 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
   const sel = todas.find((x) => x.id === abierto)
   const hist = useHistorial([sel?.tabla ?? 'crew_vehicle_assignments'], sel ? [sel.id] : [], !!sel)
   const detalleRef = useTraerAVista(abierto)
-  const E: Record<string, [string, string, any]> = { vigente: ['Vigente', 'bg-success/12 text-success', CheckCircle2], programada: ['Programada', 'bg-warning/15 text-warning', Clock],
-    finalizada: ['Finalizada', 'bg-secondary text-muted-foreground', CheckCircle2], conflicto: ['Conflicto', 'bg-destructive/10 text-destructive', AlertTriangle] }
+  const E: Record<string, [string, string, any]> = { vigente: ['Vigente', 'bg-success-bg text-success-ink', CheckCircle2], programada: ['Programada', 'bg-warning-bg text-warning-ink', Clock],
+    finalizada: ['Finalizada', 'bg-secondary text-muted-foreground', CheckCircle2], conflicto: ['Conflicto', 'bg-danger-bg text-danger-ink', AlertTriangle] }
   const exportar = () => descargarExcel(`Asignaciones_${toISODate(new Date())}`, { titulo: 'Asignaciones de recursos', subtitulo: 'Uso interno SERVICON', servicio: service.name, periodo: `Al ${fmtDate(new Date())}`, generadoPor: profile.full_name },
     [{ name: 'Asignaciones', columns: [{ header: 'Asignación', key: 'codigo', width: 14 }, { header: 'Recurso', key: 'recurso', width: 22 }, { header: 'Tipo', key: 'tipo', width: 10 },
       { header: 'Origen', key: 'origen', width: 20 }, { header: 'Destino', key: 'destino', width: 20 }, { header: 'Desde', key: 'd', width: 12 }, { header: 'Hasta', key: 'h', width: 12 },
@@ -315,12 +322,12 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
       rows: filas.map((x) => ({ ...x, d: fmtDate(x.desde), h: x.hasta ? fmtDate(x.hasta) : '—', e: E[x.estado][0] })) }])
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatStrip movil={2}>
         <Kpi icono={CalendarDays} valor={fmtNumber(todas.length)} etiqueta="Asignaciones (total)" tono="azul" />
         <Kpi icono={CheckCircle2} valor={fmtNumber(todas.filter((x) => x.estado === 'vigente').length)} etiqueta="Asignación vigente" tono="verde" />
         <Kpi icono={Clock} valor={fmtNumber(todas.filter((x) => x.estado === 'programada').length)} etiqueta="Programada" tono="ambar" />
         <Kpi icono={AlertTriangle} valor={fmtNumber(todas.filter((x) => x.estado === 'conflicto').length)} etiqueta="Con conflicto" tono="rojo" />
-      </div>
+      </StatStrip>
       <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <div className="relative col-span-2 min-w-0 sm:min-w-64 sm:flex-1"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar asignación (recurso, cuadrilla, destino...)" className="pl-9" /></div>
@@ -330,7 +337,7 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
       <Filtros n={[f.tipo, f.crew, f.desde, f.est].filter(Boolean).length}>
         <Sel i={Layers} t="Recurso" v={f.tipo} set={(x) => setF({ ...f, tipo: x })} ops={[['vehiculo', 'Vehículos'], ['equipo', 'Equipos']]} />
         <Sel i={Users} t="Cuadrilla" v={f.crew} set={(x) => setF({ ...f, crew: x })} ops={c.map((x) => [x.id, `${x.code} · ${x.name}`])} todos="Todas" />
-        <label className="bg-card flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[12.5px] max-lg:min-h-11 max-lg:w-full"><CalendarDays className="text-muted-foreground size-4" /><span className="font-semibold">Fecha:</span>
+        <label className="bg-card flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[13px] max-lg:min-h-11 max-lg:w-full"><CalendarDays className="text-muted-foreground size-4" /><span className="font-semibold">Fecha:</span>
           <input type="date" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} className="min-w-0 flex-1 bg-transparent outline-none lg:flex-none" /></label>
         <Sel i={Activity} t="Estado" v={f.est} set={(x) => setF({ ...f, est: x })} ops={Object.entries(E).map(([k, [t]]) => [k, t])} />
       </Filtros>
@@ -344,14 +351,14 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
               const Ic = e[2]
               return (
                 <li key={x.id}>
-                  <button type="button" onClick={() => setAbierto(x.id)} className={cn('flex w-full items-start gap-3 px-4 py-3 text-left text-[13px]', abierto === x.id && 'bg-primary/5', x.estado === 'conflicto' && 'border-l-destructive border-l-4')}>
-                    <span className="bg-secondary grid size-9 shrink-0 place-items-center rounded-md">{x.tipo === 'vehiculo' ? <Truck className="text-muted-foreground size-4" /> : <Wrench className="text-muted-foreground size-4" />}</span>
+                  <button type="button" onClick={() => setAbierto(x.id)} className={cn('flex w-full items-start gap-3 px-4 py-3 text-left text-[13px]', abierto === x.id && 'bg-surface-subtle')}>
+                    <span className="grid shrink-0 place-items-center pt-0.5">{x.tipo === 'vehiculo' ? <Truck className="text-muted-foreground size-4" /> : <Wrench className="text-muted-foreground size-4" />}</span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-start justify-between gap-2">
                         <strong className="min-w-0 truncate">{x.recurso}</strong>
-                        <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold', e[1])}><Ic className="size-3" />{e[0]}</span>
+                        <Badge variant={tonoBadge(e[1])} className="shrink-0"><Ic className="size-3" />{e[0]}</Badge>
                       </span>
-                      <span className="block truncate text-[12.5px]">{x.origen} <ArrowLeftRight className="text-muted-foreground mx-0.5 inline size-3" /> <strong>{x.destino ?? '—'}</strong></span>
+                      <span className="block truncate text-[13px]">{x.origen} <ArrowLeftRight className="text-muted-foreground mx-0.5 inline size-3" /> <strong>{x.destino ?? '—'}</strong></span>
                       <span className="text-muted-foreground block text-[12px]">{x.codigo} · {fmtDate(x.desde)} – {x.hasta ? fmtDate(x.hasta) : 'sin fecha'}</span>
                     </span>
                   </button>
@@ -359,21 +366,21 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
               )
             })}
           </ul>
-          <div className="hidden overflow-x-auto lg:block"><table className="w-full text-[12.5px]">
-            <thead className="bg-secondary/50 text-left"><tr>{['Asignación', 'Recurso', 'Origen', 'Destino', 'Desde', 'Hasta', 'Estado', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 font-semibold">{t}</th>)}</tr></thead>
+          <div className="hidden overflow-x-auto lg:block"><table className="w-full text-[13px]">
+            <thead className="bg-surface-subtle text-text-secondary text-xs text-left"><tr>{['Asignación', 'Recurso', 'Origen', 'Destino', 'Desde', 'Hasta', 'Estado', 'Acciones'].map((t) => <th key={t} className="h-10 px-3 font-semibold">{t}</th>)}</tr></thead>
             <tbody className="divide-y divide-border">
               {visibles.length === 0 && <tr><td colSpan={8} className="text-muted-foreground px-3 py-8 text-center">Sin asignaciones con estos filtros.</td></tr>}
               {visibles.map((x) => {
                 const e = E[x.estado]
                 const Ic = e[2]
                 return (
-                  <tr key={x.id} className={cn('hover:bg-secondary/30', abierto === x.id && 'bg-primary/5')}>
+                  <tr key={x.id} className={cn('hover:bg-surface-subtle', abierto === x.id && 'bg-surface-subtle')}>
                     <td className="px-3 py-2 font-semibold"><Layers className="text-muted-foreground mr-1 inline size-3.5" />{x.codigo}</td>
                     <td className="px-3">{x.tipo === 'vehiculo' ? <Truck className="text-muted-foreground mr-1 inline size-3.5" /> : <Wrench className="text-muted-foreground mr-1 inline size-3.5" />}{x.recurso}<span className="text-muted-foreground block">{x.codigo}</span></td>
                     <td className="px-3"><MapPin className="text-muted-foreground mr-1 inline size-3.5" />{x.origen}</td>
                     <td className="px-3"><MapPin className="text-muted-foreground mr-1 inline size-3.5" /><strong>{x.destino ?? '—'}</strong></td>
                     <td className="px-3 whitespace-nowrap">{fmtDate(x.desde)}</td><td className="px-3 whitespace-nowrap">{x.hasta ? fmtDate(x.hasta) : 'Sin fecha'}</td>
-                    <td className="px-3"><span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap', e[1])}><Ic className="size-3" />{e[0]}</span></td>
+                    <td className="px-3"><Badge variant={tonoBadge(e[1])}><Ic className="size-3" />{e[0]}</Badge></td>
                     <td className="px-3"><Button size="sm" variant="outline" onClick={() => setAbierto(x.id)}><Eye className="size-3.5" />Ver</Button></td>
                   </tr>
                 )
@@ -384,11 +391,11 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
         </CardContent></Card>
         {sel ? (
           <div ref={detalleRef} className="scroll-mt-24">
-          <Card className="h-fit"><CardContent className="space-y-3 p-4 text-[12.5px]">
+          <Card className="h-fit"><CardContent className="space-y-3 p-4 text-[13px]">
             <div className="flex items-start gap-2">
-              <span className="bg-info/10 text-info grid size-10 place-items-center rounded-lg">{sel.tipo === 'vehiculo' ? <Truck className="size-5" /> : <Wrench className="size-5" />}</span>
-              <div className="flex-1"><p className="text-[15px] font-bold">{sel.codigo}</p><p className="text-muted-foreground">{sel.recurso}</p></div>
-              <span className={cn('rounded-full px-2.5 py-0.5 text-[12px] font-semibold', E[sel.estado][1])}>● {E[sel.estado][0]}</span>
+              <span className="text-muted-foreground grid shrink-0 place-items-center">{sel.tipo === 'vehiculo' ? <Truck className="size-4" /> : <Wrench className="size-4" />}</span>
+              <div className="flex-1"><p className="text-sm font-semibold">{sel.codigo}</p><p className="text-muted-foreground">{sel.recurso}</p></div>
+              <Badge variant={tonoBadge(E[sel.estado][1])}>{E[sel.estado][0]}</Badge>
               <button type="button" onClick={() => setAbierto(null)} aria-label="Cerrar" className="hover:bg-secondary -mt-1 grid size-8 place-items-center rounded-md max-lg:size-11"><X className="size-4" /></button>
             </div>
             <p className="font-semibold">Detalle de la asignación</p>
@@ -400,7 +407,7 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
               <p className="col-span-2"><span className="text-muted-foreground block text-[12px]">Motivo</span><strong>{sel.motivo ?? '—'}</strong></p>
               {sel.tipo === 'equipo' && <p><span className="text-muted-foreground block text-[12px]">Horas de uso</span><strong>{fmtNumber(sel.horas, 1)} h</strong></p>}
             </div>
-            {sel.estado === 'conflicto' && <p className="bg-destructive/8 text-destructive rounded-lg p-2"><strong>Conflicto de horario: revisar disponibilidad.</strong> El recurso tiene otra asignación en el mismo rango.</p>}
+            {sel.estado === 'conflicto' && <p className="bg-danger-bg text-danger-ink rounded-md p-2 border-l-[3px] border-l-destructive"><strong>Conflicto de horario: revisar disponibilidad.</strong> El recurso tiene otra asignación en el mismo rango.</p>}
             {(!sel.hasta || sel.hasta >= hoy()) && <FinalizarAsignacion sel={sel} />}
             <p className="text-muted-foreground">Las asignaciones registradas no se editan: se finalizan con fecha y motivo, o se registra una nueva (queda en el historial).</p>
             <p className="font-semibold">Historial</p>
@@ -410,7 +417,7 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
             </ul>
           </CardContent></Card>
           </div>
-        ) : <Card className="h-fit max-xl:hidden"><CardContent className="text-muted-foreground p-8 text-center text-[12.5px]">Elige «Ver» para el detalle y el historial de la asignación.</CardContent></Card>}
+        ) : <Card className="h-fit max-xl:hidden"><CardContent className="text-muted-foreground p-8 text-center text-[13px]">Elige «Ver» para el detalle y el historial de la asignación.</CardContent></Card>}
       </div>
     </div>
   )

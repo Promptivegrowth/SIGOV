@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { cn, fmtDateTime } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { Kpi } from './gestion-nav'
+import { StatStrip } from '@/components/shared/stat-card'
 
 /**
  * «Alertas del sistema» (A09): sincronización fallida, usuario bloqueado,
@@ -24,8 +25,8 @@ import { Kpi } from './gestion-nav'
  * acción, y «Marcar como atendida» queda registrado con quién y cuándo.
  */
 const SEV: Record<string, { t: string; c: string; i: any }> = {
-  critica: { t: 'Crítica', c: 'bg-destructive/12 text-destructive', i: TriangleAlert }, pendiente: { t: 'Pendiente', c: 'bg-warning/15 text-warning', i: Clock },
-  informativa: { t: 'Informativa', c: 'bg-info/12 text-info', i: Bell }, resuelta: { t: 'Resuelta', c: 'bg-success/12 text-success', i: CheckCircle2 },
+  critica: { t: 'Crítica', c: 'border-danger-border bg-danger-bg text-danger-ink', i: TriangleAlert }, pendiente: { t: 'Pendiente', c: 'border-warning-border bg-warning-bg text-warning-ink', i: Clock },
+  informativa: { t: 'Informativa', c: 'border-info-border bg-info-bg text-info-ink', i: Bell }, resuelta: { t: 'Resuelta', c: 'border-success-border bg-success-bg text-success-ink', i: CheckCircle2 },
 }
 
 export function AlertasSistema() {
@@ -55,29 +56,29 @@ export function AlertasSistema() {
   }
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatStrip movil={2}>
         <Kpi icono={TriangleAlert} valor={n('critica')} etiqueta="Críticas" tono="rojo" />
         <Kpi icono={Clock} valor={n('pendiente')} etiqueta="Pendientes" tono="ambar" />
         <Kpi icono={CheckCircle2} valor={n('resuelta')} etiqueta="Resueltas" tono="verde" />
         <Kpi icono={Bell} valor={todas.length} etiqueta="Total alertas" tono="azul" />
-      </div>
+      </StatStrip>
       <div className="flex flex-wrap items-center gap-2">
         {[['todas', `Todas (${todas.length})`, List], ['critica', `Críticas (${n('critica')})`, TriangleAlert], ['pendiente', `Pendientes (${n('pendiente')})`, Clock], ['resuelta', `Resueltas (${n('resuelta')})`, CheckCircle2]].map(([k, t, I]: any) => (
-          <button key={k} onClick={() => setFiltro(k)} className={cn('flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-semibold', filtro === k ? 'bg-primary text-primary-foreground border-primary' : 'border-border')}><I className="size-3.5" />{t}</button>
+          <button key={k} onClick={() => setFiltro(k)} className={cn('flex items-center gap-1.5 rounded-md border px-3 py-1 text-[13px] font-medium', filtro === k ? 'border-primary bg-info-bg text-primary' : 'border-border')}><I className="size-3.5" />{t}</button>
         ))}
         <div className="relative min-w-56 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar alerta por título, contexto o referencia..." className="pl-8" /></div>
         <Button variant="outline" onClick={() => setVerFiltros(!verFiltros)}><SlidersHorizontal className="size-4" />Filtros{Object.values(ff).some(Boolean) ? ' ●' : ''}</Button>
       </div>
       {verFiltros && (
-        <Card><CardContent className="flex flex-wrap items-end gap-3 p-3 text-[12.5px]">
-          <label><span className="text-muted-foreground block">Área / Cuadrilla</span>
+        <Card><CardContent className="flex flex-wrap items-end gap-3 p-3 text-[13px]">
+          <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Área / Cuadrilla</span>
             <select value={b.area} onChange={(e) => setB({ ...b, area: e.target.value })} className="bg-card h-9 min-w-44 rounded-md border border-border px-2">
               <option value="">Todas</option>{opciones('area').map((x) => <option key={x} value={x}>{x}</option>)}{crewsEnAlertas.map((x) => <option key={x} value={x}>Cuadrilla {x}</option>)}</select></label>
-          <label><span className="text-muted-foreground block">Rol / Origen</span>
+          <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Rol / Origen</span>
             <select value={b.origen} onChange={(e) => setB({ ...b, origen: e.target.value })} className="bg-card h-9 min-w-44 rounded-md border border-border px-2">
               <option value="">Todos</option>{opciones('origen').map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
-          <label><span className="text-muted-foreground block">Periodo</span>
+          <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Periodo</span>
             <select value={b.periodo} onChange={(e) => setB({ ...b, periodo: e.target.value })} className="bg-card h-9 min-w-36 rounded-md border border-border px-2">
               <option value="">Todo</option><option value="hoy">Últimas 24 h</option><option value="7d">Últimos 7 días</option><option value="30d">Últimos 30 días</option></select></label>
           <Button size="sm" onClick={() => setFf(b)}>Aplicar</Button>
@@ -85,27 +86,27 @@ export function AlertasSistema() {
         </CardContent></Card>
       )}
       <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-[14px]">Alertas registradas</CardTitle><span className="text-muted-foreground text-[12px]">{filas.length} alertas</span></CardHeader>
+        <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm">Alertas registradas</CardTitle><span className="text-muted-foreground text-[12px]">{filas.length} alertas</span></CardHeader>
         <CardContent className="space-y-2">
           {filas.length === 0 && <p className="text-muted-foreground text-[13px]">Sin alertas en este filtro.</p>}
           {filas.map((a) => {
             const s = SEV[a.severidad] ?? SEV.informativa
             return (
-              <div key={a.clave} className="flex flex-wrap items-start gap-3 rounded-lg border border-border p-3 text-[12.5px]">
-                <span className={cn('grid size-9 place-items-center rounded-lg', s.c)}><s.i className="size-4" /></span>
+              <div key={a.clave} className="flex flex-wrap items-start gap-3 rounded-lg border border-border p-3 text-[13px]">
+                <span className="text-muted-foreground mt-0.5 grid shrink-0 place-items-center"><s.i className="size-4" /></span>
                 <div className="min-w-60 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 font-semibold">{a.titulo}<span className={cn('rounded-full px-2 py-0.5 text-[12px]', s.c)}>{s.t}</span></p>
+                  <p className="flex flex-wrap items-center gap-2 font-semibold">{a.titulo}<span className={cn('rounded-sm border px-1.5 py-0.5 text-xs font-medium', s.c)}>{s.t}</span></p>
                   <p className="text-muted-foreground">{a.descripcion}</p>
                   <p className="text-muted-foreground mt-1 flex flex-wrap gap-3 text-[12px]"><span><Calendar className="mr-1 inline size-3" />{a.cuando ? fmtDateTime(a.cuando) : '—'}</span>
                     <span><Tag className="mr-1 inline size-3" />{a.tipo} · {a.area}</span><span><Hash className="mr-1 inline size-3" />{a.referencia}</span><span>Origen: {a.origen}</span></p>
-                  {abierta === a.clave && <p className="bg-secondary/60 mt-2 rounded-md p-2">{a.atendida_at ? `Atendida el ${fmtDateTime(a.atendida_at)}. ` : ''}Se calcula de los datos del sistema: desaparece sola cuando la causa se corrige.</p>}
+                  {abierta === a.clave && <p className="bg-surface-subtle mt-2 rounded-md p-2">{a.atendida_at ? `Atendida el ${fmtDateTime(a.atendida_at)}. ` : ''}Se calcula de los datos del sistema: desaparece sola cuando la causa se corrige.</p>}
                 </div>
                 <span className="flex gap-1.5">
                   <Button size="sm" variant="outline" onClick={() => setAbierta(abierta === a.clave ? '' : a.clave)}><Eye className="size-3.5" />Ver detalle</Button>
                   {a.severidad === 'resuelta' ? <span className="text-success flex items-center gap-1 px-2"><Check className="size-3.5" />Atendida</span> : (
                     <>
                       <Link href={a.url}><Button size="sm">{a.accion}</Button></Link>
-                      <Button size="sm" variant="outline" className="border-success/50 text-success" onClick={() => atender(a)}><Check className="size-3.5" />Marcar como atendida</Button>
+                      <Button size="sm" variant="outline" onClick={() => atender(a)}><Check className="size-3.5" />Marcar como atendida</Button>
                     </>
                   )}
                 </span>

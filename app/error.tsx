@@ -31,12 +31,11 @@ export default function Error({
 
   return (
     <div className="flex min-h-[calc(var(--vh)_*_100)] flex-col items-center justify-center gap-5 p-8 text-center">
-      <div className="bg-destructive/10 text-destructive flex size-12 items-center justify-center rounded-full">
-        <AlertTriangle className="size-6" aria-hidden />
-      </div>
-
       <div className="space-y-2">
-        <h1 className="font-marca text-xl font-bold">Algo se rompió en esta pantalla</h1>
+        <h1 className="text-heading flex items-center justify-center gap-2 text-xl leading-7 font-semibold">
+          <AlertTriangle className="text-destructive size-5 shrink-0" aria-hidden />
+          Algo se rompió en esta pantalla
+        </h1>
         <p className="text-muted-foreground max-w-md text-sm leading-relaxed">
           No se perdió nada de lo registrado. Vuelve a intentarlo; si sigue pasando,
           avísanos con el código de abajo para poder ubicarlo.
@@ -54,10 +53,10 @@ export default function Error({
 
       {/* El detalle técnico está, pero no encima: quien lo necesita lo abre. */}
       <details className="max-w-xl text-left">
-        <summary className="text-muted-foreground cursor-pointer text-[12px]">
+        <summary className="text-muted-foreground cursor-pointer text-xs">
           Detalle técnico
         </summary>
-        <pre className="bg-muted text-muted-foreground mt-2 max-h-52 overflow-auto rounded-lg p-3 text-[11px] leading-relaxed whitespace-pre-wrap">
+        <pre className="bg-muted text-muted-foreground mt-2 max-h-52 overflow-auto rounded-md p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
           {error.digest ? `Código: ${error.digest}\n\n` : ''}
           {error.message}
         </pre>

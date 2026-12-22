@@ -3,16 +3,16 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { motion } from 'motion/react'
 import {
-  TriangleAlert, Plus, FileText, Calendar, ChevronRight,
-  Zap, Timer, Filter, LayoutDashboard, Search, Users, CalendarClock,
+  TriangleAlert, Plus, FileText, ChevronRight, LayoutDashboard, Search,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/misc'
-import { Kpi, Plegable, Etiqueta } from '@/components/pci/ux-pci'
+import { StatStrip } from '@/components/shared/stat-card'
+import { Badge } from '@/components/ui/badge'
+import { Kpi, Plegable } from '@/components/pci/ux-pci'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -165,7 +165,7 @@ export function PciListClient() {
     <>
       <PageHeader
         icon={TriangleAlert}
-        title="PCIs · OSITRAN"
+        title="PCI de OSITRAN"
         description="Pedidos de Corrección de Incumplimiento: plazos por ítem, semáforo de vencimientos y evidencia de levantamiento."
         actions={
           <>
@@ -200,46 +200,40 @@ export function PciListClient() {
             {Array.from({ length: 4 }).map((_, i) => <SkeletonKpi key={i} />)}
           </div>
         ) : (
-          <section aria-label="Cifras de los PCI" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <Kpi etiqueta="N.º de PCI abiertos (publicados)" icono={FileText} tono="azul" valor={fmtNumber(totals.abiertos)}
+          <StatStrip aria-label="Cifras de los PCI" movil={2}>
+            <Kpi etiqueta="PCI abiertos (publicados)" tono="gris" valor={fmtNumber(totals.abiertos)}
               pie={`${totals.borradores ? `${fmtNumber(totals.borradores)} en borrador (aparte) · ` : ''}de ${fmtNumber(data?.length ?? 0)} PCI registrados`} />
-            <Kpi etiqueta="N.º de ítems PCI abiertos" icono={Filter} tono="gris" valor={fmtNumber(totals.itemsAbiertos)}
+            <Kpi etiqueta="Ítems de PCI abiertos" tono="gris" valor={fmtNumber(totals.itemsAbiertos)}
               barra={totals.items > 0 ? (100 * totals.levantados) / totals.items : undefined}
               pie={`de ${fmtNumber(totals.items)} ítems publicados · ${fmtNumber(totals.levantados)} culminados${totals.itemsBorrador ? ` · ${fmtNumber(totals.itemsBorrador)} en borradores` : ''}`} />
-            <Kpi etiqueta="Ítems críticos" icono={Timer} tono={totals.criticos ? 'ambar' : 'verde'} valor={fmtNumber(totals.criticos)} pie="20 % o menos del plazo" />
-            <Kpi etiqueta="Ítems vencidos" icono={TriangleAlert} tono={totals.vencidos ? 'rojo' : 'verde'} valor={fmtNumber(totals.vencidos)} pie="pasaron la fecha límite" />
-          </section>
+            <Kpi etiqueta="Ítems críticos" tono="gris" valor={fmtNumber(totals.criticos)} pie="20 % o menos del plazo" />
+            <Kpi etiqueta="Ítems vencidos" tono={totals.vencidos ? 'rojo' : 'gris'} valor={fmtNumber(totals.vencidos)} pie="pasaron la fecha límite" />
+          </StatStrip>
         )}
 
         {pciAlcance && role !== 'visor' && <AlcancePendientes a={pciAlcance} />}
 
         {/* Aviso del motor de reprogramación */}
         {pendienteSuspension && can.manage && (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-destructive/8 border-destructive/30 flex flex-col gap-3 rounded-xl border px-4 py-3.5 sm:flex-row sm:items-center"
+          <div
+            role="status"
+            className="bg-danger-bg border-danger-border border-l-destructive flex flex-col gap-3 rounded-md border border-l-[3px] px-4 py-3 sm:flex-row sm:items-center"
           >
-            <div className="flex min-w-0 flex-1 items-start gap-3">
-              <span className="bg-destructive/15 text-destructive pulse-ring flex size-9 shrink-0 items-center justify-center rounded-lg">
-                <Zap className="size-4.5" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-[13.5px] font-semibold">
-                  {pendienteSuspension.code} es un PCI {PCI_PRIORITY[pendienteSuspension.priority as keyof typeof PCI_PRIORITY].label.toLowerCase()} sin reprogramar
-                </p>
-                <p className="text-muted-foreground text-[12.5px] leading-snug">
-                  El sistema puede suspender y reordenar automáticamente la programación semanal en conflicto.
-                </p>
-              </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm leading-5 font-semibold">
+                <span className="font-mono">{pendienteSuspension.code}</span> es un PCI de prioridad {PCI_PRIORITY[pendienteSuspension.priority as keyof typeof PCI_PRIORITY].label.toLowerCase()} sin reprogramar
+              </p>
+              <p className="text-text-secondary text-[13px] leading-5">
+                El sistema puede suspender y reordenar automáticamente la programación semanal en conflicto.
+              </p>
             </div>
-            <Button variant="destructive" size="sm" asChild className="max-sm:min-h-11 max-sm:w-full">
+            <Button variant="outline" size="sm" asChild className="bg-card max-sm:min-h-11 max-sm:w-full">
               <Link href={`/pci/${pendienteSuspension.id}?suspension=1`}>
                 Revisar reprogramación
                 <ChevronRight className="size-3.5" />
               </Link>
             </Button>
-          </motion.div>
+          </div>
         )}
 
         {/* Filtros */}
@@ -265,7 +259,7 @@ export function PciListClient() {
               ))}
             </SelectContent>
           </Select>
-          <span className="text-muted-foreground w-full text-[12.5px] sm:ml-auto sm:w-auto">
+          <span className="text-muted-foreground w-full text-[13px] sm:ml-auto sm:w-auto">
             {filtered.length} de {data?.length ?? 0} PCIs
           </span>
         </div>
@@ -280,12 +274,12 @@ export function PciListClient() {
                 icon={TriangleAlert}
                 title="Sin PCIs registrados"
                 description="Importa el Excel de OSITRAN o crea un PCI manualmente para empezar a gestionar los plazos."
-                action={can.manage && <Button asChild><Link href="/importar?kind=pci">Importar Excel</Link></Button>}
+                action={can.manage && <Button variant="outline" asChild><Link href="/importar?kind=pci">Importar Excel</Link></Button>}
               />
             </CardContent>
           </Card>
         ) : (
-          <ul className="stagger grid gap-3 lg:grid-cols-2">
+          <ul className="bg-card divide-border divide-y overflow-hidden rounded-lg border border-border">
             {filtered.map((p: any) => (
               <PciCard key={p.id} pci={p} semaforo={semaforos?.[p.id] ?? {}} visor={role === 'visor'} />
             ))}
@@ -327,25 +321,25 @@ function AlcancePendientes({ a }: { a: AlcancePci }) {
   return (
     <div data-alcance-pci>
       <Plegable
-        icono={sinCuadrillas ? Users : CalendarClock}
-        tono={sinCuadrillas ? 'ambar' : 'naranja'}
         abiertoInicial={sinCuadrillas}
-        className={cn(sinCuadrillas && 'border-warning/40 bg-warning/8')}
         titulo={sinCuadrillas ? 'Sin cuadrillas asignadas' : 'Ítems de PCI vencidos o por vencer en 7 días'}
         resumen={sinCuadrillas ? undefined : <>{chips[0][0]}: <strong className="text-foreground tabular-nums">{chips[0][1]}</strong></>}
       >
-        <p className="text-muted-foreground text-[12.5px] leading-snug">
+        <p className="text-muted-foreground text-[13px] leading-5">
           {sinCuadrillas
             ? 'No tienes cuadrillas a tu cargo en este contrato, así que no tienes pendientes de PCI. La lista de abajo es el catálogo del contrato, solo de consulta.'
             : a.acotado
               ? 'Tus pendientes son los de tus cuadrillas; el total del contrato es solo de referencia.'
               : 'Solo PCI publicados; los borradores se cuentan aparte.'}
         </p>
-        <dl className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2 xl:grid-cols-4">
+        <dl className="border-border mt-3 grid gap-x-6 gap-y-3 border-t pt-3 sm:grid-cols-2 xl:grid-cols-4">
           {chips.map(([t, v, h]) => (
-            <div key={t} className="text-[12.5px] leading-snug">
-              <dt className="text-muted-foreground">{t}</dt>
-              <dd><strong className="text-[15px] tabular-nums">{v}</strong> <span className="text-muted-foreground text-[12px]">· {h}</span></dd>
+            <div key={t} className="min-w-0">
+              <dt className="text-text-secondary text-[13px] leading-4 font-medium">{t}</dt>
+              <dd className="mt-1">
+                <span className="text-xl leading-7 font-semibold tabular-nums">{v}</span>
+                <span className="text-muted-foreground block text-xs leading-4">{h}</span>
+              </dd>
             </div>
           ))}
         </dl>
@@ -364,63 +358,60 @@ function PciCard({ pci, semaforo, visor }: { pci: any; semaforo: Record<string, 
   const done = visor ? (semaforo.ok ?? 0) : (semaforo.ok ?? pci.items_done ?? 0)
   const pct = total > 0 ? (done / total) * 100 : 0
   const prio = PCI_PRIORITY[pci.priority as keyof typeof PCI_PRIORITY]
-  const overdue = semaforo.vencido ?? 0
+  const alta = pci.priority === 'alta' || pci.priority === 'critica'
   const titulo = pci.title && pci.title !== pci.code ? pci.title : null
+  const meta = [
+    `Notificado ${fmtDate(pci.notified_on)}`,
+    `Plazo base ${etiquetaPlazo(pci.default_days)}`,
+    pci.source,
+    pci.suspends_plan ? 'Programación reordenada' : null,
+  ].filter(Boolean).join(' · ')
 
   return (
     <li className="min-w-0">
       <Link
         href={`/pci/${pci.id}`}
-        className="bg-card group flex h-full flex-col gap-2.5 rounded-xl border border-border p-4 transition-all hover:border-primary/40 hover:shadow-md"
+        className="group hover:bg-surface-subtle focus-visible:ring-ring flex flex-col gap-3 px-4 py-3 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset lg:flex-row lg:items-center lg:gap-6"
       >
-        {/* Código, etiquetas y flecha */}
-        <div className="flex items-start gap-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-            <span className="mr-0.5 font-mono text-[14px] font-bold tracking-tight">{pci.code}</span>
-            <span className={cn('rounded-full px-2.5 py-0.5 text-[12px] font-semibold', prio.className)}>{prio.label}</span>
+        {/* Código, prioridad y título (máximo 2 badges) */}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-foreground font-mono text-[13px] leading-5 font-medium">{pci.code}</span>
+            <Badge variant="neutral">
+              {alta && <span aria-hidden className="bg-destructive size-1.5 rounded-full" />}
+              {prio.label}
+            </Badge>
             {!pci.published_at && (
-              <Etiqueta tono="ambar" title="Las cuadrillas no lo ven hasta que se publique">Borrador</Etiqueta>
-            )}
-            {pci.suspends_plan && (
-              <Etiqueta tono="rojo"><Zap className="size-3" />Programación reordenada</Etiqueta>
-            )}
-            {overdue > 0 && (
-              <Etiqueta tono="rojo">{fmtNumber(overdue)} vencido{overdue === 1 ? '' : 's'}</Etiqueta>
+              <Badge variant="warning" title="Las cuadrillas no lo ven hasta que se publique">Borrador</Badge>
             )}
           </div>
-          <ChevronRight className="text-muted-foreground mt-0.5 size-5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
+          {titulo && <h3 className="mt-1 line-clamp-2 text-sm leading-5 font-semibold">{titulo}</h3>}
+          {pci.description && (
+            <p className="text-muted-foreground mt-0.5 line-clamp-1 hidden text-[13px] leading-5 sm:block">{truncate(pci.description, 190)}</p>
+          )}
+          <p className="text-muted-foreground mt-1 text-xs leading-4">{meta}</p>
         </div>
 
-        {titulo && <h3 className="line-clamp-2 text-[14.5px] leading-snug font-semibold">{titulo}</h3>}
-        {pci.description && (
-          <p className="text-muted-foreground line-clamp-2 hidden text-[12.5px] leading-snug sm:block">{truncate(pci.description, 190)}</p>
-        )}
-        <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px]">
-          <span className="flex items-center gap-1"><Calendar className="size-3.5" />Notificado {fmtDate(pci.notified_on)}</span>
-          <span>Plazo base {etiquetaPlazo(pci.default_days)}</span>
-          <span>{pci.source}</span>
-        </p>
-
         {/* Avance y semáforo: el color ES el dato */}
-        <div className="mt-auto border-t border-border pt-2.5">
+        <div className="w-full shrink-0 lg:w-80">
           {total === 0 ? (
             <div data-sin-publicados>
-              <span className="text-[13px] font-semibold">{visor ? 'Sin ítems publicados' : 'Sin ítems'}</span>
-              {visor && <p className="text-muted-foreground text-[12px]">0 publicados · {fmtNumber(pci.items_total ?? 0)} ítems en el PCI (universo)</p>}
+              <span className="text-text-secondary text-[13px] font-medium">{visor ? 'Sin ítems publicados' : 'Sin ítems'}</span>
+              {visor && <p className="text-muted-foreground text-xs">0 publicados · {fmtNumber(pci.items_total ?? 0)} ítems en el PCI (universo)</p>}
             </div>
           ) : (
             <>
               <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                <span className="text-muted-foreground text-[12.5px]">{visor ? 'Atendidos / publicados' : 'Levantamiento'}</span>
-                <span className="text-[14px] font-bold tabular-nums">
-                  {fmtNumber(done)}<span className="text-muted-foreground font-medium">/{fmtNumber(total)}</span>
-                  <span className="text-muted-foreground ml-1.5 text-[12px] font-medium">{fmtNumber(pct, 0)} %</span>
+                <span className="text-text-secondary text-xs">{visor ? 'Atendidos / publicados' : 'Levantamiento'}</span>
+                <span className="text-[13px] font-semibold tabular-nums">
+                  {fmtNumber(done)}<span className="text-muted-foreground font-normal">/{fmtNumber(total)}</span>
+                  <span className="text-muted-foreground ml-1.5 text-xs font-normal">{fmtNumber(pct, 0)} %</span>
                 </span>
               </div>
               {visor && (pci.items_total ?? 0) > visibles && (
-                <p className="text-muted-foreground mb-1 text-[12px]">{fmtNumber(visibles)} publicados a COVINCA de {fmtNumber(pci.items_total)} ítems del PCI (universo)</p>
+                <p className="text-muted-foreground mb-1 text-xs">{fmtNumber(visibles)} publicados a COVINCA de {fmtNumber(pci.items_total)} ítems del PCI (universo)</p>
               )}
-              <div className="bg-secondary flex h-2 overflow-hidden rounded-full" role="img" aria-label={`${done} de ${total} culminados`}>
+              <div className="bg-muted flex h-1.5 overflow-hidden rounded-[2px]" role="img" aria-label={`${done} de ${total} culminados`}>
                 {ORDEN_SEMAFORO.map((k) => {
                   const v = semaforo[k] ?? 0
                   if (!v) return null
@@ -434,15 +425,15 @@ function PciCard({ pci, semaforo, visor }: { pci: any; semaforo: Record<string, 
                   )
                 })}
               </div>
-              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+              <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
                 {ORDEN_SEMAFORO.map((k) => {
                   const v = semaforo[k] ?? 0
                   if (!v) return null
                   return (
-                    <span key={k} className="flex items-center gap-1.5 text-[12px]">
-                      <span className="size-2 rounded-full" style={{ background: `var(--sem-${k})` }} />
+                    <span key={k} className="flex items-center gap-1.5 text-xs leading-4">
+                      <span aria-hidden className="size-1.5 rounded-full" style={{ background: `var(--sem-${k})` }} />
                       <span className="text-muted-foreground">{SEMAFORO[k].label}</span>
-                      <span className="font-semibold tabular-nums">{fmtNumber(v)}</span>
+                      <span className={cn('font-medium tabular-nums', k === 'vencido' && 'text-destructive font-semibold')}>{fmtNumber(v)}</span>
                     </span>
                   )
                 })}
@@ -450,6 +441,7 @@ function PciCard({ pci, semaforo, visor }: { pci: any; semaforo: Record<string, 
             </>
           )}
         </div>
+        <ChevronRight className="text-muted-foreground group-hover:text-primary hidden size-4 shrink-0 transition-colors lg:block" aria-hidden />
       </Link>
     </li>
   )

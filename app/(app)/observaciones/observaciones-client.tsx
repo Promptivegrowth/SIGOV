@@ -47,9 +47,9 @@ const MapCanvas = dynamic(() => import('@/components/mapa/map-canvas').then((m) 
  */
 
 const ESTADOS = {
-  pendiente: { label: 'Pendiente', color: '#dc2626', className: 'bg-destructive/15 text-destructive' },
-  programada: { label: 'Programada', color: '#f59e0b', className: 'bg-warning/20 text-warning' },
-  atendida: { label: 'Atendida', color: '#16a34a', className: 'bg-success/15 text-success' },
+  pendiente: { label: 'Pendiente', color: '#D92D20', variant: 'danger' },
+  programada: { label: 'Programada', color: '#C98A00', variant: 'warning' },
+  atendida: { label: 'Atendida', color: '#0B8637', variant: 'success' },
 } as const
 type Estado = keyof typeof ESTADOS
 
@@ -145,7 +145,7 @@ export function ObservacionesClient() {
           return {
             type: 'Feature',
             geometry: { type: 'Point', coordinates: [o.lng, o.lat] },
-            properties: { id: o.id, n: grupo.length, ids: grupo.map((x: any) => x.id).join(','), color: ESTADOS[o.estado as Estado]?.color ?? '#64748b' },
+            properties: { id: o.id, n: grupo.length, ids: grupo.map((x: any) => x.id).join(','), color: ESTADOS[o.estado as Estado]?.color ?? '#5E6B7E' },
           }
         }),
     }
@@ -154,7 +154,7 @@ export function ObservacionesClient() {
       // El halo de la elegida en la lista
       mapa.addLayer({
         id: 'l-obs-sel', type: 'circle', source: 'src-obs', filter: ['==', ['get', 'id'], ''],
-        paint: { 'circle-color': '#f96414', 'circle-opacity': 0.35, 'circle-radius': 22 },
+        paint: { 'circle-color': '#014B97', 'circle-opacity': 0.35, 'circle-radius': 22 },
       })
       mapa.addLayer({
         id: 'l-obs', type: 'circle', source: 'src-obs',
@@ -357,7 +357,7 @@ export function ObservacionesClient() {
         c.width = lienzo.width
         c.height = lienzo.height + banda * 2
         const ctx = c.getContext('2d')!
-        ctx.fillStyle = '#072d70'
+        ctx.fillStyle = '#013266'
         ctx.fillRect(0, 0, c.width, banda)
         // El texto se recorta al ancho del mapa, que puede ser angosto
         const encajar = (t: string, max: number) => {
@@ -382,13 +382,13 @@ export function ObservacionesClient() {
           if (!n) continue
           ctx.fillStyle = v.color
           ctx.beginPath(); ctx.arc(x + 7, y - 5, 7, 0, Math.PI * 2); ctx.fill()
-          ctx.fillStyle = '#1c2238'
+          ctx.fillStyle = '#0F1B2D'
           const t = `${v.label}s: ${n}`
           ctx.fillText(t, x + 20, y)
           x += ctx.measureText(t).width + 44
         }
         // El filtro y la fecha, en la segunda línea de la leyenda
-        ctx.fillStyle = '#6b7280'
+        ctx.fillStyle = '#5E6B7E'
         ctx.font = '13px system-ui, sans-serif'
         ctx.fillText(encajar(`${filtroLegible} · ${fmtDate(new Date())} · SIGOV`, c.width - 40), 20, y + 22)
         const png = c.toDataURL('image/png')
@@ -430,7 +430,7 @@ export function ObservacionesClient() {
               <Link href="/revision"><Button variant="outline"><MessageSquareWarning className="size-4" /> Observaciones de revisión</Button></Link>
             )}
             {['supervisor', 'residente', 'admin'].includes(role) && (
-              <Link href="/revision-reportes"><Button><ClipboardCheck className="size-4" /> {role === 'supervisor' ? 'Revisión de reportes' : 'Revisión del contrato'}</Button></Link>
+              <Link href="/revision-reportes"><Button variant="outline"><ClipboardCheck className="size-4" /> {role === 'supervisor' ? 'Revisión de reportes' : 'Revisión del contrato'}</Button></Link>
             )}
             {/* Exportaciones agrupadas: dos por fila en el celular */}
             <span className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
@@ -456,11 +456,11 @@ export function ObservacionesClient() {
           <div role="tablist" aria-label="Estado" className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
           {(['pendiente', 'programada', 'atendida', 'todas'] as const).map((e) => (
             <button key={e} role="tab" aria-selected={estado === e} onClick={() => setEstado(e)}
-              className={cn('flex min-h-11 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium lg:min-h-8 lg:text-[12.5px]',
-                estado === e ? 'border-primary bg-primary/8 text-primary' : 'border-border bg-card hover:border-primary/30')}>
-              {e !== 'todas' && <span className="size-2.5 rounded-full" style={{ background: ESTADOS[e].color }} />}
+              className={cn('flex min-h-11 items-center gap-2 rounded-md border px-3 text-[13px] font-medium transition-colors lg:min-h-8',
+                estado === e ? 'border-primary bg-info-bg text-primary' : 'border-border-strong bg-card text-text-secondary hover:bg-surface-subtle')}>
+              {e !== 'todas' && <span aria-hidden className="size-1.5 rounded-full" style={{ background: ESTADOS[e].color }} />}
               {e === 'todas' ? 'Todas' : ESTADOS[e].label + 's'}
-              <span className="ml-auto font-bold tabular-nums sm:ml-0">{cuantas(e)}</span>
+              <span className="ml-auto font-semibold tabular-nums sm:ml-0">{cuantas(e)}</span>
             </button>
           ))}
           </div>
@@ -509,7 +509,7 @@ export function ObservacionesClient() {
         </div>
 
         <div className="grid gap-4 xl:grid-cols-[1fr_480px]">
-          <div className="relative h-[300px] overflow-hidden rounded-xl border border-border sm:h-[380px] xl:h-[calc(var(--vh)_*_100_-_17rem)] xl:min-h-[440px]">
+          <div className="relative h-[300px] overflow-hidden rounded-lg border border-border sm:h-[380px] xl:h-[calc(var(--vh)_*_100_-_17rem)] xl:min-h-[440px]">
             <MapCanvas ref={mapaRef} onReady={setMapa} className="absolute inset-0" initialZoom={6} showFullscreen />
           </div>
           <Card className="overflow-hidden">
@@ -522,24 +522,24 @@ export function ObservacionesClient() {
                   {visibles.map((o) => (
                     <li key={o.id} className="flex items-stretch">
                       <button onClick={() => elegir(o)}
-                        className={cn('hover:bg-secondary/40 flex min-w-0 flex-1 items-start gap-3 px-4 py-3 text-left', elegida === o.id && 'bg-primary/6')}>
-                        <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: ESTADOS[o.estado as Estado]?.color }} />
+                        className={cn('hover:bg-surface-subtle flex min-w-0 flex-1 items-start gap-3 px-4 py-3 text-left', elegida === o.id && 'bg-info-bg')}>
+                        <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: ESTADOS[o.estado as Estado]?.color }} />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[14px] leading-snug font-semibold">{o.descripcion}</span>
+                          <span className="block text-sm leading-5 font-semibold">{o.descripcion}</span>
                           {(o.activity_name || o.activity_category) && (
-                            <span className="text-primary block truncate text-[12px]">{[o.activity_category, o.activity_name].filter(Boolean).join(' · ')}</span>
+                            <span className="text-text-secondary block truncate text-xs">{[o.activity_category, o.activity_name].filter(Boolean).join(' · ')}</span>
                           )}
-                          <span className="text-muted-foreground block text-[12px]">
+                          <span className="text-muted-foreground block text-xs">
                             {[o.sector_code ? `Sector ${o.sector_code}` : tramoDe(o), kmDe(o) && `km ${kmDe(o)}`,
                               o.side && `lado ${codigoDeLado(o.side)}`, metradoDe(o), fmtDate(o.observado_on), o.created_by_name].filter(Boolean).join(' · ')}
                           </span>
                         </span>
-                        <Badge className={ESTADOS[o.estado as Estado]?.className}>{ESTADOS[o.estado as Estado]?.label}</Badge>
+                        <Badge variant={ESTADOS[o.estado as Estado]?.variant}>{ESTADOS[o.estado as Estado]?.label}</Badge>
                       </button>
                       {/* Pedido de Elvis (30/11): quitar desde la lista, no solo al fondo de la ficha */}
                       {(can.manage || (o.created_by === profile.id && o.estado === 'pendiente')) && (
                         <button onClick={() => setQuitarDeLista(o)} aria-label="Quitar observación" title="Quitar observación (con motivo)"
-                          className="text-muted-foreground hover:text-destructive hover:bg-destructive/5 flex min-w-11 shrink-0 items-center justify-center px-3"><Trash2 className="size-4" /></button>
+                          className="text-muted-foreground hover:text-destructive hover:bg-danger-bg flex min-w-11 shrink-0 items-center justify-center px-3"><Trash2 className="size-4" /></button>
                       )}
                     </li>
                   ))}
@@ -635,7 +635,7 @@ function Ficha({ o, delPunto = [], alAbrirOtra, puedeGestionar, puedeEditar, alC
   }
 
   const dato = (t: string, v: React.ReactNode, ancho?: boolean) => (
-    <div className={cn(ancho && 'col-span-2')}><dt className="text-muted-foreground text-[12px]">{t}</dt><dd>{v || '—'}</dd></div>
+    <div className={cn(ancho && 'col-span-2')}><dt className="text-muted-foreground text-xs">{t}</dt><dd>{v || '—'}</dd></div>
   )
 
   return (
@@ -643,17 +643,17 @@ function Ficha({ o, delPunto = [], alAbrirOtra, puedeGestionar, puedeEditar, alC
       <SheetContent side="right" className="w-full max-w-lg gap-0 overflow-y-auto p-0">
         <div className="space-y-4 p-5">
           <div className="flex items-center gap-2">
-            <Badge className={ESTADOS[o.estado as Estado]?.className}>{ESTADOS[o.estado as Estado]?.label}</Badge>
-            {o.codigo && <span className="text-muted-foreground font-mono text-[12px]">{o.codigo}</span>}
+            <Badge variant={ESTADOS[o.estado as Estado]?.variant}>{ESTADOS[o.estado as Estado]?.label}</Badge>
+            {o.codigo && <span className="text-muted-foreground font-mono text-xs">{o.codigo}</span>}
           </div>
-          <h2 className="text-[16px] font-semibold leading-snug">{o.descripcion}</h2>
+          <h2 className="text-base leading-6 font-semibold">{o.descripcion}</h2>
           {o.gps_distancia_m > avisoGps && (
-            <p className="text-destructive text-[12.5px] font-medium">
+            <p className="text-destructive text-[13px] font-medium">
               La ubicación GPS quedó a {o.gps_distancia_m >= 1000 ? `${(o.gps_distancia_m / 1000).toFixed(1)} km` : `${Math.round(o.gps_distancia_m)} m`} de
               la progresiva registrada. Verifique el dato.
             </p>
           )}
-          <dl className="grid grid-cols-2 gap-3 text-[12.5px]">
+          <dl className="grid grid-cols-2 gap-3 text-[13px]">
             {dato('Tipo de actividad', o.activity_category)}
             {dato('Actividad', [o.activity_code, o.activity_name].filter(Boolean).join(' · '))}
             {dato('Tramo', `${o.section_numero ? `Tramo ${o.section_numero} · ` : ''}${o.section_name ?? ''}`)}
@@ -669,11 +669,11 @@ function Ficha({ o, delPunto = [], alAbrirOtra, puedeGestionar, puedeEditar, alC
           </dl>
           {delPunto.length > 0 && (
             <div>
-              <p className="text-muted-foreground mb-1 text-[12px]">También en este punto</p>
+              <p className="text-muted-foreground mb-1 text-xs">También en este punto</p>
               <ul className="space-y-1">
                 {delPunto.map((x) => (
                   <li key={x.id}>
-                    <button onClick={() => alAbrirOtra?.(x)} className="text-primary flex items-center gap-2 text-left text-[12.5px] hover:underline">
+                    <button onClick={() => alAbrirOtra?.(x)} className="text-primary flex items-center gap-2 text-left text-[13px] hover:underline">
                       <span className="size-2 rounded-full" style={{ background: ESTADOS[x.estado as Estado]?.color }} />
                       {[x.activity_code, x.activity_name, metradoDe(x)].filter(Boolean).join(' · ') || x.descripcion}
                     </button>
@@ -683,7 +683,7 @@ function Ficha({ o, delPunto = [], alAbrirOtra, puedeGestionar, puedeEditar, alC
             </div>
           )}
           <div>
-            <p className="text-muted-foreground mb-2 text-[12px]">Fotos ({(o.fotos ?? []).length})</p>
+            <p className="text-muted-foreground mb-2 text-xs">Fotos ({(o.fotos ?? []).length})</p>
             <div className="flex flex-wrap gap-2">
               {(urls.data ?? []).map((f, i) => (
                 <div key={f.llave ?? i} className="relative">

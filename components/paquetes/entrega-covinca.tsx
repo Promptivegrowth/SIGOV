@@ -227,8 +227,8 @@ export function EntregaCovinca() {
         {/* ─── Izquierda: intervalo, filtros y qué incluir ─── */}
         <div className="space-y-5 p-4 sm:p-5">
           <div>
-            <p className="text-[15px] font-semibold">Entrega COVINCA</p>
-            <p className="text-muted-foreground text-[12.5px]">
+            <h2 className="text-base leading-6 font-semibold">Entrega COVINCA</h2>
+            <p className="text-muted-foreground text-[13px]">
               Las carpetas y nombres que aprobó COVINCA, armados solos desde lo registrado.
             </p>
           </div>
@@ -247,11 +247,11 @@ export function EntregaCovinca() {
               <Chip activo={mes === hoyMes && periodo === 'mes'} onClick={() => { setMes(hoyMes); setPeriodo('mes') }}>Este mes</Chip>
               <Chip activo={mes === mesAnterior(hoyMes) && periodo === 'mes'} onClick={() => { setMes(mesAnterior(hoyMes)); setPeriodo('mes') }}>Mes pasado</Chip>
             </div>
-            <div className="bg-secondary mt-2 inline-flex flex-wrap rounded-lg p-1" role="group" aria-label="Período">
+            <div className="bg-surface-subtle border-border mt-2 inline-flex flex-wrap gap-0.5 rounded-md border p-0.5" role="group" aria-label="Período">
               {PERIODOS.map((p) => (
                 <button key={p.v} type="button" aria-pressed={periodo === p.v} onClick={() => setPeriodo(p.v)}
-                  className={cn('h-8 rounded-md px-3 text-[13px] font-medium max-lg:h-11',
-                    periodo === p.v ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                  className={cn('h-7 rounded-sm border px-3 text-[13px] font-medium max-lg:h-11',
+                    periodo === p.v ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary hover:text-foreground border-transparent')}>
                   {p.t}
                 </button>
               ))}
@@ -295,7 +295,7 @@ export function EntregaCovinca() {
               </Select>
             </div>
             {(pciId || plazoDias) && (
-              <p className="text-muted-foreground col-span-full -mt-1 flex items-start gap-1.5 text-[12px]">
+              <p className="text-muted-foreground col-span-full -mt-1 flex items-start gap-1.5 text-xs">
                 <Info className="mt-0.5 size-3.5 shrink-0" />
                 Solo van las fotos de {[pciElegido && carpetaPci(pciElegido.code).replace('_', ' '), plazoDias && (plazoDias === 1 ? 'plazo de 1 día' : `plazo de ${plazoDias} días`)].filter(Boolean).join(', ')}. Los reportes, documentos y formatos no cambian con este filtro.
               </p>
@@ -306,21 +306,21 @@ export function EntregaCovinca() {
             <Rotulo className="mb-0">Qué incluir</Rotulo>
             {GRUPOS.map((g) => (
               <div key={g.titulo} className="space-y-2">
-                <p className="text-muted-foreground text-[12px] font-semibold tracking-wide uppercase">{g.titulo}</p>
+                <p className="text-text-secondary text-xs font-semibold">{g.titulo}</p>
                 {g.ramas.map((r) => {
                   const marcado = ramas[r.clave]
                   return (
                     <label key={r.clave}
-                      className={cn('flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 transition-colors',
-                        marcado ? 'border-primary/50 bg-primary/[0.04]' : 'border-border hover:border-primary/30')}>
+                      className={cn('flex min-h-11 cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 transition-colors',
+                        marcado ? 'border-border-strong bg-card' : 'border-border hover:bg-surface-subtle')}>
                       <Checkbox
                         checked={marcado}
                         onCheckedChange={(v) => setRamas((x) => ({ ...x, [r.clave]: v === true }))}
                         className="mt-0.5"
                       />
                       <span className="min-w-0">
-                        <span className="block text-[13.5px] font-medium">{r.titulo}</span>
-                        <span className="text-muted-foreground block text-[12px]">{r.detalle}</span>
+                        <span className="block text-[13px] font-medium">{r.titulo}</span>
+                        <span className="text-muted-foreground block text-xs">{r.detalle}</span>
                       </span>
                     </label>
                   )
@@ -331,20 +331,20 @@ export function EntregaCovinca() {
         </div>
 
         {/* ─── Derecha: vista previa del ZIP y descarga ─── */}
-        <div className="bg-secondary/30 flex flex-col gap-4 border-t border-border p-4 sm:p-5 lg:border-t-0 lg:border-l">
+        <div className="bg-surface-subtle flex flex-col gap-4 border-t border-border p-4 sm:p-5 lg:border-t-0 lg:border-l">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[15px] font-semibold">Vista previa del ZIP</p>
-            <span className="bg-card text-muted-foreground rounded-full border border-border px-2.5 py-1 text-[12px]">Carpetas PCI › plazo › ítem</span>
+            <h3 className="text-sm leading-5 font-semibold">Vista previa del ZIP</h3>
+            <span className="bg-card text-text-secondary rounded-sm border border-border px-1.5 py-0.5 text-xs">Carpetas PCI › plazo › ítem</span>
           </div>
           <ArbolZip nombreZip={nombreZip} rutas={plantilla} porCarpeta={6} />
-          <p className="text-muted-foreground -mt-2 flex items-start gap-1.5 text-[12px]">
+          <p className="text-muted-foreground -mt-2 flex items-start gap-1.5 text-xs">
             <Info className="mt-0.5 size-3.5 shrink-0" />
             Es la forma de las carpetas; lo que va entre &lt; &gt; sale de cada registro. Los ítems PCI solo aparecen si
             tienen fotos, y la semana que cruza de mes va en los dos meses. El detalle, archivo por archivo, queda en el INDICE.xlsx.
           </p>
 
           <div className="mt-auto space-y-3">
-            <div className="bg-card flex items-start gap-3 rounded-xl border border-border p-3">
+            <div className="bg-card flex items-start gap-3 rounded-lg border border-border p-3">
               <HardDrive className="text-primary mt-0.5 size-5 shrink-0" />
               <div className="min-w-0 text-[13px]">
                 {!conFotos ? (
@@ -357,7 +357,7 @@ export function EntregaCovinca() {
                   ) : (
                     <>
                       <p className={cn('font-semibold', muyGrande && 'text-destructive')}>Tamaño estimado ≈ {gb(estimado.data.bytes)}</p>
-                      <p className="text-muted-foreground text-[12.5px]">
+                      <p className="text-muted-foreground text-[13px]">
                         {estimado.data.fotos.toLocaleString('es-PE')} fotos ({estimado.data.conOriginal.toLocaleString('es-PE')} con original) · JPG de 4080 × 3060
                       </p>
                     </>
@@ -366,14 +366,14 @@ export function EntregaCovinca() {
                   <p className="text-muted-foreground">No se pudo calcular el tamaño.</p>
                 )}
                 {muyGrande && (
-                  <p className="text-destructive mt-1 text-[12.5px]">Es mucho para armarlo de una vez en el navegador: elige una cuadrilla o una quincena.</p>
+                  <p className="text-destructive mt-1 text-[13px]">Es mucho para armarlo de una vez en el navegador: elige una cuadrilla o una quincena.</p>
                 )}
               </div>
             </div>
 
             {avance && (
               <div className="space-y-1.5">
-                <div className="text-muted-foreground flex justify-between text-[12px]">
+                <div className="text-muted-foreground flex justify-between text-xs">
                   <span>{avance.paso}</span>
                   <span>{avance.total > 1 ? `${avance.hechos} de ${avance.total}` : ''}</span>
                 </div>
@@ -385,7 +385,7 @@ export function EntregaCovinca() {
               <Download className="size-5" />
               {muyGrande ? 'Armar de todas formas' : 'Descargar ZIP'}
             </Button>
-            <p className="text-muted-foreground text-[12px]">
+            <p className="text-muted-foreground text-xs">
               {nadaElegido ? 'Elige al menos una carpeta.' : 'Se arma en este navegador y se descarga en este equipo; no cierres la pestaña mientras avanza.'}
             </p>
           </div>

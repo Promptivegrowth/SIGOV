@@ -88,7 +88,7 @@ export function RendimientosForm({ serviceId, editable }: { serviceId: string; e
     <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_1fr]">
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-[15px]"><Gauge className="size-4" />Partidas</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-sm"><Gauge className="size-4" />Partidas</CardTitle>
           <CardDescription className="text-[12px]">Elige una partida para ver o fijar sus rendimientos.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
@@ -102,11 +102,11 @@ export function RendimientosForm({ serviceId, editable }: { serviceId: string; e
                 key={p.id}
                 onClick={() => setPartidaId(p.id)}
                 className={cn(
-                  'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[12.5px] transition-colors',
+                  'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors',
                   p.id === partidaId ? 'bg-primary/10 text-primary' : 'hover:bg-secondary',
                 )}
               >
-                <span className="w-24 shrink-0 font-mono text-[11px]">{p.code}</span>
+                <span className="w-24 shrink-0 font-mono text-[12px]">{p.code}</span>
                 <span className="min-w-0 flex-1 truncate">{p.name}</span>
                 {cuantos.get(p.id) ? <span className="text-muted-foreground tabular-nums">{cuantos.get(p.id)}</span> : null}
               </button>
@@ -117,7 +117,7 @@ export function RendimientosForm({ serviceId, editable }: { serviceId: string; e
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-[15px]">{partida ? `${partida.code} · ${partida.name}` : 'Rendimientos'}</CardTitle>
+          <CardTitle className="text-sm">{partida ? `${partida.code} · ${partida.name}` : 'Rendimientos'}</CardTitle>
           <CardDescription className="text-[12px]">
             {partida
               ? `Cuánto de cada material lleva 1 ${partida.units?.symbol ?? 'unidad'} de esta partida. El F7 multiplica el metrado programado por este número.`
@@ -137,7 +137,7 @@ export function RendimientosForm({ serviceId, editable }: { serviceId: string; e
                 />
               )}
               {deLaPartida.length === 0 && (
-                <p className="text-muted-foreground text-[12.5px]">Sin rendimientos: al programar esta partida, el material se escribe a mano.</p>
+                <p className="text-muted-foreground text-[13px]">Sin rendimientos: al programar esta partida, el material se escribe a mano.</p>
               )}
               {deLaPartida.map((r: any) => {
                 const escrito = cantidades[r.id]
@@ -145,7 +145,7 @@ export function RendimientosForm({ serviceId, editable }: { serviceId: string; e
                   <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-lg border p-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] font-medium">{r.supplies?.name}</p>
-                      <p className="text-muted-foreground text-[11.5px]">{r.supplies?.codigo_covinca ?? r.supplies?.code}</p>
+                      <p className="text-muted-foreground text-[12px]">{r.supplies?.codigo_covinca ?? r.supplies?.code}</p>
                     </div>
                     <Input
                       value={escrito ?? cifra(Number(r.cantidad))}
@@ -155,7 +155,7 @@ export function RendimientosForm({ serviceId, editable }: { serviceId: string; e
                       className="h-8 w-24 text-right tabular-nums"
                       aria-label={`Rendimiento de ${r.supplies?.name}`}
                     />
-                    <span className="text-muted-foreground w-28 text-[11.5px]">
+                    <span className="text-muted-foreground w-28 text-[12px]">
                       {r.supplies?.units?.symbol ?? 'und'} / {partida.units?.symbol ?? 'und'}
                     </span>
                     {editable && escrito != null && (

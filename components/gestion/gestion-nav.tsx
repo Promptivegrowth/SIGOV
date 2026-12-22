@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Users, ShieldCheck, HardHat, Database, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { StatCard } from '@/components/shared/stat-card'
 
 /**
  * Submenú de «Gestión» del Administrador (00_ESTRUCTURA_GENERAL y A01–A06):
@@ -17,40 +18,43 @@ export const RUTAS_GESTION = [
   { href: '/gestion/catalogos', t: 'Catálogos', i: Database },
 ] as const
 
+/**
+ * Dirección sobria (22/12): pestañas subrayadas (2 px primario en la activa),
+ * cerradas por un filete de 1 px. En el celular corre en una fila que se
+ * desliza, con táctiles de 44 px.
+ */
 export function GestionNav({ activo }: { activo: string }) {
-  // Rediseño UX (22/12): en el celular corre en una fila que se desliza, con táctiles de 44 px
   return (
-    <nav aria-label="Secciones de Gestión" className="bg-secondary no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-xl p-1 sm:flex-wrap">
+    <nav aria-label="Secciones de Gestión" className="no-scrollbar flex max-w-full gap-4 overflow-x-auto border-b border-border">
       {RUTAS_GESTION.map((r) => (
         <Link key={r.href} href={r.href} aria-current={activo === r.href ? 'page' : undefined}
-          className={cn('flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors lg:min-h-9',
-            activo === r.href ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-card hover:text-foreground')}>
-          <r.i className="size-4 shrink-0" />{r.t}
+          className={cn('-mb-px flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 lg:min-h-10',
+            activo === r.href ? 'border-primary text-primary font-semibold' : 'text-text-secondary hover:text-foreground border-transparent font-medium')}>
+          {r.t}
         </Link>
       ))}
     </nav>
   )
 }
 
-export function Kpi({ icono: I, valor, etiqueta, tono }: { icono: any; valor: any; etiqueta: string; tono: 'azul' | 'verde' | 'ambar' | 'rojo' }) {
-  const c = { azul: 'border-l-info text-info', verde: 'border-l-success text-success', ambar: 'border-l-warning text-warning', rojo: 'border-l-destructive text-destructive' }[tono]
-  return (
-    <div className={cn('bg-card flex min-w-0 items-center gap-3 rounded-xl border border-l-4 border-border px-3.5 py-3', c)}>
-      <I className="size-5 shrink-0" />
-      <div className="min-w-0"><p className="text-2xl leading-tight font-bold tabular-nums">{valor ?? '—'}</p><p className="text-foreground text-[12.5px] leading-snug">{etiqueta}</p></div>
-    </div>
-  )
+/**
+ * Celda de indicador de Gestión: delega en StatCard (va dentro de un
+ * StatStrip). Mismas props; el rojo solo si el valor es un incumplimiento (> 0).
+ */
+export function Kpi({ valor, etiqueta, tono }: { icono?: any; valor: any; etiqueta: string; tono: 'azul' | 'verde' | 'ambar' | 'rojo' }) {
+  const n = typeof valor === 'number' ? valor : Number(String(valor ?? '').replace(/[^0-9.-]/g, ''))
+  return <StatCard label={etiqueta} value={valor ?? '—'} tone={tono === 'rojo' && n > 0 ? 'danger' : 'default'} />
 }
 
-/** Rediseño UX (22/12): sub-pestañas de una página de Gestión (mismo aspecto que GestionNav, en pequeño). */
+/** Sub-pestañas de una página de Gestión: grupo segmentado con borde, activo en blanco con borde. */
 export function SubPestanas<K extends string>({ valor, cambiar, opciones }: { valor: K; cambiar: (k: K) => void; opciones: readonly (readonly [K, string, any])[] }) {
   return (
-    <div role="tablist" className="bg-muted no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-xl p-1 sm:inline-flex sm:flex-wrap">
-      {opciones.map(([k, t, I]) => (
+    <div role="tablist" className="bg-surface-subtle no-scrollbar flex max-w-full gap-0.5 overflow-x-auto rounded-md border border-border p-0.5 sm:inline-flex sm:flex-wrap">
+      {opciones.map(([k, t]) => (
         <button key={k} type="button" role="tab" aria-selected={valor === k} onClick={() => cambiar(k)}
-          className={cn('flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold whitespace-nowrap lg:min-h-9',
-            valor === k ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
-          {I && <I className="size-4 shrink-0" />}{t}
+          className={cn('flex min-h-11 shrink-0 items-center rounded-sm border px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 lg:min-h-8',
+            valor === k ? 'bg-card text-foreground border-border-strong' : 'text-text-secondary hover:text-foreground border-transparent')}>
+          {t}
         </button>
       ))}
     </div>

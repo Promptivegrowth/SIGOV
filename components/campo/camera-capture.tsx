@@ -175,7 +175,7 @@ export function CameraCapture({
       <div className="safe-top relative z-10 flex items-center justify-between px-4 py-3">
         <button
           onClick={onClose}
-          className="flex size-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur transition-colors hover:bg-white/20"
+          className="flex size-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
           aria-label="Cerrar cámara"
         >
           <X className="size-5" />
@@ -185,7 +185,7 @@ export function CameraCapture({
 
         <button
           onClick={() => setFacing((f) => (f === 'environment' ? 'user' : 'environment'))}
-          className="flex size-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur transition-colors hover:bg-white/20"
+          className="flex size-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
           aria-label="Cambiar cámara"
         >
           <SwitchCamera className="size-5" />
@@ -196,7 +196,7 @@ export function CameraCapture({
       <div className="relative flex-1 overflow-hidden">
         {error ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 px-8 text-center text-white">
-            <TriangleAlert className="size-8 text-accent" />
+            <TriangleAlert className="text-sem-ambar-ink size-8" />
             <p className="text-sm">{error}</p>
             <label className="mt-2">
               <input
@@ -206,7 +206,7 @@ export function CameraCapture({
                 className="hidden"
                 onChange={(e) => e.target.files?.[0] && fromFile(e.target.files[0])}
               />
-              <span className="bg-accent text-accent-foreground inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl px-5 text-sm font-semibold">
+              <span className="bg-primary text-primary-foreground inline-flex h-11 cursor-pointer items-center gap-2 rounded-md px-5 text-sm font-medium">
                 <ImageIcon className="size-4" />
                 Tomar foto con la app del sistema
               </span>
@@ -224,17 +224,17 @@ export function CameraCapture({
 
             {/* Guías de encuadre */}
             <div className="pointer-events-none absolute inset-0">
-              <div className="absolute inset-6 rounded-2xl border-2 border-white/15" />
+              <div className="absolute inset-6 rounded-lg border-2 border-white/15" />
               <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/70 to-transparent" />
             </div>
 
             {/* Previsualización de lo que se quemará en la foto */}
             <div className="pointer-events-none absolute right-4 bottom-4 left-4">
-              <div className="rounded-lg bg-black/55 px-3 py-2 backdrop-blur-sm">
-                <p className="font-mono text-[11px] leading-relaxed text-white/90">
+              <div className="rounded-md bg-black/55 px-3 py-2">
+                <p className="font-mono text-xs leading-relaxed text-white/90">
                   {gps ? `${gps.lat.toFixed(6)}, ${gps.lng.toFixed(6)}` : 'Buscando GPS…'}
                 </p>
-                <p className="text-[10.5px] text-white/60">
+                <p className="text-xs text-white/60">
                   {context.tramo ?? '—'}
                   {context.progresivaM != null ? ` · ${fmtProgresiva(context.progresivaM)}` : ''}
                   {context.actividad ? ` · ${context.actividad}` : ''}
@@ -255,7 +255,7 @@ export function CameraCapture({
             >
               <div className="flex flex-1 items-center justify-center p-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={preview.url} alt="Evidencia capturada" className="max-h-full max-w-full rounded-xl object-contain" />
+                <img src={preview.url} alt="Evidencia capturada" className="max-h-full max-w-full rounded-lg object-contain" />
               </div>
               <div className="safe-bottom flex items-center justify-center gap-3 px-6 py-5">
                 <Button
@@ -270,7 +270,7 @@ export function CameraCapture({
                   <RefreshCw className="size-5" />
                   Repetir
                 </Button>
-                <Button size="field" variant="accent" className="flex-1" loading={busy} onClick={confirm}>
+                <Button size="field" className="flex-1" loading={busy} onClick={confirm}>
                   <Check className="size-5" />
                   Usar esta foto
                 </Button>
@@ -289,8 +289,8 @@ export function CameraCapture({
               key={p}
               onClick={() => setPhase(p)}
               className={cn(
-                'rounded-full px-4 py-2 text-[12.5px] font-semibold transition-all',
-                phase === p ? 'bg-accent text-accent-foreground' : 'bg-white/10 text-white/70 hover:bg-white/20'
+                'min-h-11 rounded-md px-4 text-[13px] font-medium transition-colors duration-150',
+                phase === p ? 'bg-white text-black' : 'bg-white/10 text-white/80 hover:bg-white/20'
               )}
             >
               {EVIDENCE_PHASE[p].label}
@@ -330,12 +330,12 @@ export function CameraCapture({
         </div>
 
         {!gps && (
-          <p className="mt-3 text-center text-[11.5px] text-white/60">
+          <p className="mt-3 text-center text-xs text-white/60">
             Sin GPS por ahora: la foto se guarda igual con su fecha y hora. Sal a cielo abierto si necesitas coordenadas.
           </p>
         )}
         {gps && !accuracyOk && (
-          <p className="text-accent mt-3 text-center text-[11.5px]">
+          <p className="text-sem-ambar-ink mt-3 text-center text-xs">
             Precisión de ±{gps.accuracy.toFixed(0)} m. Se recomienda menos de {MAX_ACCURACY_M} m antes de capturar.
           </p>
         )}
@@ -348,16 +348,15 @@ function GpsPill({ gps, ok }: { gps: GpsFix | null; ok: boolean }) {
   return (
     <div
       className={cn(
-        'flex items-center gap-2 rounded-full px-3.5 py-2 backdrop-blur transition-colors',
-        !gps ? 'bg-white/10' : ok ? 'bg-success/25' : 'bg-accent/25'
+        'flex items-center gap-2 rounded-md bg-black/55 px-3 py-2 transition-colors'
       )}
     >
       {!gps ? (
-        <SatelliteDish className="size-3.5 animate-pulse text-white/70" />
+        <SatelliteDish className="size-3.5 text-white/70" />
       ) : (
-        <MapPin className={cn('size-3.5', ok ? 'text-success' : 'text-accent')} />
+        <MapPin className={cn('size-3.5', ok ? 'text-sem-verde-ink' : 'text-sem-ambar-ink')} />
       )}
-      <span className="font-mono text-[11px] text-white">
+      <span className="font-mono text-xs text-white">
         {gps ? `±${gps.accuracy.toFixed(0)} m` : 'Buscando GPS'}
       </span>
     </div>
@@ -374,11 +373,11 @@ function PreguntaDeSello({ archivo, alElegir, alCancelar }: {
   React.useEffect(() => () => URL.revokeObjectURL(url), [url])
   return (
     <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/80 p-4">
-      <div className="bg-card text-card-foreground w-full max-w-md rounded-2xl p-4 shadow-xl">
-        <p className="text-[15px] font-semibold">Importar foto</p>
+      <div className="bg-card text-card-foreground shadow-overlay w-full max-w-md rounded-lg p-4">
+        <p className="text-base font-semibold">Importar foto</p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={url} alt="Foto elegida" className="bg-muted mt-3 max-h-64 w-full rounded-lg object-contain" />
-        <p className="mt-3 text-[13.5px]">¿Desea aplicar el sello SIGOV de fecha y hora a esta fotografía?</p>
+        <p className="mt-3 text-sm">¿Desea aplicar el sello SIGOV de fecha y hora a esta fotografía?</p>
         <p className="text-muted-foreground mt-1 text-[12px]">
           Si ya trae fecha, hora o progresiva, consérvala sin sello para no poner uno encima del otro.
         </p>

@@ -48,15 +48,15 @@ import { mensajeAmigable } from '@/lib/errores'
  * que espera a COVINCA, haya o no validado SERVICON.
  */
 const ESTADOS_FILTRO = [
-  { clave: 'pendiente', label: 'Por atender', color: '#94A3B8' },
-  { clave: 'en_atencion', label: 'En ejecución', color: '#2563EB' },
-  { clave: 'por_validar', label: 'Por validar SERVICON', color: '#0891B2' },
-  { clave: 'validado_servicon', label: 'Validado · sin publicar', color: '#0E7490' },
-  { clave: 'publicado', label: 'Publicado · decisión COVINCA', color: '#155E75' },
+  { clave: 'pendiente', label: 'Por atender', color: 'var(--text-tertiary)' },
+  { clave: 'en_atencion', label: 'En ejecución', color: 'var(--primary)' },
+  { clave: 'por_validar', label: 'Por validar SERVICON', color: 'var(--chart-1)' },
+  { clave: 'validado_servicon', label: 'Validado · sin publicar', color: 'var(--info)' },
+  { clave: 'publicado', label: 'Publicado · decisión COVINCA', color: 'var(--heading)' },
   // Rediseño UX (22/12): el naranja «observado» de la paleta (--observado)
-  { clave: 'observado', label: 'Observado', color: '#E8590C' },
-  { clave: 'validado', label: 'Conforme COVINCA', color: '#16A34A' },
-  { clave: 'por_revisar', label: 'Por revisar (COVINCA)', color: '#0891B2' },
+  { clave: 'observado', label: 'Observado', color: 'var(--observado)' },
+  { clave: 'validado', label: 'Conforme COVINCA', color: 'var(--success)' },
+  { clave: 'por_revisar', label: 'Por revisar (COVINCA)', color: 'var(--chart-1)' },
 ] as const
 
 function coincideEstado(r: any, clave: string): boolean {
@@ -379,8 +379,8 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
   return (
     <>
       <PageHeader
-        title={p?.code ?? 'PCI'}
-        description={p?.title}
+        title={p ? `PCI · ${p.code}` : 'PCI'}
+        description={p?.title && p.title !== p.code ? p.title : undefined}
         actions={
           <>
             <Button variant="ghost" size="sm" asChild>
@@ -418,7 +418,7 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
             )}
             {can.manage && ['alta', 'critica'].includes(p?.priority ?? '') && (
               <Button
-                variant={p?.suspension_applied_at ? 'outline' : 'destructive'}
+                variant="outline"
                 onClick={() => setSuspOpen(true)}
               >
                 <Zap className="size-4" />
@@ -502,34 +502,37 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
         {p && (
           <div className="flex flex-wrap items-center gap-2">
             {p.published_at ? (
-              <Badge variant="success" className="rounded-full px-2.5 py-1 text-[12px]">
+              <Badge variant="success">
                 <span className="bg-success size-1.5 rounded-full" />
                 Publicado el {fmtDate(p.published_at)}
               </Badge>
             ) : (
-              <Badge variant="warning" className="rounded-full px-2.5 py-1 text-[12px]" title="Las cuadrillas no lo ven hasta que se publique">
+              <Badge variant="warning" title="Las cuadrillas no lo ven hasta que se publique">
                 Borrador · sin publicar
               </Badge>
             )}
-            <Badge className={cn('rounded-full px-2.5 py-1 text-[12px]', prio!.className)}>Prioridad {prio!.label}</Badge>
+            <Badge variant="neutral">
+              {['alta', 'critica'].includes(p.priority) && <span aria-hidden className="bg-destructive size-1.5 rounded-full" />}
+              Prioridad {prio!.label}
+            </Badge>
             {cuadrillasDelPci.length > 0 && (
-              <Badge variant="outline" className="rounded-full px-2.5 py-1 text-[12px]" title={cuadrillasDelPci.join(', ')}>
+              <Badge variant="outline" title={cuadrillasDelPci.join(', ')}>
                 <Users className="size-3" />
                 {cuadrillasDelPci.length === 1 ? cuadrillasDelPci[0] : `${cuadrillasDelPci.length} cuadrillas`}
               </Badge>
             )}
-            <Badge variant="outline" className="rounded-full px-2.5 py-1 text-[12px]">
+            <Badge variant="outline">
               Notificado el {fmtDate(p.notified_on)}
             </Badge>
             {p.suspension_applied_at && (
-              <Badge variant="outline" className="border-destructive/40 text-destructive gap-1 rounded-full px-2.5 py-1 text-[12px]">
-                <Zap className="size-2.5" />
+              <Badge variant="danger">
+                
                 Programación reordenada el {fmtDate(p.suspension_applied_at)}
               </Badge>
             )}
           </div>
         )}
-        <div role="tablist" aria-label="Secciones del PCI" className="-mb-4 mt-4 flex gap-1 overflow-x-auto lg:-mb-6">
+        <div role="tablist" aria-label="Secciones del PCI" className="-mb-px mt-4 flex gap-1 overflow-x-auto">
           {([
             ['resumen', 'Resumen', null],
             ['items', 'Ítems', total],
@@ -542,15 +545,15 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
               aria-selected={vista === v}
               onClick={() => setVista(v)}
               className={cn(
-                'relative flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-[14px] font-semibold whitespace-nowrap transition-colors',
+                'relative flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-sm whitespace-nowrap transition-colors lg:min-h-10',
                 vista === v
-                  ? 'text-primary after:bg-primary after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full'
-                  : 'text-muted-foreground hover:text-foreground',
+                  ? 'text-primary font-semibold after:bg-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5'
+                  : 'text-text-secondary hover:text-foreground font-medium',
               )}
             >
               {t}
               {n != null && (
-                <span className={cn('rounded-full px-1.5 text-[12px] tabular-nums', vista === v ? 'bg-primary/10' : 'bg-secondary')}>{fmtNumber(n)}</span>
+                <span className={cn('rounded-sm px-1.5 text-xs leading-4 font-medium tabular-nums', vista === v ? 'bg-info-bg text-primary' : 'bg-neutral-bg text-neutral-ink')}>{fmtNumber(n)}</span>
               )}
             </button>
           ))}
@@ -592,7 +595,7 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
             {p?.published_at ? (
               <CuadrillasDelPci pciId={pciId} items={items.data ?? []} />
             ) : p && (
-              <p className="text-muted-foreground rounded-xl border border-dashed border-border px-4 py-3 text-[13px]">
+              <p className="text-muted-foreground rounded-lg border border-dashed border-border px-4 py-3 text-[13px]">
                 La visibilidad por cuadrilla se configura cuando el PCI esté publicado.
               </p>
             )}
@@ -601,7 +604,7 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
 
         {vista === 'items' && (<>
         {/* Estado del ítem: barra segmentada con su cifra (desliza en el celular) */}
-        <div role="group" aria-label="Filtrar por estado" className="bg-secondary flex gap-1 overflow-x-auto rounded-xl p-1">
+        <div role="group" aria-label="Filtrar por estado" className="bg-surface-subtle border-border flex gap-0.5 overflow-x-auto rounded-md border p-0.5">
           {[{ clave: 'todos', label: 'Todos', color: '' }, ...ESTADOS_FILTRO.filter((e) => e.clave !== 'por_revisar')].map((e) => {
             const activo = statusFilter === e.clave
             const n = e.clave === 'todos' ? total : porEstado[e.clave] ?? 0
@@ -612,13 +615,13 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
                 aria-pressed={activo}
                 onClick={() => setStatusFilter(activo && e.clave !== 'todos' ? 'todos' : e.clave)}
                 className={cn(
-                  'flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-[13px] font-medium whitespace-nowrap transition-all sm:min-h-9',
-                  activo ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  'flex min-h-11 shrink-0 items-center gap-2 rounded-sm border px-3 text-[13px] font-medium whitespace-nowrap transition-colors sm:min-h-8',
+                  activo ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary hover:text-foreground border-transparent'
                 )}
               >
-                {e.color && <span className="size-2.5 rounded-full" style={{ background: e.color }} />}
+                {e.color && <span aria-hidden className="size-1.5 rounded-full" style={{ background: e.color }} />}
                 {e.label}
-                <span className={cn('rounded-full px-1.5 text-[12px] font-bold tabular-nums', activo ? 'bg-primary/10 text-primary' : 'bg-card/70')}>{fmtNumber(n)}</span>
+                <span className={cn('text-xs font-semibold tabular-nums', activo ? 'text-foreground' : 'text-muted-foreground')}>{fmtNumber(n)}</span>
               </button>
             )
           })}
@@ -674,14 +677,14 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
               <SelectItem value="vence">Por vencimiento</SelectItem>
             </SelectContent>
           </Select>
-          <span className="text-muted-foreground ml-auto text-[12px] tabular-nums">
+          <span className="text-muted-foreground ml-auto text-xs tabular-nums">
             {fmtNumber(filtered.length)} {filtered.length === 1 ? 'ítem' : 'ítems'} · {fmtNumber(conReferencia)} con foto referencial
           </span>
         </div>
 
         {/* Acciones masivas */}
         {selected.size > 0 && can.manage && (
-          <div className="bg-primary/8 border-primary/25 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-2.5">
+          <div className="bg-info-bg border-info-border flex flex-wrap items-center gap-3 rounded-md border px-4 py-2">
             <span className="text-[13px] font-semibold">{selected.size} seleccionados</span>
             <Select onValueChange={(v) => void bulkAssign(v)}>
               <SelectTrigger size="sm" className="w-52">
@@ -744,7 +747,7 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
           </Card>
         ) : (
           <Card className="overflow-hidden">
-            <div className="bg-muted/40 text-muted-foreground flex items-center gap-3 border-b border-border px-4 py-2.5 text-[12px] font-semibold tracking-wide uppercase">
+            <div className="bg-surface-subtle text-text-secondary flex h-10 items-center gap-3 border-b border-border px-4 text-xs leading-4 font-semibold">
               {can.manage && (
                 <Checkbox
                   checked={selected.size > 0 && selected.size === filtered.length}
@@ -774,7 +777,7 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
                       ref={virtualizer.measureElement}
                       className={cn(
                         'absolute inset-x-0 top-0 flex min-h-[62px] cursor-pointer items-center gap-3 border-b border-border px-4 py-2.5 text-[13px] transition-colors',
-                        isSel ? 'bg-primary/6' : 'hover:bg-secondary/50'
+                        isSel ? 'bg-info-bg' : 'hover:bg-surface-subtle'
                       )}
                       style={{ transform: `translateY(${v.start}px)` }}
                     >
@@ -791,20 +794,20 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
                           />
                         </span>
                       )}
-                      <span className="text-muted-foreground flex w-10 items-center gap-1 font-mono text-[12.5px] tabular-nums">
+                      <span className="text-muted-foreground flex w-10 items-center gap-1 font-mono text-[13px] tabular-nums">
                         {r.item_number}
                         {r.foto_referencia_path && <ImageIcon className="text-primary size-3" aria-label="Con foto referencial" />}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{truncate(r.description, 110)}</span>
-                        <span className="text-muted-foreground block truncate text-[12px]">
+                        <span className="text-muted-foreground block truncate text-xs">
                           {r.activity_name ?? 'Sin actividad asignada'}
                         </span>
                         {/* Rediseño UX (22/12): el estado del ítem a la vista; en el celular, también sus fotos */}
                         <span className="mt-1 flex flex-wrap items-center gap-1.5">
                           {(() => {
                             const est = estadoPci(r)
-                            return <span className={cn('rounded-md px-1.5 py-px text-[12px] font-medium', est.className)}>{est.label}</span>
+                            return <span className={cn('rounded-md px-1.5 py-px text-xs font-medium', est.className)}>{est.label}</span>
                           })()}
                           {(r.requires_evidence || r.evidence_count > 0) && (
                             <span className="sm:hidden">
@@ -814,19 +817,19 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
                         </span>
                       </span>
                       <span className="hidden w-40 lg:block">
-                        <span className="block truncate text-[12px]">{r.section_name ?? '—'}</span>
-                        <Progresiva from={r.prog_start_m} className="text-[12px] text-muted-foreground" />
+                        <span className="block truncate text-xs">{r.section_name ?? '—'}</span>
+                        <Progresiva from={r.prog_start_m} className="text-xs text-muted-foreground" />
                       </span>
                       <span className="hidden w-28 md:block">
-                        <span className="block text-[12px] tabular-nums">{fmtDate(r.due_date)}</span>
-                        <span className="text-muted-foreground block text-[12px]">
+                        <span className="block text-xs tabular-nums">{fmtDate(r.due_date)}</span>
+                        <span className="text-muted-foreground block text-xs">
                           plazo {r.term_days}d
                         </span>
                       </span>
                       <span className="w-28">
                         <SemaforoBadge value={r.semaforo} days={r.days_left} />
                       </span>
-                      <span className="hidden w-24 truncate text-[12px] xl:block">
+                      <span className="hidden w-24 truncate text-xs xl:block">
                         {r.crew_name ?? <span className="text-muted-foreground">—</span>}
                       </span>
                       <button

@@ -6,12 +6,11 @@ import { DialogoConflicto, esConflictoDeVersion, type CampoEnConflicto } from '@
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { motion } from 'motion/react'
 import {
   CalendarRange, ChevronLeft, ChevronRight, Plus, Upload, Send,
   Zap, CircleCheck, Users, LayoutGrid, List, TriangleAlert,
   Pencil, Trash2, Search, X, CalendarDays, CopyPlus, Undo2, FileSpreadsheet,
-  Image as ImageIcon, MessageSquareReply, Hourglass,
+  Image as ImageIcon, MessageSquareReply, Hourglass, ChevronDown,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
@@ -25,8 +24,11 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState, Progresiva, ProgressBar } from '@/components/shared/misc'
-import { Tip } from '@/components/ui/primitives'
+import { Tip, Tabs, TabsList, TabsTrigger } from '@/components/ui/primitives'
+import { StatCard, StatStrip } from '@/components/shared/stat-card'
+import * as Menu from '@radix-ui/react-dropdown-menu'
 import { Input } from '@/components/ui/input'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { FormDialog, ConfirmDialog, type FormField } from '@/components/forms/form-dialog'
 import { PLAN_ITEM_STATUS } from '@/lib/constants'
@@ -468,6 +470,8 @@ export function ProgramacionClient() {
   const p = plan.data
   // Insumos y Seguimiento son por cuadrilla: la del filtro (o la del jefe)
   const crewSel = role === 'jefe_cuadrilla' ? (crew?.id ?? '') : crewFilter !== 'todas' ? crewFilter : ''
+  // Visor y jefe de cuadrilla solo ven «Semana»: sin pestañas de una sola opción
+  const soloSemana = ['visor', 'jefe_cuadrilla'].includes(role)
   const crewNombre = (crews.data ?? []).find((c: any) => c.id === (crewSel || crewFilter))?.name ?? ''
 
   return (
@@ -482,25 +486,14 @@ export function ProgramacionClient() {
           can.manage && seccion === 'semana' && (
             <>
               {view !== 'grilla' && <ObservacionesPorProgramar lunes={toISODate(monday)} />}
-              <Button variant="outline" asChild>
-                <Link href="/importar?kind=programacion">
-                  <Upload className="size-4" />
-                  Importar
-                </Link>
-              </Button>
-              <Button variant="outline" onClick={() => setFormato(true)} disabled={!rows.length}>
-                <FileSpreadsheet className="size-4" />
-                Formato COVINCA
-              </Button>
-              <Button
-                variant="outline"
-                onClick={duplicar}
-                disabled={!rows.length || duplicando}
-                loading={duplicando}
-              >
-                <CopyPlus className="size-4" />
-                Duplicar semana
-              </Button>
+              {/* Una primaria + «Guardar borrador»; lo demás en «Más acciones» */}
+              <MasAcciones
+                opciones={[
+                  { t: 'Importar', icono: Upload, href: '/importar?kind=programacion' },
+                  { t: 'Formato COVINCA', icono: FileSpreadsheet, onClick: () => setFormato(true), disabled: !rows.length },
+                  { t: duplicando ? 'Duplicando semana…' : 'Duplicar semana', icono: CopyPlus, onClick: duplicar, disabled: !rows.length || duplicando },
+                ]}
+              />
               <Button variant="outline" onClick={guardarBorrador} loading={guardandoBorrador} disabled={!rows.length}>
                 Guardar borrador
               </Button>
@@ -539,19 +532,17 @@ export function ProgramacionClient() {
           )
         }
       >
-        <div className="flex flex-wrap items-center gap-3">
+        <div className={cn('flex flex-wrap items-center gap-2', soloSemana && 'pb-3 lg:pb-4')}>
           {/* Navegador de semanas */}
-          <div className="bg-card flex items-center gap-1 rounded-lg border border-border p-1">
-            <Button variant="ghost" size="icon-sm" onClick={() => setOffset((v) => v - 1)} aria-label="Semana anterior">
+          <div className="bg-card border-border-strong flex h-9 items-center rounded-md border max-lg:h-11 max-sm:w-full">
+            <Button variant="ghost" size="icon-sm" onClick={() => setOffset((v) => v - 1)} aria-label="Semana anterior" className="max-lg:size-11">
               <ChevronLeft className="size-4" />
             </Button>
-            <div className="px-2 text-center">
-              <div className="text-[13px] font-semibold leading-tight">Semana {semanaVisible}</div>
-              <div className="text-muted-foreground text-[12px] leading-tight">
-                {fmtDate(monday)} – {fmtDate(sunday)}
-              </div>
+            <div className="border-border flex h-full flex-1 items-center justify-center gap-2 border-x px-3 text-[13px] leading-4 whitespace-nowrap">
+              <span className="font-semibold">Semana {semanaVisible}</span>
+              <span className="text-muted-foreground tabular-nums">{fmtDate(monday)} – {fmtDate(sunday)}</span>
             </div>
-            <Button variant="ghost" size="icon-sm" onClick={() => setOffset((v) => v + 1)} aria-label="Semana siguiente">
+            <Button variant="ghost" size="icon-sm" onClick={() => setOffset((v) => v + 1)} aria-label="Semana siguiente" className="max-lg:size-11">
               <ChevronRight className="size-4" />
             </Button>
           </div>
@@ -563,75 +554,44 @@ export function ProgramacionClient() {
           )}
 
           {p && (
-            <Badge
-              variant="outline"
-              className={cn(
-                p.status === 'publicado' && 'border-success/40 text-success',
-                p.status === 'suspendido' && 'border-destructive/40 text-destructive',
-                p.status === 'cerrado' && 'text-muted-foreground'
-              )}
-            >
-              {p.status === 'suspendido' && <Zap className="size-2.5" />}
+            <Badge variant={p.status === 'publicado' ? 'success' : p.status === 'suspendido' ? 'danger' : 'neutral'}>
+              {p.status === 'suspendido' && <Zap />}
               {p.status === 'publicado' ? `Publicada v${(p as any).version_publicada ?? 1}` : p.status === 'suspendido' ? 'Suspendido por PCI' : p.status === 'cerrado' ? 'Cerrado' : 'Borrador'}
             </Badge>
           )}
           {(p as any)?.cambios_sin_publicar && <Badge variant="warning">Cambios sin publicar</Badge>}
-          {(p as any)?.aprobacion === 'enviada' && <Badge variant="warning"><Hourglass className="size-2.5" />Enviada · espera visto bueno del Residente</Badge>}
-          {(p as any)?.aprobacion === 'devuelta' && <Badge variant="destructive">Devuelta por el Residente</Badge>}
-
-          <div role="tablist" aria-label="Sección" className="bg-secondary inline-flex rounded-lg p-1">
-            {([['semana', 'Semana'], ['insumos', 'Insumos'], ['seguimiento', 'Seguimiento']] as const).filter(([k]) => k === 'semana' || !['visor', 'jefe_cuadrilla'].includes(role)).map(([k, t]) => (
-              <button key={k} role="tab" aria-selected={seccion === k} onClick={() => setSeccion(k)}
-                className={cn('min-h-11 rounded-md px-3.5 text-[13px] font-semibold transition-colors lg:min-h-8',
-                  seccion === k ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{t}</button>
-            ))}
-          </div>
-
-          <div role="tablist" aria-label="Vista de la semana" className={cn('bg-muted grid w-full grid-cols-4 rounded-lg p-0.5 lg:ml-auto lg:inline-flex lg:w-auto', seccion !== 'semana' && 'hidden')}>
-            {[
-              { k: 'grilla' as const, icon: List, label: 'Grilla semanal' },
-              { k: 'tablero' as const, icon: LayoutGrid, label: 'Por cuadrilla' },
-              { k: 'calendario' as const, icon: CalendarDays, label: 'Calendario' },
-              { k: 'lista' as const, icon: List, label: 'Lista' },
-            ].map((v) => (
-              <button
-                key={v.k}
-                role="tab"
-                aria-selected={view === v.k}
-                onClick={() => setView(v.k)}
-                className={cn(
-                  'flex min-h-11 items-center justify-center gap-1.5 rounded-md px-1.5 text-[12px] leading-tight font-medium transition-all lg:min-h-8 lg:px-2.5',
-                  view === v.k ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                <v.icon className="hidden size-3.5 shrink-0 sm:block" />
-                {v.label}
-              </button>
-            ))}
-          </div>
+          {(p as any)?.aprobacion === 'enviada' && <Badge variant="info"><Hourglass />Espera visto bueno del Residente</Badge>}
+          {(p as any)?.aprobacion === 'devuelta' && <Badge variant="danger">Devuelta por el Residente</Badge>}
         </div>
+
+        {/* Secciones al pie de la cabecera (el filete lo pone la cabecera) */}
+        <Tabs value={seccion} onValueChange={(v) => setSeccion(v as typeof seccion)} className={cn('mt-2', soloSemana && 'hidden')}>
+          <TabsList variant="underline" aria-label="Sección" className="shadow-none">
+            {([['semana', 'Semana'], ['insumos', 'Insumos'], ['seguimiento', 'Seguimiento']] as const).filter(([k]) => k === 'semana' || !['visor', 'jefe_cuadrilla'].includes(role)).map(([k, t]) => (
+              <TabsTrigger key={k} value={k}>{t}</TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </PageHeader>
 
       <PageBody className="space-y-4">
         {seccion === 'semana' && (p as any)?.aprobacion === 'devuelta' && (
-          <div role="status" className="border-destructive/30 bg-destructive/5 flex items-start gap-3 rounded-xl border p-3.5">
-            <MessageSquareReply className="text-destructive mt-0.5 size-5 shrink-0" />
-            <div className="min-w-0 text-[13.5px]">
+          <div role="status" className="border-danger-border bg-danger-bg flex items-start gap-3 rounded-md border border-l-[3px] border-l-sem-rojo px-4 py-3">
+            <div className="min-w-0 text-sm">
               <p className="font-semibold">El Residente devolvió la programación{(p as any).devuelta_at ? ` el ${fmtDate((p as any).devuelta_at)}` : ''}</p>
-              <p className="text-muted-foreground break-words">«{(p as any).devolucion_nota}»</p>
-              {can.manage && <p className="text-muted-foreground mt-1 text-[12.5px]">Corrige la semana y vuelve a enviarla.</p>}
+              <p className="text-text-secondary break-words">«{(p as any).devolucion_nota}»</p>
+              {can.manage && <p className="text-muted-foreground mt-1 text-xs">Corrige la semana y vuelve a enviarla.</p>}
             </div>
           </div>
         )}
         {seccion === 'semana' && (p as any)?.aprobacion === 'enviada' && (
-          <div role="status" className="border-warning/40 bg-warning/5 flex items-start gap-3 rounded-xl border p-3.5">
-            <Hourglass className="text-warning mt-0.5 size-5 shrink-0" />
-            <div className="min-w-0 text-[13.5px]">
+          <div role="status" className="border-info-border bg-info-bg flex items-start gap-3 rounded-md border border-l-[3px] border-l-primary px-4 py-3">
+            <div className="min-w-0 text-sm">
               <p className="font-semibold">
                 {['residente', 'admin'].includes(role) ? 'Esta semana espera tu visto bueno' : 'Enviada al Residente'}
                 {(p as any).enviada_at ? ` · ${fmtDate((p as any).enviada_at)}` : ''}
               </p>
-              <p className="text-muted-foreground">
+              <p className="text-text-secondary">
                 {['residente', 'admin'].includes(role)
                   ? 'Revísala en la grilla o en el calendario. Con «Dar visto bueno» se publica a las cuadrillas; con «Devolver» el Supervisor recibe tu comentario.'
                   : 'Las cuadrillas la verán cuando el Residente dé el visto bueno.'}
@@ -662,7 +622,7 @@ export function ProgramacionClient() {
           </div>
           {role !== 'jefe_cuadrilla' && (
             <Select value={crewFilter} onValueChange={setCrewFilter}>
-              <SelectTrigger className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-48"><SelectValue placeholder="Cuadrilla" /></SelectTrigger>
+              <SelectTrigger className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-auto lg:min-w-44"><SelectValue placeholder="Cuadrilla" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todas">Todas las cuadrillas</SelectItem>
                 {(crews.data ?? []).map((c: any) => (
@@ -679,7 +639,7 @@ export function ProgramacionClient() {
           {([['Subtramo', subtramoF, setSubtramoF, 'section_code', 'Todos los subtramos'], ['Sector', sectorF, setSectorF, 'sector_code', 'Todos los sectores'],
             ['Origen', origenF, setOrigenF, 'origen', 'MR + PCI']] as const).map(([et, v, fijar, campo, todos]) => (
             <Select key={et} value={v} onValueChange={fijar}>
-              <SelectTrigger className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-40" aria-label={et}><SelectValue placeholder={et} /></SelectTrigger>
+              <SelectTrigger className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-auto lg:min-w-40" aria-label={et}><SelectValue placeholder={et} /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">{todos}</SelectItem>
                 {[...new Set((items.data ?? []).map((r: any) => (campo === 'origen' ? r.origen ?? 'MR' : r[campo])).filter(Boolean))].sort().map((x: any) => (
@@ -689,7 +649,7 @@ export function ProgramacionClient() {
             </Select>
           ))}
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-44" aria-label="Estado"><SelectValue placeholder="Estado" /></SelectTrigger>
+            <SelectTrigger className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-auto lg:min-w-40" aria-label="Estado"><SelectValue placeholder="Estado" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todos los estados</SelectItem>
               {Object.entries(PLAN_ITEM_STATUS).map(([k, v]) => (
@@ -697,32 +657,37 @@ export function ProgramacionClient() {
               ))}
             </SelectContent>
           </Select>
-          <span className="text-muted-foreground w-full text-[12px] tabular-nums lg:ml-auto lg:w-auto">
+        </div>
+
+        {/* Vista de la semana: selector segmentado + conteo */}
+        <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-2', seccion !== 'semana' && 'hidden')}>
+          <Tabs value={view} onValueChange={(v) => setView(v as typeof view)} className="max-lg:w-full">
+            <TabsList variant="segmented" aria-label="Vista de la semana" className="max-lg:grid max-lg:w-full max-lg:grid-cols-4">
+              {[
+                { k: 'grilla' as const, icon: List, label: 'Grilla semanal' },
+                { k: 'tablero' as const, icon: LayoutGrid, label: 'Por cuadrilla' },
+                { k: 'calendario' as const, icon: CalendarDays, label: 'Calendario' },
+                { k: 'lista' as const, icon: List, label: 'Lista' },
+              ].map((v) => (
+                <TabsTrigger key={v.k} value={v.k} className="max-lg:px-1.5 max-lg:text-xs">
+                  <v.icon className="hidden size-3.5 shrink-0 sm:block" />
+                  {v.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <span className="text-muted-foreground text-xs tabular-nums lg:ml-auto">
             {fmtNumber(rows.length)} de {fmtNumber(items.data?.length ?? 0)} actividades programadas (cada día cuenta)
           </span>
         </div>
 
         {/* Resumen de la semana */}
-        <div className={cn('grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4', (seccion !== 'semana' || view === 'grilla') && 'hidden')}>
-          {[
-            { label: 'Actividades programadas', value: fmtNumber(stats.items), sub: `${stats.ejecutados} ejecutadas` },
-            { label: 'Avance medio', value: `${stats.avanceMedio.toFixed(1)}%`, sub: 'promedio por partida' },
-            { label: 'En ejecución', value: fmtNumber(stats.enCurso), sub: stats.enCurso ? 'empezadas y sin cerrar' : 'ninguna empezada' },
-            { label: 'No ejecutadas', value: fmtNumber(stats.suspendidos), sub: stats.suspendidos ? 'por impedimento o por un PCI' : 'ninguna', danger: stats.suspendidos > 0 },
-          ].map((s, i) => (
-            <motion.div
-              key={s.label}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
-              className="bg-card rounded-xl border border-border px-4 py-3"
-            >
-              <p className="text-[12px] leading-snug font-medium sm:text-[13px]">{s.label}</p>
-              <p className={cn('text-primary mt-1 text-[24px] leading-none font-bold tabular-nums', s.danger && 'text-destructive')}>{s.value}</p>
-              <p className="text-muted-foreground mt-1 text-[12px] leading-snug">{s.sub}</p>
-            </motion.div>
-          ))}
-        </div>
+        <StatStrip movil={2} className={cn((seccion !== 'semana' || view === 'grilla') && 'hidden')}>
+          <StatCard label="Actividades programadas" value={fmtNumber(stats.items)} hint={`${stats.ejecutados} ejecutadas`} />
+          <StatCard label="Avance medio" value={`${stats.avanceMedio.toFixed(1)}%`} hint="promedio por partida" />
+          <StatCard label="En ejecución" value={fmtNumber(stats.enCurso)} hint={stats.enCurso ? 'empezadas y sin cerrar' : 'ninguna empezada'} />
+          <StatCard label="No ejecutadas" value={fmtNumber(stats.suspendidos)} hint={stats.suspendidos ? 'por impedimento o por un PCI' : 'ninguna'} tone={stats.suspendidos > 0 ? 'danger' : 'default'} />
+        </StatStrip>
 
         {seccion === 'insumos' ? (
           <InsumosSemana plan={p} crewId={crewSel} crewNombre={crewNombre} semana={semanaVisible} rows={items.data ?? []} canEdit={can.manage} />
@@ -863,14 +828,14 @@ function BoardView({
               <div
                 key={iso}
                 className={cn(
-                  'rounded-lg px-2 py-2 text-center',
-                  isToday ? 'bg-primary/10 ring-1 ring-primary/30' : 'bg-muted/40'
+                  'rounded-md border px-2 py-2 text-center',
+                  isToday ? 'border-info-border bg-info-bg' : 'border-border bg-surface-subtle'
                 )}
               >
-                <div className={cn('text-[12.5px] font-semibold uppercase', isToday && 'text-primary')}>
+                <div className={cn('text-[13px] font-semibold', isToday && 'text-primary')}>
                   {DIAS[d.getDay() === 0 ? 6 : d.getDay() - 1].slice(0, 3)}
                 </div>
-                <div className={cn('text-muted-foreground text-[12px] tabular-nums', isToday && 'text-primary font-semibold')}>
+                <div className={cn('text-muted-foreground text-xs tabular-nums', isToday && 'text-primary font-semibold')}>
                   {d.getDate()}/{String(d.getMonth() + 1).padStart(2, '0')}
                 </div>
               </div>
@@ -886,11 +851,11 @@ function BoardView({
               className="grid gap-2"
               style={{ gridTemplateColumns: `160px repeat(${days.length}, minmax(0,1fr))` }}
             >
-              <div className="bg-card flex items-center gap-2 rounded-lg border border-border px-3 py-2">
+              <div className="bg-card flex items-center gap-2 rounded-md border border-border px-3 py-2">
                 <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-semibold leading-tight">{c.code}</span>
-                  <span className="text-muted-foreground block truncate text-[12px] leading-tight">
+                  <span className="text-muted-foreground block truncate text-xs leading-tight">
                     {c.name.replace(/^Cuadrilla \w+ · /, '')}
                   </span>
                 </span>
@@ -900,7 +865,7 @@ function BoardView({
                 const iso = toISODate(d)
                 const cell = rows.filter((r) => r.crew_id === c.id && r.scheduled_on === iso)
                 return (
-                  <div key={iso} className="min-h-[76px] space-y-1.5 rounded-lg bg-muted/25 p-1.5">
+                  <div key={iso} className="bg-surface-subtle min-h-[76px] space-y-1.5 rounded-md p-1.5">
                     {cell.map((r) => (
                       <PlanChip key={r.id} item={r} canEdit={canEdit} onEdit={onEdit} />
                     ))}
@@ -913,15 +878,15 @@ function BoardView({
           {/* Sin cuadrilla asignada */}
           {rows.some((r) => !r.crew_id) && (
             <div className="grid gap-2" style={{ gridTemplateColumns: `160px repeat(${days.length}, minmax(0,1fr))` }}>
-              <div className="bg-card flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2">
+              <div className="bg-card flex items-center gap-2 rounded-md border border-dashed border-border px-3 py-2">
                 <Users className="text-muted-foreground size-3.5" />
-                <span className="text-muted-foreground text-[12px]">Sin asignar</span>
+                <span className="text-muted-foreground text-xs">Sin asignar</span>
               </div>
               {days.map((d) => {
                 const iso = toISODate(d)
                 const cell = rows.filter((r) => !r.crew_id && r.scheduled_on === iso)
                 return (
-                  <div key={iso} className="min-h-[76px] space-y-1.5 rounded-lg bg-muted/25 p-1.5">
+                  <div key={iso} className="bg-surface-subtle min-h-[76px] space-y-1.5 rounded-md p-1.5">
                     {cell.map((r) => <PlanChip key={r.id} item={r} canEdit={canEdit} onEdit={onEdit} />)}
                   </div>
                 )
@@ -956,15 +921,15 @@ function AgendaMovil({ rows, days, canEdit, onEdit, porCuadrilla }: {
           ? [...porCuadrilla.map((c: any) => ({ c, filas: delDia.filter((r) => r.crew_id === c.id) })), { c: null, filas: delDia.filter((r) => !r.crew_id) }].filter((g) => g.filas.length)
           : [{ c: null, filas: delDia }]
         return (
-          <section key={iso} aria-label={`${DIAS[i]} ${fmtDate(d)}`} className={cn('bg-card overflow-hidden rounded-xl border', esHoy ? 'border-primary/40' : 'border-border')}>
-            <header className={cn('flex items-center gap-3 px-3.5 py-2.5', esHoy ? 'bg-primary/[0.07]' : 'bg-secondary/50')}>
-              <span className={cn('flex size-11 shrink-0 flex-col items-center justify-center rounded-lg', esHoy ? 'bg-primary text-primary-foreground' : 'bg-card border border-border')}>
-                <span className="text-[12px] leading-none font-semibold uppercase">{DIAS[i].slice(0, 3)}</span>
-                <span className="text-[16px] leading-none font-bold tabular-nums">{d.getDate()}</span>
+          <section key={iso} aria-label={`${DIAS[i]} ${fmtDate(d)}`} className={cn('bg-card overflow-hidden rounded-lg border', esHoy ? 'border-info-border' : 'border-border')}>
+            <header className={cn('flex items-center gap-3 px-3.5 py-2.5', esHoy ? 'bg-info-bg' : 'bg-surface-subtle', 'border-border border-b')}>
+              <span className={cn('flex size-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border', esHoy ? 'border-primary bg-card text-primary' : 'bg-card border-border')}>
+                <span className="text-xs leading-none font-medium">{DIAS[i].slice(0, 3)}</span>
+                <span className="text-base leading-none font-semibold tabular-nums">{d.getDate()}</span>
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[14px] font-semibold">{DIAS[i]}{esHoy ? ' · hoy' : ''}</span>
-                <span className="text-muted-foreground block text-[12px]">
+                <span className="block text-sm font-semibold">{DIAS[i]}{esHoy ? ' · hoy' : ''}</span>
+                <span className="text-muted-foreground block text-xs">
                   {delDia.length === 0 ? 'Sin partidas' : `${delDia.length} ${delDia.length === 1 ? 'partida' : 'partidas'}`}
                 </span>
               </span>
@@ -974,7 +939,7 @@ function AgendaMovil({ rows, days, canEdit, onEdit, porCuadrilla }: {
                 {grupos.map((g, k) => (
                   <div key={g.c?.id ?? 'sin-' + k} className="space-y-1.5">
                     {porCuadrilla && (
-                      <p className="text-muted-foreground flex items-center gap-1.5 px-1 text-[12px] font-semibold">
+                      <p className="text-muted-foreground flex items-center gap-1.5 px-1 text-xs font-semibold">
                         {g.c ? <span className="size-2 rounded-full" style={{ background: g.c.color }} /> : <Users className="size-3.5" />}
                         {g.c ? g.c.code : 'Sin asignar'}
                       </p>
@@ -1008,7 +973,7 @@ function PlanChip({ item, canEdit, onEdit }: { item: any; canEdit?: boolean; onE
             Meta {fmtMetrado(item.target_qty)} {item.unit_symbol} · Avance {fmtMetrado(item.executed_qty)}
             {' · '}Saldo {fmtMetrado(Math.max(Number(item.target_qty ?? 0) - Number(item.executed_qty ?? 0), 0))}
           </span>
-          {item.pci_code && <span className="block text-accent">Origen: {item.pci_code}</span>}
+          {item.pci_code && <span className="block">Origen: <span className="font-mono">{item.pci_code}</span></span>}
         </span>
       }
     >
@@ -1018,29 +983,28 @@ function PlanChip({ item, canEdit, onEdit }: { item: any; canEdit?: boolean; onE
         tabIndex={canEdit ? 0 : undefined}
         onKeyDown={(e) => { if (canEdit && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onEdit?.(item) } }}
         className={cn(
-          'group min-h-11 rounded-md border border-l-[3px] border-border bg-card px-2.5 py-2 shadow-sm transition-all hover:shadow-md',
-          canEdit ? 'cursor-pointer hover:ring-1 hover:ring-primary/30' : 'cursor-default',
-          suspended && 'opacity-70 ring-1 ring-destructive/30',
-          fromPci && 'ring-1 ring-accent/40'
+          'group min-h-11 rounded-md border border-l-[3px] border-border bg-card px-2.5 py-2 transition-colors duration-150',
+          canEdit ? 'hover:bg-surface-subtle hover:border-border-strong cursor-pointer' : 'cursor-default',
+          suspended && 'opacity-70'
         )}
         style={{ borderLeftColor: item.activity_color ?? 'var(--primary)' }}
       >
-        <p className="line-clamp-2 text-[12.5px] font-medium leading-snug lg:text-[12px]">
+        <p className="line-clamp-2 text-xs leading-4 font-medium">
           {item.activity_name}
         </p>
-        <p className="text-muted-foreground truncate text-[12px] leading-tight">
+        <p className="text-muted-foreground truncate text-xs leading-tight">
           {item.section_code} · {item.prog_start_txt}{item.crew_name ? <span className="lg:hidden"> · {String(item.crew_name).replace(/^Cuadrilla /, '')}</span> : null}
         </p>
         <div className="mt-1 flex items-center gap-1">
           {suspended ? (
-            <Badge variant="destructive" className="h-auto px-1.5 py-0 text-[12px]">
-              <Zap className="size-3" />
+            <Badge variant="danger">
+              <Zap />
               Suspendida
             </Badge>
           ) : fromPci ? (
-            <Badge variant="accent" className="h-auto max-w-full truncate px-1.5 py-0 text-[12px]">{item.pci_code}</Badge>
+            <Badge variant="outline" className="max-w-full truncate font-mono">{item.pci_code}</Badge>
           ) : (
-            <span className="bg-secondary h-1.5 flex-1 overflow-hidden rounded-full">
+            <span className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full">
               <span
                 className={cn('block h-full rounded-full', pct >= 100 ? 'bg-success' : 'bg-primary')}
                 style={{ width: `${Math.min(pct, 100)}%` }}
@@ -1048,7 +1012,7 @@ function PlanChip({ item, canEdit, onEdit }: { item: any; canEdit?: boolean; onE
             </span>
           )}
           {!suspended && !fromPci && (
-            <span className="text-muted-foreground text-[12px] tabular-nums">{pct.toFixed(0)}%</span>
+            <span className="text-muted-foreground text-xs tabular-nums">{pct.toFixed(0)}%</span>
           )}
         </div>
       </div>
@@ -1058,6 +1022,12 @@ function PlanChip({ item, canEdit, onEdit }: { item: any; canEdit?: boolean; onE
 
 // ═══════════════════════════════════════════════════════════════════════════
 const POR_PAGINA = 50
+
+/** Estado de la partida → tono del Badge (solo estados reales llevan color) */
+const VARIANTE_PLAN: Record<string, 'neutral' | 'info' | 'success' | 'warning' | 'danger'> = {
+  programado: 'neutral', en_curso: 'info', por_validar: 'info', ejecutado: 'success',
+  suspendido: 'danger', reprogramado: 'warning', cancelado: 'neutral',
+}
 
 function ListView({
   rows, pagina, onPagina, canEdit, onEdit, onDelete, onValidar,
@@ -1088,22 +1058,22 @@ function ListView({
                 <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: r.activity_color }} />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold leading-snug">{r.activity_name}</p>
-                  <p className="text-muted-foreground text-[12px]">{fmtDate(r.scheduled_on)} · {r.crew_name ? r.crew_name.replace(/^Cuadrilla /, '') : 'Sin asignar'}</p>
+                  <p className="text-muted-foreground text-xs">{fmtDate(r.scheduled_on)} · {r.crew_name ? r.crew_name.replace(/^Cuadrilla /, '') : 'Sin asignar'}</p>
                 </div>
-                <Badge className={cn('shrink-0', st.className)}>
-                  {r.status === 'suspendido' && <Zap className="size-3" />}
+                <Badge variant={VARIANTE_PLAN[r.status] ?? 'neutral'} className={cn('shrink-0', r.status === 'cancelado' && 'line-through')}>
+                  {r.status === 'suspendido' && <Zap />}
                   {st.label}
                 </Badge>
               </div>
-              <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-[12px]">
+              <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
                 <span>{r.section_name}</span>
-                <Progresiva from={r.prog_start_m} to={r.prog_end_m} className="text-[12px]" />
+                <Progresiva from={r.prog_start_m} to={r.prog_end_m} className="text-xs" />
                 <span>{r.lado ? 'Lado ' + codigoDeLado(r.lado) : 'Lado sin indicar'}</span>
-                {r.pci_code && <span>· {r.pci_code}</span>}
+                {r.pci_code && <span className="font-mono">· {r.pci_code}</span>}
               </p>
-              {r.impedimento && <p className="text-observado text-[12px]">{r.impedimento}</p>}
+              {r.impedimento && <p className="text-observado-ink text-xs">{r.impedimento}</p>}
               <div className="flex items-center gap-3">
-                <span className="shrink-0 text-[12.5px] tabular-nums">Meta {fmtMetrado(r.target_qty)} <span className="text-muted-foreground">{r.unit_symbol}</span></span>
+                <span className="shrink-0 text-xs tabular-nums">Meta {fmtMetrado(r.target_qty)} <span className="text-muted-foreground">{r.unit_symbol}</span></span>
                 <ProgressBar value={Number(r.progress_pct ?? 0)} showValue className="min-w-0 flex-1" />
               </div>
               {canEdit && (
@@ -1123,40 +1093,40 @@ function ListView({
         })}
       </ul>
       <div className="hidden overflow-x-auto lg:block">
-        <table className="w-full text-[13px]">
-          <thead className="bg-muted/40">
-            <tr className="text-muted-foreground text-[12px] tracking-wide uppercase">
+        <Table className="text-[13px]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
               {['Fecha', 'Actividad', 'Tramo / progresiva', 'Cuadrilla', 'Meta', 'Avance', 'Estado', ''].map((h) => (
-                <th key={h} className="px-3 py-2.5 text-left font-semibold whitespace-nowrap">{h}</th>
+                <TableHead key={h} className={cn(h === 'Meta' && 'text-right')}>{h}</TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {visibles.map((r) => {
               const st = PLAN_ITEM_STATUS[r.status as keyof typeof PLAN_ITEM_STATUS]
               return (
-                <tr key={r.id} className="hover:bg-secondary/40 transition-colors">
-                  <td className="px-3 py-2.5 whitespace-nowrap tabular-nums">{fmtDate(r.scheduled_on)}</td>
-                  <td className="px-3 py-2.5">
+                <TableRow key={r.id}>
+                  <TableCell className="whitespace-nowrap tabular-nums">{fmtDate(r.scheduled_on)}</TableCell>
+                  <TableCell>
                     <span className="flex items-center gap-2">
                       <span className="size-2 shrink-0 rounded-full" style={{ background: r.activity_color }} />
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{r.activity_name}</span>
-                        <span className="text-muted-foreground block text-[12px]">{r.activity_category}</span>
+                        <span className="text-muted-foreground block text-xs">{r.activity_category}</span>
                       </span>
                     </span>
-                  </td>
-                  <td className="px-3 py-2.5">
+                  </TableCell>
+                  <TableCell>
                     <span className="block">{r.section_name}</span>
-                    <Progresiva from={r.prog_start_m} to={r.prog_end_m} className="text-[12px] text-muted-foreground" />
-                    <span className="text-muted-foreground flex items-center gap-1 text-[12px]">
+                    <Progresiva from={r.prog_start_m} to={r.prog_end_m} className="text-xs text-muted-foreground" />
+                    <span className="text-muted-foreground flex items-center gap-1 text-xs">
                       {r.lado ? 'Lado ' + codigoDeLado(r.lado) : 'Lado sin indicar'}
                       {r.foto_referencia_path && (
                         <Tip label="Tiene foto referencial"><ImageIcon className="size-3" /></Tip>
                       )}
                     </span>
-                  </td>
-                  <td className="px-3 py-2.5 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
                     {r.crew_name ? (
                       <span className="flex items-center gap-1.5">
                         <span className="size-2 rounded-full" style={{ background: r.crew_color }} />
@@ -1165,30 +1135,30 @@ function ListView({
                     ) : (
                       <span className="text-muted-foreground">Sin asignar</span>
                     )}
-                  </td>
-                  <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums whitespace-nowrap">
                     {fmtMetrado(r.target_qty)} <span className="text-muted-foreground">{r.unit_symbol}</span>
-                  </td>
-                  <td className="w-32 px-3 py-2.5">
+                  </TableCell>
+                  <TableCell className="w-32">
                     <ProgressBar value={Number(r.progress_pct ?? 0)} showValue />
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <Badge className={st.className}>
-                      {r.status === 'suspendido' && <Zap className="size-2.5" />}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={VARIANTE_PLAN[r.status] ?? 'neutral'} className={cn(r.status === 'cancelado' && 'line-through')}>
+                      {r.status === 'suspendido' && <Zap />}
                       {st.label}
                     </Badge>
                     {r.pci_code && (
-                      <span className="text-muted-foreground mt-0.5 block text-[12px]">{r.pci_code}</span>
+                      <span className="text-muted-foreground mt-0.5 block font-mono text-xs">{r.pci_code}</span>
                     )}
                     {/* Una partida observada sin decir por qué obliga a
                         llamar por radio para enterarse */}
                     {r.impedimento && (
-                      <span className="text-muted-foreground mt-0.5 block max-w-[220px] truncate text-[12px]" title={r.impedimento}>
+                      <span className="text-muted-foreground mt-0.5 block max-w-[220px] truncate text-xs" title={r.impedimento}>
                         {r.impedimento}
                       </span>
                     )}
-                  </td>
-                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="text-right whitespace-nowrap">
                     {canEdit && (
                       <span className="flex justify-end gap-1">
                         {/* Solo aparece cuando la cuadrilla ya cerró: validar
@@ -1219,17 +1189,17 @@ function ListView({
                         </Tip>
                       </span>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {paginas > 1 && (
         <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-2.5">
-          <span className="text-muted-foreground text-[12px] tabular-nums">
+          <span className="text-muted-foreground text-xs tabular-nums">
             {actual * POR_PAGINA + 1}–{actual * POR_PAGINA + visibles.length} de {rows.length} partidas
           </span>
           <span className="flex items-center gap-1">
@@ -1242,7 +1212,7 @@ function ListView({
               <ChevronLeft className="size-3.5" />
               Anterior
             </Button>
-            <span className="text-muted-foreground px-2 text-[12px] tabular-nums">
+            <span className="text-muted-foreground px-2 text-xs tabular-nums">
               {actual + 1} / {paginas}
             </span>
             <Button
@@ -1295,17 +1265,17 @@ function CalendarView({
             <div key={iso} className="flex min-w-0 flex-col">
               <div
                 className={cn(
-                  'rounded-t-lg px-2 py-2 text-center',
-                  esHoy ? 'bg-primary/10 ring-1 ring-primary/30' : 'bg-muted/40'
+                  'rounded-t-md border px-2 py-2 text-center',
+                  esHoy ? 'border-info-border bg-info-bg' : 'border-border bg-surface-subtle'
                 )}
               >
-                <div className={cn('text-[12.5px] font-semibold uppercase', esHoy && 'text-primary')}>
+                <div className={cn('text-[13px] font-semibold', esHoy && 'text-primary')}>
                   {DIAS[d.getDay() === 0 ? 6 : d.getDay() - 1].slice(0, 3)}
                 </div>
-                <div className={cn('text-muted-foreground text-[12px] tabular-nums', esHoy && 'text-primary font-semibold')}>
+                <div className={cn('text-muted-foreground text-xs tabular-nums', esHoy && 'text-primary font-semibold')}>
                   {d.getDate()}/{String(d.getMonth() + 1).padStart(2, '0')}
                 </div>
-                <div className="text-muted-foreground mt-1 text-[12px] leading-tight tabular-nums">
+                <div className="text-muted-foreground mt-1 text-xs leading-tight tabular-nums">
                   {delDia.length === 0
                     ? 'Sin partidas'
                     : `${delDia.length} ${delDia.length === 1 ? 'partida' : 'partidas'}` +
@@ -1313,7 +1283,7 @@ function CalendarView({
                 </div>
               </div>
 
-              <div className="min-h-[220px] flex-1 space-y-1.5 rounded-b-lg bg-muted/25 p-1.5">
+              <div className="bg-surface-subtle min-h-[220px] flex-1 space-y-1.5 rounded-b-md p-1.5">
                 {delDia.map((r) => (
                   <PlanChip key={r.id} item={r} canEdit={canEdit} onEdit={onEdit} />
                 ))}
@@ -1349,14 +1319,14 @@ function AvanceDiario({ itemId, unidad, meta }: { itemId: string; unidad?: strin
   return (
     <div className="text-foreground">
       {/* Ronda 7 (R7-MR-04): la meta con su precisión (0,65 m³, no 0,7) */}
-      <p className="mb-1 text-[12px] font-semibold">Avance diario · meta {fmtMetrado(meta)}{u}</p>
+      <p className="mb-1 text-xs font-semibold">Avance diario · meta {fmtMetrado(meta)}{u}</p>
       {!filas.length ? (
-        <p className="text-[12px]">Todavía sin avance registrado.</p>
+        <p className="text-xs">Todavía sin avance registrado.</p>
       ) : (
         <>
         {/* Ronda 7 (R7-MR-03): registrado (cualquier estado del parte) y validado, por separado */}
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[420px] text-[12px] tabular-nums [&_td]:px-1 [&_th]:px-1 [&_th]:whitespace-nowrap">
+        <table className="w-full min-w-[420px] text-xs tabular-nums [&_td]:px-1 [&_th]:px-1 [&_th]:whitespace-nowrap">
           <thead className="text-muted-foreground">
             <tr><th className="text-left font-medium">Día</th><th className="text-right font-medium">Registrado</th><th className="text-left font-medium">Estado</th><th className="text-right font-medium">Validado acum.</th><th className="text-right font-medium">Saldo registrado</th><th className="text-right font-medium">% validado</th></tr>
           </thead>
@@ -1378,9 +1348,40 @@ function AvanceDiario({ itemId, unidad, meta }: { itemId: string; unidad?: strin
           </tbody>
         </table>
         </div>
-        <p className="text-muted-foreground mt-1 text-[12px]">Registrado incluye borradores y partes por validar; el % cuenta solo lo validado. Acumulado registrado: {fmtMetrado(Number(filas[filas.length - 1].acumulado))}{u}.</p>
+        <p className="text-muted-foreground mt-1 text-xs">Registrado incluye borradores y partes por validar; el % cuenta solo lo validado. Acumulado registrado: {fmtMetrado(Number(filas[filas.length - 1].acumulado))}{u}.</p>
         </>
       )}
     </div>
+  )
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+/** «Más acciones»: las acciones secundarias de la cabecera en un menú */
+function MasAcciones({ opciones }: {
+  opciones: { t: string; icono?: React.ComponentType<{ className?: string }>; href?: string; onClick?: () => void; disabled?: boolean }[]
+}) {
+  return (
+    <Menu.Root>
+      <Menu.Trigger asChild>
+        <Button variant="outline">
+          Más acciones
+          <ChevronDown className="size-4" />
+        </Button>
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content align="end" sideOffset={4} className="bg-popover text-popover-foreground shadow-overlay border-border z-50 min-w-52 rounded-md border p-1 text-sm">
+          {opciones.map((o) => {
+            const I = o.icono
+            const contenido = <>{I && <I className="text-muted-foreground size-4" />}{o.t}</>
+            return (
+              <Menu.Item key={o.t} asChild={!!o.href && !o.disabled} disabled={o.disabled} onSelect={o.onClick}
+                className="data-[highlighted]:bg-surface-subtle flex min-h-9 cursor-pointer items-center gap-2 rounded-sm px-2.5 outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 max-lg:min-h-11">
+                {o.href && !o.disabled ? <Link href={o.href}>{contenido}</Link> : <span className="flex items-center gap-2">{contenido}</span>}
+              </Menu.Item>
+            )
+          })}
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
   )
 }

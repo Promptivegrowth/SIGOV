@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { ServiconMark } from '@/components/shared/logo'
 
 /**
  * El isotipo en movimiento.
@@ -74,24 +75,25 @@ export function PantallaDeCarga({
     <div
       className={cn(
         'sigov-pantalla-carga fixed inset-0 z-[100] flex flex-col items-center justify-center gap-7',
-        'bg-[oklch(0.245_0.080_256)] text-white',
+        'bg-brand-deep text-white',
         className
       )}
     >
-      <LogoEnMovimiento size={112} />
+      {/* Sobrio (DESIGN.md): isotipo quieto en placa blanca, «SIGOV» con la V lima y la barra indeterminada */}
+      <span className="grid size-14 place-items-center rounded-sm bg-white">
+        <ServiconMark size={38} />
+      </span>
 
-      <div className="flex flex-col items-center gap-2.5">
-        <p className="text-[26px] font-bold leading-none tracking-tight">
-          SIGO<span className="text-[oklch(0.72_0.19_140)]">V</span>
+      <div className="flex flex-col items-center gap-1">
+        <p className="font-marca text-[28px] leading-8 font-bold text-white">
+          SIGO<span className="text-brand-lima">V</span>
         </p>
-        <p className="text-[12px] font-medium tracking-[0.18em] text-white/55 uppercase">
-          Gestión Operativa Vial
-        </p>
+        <p className="text-[13px] font-medium text-white/75">Gestión operativa vial</p>
       </div>
 
       <div className="flex flex-col items-center gap-3">
-        <span className="sigov-barra h-[3px] w-40 overflow-hidden rounded-full bg-white/12" />
-        <p className="text-[12.5px] text-white/60">{mensaje}</p>
+        <span className="sigov-barra block h-[3px] w-44 overflow-hidden rounded-[2px] bg-white/15" />
+        <p className="text-xs text-white/75">{mensaje}</p>
       </div>
     </div>
   )
@@ -108,7 +110,7 @@ export function CargandoEnLinea({
   return (
     <div className={cn('flex flex-col items-center justify-center gap-3 py-12', className)}>
       <LogoEnMovimiento size={56} />
-      {mensaje && <p className="text-muted-foreground text-[12.5px]">{mensaje}</p>}
+      {mensaje && <p className="text-muted-foreground text-xs">{mensaje}</p>}
     </div>
   )
 }

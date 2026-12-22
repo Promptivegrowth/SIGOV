@@ -69,7 +69,7 @@ export function FormularioPlazos({ valor, cambiar, plazos, pideMotivo, archivoOf
       <div className="grid gap-2 sm:grid-cols-2">
         {([['oficiales', 'Fechas oficiales directas'], ['calculo', 'Calcular vencimientos']] as const).map(([k, t]) => (
           <label key={k} className={cn('flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-[13px]',
-            valor.modo === k ? 'border-primary bg-primary/[0.06] font-semibold' : 'border-border')}>
+            valor.modo === k ? 'border-primary bg-info-bg font-semibold' : 'border-border')}>
             <input type="radio" name="modo-plazos" checked={valor.modo === k} onChange={() => fijar({ modo: k })} className="size-4" />
             {t}
           </label>
@@ -77,10 +77,10 @@ export function FormularioPlazos({ valor, cambiar, plazos, pideMotivo, archivoOf
       </div>
       {valor.modo === 'oficiales' ? (
         <>
-          <p className="bg-info/[0.08] text-info flex items-center gap-2 rounded-md px-3 py-2 text-[12.5px]">
+          <p className="bg-info-bg text-info-ink flex items-center gap-2 rounded-md px-3 py-2 text-[13px]">
             <Info className="size-4 shrink-0" />No se requiere fecha base ni regla para fechas oficiales confirmadas.
           </p>
-          <label className={cn('flex items-center gap-2.5 rounded-md px-3 py-2 text-[13px]', valor.contrastado ? 'bg-success/10' : 'bg-secondary')}>
+          <label className={cn('flex items-center gap-2.5 rounded-md px-3 py-2 text-[13px]', valor.contrastado ? 'bg-success-bg' : 'bg-surface-subtle')}>
             <input type="checkbox" checked={valor.contrastado} onChange={(e) => fijar({ contrastado: e.target.checked })} className="size-4" />
             He contrastado las fechas con el oficio.
           </label>
@@ -89,18 +89,18 @@ export function FormularioPlazos({ valor, cambiar, plazos, pideMotivo, archivoOf
         </>
       ) : (
         <div className="flex flex-wrap items-end gap-3">
-          <label className="text-[12px]"><span className="text-muted-foreground block">Fecha base *</span>
+          <label className="text-xs"><span className="text-muted-foreground block">Fecha base *</span>
             <Input type="date" value={valor.fechaBase} onChange={(e) => fijar({ fechaBase: e.target.value })} className="h-9" /></label>
-          <p className="text-muted-foreground flex-1 text-[12px]">Regla: vence la fecha base + N días del plazo (el día 1 es el siguiente a la fecha base).</p>
+          <p className="text-muted-foreground flex-1 text-xs">Regla: vence la fecha base + N días del plazo (el día 1 es el siguiente a la fecha base).</p>
         </div>
       )}
 
       <div className="overflow-hidden rounded-lg border border-border">
-        <p className="bg-secondary/60 flex items-center gap-2 px-3 py-2 text-[12.5px] font-semibold">
+        <p className="bg-surface-subtle flex items-center gap-2 px-3 py-2 text-[13px] font-semibold">
           <FileText className="size-3.5" />{valor.modo === 'oficiales' ? 'Fechas del oficio' : 'Vencimientos calculados'}
         </p>
-        <table className="w-full text-[12.5px]">
-          <thead className="text-muted-foreground text-[11.5px]"><tr>
+        <table className="w-full text-[13px]">
+          <thead className="text-muted-foreground text-xs"><tr>
             <th className="px-3 py-1.5 text-left font-medium">Plazo</th><th className="text-center font-medium">Ítems</th>
             <th className="px-3 text-center font-medium">Vencimiento</th>
           </tr></thead>
@@ -118,14 +118,14 @@ export function FormularioPlazos({ valor, cambiar, plazos, pideMotivo, archivoOf
                 </td>
               </tr>
             ))}
-            <tr className="bg-primary/[0.06] border-t border-border font-bold">
+            <tr className="bg-surface-subtle border-t border-border font-semibold">
               <td className="px-3 py-1.5">Total</td><td className="text-center tabular-nums">{fmtNumber(total)}</td><td />
             </tr>
           </tbody>
         </table>
       </div>
       {pideMotivo && (
-        <label className="block space-y-1 text-[12px]">
+        <label className="block space-y-1 text-xs">
           <span className="font-medium">Motivo del cambio *</span>
           <Textarea rows={2} maxLength={250} value={valor.motivo} onChange={(e) => fijar({ motivo: e.target.value })}
             placeholder="Ej.: oficio corregido por COVINCA" />
@@ -189,46 +189,46 @@ export function PlazosDelPci({ pciId, editable, alGuardar }: { pciId: string; ed
     <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
         <div>
-          <CardTitle className="flex items-center gap-2 text-[14px]"><CalendarClock className="size-4" />Plazos del PCI
+          <CardTitle className="flex items-center gap-2 text-sm"><CalendarClock className="size-4" />Plazos del PCI
             <Badge variant="info">v{d.version}</Badge>
             <Badge variant="outline">{d.modo === 'oficiales' ? 'Fechas oficiales directas' : 'Calculados'}</Badge>
           </CardTitle>
-          <CardDescription className="text-[12px]">
+          <CardDescription className="text-xs">
             {d.modo === 'oficiales'
               ? `Fechas del oficio${d.contrastado_at ? ` · contrastadas el ${fmtDate(d.contrastado_at)}` : ''}.`
               : `Fecha base ${fmtDate(d.fecha_base)} + N días.`}
           </CardDescription>
         </div>
-        <div className="bg-secondary inline-flex rounded-lg p-1">
+        <div className="bg-surface-subtle border-border inline-flex gap-0.5 rounded-md border p-0.5">
           {([['vigente', 'Vigente'], ['historial', `Historial (${(d.versiones ?? []).length})`]] as const).map(([k, t]) => (
-            <button key={k} onClick={() => setVista(k)} className={cn('rounded-md px-3 py-1 text-[12.5px] font-semibold',
-              vista === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}>{t}</button>
+            <button key={k} onClick={() => setVista(k)} className={cn('rounded-sm border px-3 py-1 text-[13px] font-medium',
+              vista === k ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary border-transparent')}>{t}</button>
           ))}
-          {editable && <button onClick={editar} className={cn('rounded-md px-3 py-1 text-[12.5px] font-semibold',
-            vista === 'editar' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}>Cambiar plazos</button>}
+          {editable && <button onClick={editar} className={cn('rounded-sm border px-3 py-1 text-[13px] font-medium',
+            vista === 'editar' ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary border-transparent')}>Cambiar plazos</button>}
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
         {vista === 'vigente' && (
           <div className="flex flex-wrap gap-2">
             {plazos.map((p) => (
-              <div key={p.plazo} className="rounded-lg border border-border px-3 py-2 text-[12.5px]">
+              <div key={p.plazo} className="rounded-lg border border-border px-3 py-2 text-[13px]">
                 <p className="font-semibold">{etiquetaPlazo(p.plazo)} · {fmtNumber(p.items)} ítems</p>
                 <p className="text-muted-foreground">Vence {fmtDate(p.vencimiento)}{(p.fechas_distintas ?? 1) > 1 ? ' (la más frecuente)' : ''}</p>
-                {!!p.vencidos && <p className="text-destructive text-[11.5px]">{fmtNumber(p.vencidos)} abiertos ya vencidos</p>}
-                {p.difiere && <p className="text-warning text-[11.5px]" title="La fecha guardada en los ítems es la que usan todos los roles y la app">La regla daría {fmtDate(p.regla)}; contrasta con el oficio</p>}
+                {!!p.vencidos && <p className="text-destructive text-xs">{fmtNumber(p.vencidos)} abiertos ya vencidos</p>}
+                {p.difiere && <p className="text-warning-ink text-xs" title="La fecha guardada en los ítems es la que usan todos los roles y la app">La regla daría {fmtDate(p.regla)}; contrasta con el oficio</p>}
               </div>
             ))}
-            {!plazos.length && <p className="text-muted-foreground text-[12.5px]">El PCI aún no tiene ítems.</p>}
+            {!plazos.length && <p className="text-muted-foreground text-[13px]">El PCI aún no tiene ítems.</p>}
           </div>
         )}
         {vista === 'editar' && valor && (
           <>
             <FormularioPlazos valor={valor} cambiar={setValor} plazos={plazos} pideMotivo={d.version >= 1} pciCodigo={d.codigo} />
-            <p className="text-warning flex items-center gap-2 text-[12px]"><TriangleAlert className="size-3.5" />
+            <p className="text-warning-ink flex items-center gap-2 text-xs"><TriangleAlert className="size-3.5" />
               Solo se recalculan los ítems abiertos; lo atendido conserva su vencimiento. Queda como versión v{d.version + 1}.</p>
             <div className="flex items-center justify-end gap-2">
-              {falta && <span className="text-muted-foreground text-[12px]">{falta}</span>}
+              {falta && <span className="text-muted-foreground text-xs">{falta}</span>}
               <Button variant="outline" onClick={() => setVista('vigente')}>Cancelar</Button>
               <Button onClick={guardar} loading={guardando} disabled={!!falta}><CheckCircle2 className="size-4" />Guardar versión v{d.version + 1}</Button>
             </div>
@@ -237,7 +237,7 @@ export function PlazosDelPci({ pciId, editable, alGuardar }: { pciId: string; ed
         {vista === 'historial' && (
           <ul className="space-y-2">
             {(d.versiones as any[]).map((v) => (
-              <li key={v.version} className="rounded-lg border border-border px-3 py-2 text-[12.5px]">
+              <li key={v.version} className="rounded-lg border border-border px-3 py-2 text-[13px]">
                 <p className="flex flex-wrap items-center gap-2"><History className="text-muted-foreground size-3.5" />
                   <strong>v{v.version}</strong>
                   <Badge variant="outline">{v.modo === 'oficiales' ? 'Fechas oficiales' : `Cálculo desde ${fmtDate(v.fecha_base)}`}</Badge>
@@ -319,7 +319,7 @@ function LectorDeOficio({ archivoOficio, pciCodigo, plazos, alLeer, alLeerArchiv
   }
   const faltan = leido && !leido.bloqueado ? plazos.filter((p) => !leido.fechas[String(p.plazo)]) : []
   return (
-    <div className="space-y-2 rounded-lg border border-dashed border-border p-3 text-[12.5px]">
+    <div className="space-y-2 rounded-lg border border-dashed border-border p-3 text-[13px]">
       <p className="font-semibold">Leer las fechas del oficio{pciCodigo ? <span className="text-muted-foreground font-normal"> · destino {pciCodigo}</span> : null}</p>
       <div className="flex flex-wrap gap-2">
         {archivoOficio && <Button size="sm" variant="outline" loading={leyendo} onClick={() => void leerArchivo(archivoOficio)}><FileText className="size-3.5" />Del oficio adjunto ({archivoOficio.name})</Button>}
@@ -335,23 +335,23 @@ function LectorDeOficio({ archivoOficio, pciCodigo, plazos, alLeer, alLeerArchiv
         </div>
       )}
       {sinTexto && (
-        <div role="alert" className="bg-warning/10 text-warning space-y-0.5 rounded-md px-3 py-2">
+        <div role="alert" className="bg-warning-bg text-warning-ink space-y-0.5 rounded-md px-3 py-2">
           <p className="flex items-center gap-1.5 font-semibold"><TriangleAlert className="size-3.5" />{sinTexto} no tiene texto legible (parece escaneado).</p>
           <p className="text-foreground">No se asumió ninguna fecha. Escribe cada vencimiento tal como figura en el oficio y marca «He contrastado»: el historial lo registrará como <strong>ingreso manual</strong>.</p>
         </div>
       )}
       {leido?.bloqueado && (
-        <div role="alert" className="bg-destructive/10 text-destructive space-y-1 rounded-md px-3 py-2">
+        <div role="alert" className="bg-danger-bg text-danger-ink space-y-1 rounded-md px-3 py-2">
           <p className="flex items-center gap-1.5 font-semibold"><TriangleAlert className="size-3.5" />Oficio de otro PCI: no se aplicaron las fechas.</p>
           <p className="text-foreground">El oficio ({leido.origen}) es del <strong>PCI N° {leido.pciLeido!.padStart(3, '0')}</strong>; el PCI abierto es <strong>{pciCodigo}</strong> (N° {delPci!.padStart(3, '0')}). Las fechas vigentes no cambiaron. Sube el oficio del {pciCodigo} o, si el número del destino está mal, corrígelo antes de leer.</p>
         </div>
       )}
       {leido && !leido.bloqueado && (
         <div className="space-y-1">
-          <p className="text-success flex items-center gap-1.5"><CheckCircle2 className="size-3.5" />Leído de {leido.origen}{leido.pciLeido ? ` · PCI N° ${leido.pciLeido.padStart(3, '0')}` : ''}{pciCodigo && leido.pciLeido ? ` = ${pciCodigo}` : ''}:</p>
+          <p className="text-success-ink flex items-center gap-1.5"><CheckCircle2 className="size-3.5" />Leído de {leido.origen}{leido.pciLeido ? ` · PCI N° ${leido.pciLeido.padStart(3, '0')}` : ''}{pciCodigo && leido.pciLeido ? ` = ${pciCodigo}` : ''}:</p>
           <ul className="text-muted-foreground ml-5 list-disc">{leido.lineas.map((l) => <li key={l.plazo}>{etiquetaPlazo(l.plazo)} → {new Date(l.fecha + 'T12:00:00').toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</li>)}</ul>
-          {!leido.pciLeido && <p className="text-warning flex items-center gap-1.5"><TriangleAlert className="size-3.5" />El oficio no indica el número de PCI: confirma que corresponde al {pciCodigo ?? 'PCI destino'} antes de marcar «He contrastado».</p>}
-          {faltan.length > 0 && <p className="text-warning flex items-center gap-1.5"><TriangleAlert className="size-3.5" />El oficio no trae fecha para {faltan.map((p) => etiquetaPlazo(p.plazo)).join(', ')}: complétala a mano.</p>}
+          {!leido.pciLeido && <p className="text-warning-ink flex items-center gap-1.5"><TriangleAlert className="size-3.5" />El oficio no indica el número de PCI: confirma que corresponde al {pciCodigo ?? 'PCI destino'} antes de marcar «He contrastado».</p>}
+          {faltan.length > 0 && <p className="text-warning-ink flex items-center gap-1.5"><TriangleAlert className="size-3.5" />El oficio no trae fecha para {faltan.map((p) => etiquetaPlazo(p.plazo)).join(', ')}: complétala a mano.</p>}
         </div>
       )}
     </div>

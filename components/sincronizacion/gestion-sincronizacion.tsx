@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { Kpi } from '@/components/gestion/gestion-nav'
+import { StatStrip } from '@/components/shared/stat-card'
 import { cn, fmtDateTime, fmtNumber, fmtProgresiva } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { toast } from 'sonner'
@@ -27,11 +28,11 @@ import { toast } from 'sonner'
  * Supervisor: sus cuadrillas; Residente y Administrador: el contrato.
  */
 const ESTADO: Record<string, { t: string; c: string; i: any }> = {
-  confirmado: { t: 'Confirmado', c: 'bg-success/12 text-success', i: CheckCircle2 },
-  en_cola: { t: 'En cola', c: 'bg-warning/15 text-warning', i: Clock },
-  error: { t: 'Error', c: 'bg-destructive/10 text-destructive', i: XCircle },
-  conflicto: { t: 'Conflicto', c: 'bg-warning/15 text-warning', i: AlertTriangle },
-  sin_conexion: { t: 'Sin conexión', c: 'bg-secondary text-muted-foreground', i: WifiOff },
+  confirmado: { t: 'Confirmado', c: 'border-success-border bg-success-bg text-success-ink', i: CheckCircle2 },
+  en_cola: { t: 'En cola', c: 'border-warning-border bg-warning-bg text-warning-ink', i: Clock },
+  error: { t: 'Error', c: 'border-danger-border bg-danger-bg text-danger-ink', i: XCircle },
+  conflicto: { t: 'Conflicto', c: 'border-warning-border bg-warning-bg text-warning-ink', i: AlertTriangle },
+  sin_conexion: { t: 'Sin conexión', c: 'border-neutral-border bg-neutral-bg text-neutral-ink', i: WifiOff },
 }
 const CAMPO: Record<string, string> = {
   quantity: 'Metrado', prog_start_m: 'Progresiva inicial', prog_end_m: 'Progresiva final', side: 'Lado', section_id: 'Tramo',
@@ -100,24 +101,24 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
   return (
     <>
       <PageHeader title={titulo} description={`${quien} · Monitoreo, confirmación y resolución de registros de campo`}
-        actions={<span className="text-muted-foreground text-[12px]">Actualizado: {hora(d?.actualizado)}</span>} />
+        actions={<span className="text-muted-foreground text-xs">Actualizado: {hora(d?.actualizado)}</span>} />
       <PageBody className="space-y-4">
-        <div className="bg-secondary no-scrollbar flex gap-1 overflow-x-auto rounded-lg p-1 lg:flex-wrap">
+        <div role="tablist" className="no-scrollbar flex gap-4 overflow-x-auto border-b border-border lg:flex-wrap">
           {([['dispositivos', 'Dispositivos', Laptop], ['sincronizaciones', 'Sincronizaciones', Layers], ['registros', 'Registros', FileText], ['configuracion', 'Configuración', Settings]] as const).map(([k, t, I]) => (
-            <button key={k} onClick={() => setPestana(k)} className={cn('flex shrink-0 items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap max-lg:min-h-11',
-              pestana === k ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
-              <I className="size-3.5" />{t}{k === 'registros' && conflictos.filter((c) => c.estado === 'abierto').length > 0 && <span className="bg-warning ml-1 rounded-full px-1.5 text-[10.5px] text-white">{conflictos.filter((c) => c.estado === 'abierto').length}</span>}
+            <button key={k} onClick={() => setPestana(k)} role="tab" aria-selected={pestana === k} className={cn('-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 max-lg:min-h-11 lg:min-h-10',
+              pestana === k ? 'border-primary text-primary font-semibold' : 'border-transparent text-text-secondary font-medium hover:text-foreground')}>
+              {t}{k === 'registros' && conflictos.filter((c) => c.estado === 'abierto').length > 0 && <span className="bg-primary text-primary-foreground ml-1 rounded-sm px-1.5 text-xs font-semibold tabular-nums">{conflictos.filter((c) => c.estado === 'abierto').length}</span>}
             </button>
           ))}
         </div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatStrip movil={2}>
           <Kpi icono={CheckCircle2} valor={fmtNumber(r.confirmados ?? 0)} etiqueta="Confirmados" tono="verde" />
           <Kpi icono={Clock} valor={fmtNumber(r.en_cola ?? 0)} etiqueta="En cola" tono="ambar" />
           <Kpi icono={XCircle} valor={fmtNumber(r.error ?? 0)} etiqueta="Error" tono="rojo" />
           <Kpi icono={AlertTriangle} valor={fmtNumber(r.conflicto ?? 0)} etiqueta="Conflicto" tono="ambar" />
-        </div>
+        </StatStrip>
         {(r.sin_conexion ?? 0) > 0 && (
-          <p className="text-muted-foreground flex items-center gap-2 text-[12.5px]"><WifiOff className="size-4" />{r.sin_conexion} {r.sin_conexion === 1 ? 'equipo' : 'equipos'} sin conexión hace más de 24 horas. Desconectado no equivale a error: puede tener registros locales pendientes.</p>
+          <p className="text-muted-foreground flex items-center gap-2 text-xs"><WifiOff className="size-4" />{r.sin_conexion} {r.sin_conexion === 1 ? 'equipo' : 'equipos'} sin conexión hace más de 24 horas. Desconectado no equivale a error: puede tener registros locales pendientes.</p>
         )}
 
         {pestana === 'dispositivos' && (
@@ -133,7 +134,7 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative min-w-0 flex-1 basis-full sm:min-w-64 sm:basis-auto"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                   <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar registro por usuario, PCI, cuadrilla o módulo..." className="pl-9" /></div>
-                {sel.size > 0 && <span className="bg-secondary rounded-full px-2.5 py-1 text-[12px]">Seleccionados: {sel.size}</span>}
+                {sel.size > 0 && <span className="bg-surface-subtle rounded-sm border border-border px-2 py-0.5 text-xs">Seleccionados: {sel.size}</span>}
                 <Button onClick={() => reintentar(todos.filter((x) => sel.has(clave(x))))} disabled={!sel.size}><RefreshCw className="size-4" />Reintentar seleccionados</Button>
                 <Button variant="outline" disabled={sel.size !== 1} onClick={() => setAbierto([...sel][0])}><Eye className="size-4" />Ver detalle</Button>
               </div>
@@ -159,18 +160,18 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
                                   <p className="truncate font-semibold">{x.nombre}</p>
-                                  <p className="text-muted-foreground truncate text-[12.5px]">{x.crew_code ? `Cuadrilla ${x.crew_code}` : x.usuario}</p>
+                                  <p className="text-muted-foreground truncate text-xs">{x.crew_code ? `Cuadrilla ${x.crew_code}` : x.usuario}</p>
                                 </div>
-                                <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap', e.c)}>● {e.t}</span>
+                                <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap', e.c)}><span aria-hidden className="size-1.5 rounded-full bg-current" />{e.t}</span>
                               </div>
-                              <p className="text-muted-foreground mt-1 flex items-center gap-1.5 truncate text-[12.5px]">
+                              <p className="text-muted-foreground mt-1 flex items-center gap-1.5 truncate text-xs">
                                 {x.plataforma === 'web' ? <Monitor className="size-3.5 shrink-0" /> : <Smartphone className="size-3.5 shrink-0" />}
                                 {x.plataforma === 'web' ? 'Web' : 'Android'}{x.app_version ? ` v${x.app_version}` : ''} · {x.device_label ?? x.device_id}
                               </p>
-                              <p className="text-muted-foreground mt-0.5 text-[12.5px]">
+                              <p className="text-muted-foreground mt-0.5 text-xs">
                                 Contacto {hora(x.ultimo_contacto)} · {x.registros} reg. · {x.fotos} fotos
                               </p>
-                              {x.reintento_pendiente && <p className="text-info mt-0.5 text-[12px]">Reintento pedido</p>}
+                              {x.reintento_pendiente && <p className="text-info mt-0.5 text-xs">Reintento pedido</p>}
                             </div>
                             {/* Las dos acciones, a la derecha y de 44 px: no suman una fila más a cada equipo */}
                             <div className="flex shrink-0 flex-col gap-1">
@@ -182,8 +183,8 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
                       })}
                     </ul>
                     <div className="hidden overflow-x-auto md:block">
-                      <table className="w-full text-[12.5px]">
-                        <thead className="bg-secondary/50 text-left"><tr>
+                      <table className="w-full text-xs">
+                        <thead className="bg-surface-subtle text-text-secondary text-left text-xs"><tr>
                           <th className="w-9 px-3 py-2"><input type="checkbox" aria-label="Seleccionar todo" checked={filas.length > 0 && filas.every((x) => sel.has(clave(x)))}
                             onChange={(e) => setSel(e.target.checked ? new Set(filas.map(clave)) : new Set())} /></th>
                           <th className="px-3 py-2 font-semibold">Usuario</th><th className="px-3 py-2 font-semibold">Dispositivo</th>
@@ -196,21 +197,21 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
                             const e = ESTADO[x.estado] ?? ESTADO.confirmado
                             const k = clave(x)
                             return (
-                              <tr key={k} className={cn('hover:bg-secondary/30', (sel.has(k) || abierto === k) && 'bg-primary/5')}>
+                              <tr key={k} className={cn('hover:bg-surface-subtle', (sel.has(k) || abierto === k) && 'bg-primary/5')}>
                                 <td className="px-3 py-2"><input type="checkbox" aria-label="Seleccionar" checked={sel.has(k)} onChange={() => { const n = new Set(sel); n.has(k) ? n.delete(k) : n.add(k); setSel(n) }} /></td>
-                                <td className="px-3 py-2"><div className="flex items-center gap-2"><span className="bg-primary/10 text-primary grid size-8 shrink-0 place-items-center rounded-full text-[11px] font-bold">{iniciales(x.nombre)}</span>
-                                  <div><p className="font-semibold">{x.nombre}</p><p className="text-muted-foreground">{x.crew_code ? `Cuadrilla ${x.crew_code}` : x.usuario}</p></div></div></td>
+                                <td className="px-3 py-2"><div className="flex items-center gap-2"><span className="bg-primary/10 text-primary grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold">{iniciales(x.nombre)}</span>
+                                  <div className="min-w-40"><p className="font-semibold">{x.nombre}</p><p className="text-muted-foreground">{x.crew_code ? `Cuadrilla ${x.crew_code}` : x.usuario}</p></div></div></td>
                                 <td className="px-3 py-2"><p className="flex items-center gap-1.5">{x.plataforma === 'web' ? <Monitor className="size-3.5" /> : <Smartphone className="size-3.5" />}{x.plataforma === 'web' ? 'Web' : 'Android'}{x.app_version ? ` v${x.app_version}` : ''}</p>
                                   <p className="text-muted-foreground max-w-40 truncate">{x.device_label ?? x.device_id}</p></td>
                                 <td className="px-3 py-2 whitespace-nowrap">{hora(x.ultimo_contacto)}</td>
                                 <td className="px-3 py-2 whitespace-nowrap"><span className="flex items-center gap-1.5"><e.i className={cn('size-3.5', x.estado === 'confirmado' ? 'text-success' : x.estado === 'error' ? 'text-destructive' : x.estado === 'sin_conexion' ? 'text-muted-foreground' : 'text-warning')} />{hora(x.ultima_confirmacion)}</span></td>
                                 <td className="px-3 py-2 text-center tabular-nums">{x.registros}</td>
                                 <td className="px-3 py-2 text-center tabular-nums">{x.fotos}</td>
-                                <td className="px-3 py-2"><span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap', e.c)}>● {e.t}</span>
-                                  {x.reintento_pendiente && <p className="text-info mt-0.5 text-[11px]">Reintento pedido</p>}</td>
+                                <td className="px-3 py-2"><span className={cn('inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap', e.c)}><span aria-hidden className="size-1.5 rounded-full bg-current" />{e.t}</span>
+                                  {x.reintento_pendiente && <p className="text-info mt-0.5 text-xs">Reintento pedido</p>}</td>
                                 <td className="px-3 py-2"><div className="flex justify-center gap-1">
-                                  <button title="Ver detalle" onClick={() => setAbierto(abierto === k ? null : k)} className="hover:bg-secondary grid size-8 place-items-center rounded-md border border-border"><Eye className="size-4" /></button>
-                                  <button title="Reintentar" onClick={() => reintentar([x])} className="hover:bg-secondary grid size-8 place-items-center rounded-md border border-border"><RefreshCw className="size-4" /></button>
+                                  <button title="Ver detalle" onClick={() => setAbierto(abierto === k ? null : k)} className="hover:bg-surface-subtle grid size-8 place-items-center rounded-md border border-border"><Eye className="size-4" /></button>
+                                  <button title="Reintentar" onClick={() => reintentar([x])} className="hover:bg-surface-subtle grid size-8 place-items-center rounded-md border border-border"><RefreshCw className="size-4" /></button>
                                 </div></td>
                               </tr>
                             )
@@ -222,7 +223,7 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
                   )}
                 </CardContent>
               </Card>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span>Mostrando {fmtNumber(visibles.length)} de {fmtNumber(filas.length)} registros</span>
                 <span className="flex items-center gap-2">Filas por página:
                   <select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} className="bg-card rounded-md border border-border px-2 py-1 max-lg:min-h-11">{[10, 25, 50].map((n) => <option key={n}>{n}</option>)}</select>
@@ -238,11 +239,11 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
 
         {pestana === 'sincronizaciones' && (
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-[14px]">Sincronizaciones de los últimos 7 días</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="text-sm">Sincronizaciones de los últimos 7 días</CardTitle></CardHeader>
             <CardContent className="p-0">
               {(d?.sesiones ?? []).length === 0 ? <p className="text-muted-foreground px-4 pb-5 text-[13px]">Sin sincronizaciones registradas en la semana.</p> : (
-                <div className="overflow-x-auto"><table className="w-full text-[12.5px]">
-                  <thead className="bg-secondary/50 text-left"><tr><th className="px-3 py-2">Fecha y hora</th><th className="px-3 py-2">Usuario</th><th className="px-3 py-2">Dispositivo</th>
+                <div className="overflow-x-auto"><table className="w-full text-[13px]">
+                  <thead className="bg-surface-subtle text-text-secondary text-left text-xs"><tr><th className="px-3 py-2">Fecha y hora</th><th className="px-3 py-2">Usuario</th><th className="px-3 py-2">Dispositivo</th>
                     <th className="px-3 py-2 text-center">Enviados</th><th className="px-3 py-2 text-center">Recibidos</th><th className="px-3 py-2 text-center">Fallidos</th><th className="px-3 py-2">Resultado</th></tr></thead>
                   <tbody className="divide-y divide-border">
                     {(d?.sesiones ?? []).slice(0, 150).map((s: any, i: number) => {
@@ -250,7 +251,7 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
                       return (
                         <tr key={i}><td className="px-3 py-2 whitespace-nowrap">{hora(s.at)}</td><td className="px-3 py-2">{eq?.nombre ?? '—'}</td><td className="px-3 py-2">{eq?.device_label ?? s.device_id}</td>
                           <td className="px-3 py-2 text-center">{s.enviados}</td><td className="px-3 py-2 text-center">{s.recibidos}</td><td className="px-3 py-2 text-center">{s.fallidos}</td>
-                          <td className="px-3 py-2"><span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-semibold', s.fallidos ? 'bg-destructive/10 text-destructive' : 'bg-success/12 text-success')}>● {s.fallidos ? 'Con errores' : 'Confirmado'}</span></td></tr>
+                          <td className="px-3 py-2"><span className={cn('inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium', s.fallidos ? 'border-danger-border bg-danger-bg text-danger-ink' : 'border-success-border bg-success-bg text-success-ink')}><span aria-hidden className="size-1.5 rounded-full bg-current" />{s.fallidos ? 'Con errores' : 'Confirmado'}</span></td></tr>
                       )
                     })}
                   </tbody>
@@ -262,19 +263,19 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
 
         {pestana === 'registros' && (
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-[14px]">Registros con conflicto de versiones</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="text-sm">Registros con conflicto de versiones</CardTitle></CardHeader>
             <CardContent className="p-0">
               {conflictos.length === 0 ? <p className="text-muted-foreground px-4 pb-5 text-[13px]">Sin conflictos. Un conflicto aparece si un celular manda un cambio sobre un registro que otra persona modificó después; nunca se sobrescribe solo.</p> : (
                 <ul className="divide-y divide-border">
                   {conflictos.map((k) => {
                     const eq = todos.find((x) => x.profile_id === k.profile_id)
                     return (
-                      <li key={k.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-[12.5px]">
+                      <li key={k.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-xs">
                         <AlertTriangle className={cn('size-5', k.estado === 'abierto' ? 'text-warning' : 'text-muted-foreground')} />
                         <div className="min-w-56 flex-1"><p className="font-semibold">{k.referencia ?? MODULO[k.tabla] ?? k.tabla}</p>
                           <p className="text-muted-foreground">{MODULO[k.tabla] ?? k.tabla} · {eq?.nombre ?? '—'} · local v{k.version_local} · servidor v{k.version_servidor} · {k.campos.map((c: string) => CAMPO[c] ?? c).join(', ')}</p></div>
-                        <span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-semibold', k.estado === 'abierto' ? 'bg-warning/15 text-warning' : k.estado === 'aplicado' ? 'bg-info/10 text-info' : 'bg-success/12 text-success')}>
-                          ● {k.estado === 'abierto' ? 'Conflicto' : k.estado === 'aplicado' ? 'Versión del dispositivo aplicada' : 'No sobrescrito'}</span>
+                        <span className={cn('inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium', k.estado === 'abierto' ? 'border-warning-border bg-warning-bg text-warning-ink' : k.estado === 'aplicado' ? 'border-info-border bg-info-bg text-info-ink' : 'border-success-border bg-success-bg text-success-ink')}>
+                          <span aria-hidden className="size-1.5 rounded-full bg-current" />{k.estado === 'abierto' ? 'Conflicto' : k.estado === 'aplicado' ? 'Versión del dispositivo aplicada' : 'No sobrescrito'}</span>
                         <Button size="sm" variant="outline" onClick={() => setComparar(k)}><ArrowLeftRight className="size-3.5" />Comparar versiones</Button>
                       </li>
                     )
@@ -288,8 +289,8 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
         {pestana === 'configuracion' && (
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-[14px]"><ShieldCheck className="text-primary size-4" />Reglas de sincronización</CardTitle></CardHeader>
-              <CardContent className="space-y-2 text-[12.5px]">
+              <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><ShieldCheck className="text-primary size-4" />Reglas de sincronización</CardTitle></CardHeader>
+              <CardContent className="space-y-2 text-xs">
                 <p>· <strong>No borrar pendientes:</strong> lo que un equipo aún no envía solo existe en él; desde aquí no se descarta.</p>
                 <p>· <strong>Desconectado no equivale a error:</strong> «Sin conexión» es su propio estado (más de 24 h sin contacto).</p>
                 <p>· <strong>Idempotencia:</strong> la confirmación es segura de repetir y no genera duplicados (cada registro lleva su client_id).</p>
@@ -309,7 +310,7 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
 
 function Filtro({ i: I, t, v, set, ops, todos = 'Todos' }: { i: any; t: string; v: string; set: (v: string) => void; ops: [string, string][]; todos?: string }) {
   return (
-    <label className="bg-card flex min-w-0 items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-[12.5px] max-lg:min-h-11">
+    <label className="bg-card flex min-w-0 items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs max-lg:min-h-11">
       <I className="text-muted-foreground size-4 shrink-0 max-sm:hidden" /><span className="shrink-0 font-semibold">{t}:</span>
       <select value={v} onChange={(e) => set(e.target.value)} className="min-w-0 max-w-40 flex-1 bg-transparent outline-none"><option value="">{todos}</option>{ops.map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select>
     </label>
@@ -319,7 +320,7 @@ function Filtro({ i: I, t, v, set, ops, todos = 'Todos' }: { i: any; t: string; 
 function DetalleEquipo({ equipo: x, conflictos, d, cerrar, comparar }: { equipo: any; conflictos: any[]; d: any; cerrar: () => void; comparar: (k: any) => void }) {
   if (!x) {
     return (
-      <Card className="h-fit"><CardContent className="text-muted-foreground flex flex-col items-center gap-2 p-8 text-center text-[12.5px]">
+      <Card className="h-fit"><CardContent className="text-muted-foreground flex flex-col items-center gap-2 p-8 text-center text-xs">
         <Eye className="size-6" />Elige un equipo para ver su detalle, sus conflictos y su historial.
       </CardContent></Card>
     )
@@ -339,17 +340,17 @@ function DetalleEquipo({ equipo: x, conflictos, d, cerrar, comparar }: { equipo:
   return (
     <Card className="h-fit">
       <CardHeader className="flex-row items-start justify-between space-y-0 pb-2">
-        <div><CardTitle className="text-[15px]">Detalle del registro</CardTitle><p className="text-muted-foreground text-[12px]">Información del equipo y gestión del conflicto</p></div>
-        <button onClick={cerrar} aria-label="Cerrar" className="hover:bg-secondary rounded-md p-1"><X className="size-4" /></button>
+        <div><CardTitle className="text-sm">Detalle del registro</CardTitle><p className="text-muted-foreground text-xs">Información del equipo y gestión del conflicto</p></div>
+        <button onClick={cerrar} aria-label="Cerrar" className="hover:bg-surface-subtle rounded-md p-1"><X className="size-4" /></button>
       </CardHeader>
-      <CardContent className="space-y-3 text-[12.5px]">
+      <CardContent className="space-y-3 text-xs">
         <div className="flex items-center gap-2 rounded-lg border border-border p-2.5">
-          {x.plataforma === 'web' ? <Monitor className="text-primary size-5" /> : <Smartphone className="text-primary size-5" />}
+          {x.plataforma === 'web' ? <Monitor className="text-muted-foreground size-4" /> : <Smartphone className="text-muted-foreground size-4" />}
           <div className="flex-1"><p className="font-semibold">{x.nombre}</p><p className="text-muted-foreground">{x.device_label ?? x.device_id}{x.app_version ? ` · v${x.app_version}` : ''}</p></div>
-          <span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-semibold', e.c)}>● {e.t}</span>
+          <span className={cn('inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium', e.c)}><span aria-hidden className="size-1.5 rounded-full bg-current" />{e.t}</span>
         </div>
         {abiertos.map((k) => (
-          <div key={k.id} className="space-y-2 rounded-lg border border-warning/40 p-2.5">
+          <div key={k.id} className="space-y-2 rounded-md border border-warning-border p-2.5">
             <p className="font-semibold">{k.referencia ?? MODULO[k.tabla]}</p>
             <div className="grid grid-cols-2 gap-x-3 gap-y-1">
               <span>Versión local: <strong>{k.version_local}</strong></span><span>Captura: {hora(k.servidor_at)}</span>
@@ -363,8 +364,8 @@ function DetalleEquipo({ equipo: x, conflictos, d, cerrar, comparar }: { equipo:
             </div>
           </div>
         ))}
-        {x.ultimo_error && <p className="bg-destructive/8 text-destructive rounded-lg p-2">Último error: {x.ultimo_error}</p>}
-        <div className="bg-warning/10 rounded-lg p-2.5">
+        {x.ultimo_error && <p className="bg-danger-bg text-danger-ink rounded-md border-l-[3px] border-l-destructive p-2">Último error: {x.ultimo_error}</p>}
+        <div className="bg-warning-bg rounded-md border-l-[3px] border-l-warning p-2.5">
           <p className="flex items-center gap-1.5 font-semibold"><AlertTriangle className="text-warning size-4" />Antes de actuar</p>
           <p className="text-destructive">● <strong>No borrar pendientes;</strong> podrían contener registros no sincronizados.</p>
           <p className="text-destructive">● <strong>Desconectado no equivale a error;</strong> el equipo puede tener registros locales pendientes.</p>
@@ -382,7 +383,7 @@ function DetalleEquipo({ equipo: x, conflictos, d, cerrar, comparar }: { equipo:
             </ul>
           )}
         </div>
-        <p className="bg-info/8 text-info flex gap-2 rounded-lg p-2.5"><Info className="mt-0.5 size-4 shrink-0" /><span><strong>Idempotencia:</strong> la confirmación es segura de repetir y no genera duplicados.</span></p>
+        <p className="bg-info-bg text-info-ink flex gap-2 rounded-md border-l-[3px] border-l-info p-2.5"><Info className="mt-0.5 size-4 shrink-0" /><span><strong>Idempotencia:</strong> la confirmación es segura de repetir y no genera duplicados.</span></p>
       </CardContent>
     </Card>
   )
@@ -446,13 +447,13 @@ function CompararVersiones({ k, cerrar, alResolver }: { k: any | null; cerrar: (
           <DialogTitle>Comparar versiones</DialogTitle>
           <DialogDescription>{k.referencia ?? MODULO[k.tabla]} · versión local {k.version_local} · versión servidor {k.version_servidor}{k.servidor_por ? ` (último cambio: ${k.servidor_por}, ${hora(k.servidor_at)})` : ''}</DialogDescription>
         </DialogHeader>
-        <div className="overflow-x-auto"><table className="w-full text-[12.5px]">
-          <thead className="bg-secondary/50 text-left"><tr><th className="px-3 py-2">Campo</th><th className="px-3 py-2">Servidor (v{k.version_servidor})</th><th className="px-3 py-2">Dispositivo (v{k.version_local} + cambio)</th></tr></thead>
+        <div className="overflow-x-auto"><table className="w-full text-[13px]">
+          <thead className="bg-surface-subtle text-text-secondary text-left text-xs"><tr><th className="px-3 py-2">Campo</th><th className="px-3 py-2">Servidor (v{k.version_servidor})</th><th className="px-3 py-2">Dispositivo (v{k.version_local} + cambio)</th></tr></thead>
           <tbody className="divide-y divide-border">
             {campos.map((c) => {
               const dif = k.campos.includes(c)
               return (
-                <tr key={c} className={cn(dif && 'bg-warning/8')}>
+                <tr key={c} className={cn(dif && 'bg-warning-bg')}>
                   <td className="px-3 py-1.5 font-semibold">{CAMPO[c]}{dif && <span className="text-warning ml-1">●</span>}</td>
                   <td className="px-3 py-1.5">{ver(c, k.datos_servidor?.[c])}</td>
                   <td className={cn('px-3 py-1.5', dif && 'font-semibold')}>{ver(c, k.datos_local?.[c])}</td>
@@ -463,7 +464,7 @@ function CompararVersiones({ k, cerrar, alResolver }: { k: any | null; cerrar: (
         </table></div>
         {k.estado === 'abierto' ? (
           <div className="space-y-2">
-            <p className="text-muted-foreground text-[12px]">Nada se sobrescribe solo. «No sobrescribir» conserva la versión del servidor; aplicar la del dispositivo exige motivo y queda en la bitácora.</p>
+            <p className="text-muted-foreground text-xs">Nada se sobrescribe solo. «No sobrescribir» conserva la versión del servidor; aplicar la del dispositivo exige motivo y queda en la bitácora.</p>
             <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo para aplicar la versión del dispositivo" />
             <div className="flex flex-wrap justify-end gap-2">
               <NoSobrescribir k={k} alHecho={alResolver} />
@@ -471,7 +472,7 @@ function CompararVersiones({ k, cerrar, alResolver }: { k: any | null; cerrar: (
             </div>
           </div>
         ) : (
-          <p className="text-[12.5px]">Resuelto: <strong>{k.estado === 'aplicado' ? 'se aplicó la versión del dispositivo' : 'no se sobrescribió'}</strong> · {k.resuelto_por} · {hora(k.resuelto_at)}{k.motivo ? ` · ${k.motivo}` : ''}</p>
+          <p className="text-xs">Resuelto: <strong>{k.estado === 'aplicado' ? 'se aplicó la versión del dispositivo' : 'no se sobrescribió'}</strong> · {k.resuelto_por} · {hora(k.resuelto_at)}{k.motivo ? ` · ${k.motivo}` : ''}</p>
         )}
       </DialogContent>
     </Dialog>

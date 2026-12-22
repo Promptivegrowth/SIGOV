@@ -55,7 +55,7 @@ export function GestionCatalogos() {
         {/* Rediseño UX (22/12): un error de carga ya no deja el esqueleto girando para siempre */}
         {base.isError ? <Card><LoadError message={mensajeAmigable(base.error)} onRetry={() => base.refetch()} /></Card> : !d ? <SkeletonList rows={6} /> : tab === 'actividades' ? <Actividades d={d} ir={setTab} /> : tab === 'rendimientos' ? <Rendimientos d={d} />
           : tab === 'unidades' ? <Unidades d={d} /> : tab === 'materiales' ? <Materiales d={d} /> : <Evidencias />}
-        <p className="bg-info/[0.08] text-info flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]"><Info className="mt-px size-4 shrink-0" />El reporte diario se genera de forma digital en el sistema, no se carga como archivo.</p>
+        <p className="border-l-[3px] border-info bg-info-bg text-info-ink flex items-start gap-2 rounded-md px-3 py-2 text-[13px]"><Info className="mt-px size-4 shrink-0" />El reporte diario se genera de forma digital en el sistema, no se carga como archivo.</p>
         <p className="text-muted-foreground flex items-center gap-2 text-[12px]"><Users className="size-3.5" />La configuración por cuadrilla es específica y prevalece sobre la configuración general.</p>
       </PageBody>
     </>
@@ -105,7 +105,7 @@ function Actividades({ d, ir }: { d: any; ir: (t: Tab) => void }) {
         <CardContent className="space-y-3 p-4">
           <div className="grid gap-2 sm:grid-cols-2">
             {([['unidades', 'Unidades de medida', 'Las unidades del contrato y la base del sistema.', Layers], ['rendimientos', 'Rendimientos', 'Rendimiento por jornada y consumo de materiales.', Gauge]] as const).map(([k, t, dsc, I]) => (
-              <button key={k} onClick={() => ir(k)} className="hover:bg-secondary/50 flex items-center gap-3 rounded-lg border border-border p-3 text-left">
+              <button key={k} onClick={() => ir(k)} className="hover:bg-surface-subtle flex items-center gap-3 rounded-lg border border-border p-3 text-left">
                 <I className="text-info size-5" /><span className="flex-1"><strong className="block text-[13px]">{t}</strong><span className="text-muted-foreground text-[12px]">{dsc}</span></span><span className="text-primary font-semibold">Abrir ›</span>
               </button>
             ))}
@@ -120,12 +120,12 @@ function Actividades({ d, ir }: { d: any; ir: (t: Tab) => void }) {
           <ul className="max-h-[calc(var(--vh)_*_60)] divide-y divide-border overflow-auto rounded-lg border border-border lg:hidden">
             {filas.map((a: any) => (
               <li key={a.id}>
-                <button type="button" onClick={() => abrir(a, 'ver')} className={cn('flex min-h-14 w-full items-center gap-3 px-3 py-2.5 text-left', sel?.id === a.id ? 'bg-info/[0.07]' : 'hover:bg-secondary/40')}>
+                <button type="button" onClick={() => abrir(a, 'ver')} className={cn('flex min-h-14 w-full items-center gap-3 px-3 py-2.5 text-left', sel?.id === a.id ? 'bg-surface-subtle' : 'hover:bg-surface-subtle')}>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[14px] leading-snug"><span className="mr-1.5 font-mono text-[12.5px] font-semibold">{a.code}</span>{a.oficial && <Lock className="text-muted-foreground mr-1 inline size-3.5" aria-label="Código oficial" />}{a.name}</p>
+                    <p className="text-sm leading-snug"><span className="mr-1.5 font-mono text-[13px] font-semibold">{a.code}</span>{a.oficial && <Lock className="text-muted-foreground mr-1 inline size-3.5" aria-label="Código oficial" />}{a.name}</p>
                     <p className="mt-1 flex items-center gap-2 text-[12px]">
                       <span className="text-muted-foreground">Unidad: {unidad(a.unit_id)}</span>
-                      <span className={cn('rounded-full px-2 py-0.5 font-semibold', a.is_active ? 'bg-success/12 text-success' : 'bg-secondary text-muted-foreground')}>● {a.is_active ? 'Activo' : 'Inactivo'}</span>
+                      <span className={cn('rounded-sm border px-1.5 py-0.5 text-xs font-medium', a.is_active ? 'border-success-border bg-success-bg text-success-ink' : 'border-neutral-border bg-neutral-bg text-neutral-ink')}>{a.is_active ? 'Activo' : 'Inactivo'}</span>
                     </p>
                   </div>
                   <ChevronRight className="text-muted-foreground size-5 shrink-0" />
@@ -136,14 +136,14 @@ function Actividades({ d, ir }: { d: any; ir: (t: Tab) => void }) {
           </ul>
           <div className="hidden max-h-[calc(var(--vh)_*_60)] overflow-auto lg:block">
             <table className="w-full text-[13px]">
-              <thead className="bg-secondary/60 text-muted-foreground sticky top-0 text-[12px]"><tr>{['', 'Código', 'Actividad', 'Unidad', 'Estado', 'Acciones'].map((t, i) => <th key={i} className="px-3 py-2 text-left font-medium">{t}</th>)}</tr></thead>
+              <thead className="bg-surface-subtle text-text-secondary sticky top-0 text-left text-xs"><tr>{['', 'Código', 'Actividad', 'Unidad', 'Estado', 'Acciones'].map((t, i) => <th key={i} className="h-10 px-3 text-left font-semibold">{t}</th>)}</tr></thead>
               <tbody>
                 {filas.map((a: any) => (
-                  <tr key={a.id} className={cn('border-t border-border', sel?.id === a.id && 'bg-info/[0.07]')}>
+                  <tr key={a.id} className={cn('border-t border-border', sel?.id === a.id && 'bg-surface-subtle')}>
                     <td className="pl-3"><input type="radio" readOnly checked={sel?.id === a.id} onClick={() => abrir(a)} /></td>
-                    <td className="px-3 py-1.5 whitespace-nowrap font-semibold">{a.code}{a.oficial && <Lock className="text-muted-foreground ml-1 inline size-3" />}</td>
+                    <td className="px-3 py-1.5 font-mono text-[13px] font-medium whitespace-nowrap">{a.code}{a.oficial && <Lock className="text-muted-foreground ml-1 inline size-3" />}</td>
                     <td className="px-3">{a.name}</td><td className="px-3">{unidad(a.unit_id)}</td>
-                    <td className="px-3"><span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', a.is_active ? 'bg-success/12 text-success' : 'bg-secondary text-muted-foreground')}>● {a.is_active ? 'Activo' : 'Inactivo'}</span></td>
+                    <td className="px-3"><span className={cn('rounded-sm border px-1.5 py-0.5 text-xs font-medium', a.is_active ? 'border-success-border bg-success-bg text-success-ink' : 'border-neutral-border bg-neutral-bg text-neutral-ink')}>{a.is_active ? 'Activo' : 'Inactivo'}</span></td>
                     <td className="px-3"><span className="flex flex-wrap gap-1">
                       <Button size="sm" variant="outline" onClick={() => abrir(a, 'ver')}><Eye className="size-3.5" />Ver</Button>
                       <Button size="sm" variant="outline" onClick={() => abrir(a, 'editar')}><Pencil className="size-3.5" />Editar</Button>
@@ -160,12 +160,12 @@ function Actividades({ d, ir }: { d: any; ir: (t: Tab) => void }) {
       </Card>
       {sel && v && (
         <Card ref={refPanel} className="h-fit scroll-mt-20 max-xl:order-first">
-          <CardHeader className="pb-2"><CardTitle className="flex items-center justify-between text-[14px]">{sel.code} · {panel === 'ver' ? 'Detalle' : panel === 'editar' ? 'Editar' : panel === 'asociaciones' ? 'Asociaciones' : 'Historial'}
-            <button onClick={() => setSel(null)} aria-label="Cerrar" className="text-muted-foreground hover:bg-secondary flex size-9 items-center justify-center rounded-md text-[20px] max-lg:size-11">×</button></CardTitle></CardHeader>
-          <CardContent className="space-y-2.5 text-[12.5px]">
+          <CardHeader className="pb-2"><CardTitle className="flex items-center justify-between text-sm">{sel.code} · {panel === 'ver' ? 'Detalle' : panel === 'editar' ? 'Editar' : panel === 'asociaciones' ? 'Asociaciones' : 'Historial'}
+            <button onClick={() => setSel(null)} aria-label="Cerrar" className="text-muted-foreground hover:bg-secondary flex size-9 items-center justify-center rounded-md text-xl max-lg:size-11">×</button></CardTitle></CardHeader>
+          <CardContent className="space-y-2.5 text-[13px]">
             <div className="bg-secondary no-scrollbar flex max-w-full gap-0.5 overflow-x-auto rounded-lg p-0.5 text-[13px]">
               {(['ver', 'editar', 'asociaciones', 'historial'] as const).map((k) => (
-                <button key={k} onClick={() => setPanel(k)} className={cn('min-h-11 shrink-0 rounded-md px-3 font-semibold capitalize lg:min-h-8', panel === k ? 'bg-card shadow-sm' : 'text-muted-foreground')}>{k === 'ver' ? 'Detalle' : k}</button>
+                <button key={k} onClick={() => setPanel(k)} className={cn('min-h-11 shrink-0 rounded-md px-3 font-semibold capitalize lg:min-h-8', panel === k ? 'bg-card ring-1 ring-border-strong' : 'text-muted-foreground')}>{k === 'ver' ? 'Detalle' : k}</button>
               ))}
             </div>
             {panel === 'ver' && (
@@ -191,19 +191,19 @@ function Actividades({ d, ir }: { d: any; ir: (t: Tab) => void }) {
               </div>
             )}
             {panel === 'editar' && (<>
-            <label className="block"><span className="text-muted-foreground text-[12px]">Código</span><div className="relative"><Input value={sel.code} disabled={sel.oficial} readOnly className="h-9" />{sel.oficial && <Lock className="text-muted-foreground absolute top-2.5 right-2.5 size-4" />}</div></label>
-            <label className="block"><span className="text-muted-foreground text-[12px]">Descripción</span><div className="relative"><Input value={sel.name} disabled={sel.oficial} readOnly className="h-9" />{sel.oficial && <Lock className="text-muted-foreground absolute top-2.5 right-2.5 size-4" />}</div></label>
+            <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Código</span><div className="relative"><Input value={sel.code} disabled={sel.oficial} readOnly className="h-9" />{sel.oficial && <Lock className="text-muted-foreground absolute top-2.5 right-2.5 size-4" />}</div></label>
+            <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Descripción</span><div className="relative"><Input value={sel.name} disabled={sel.oficial} readOnly className="h-9" />{sel.oficial && <Lock className="text-muted-foreground absolute top-2.5 right-2.5 size-4" />}</div></label>
             <Elegir etiqueta="Fuente" valor={v.fuente} cambiar={(x) => setV({ ...v, fuente: x || v.fuente })} opciones={[['Anexo 7', 'Anexo 7'], ['Contrato', 'Contrato'], ['Propia', 'Propia']]} />
             <Elegir etiqueta="Unidad" valor={v.unit} cambiar={(x) => setV({ ...v, unit: x })} opciones={d.units.map((u: any) => [u.id, `${u.symbol} (${u.name})`])} />
             <Elegir etiqueta="Método" valor={v.metodo} cambiar={(x) => setV({ ...v, metodo: x || v.metodo })} opciones={METODOS.map((m) => [m, m])} />
             <label className="flex min-h-11 cursor-pointer items-center gap-3 lg:min-h-8"><input type="checkbox" className="size-5 shrink-0" checked={v.activa} onChange={(e) => setV({ ...v, activa: e.target.checked })} />Activa</label>
-            <label className="block"><span className="text-muted-foreground text-[12px]">Motivo <span className="text-destructive">*</span></span>
+            <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Motivo <span className="text-destructive">*</span></span>
               <Textarea rows={2} maxLength={300} value={v.motivo} onChange={(e) => setV({ ...v, motivo: e.target.value })} placeholder="Ingrese el motivo del cambio" /></label>
-            <p className="bg-info/[0.08] text-info rounded-md px-2.5 py-2 font-semibold">Los códigos oficiales y su descripción no se alteran desde este formulario. Los cambios no reescriben reportes anteriores.</p>
+            <p className="border-l-[3px] border-info bg-info-bg text-info-ink rounded-md px-2.5 py-2 font-semibold">Los códigos oficiales y su descripción no se alteran desde este formulario. Los cambios no reescriben reportes anteriores.</p>
             <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => setSel(null)}>Cancelar</Button><Button onClick={guardar} disabled={!v.motivo.trim()}><Save className="size-4" />Guardar cambios</Button></div>
             </>)}
             {panel === 'historial' && (
-              <ul className="space-y-1.5 border-l-2 border-info/40 pl-3">
+              <ul className="space-y-1.5 border-l-2 border-border pl-3">
                 {(hist.data ?? []).map((h: any, i: number) => <li key={i} className="text-[12px]"><strong>{h.accion}</strong><span className="text-muted-foreground block">{fmtDateTime(h.cuando)} · {h.actor}{h.motivo ? ` · ${h.motivo}` : ''}</span></li>)}
                 {!(hist.data ?? []).length && <li className="text-muted-foreground">Sin cambios registrados.</li>}
               </ul>
@@ -280,16 +280,16 @@ function Rendimientos({ d }: { d: any }) {
           }}><Plus className="size-4" />Nuevo rendimiento</Button>
         </div>
         <div className="max-h-[calc(var(--vh)_*_60)] overflow-auto">
-          <table className="w-full text-[12.5px]">
-            <thead className="bg-secondary/60 text-muted-foreground sticky top-0 text-[12px]"><tr>{['Código', 'Actividad', 'Método - Equipo', 'Rendimiento', 'Unidad', 'Cuadrilla', 'Acciones'].map((t) => <th key={t} className="px-3 py-2 text-left font-medium">{t}</th>)}</tr></thead>
+          <table className="w-full text-[13px]">
+            <thead className="bg-surface-subtle text-text-secondary sticky top-0 text-left text-xs"><tr>{['Código', 'Actividad', 'Método - Equipo', 'Rendimiento', 'Unidad', 'Cuadrilla', 'Acciones'].map((t) => <th key={t} className="h-10 px-3 text-left font-semibold">{t}</th>)}</tr></thead>
             <tbody>
               {r.isLoading && <tr><td colSpan={7} className="px-3 py-6"><SkeletonList rows={4} /></td></tr>}
               {r.isError && <tr><td colSpan={7} className="text-muted-foreground px-3 py-6 text-center">No se pudieron cargar los rendimientos. <button className="text-primary underline" onClick={() => r.refetch()}>Reintentar</button></td></tr>}
               {!r.isLoading && !r.isError && filas.length === 0 && <tr><td colSpan={7} className="text-muted-foreground px-3 py-6 text-center">Ningún rendimiento coincide con la búsqueda y los filtros.</td></tr>}
               {!r.isLoading && !r.isError && filas.slice(0, 300).map((x, i) => (
                 <tr key={x.id || `p${i}`} className="border-t border-border">
-                  <td className="px-3 py-1.5 font-semibold whitespace-nowrap">{act(x.activity_id)?.code}</td><td className="px-3">{act(x.activity_id)?.name}</td><td className="px-3">{x.metodo}{x.equipo ? ` · ${x.equipo}` : ''}{(x.vigente_desde || x.vigente_hasta) && <span className="text-muted-foreground block text-[12px]">Vigencia {x.vigente_desde ? fmtDate(x.vigente_desde) : 'inicio'} – {x.vigente_hasta ? fmtDate(x.vigente_hasta) : 'sin fin'}</span>}</td>
-                  <td className="px-3">{x.cantidad == null ? <span className="bg-secondary text-muted-foreground rounded-full px-2 py-0.5 text-[12px]">Por configurar</span> : fmtNumber(Number(x.cantidad), 2)}</td>
+                  <td className="px-3 py-1.5 font-mono text-[13px] font-medium whitespace-nowrap">{act(x.activity_id)?.code}</td><td className="px-3">{act(x.activity_id)?.name}</td><td className="px-3">{x.metodo}{x.equipo ? ` · ${x.equipo}` : ''}{(x.vigente_desde || x.vigente_hasta) && <span className="text-muted-foreground block text-[12px]">Vigencia {x.vigente_desde ? fmtDate(x.vigente_desde) : 'inicio'} – {x.vigente_hasta ? fmtDate(x.vigente_hasta) : 'sin fin'}</span>}</td>
+                  <td className="px-3">{x.cantidad == null ? <span className="border-neutral-border bg-neutral-bg text-neutral-ink rounded-sm border px-1.5 py-0.5 text-xs font-medium">Por configurar</span> : fmtNumber(Number(x.cantidad), 2)}</td>
                   <td className="px-3">{d.units.find((u: any) => u.id === x.unit_id)?.symbol ?? '—'}/jornada</td>
                   <td className="px-3">{x.crew_id ? d.crews.find((c: any) => c.id === x.crew_id)?.name : 'Todas'}</td>
                   <td className="px-3"><span className="flex gap-1">
@@ -305,8 +305,8 @@ function Rendimientos({ d }: { d: any }) {
         </div>
       </CardContent></Card>
       {histDe && !ed && (
-        <Card className="h-fit xl:col-start-2"><CardHeader className="flex-row items-center justify-between pb-2"><CardTitle className="text-[14px]">Historial · {act(histDe.activity_id)?.code}</CardTitle><Button size="sm" variant="ghost" onClick={() => setHistDe(null)}>Cerrar</Button></CardHeader>
-          <CardContent className="space-y-2 text-[12.5px]">
+        <Card className="h-fit xl:col-start-2"><CardHeader className="flex-row items-center justify-between pb-2"><CardTitle className="text-sm">Historial · {act(histDe.activity_id)?.code}</CardTitle><Button size="sm" variant="ghost" onClick={() => setHistDe(null)}>Cerrar</Button></CardHeader>
+          <CardContent className="space-y-2 text-[13px]">
             {hist.isLoading ? <SkeletonList rows={3} /> : !(hist.data ?? []).length ? <p className="text-muted-foreground">Sin cambios registrados.</p> : (hist.data ?? []).map((h: any, i: number) => (
               <div key={i} className="rounded-lg border border-border p-2">
                 <p><strong>{h.accion === 'INSERT' ? 'Creado' : h.accion === 'UPDATE' ? (h.despues?.deleted_at ? 'Eliminado' : 'Modificado') : h.accion}</strong> · {fmtDateTime(h.cuando)} · {h.actor}</p>
@@ -318,18 +318,18 @@ function Rendimientos({ d }: { d: any }) {
           </CardContent></Card>
       )}
       {ed && (
-        <Card className="h-fit"><CardHeader className="pb-2"><CardTitle className="text-[14px]">{ed.id ? 'Editar rendimiento' : 'Nuevo rendimiento'}</CardTitle></CardHeader>
-          <CardContent className="space-y-2.5 text-[12.5px]">
-            {ed.id ? <label className="block"><span className="text-muted-foreground text-[12px]">Código</span><div className="relative"><Input value={act(ed.activity_id)?.code ?? ''} disabled readOnly className="h-9" /><Lock className="text-muted-foreground absolute top-2.5 right-2.5 size-4" /></div></label>
+        <Card className="h-fit"><CardHeader className="pb-2"><CardTitle className="text-sm">{ed.id ? 'Editar rendimiento' : 'Nuevo rendimiento'}</CardTitle></CardHeader>
+          <CardContent className="space-y-2.5 text-[13px]">
+            {ed.id ? <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Código</span><div className="relative"><Input value={act(ed.activity_id)?.code ?? ''} disabled readOnly className="h-9" /><Lock className="text-muted-foreground absolute top-2.5 right-2.5 size-4" /></div></label>
               : <Elegir etiqueta="Actividad *" valor={ed.activity_id} cambiar={(x) => setEd({ ...ed, activity_id: x, unit_id: act(x)?.unit_id })} todos="Elige la actividad" opciones={d.acts.map((a: any) => [a.id, `${a.code} · ${a.name}`])} />}
             <Elegir etiqueta="Método - Equipo *" valor={ed.metodo} cambiar={(x) => setEd({ ...ed, metodo: x || ed.metodo })} opciones={METODOS.map((m) => [m, m])} />
-            {ed.metodo !== 'Manual' && <label className="block"><span className="text-muted-foreground text-[12px]">Equipo *</span><Input value={ed.equipo ?? ''} maxLength={80} onChange={(e) => setEd({ ...ed, equipo: e.target.value })} placeholder="Ej.: retroexcavadora, rodillo" className="h-9" /></label>}
-            <label className="block"><span className="text-muted-foreground text-[12px]">Unidad (de la actividad)</span><div className="relative"><Input value={ed.activity_id ? (() => { const u = d.units.find((u: any) => u.id === act(ed.activity_id)?.unit_id); return u ? `${u.symbol} (${u.name})/jornada` : 'La actividad no tiene unidad' })() : 'Elige la actividad'} disabled readOnly className="h-9" /><Lock className="text-muted-foreground absolute top-2.5 right-2.5 size-4" /></div></label>
-            <label className="block"><span className="text-muted-foreground text-[12px]">Rendimiento por jornada *</span><Input inputMode="decimal" value={ed.cantidad} onChange={(e) => setEd({ ...ed, cantidad: e.target.value })} placeholder="Ej.: 120,5" className="h-9" />
+            {ed.metodo !== 'Manual' && <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Equipo *</span><Input value={ed.equipo ?? ''} maxLength={80} onChange={(e) => setEd({ ...ed, equipo: e.target.value })} placeholder="Ej.: retroexcavadora, rodillo" className="h-9" /></label>}
+            <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Unidad (de la actividad)</span><div className="relative"><Input value={ed.activity_id ? (() => { const u = d.units.find((u: any) => u.id === act(ed.activity_id)?.unit_id); return u ? `${u.symbol} (${u.name})/jornada` : 'La actividad no tiene unidad' })() : 'Elige la actividad'} disabled readOnly className="h-9" /><Lock className="text-muted-foreground absolute top-2.5 right-2.5 size-4" /></div></label>
+            <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Rendimiento por jornada *</span><Input inputMode="decimal" value={ed.cantidad} onChange={(e) => setEd({ ...ed, cantidad: e.target.value })} placeholder="Ej.: 120,5" className="h-9" />
               {String(ed.cantidad ?? '') !== '' && leerCantidad(ed.cantidad).error && <span className="text-destructive text-[12px]">{leerCantidad(ed.cantidad).error}</span>}</label>
             <div className="grid grid-cols-2 gap-2">
-              <label className="block"><span className="text-muted-foreground text-[12px]">Vigente desde</span><Input type="date" value={ed.vigente_desde ?? ''} onChange={(e) => setEd({ ...ed, vigente_desde: e.target.value })} className="h-9" /></label>
-              <label className="block"><span className="text-muted-foreground text-[12px]">Vigente hasta</span><Input type="date" value={ed.vigente_hasta ?? ''} onChange={(e) => setEd({ ...ed, vigente_hasta: e.target.value })} className="h-9" /></label>
+              <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Vigente desde</span><Input type="date" value={ed.vigente_desde ?? ''} onChange={(e) => setEd({ ...ed, vigente_desde: e.target.value })} className="h-9" /></label>
+              <label className="block"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Vigente hasta</span><Input type="date" value={ed.vigente_hasta ?? ''} onChange={(e) => setEd({ ...ed, vigente_hasta: e.target.value })} className="h-9" /></label>
             </div>
             <Elegir etiqueta="Cuadrilla *" valor={ed.crew_id} cambiar={(x) => setEd({ ...ed, crew_id: x })} todos="Todas (general)" opciones={d.crews.map((c: any) => [c.id, c.name])} />
             <p className="text-muted-foreground text-[12px]">Se aplica primero el rendimiento de la cuadrilla y, si no hay uno vigente, el general.</p>
@@ -367,14 +367,14 @@ function Unidades({ d }: { d: any }) {
     toast.success('Unidad eliminada'); refrescar()
   }
   return (
-    <Card><CardContent className="space-y-3 p-4 text-[12.5px]">
+    <Card><CardContent className="space-y-3 p-4 text-[13px]">
       <div className="flex flex-wrap items-end gap-2">
         <Input value={v.code} onChange={(e) => setV({ ...v, code: e.target.value })} placeholder="Código (p. ej. M2)" className="w-32" />
         <Input value={v.symbol} onChange={(e) => setV({ ...v, symbol: e.target.value })} placeholder="Símbolo (m²)" className="w-28" />
         <Input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} placeholder="Descripción" className="flex-1" />
         <Button size="sm" onClick={crear} disabled={!v.code || !v.symbol || !v.name}><Plus className="size-4" />Nueva unidad</Button>
       </div>
-      <table className="w-full"><thead className="text-muted-foreground text-[12px]"><tr><th className="py-1 text-left font-medium">Unidad</th><th className="text-left font-medium">Descripción</th><th className="text-left font-medium">Alcance</th><th className="text-left font-medium">Acciones</th></tr></thead>
+      <table className="w-full"><thead className="text-text-secondary text-xs"><tr><th className="py-1 text-left font-semibold">Unidad</th><th className="text-left font-semibold">Descripción</th><th className="text-left font-semibold">Alcance</th><th className="text-left font-semibold">Acciones</th></tr></thead>
         <tbody>{d.units.map((u: any) => ed?.id === u.id ? (
           <tr key={u.id} className="border-t border-border">
             <td className="py-1"><Input value={ed.symbol} onChange={(e) => setEd({ ...ed, symbol: e.target.value })} className="h-8 w-24" /></td>
@@ -435,7 +435,7 @@ function Materiales({ d }: { d: any }) {
   }
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
-      <Card className="min-w-0"><CardContent className="space-y-3 p-4 text-[12.5px]">
+      <Card className="min-w-0"><CardContent className="space-y-3 p-4 text-[13px]">
         <div className="flex flex-wrap items-end gap-2">
           <Elegir etiqueta="Actividad" valor={actId} cambiar={setActId} todos="Todas" opciones={d.acts.filter((a: any) => (r.data ?? []).some((x) => x.activity_id === a.id)).map((a: any) => [a.id, `${a.code} · ${a.name}`])} />
           <Button size="sm" onClick={() => { const a = actId || d.acts[0]?.id; setNuevo({ activity_id: a, supply_id: libres(a)[0]?.id ?? '', cantidad: '' }) }}><Plus className="size-4" />Asociar material</Button>
@@ -444,7 +444,7 @@ function Materiales({ d }: { d: any }) {
           <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border p-2">
             <Elegir etiqueta="Actividad" valor={nuevo.activity_id} cambiar={(x) => setNuevo({ ...nuevo, activity_id: x, supply_id: libres(x)[0]?.id ?? '' })} opciones={d.acts.map((a: any) => [a.id, `${a.code} · ${a.name}`])} />
             <Elegir etiqueta="Material" valor={nuevo.supply_id} cambiar={(x) => setNuevo({ ...nuevo, supply_id: x })} opciones={libres(nuevo.activity_id).map((m: any) => [m.id, m.name])} />
-            <label><span className="text-muted-foreground block text-[12px]">Consumo por unidad</span><Input type="number" step="0.0001" min={0} value={nuevo.cantidad} onChange={(e) => setNuevo({ ...nuevo, cantidad: e.target.value })} className="h-9 w-32" /></label>
+            <label><span className="text-text-secondary mb-1 block text-[13px] font-medium">Consumo por unidad</span><Input type="number" step="0.0001" min={0} value={nuevo.cantidad} onChange={(e) => setNuevo({ ...nuevo, cantidad: e.target.value })} className="h-9 w-32" /></label>
             <Button size="sm" onClick={guardarNuevo} disabled={!(Number(nuevo.cantidad) > 0) || !nuevo.supply_id || !nuevo.activity_id}><Save className="size-3.5" />Guardar</Button>
             <Button size="sm" variant="outline" onClick={() => setNuevo(null)}>Cancelar</Button>
             {yaAsociados(nuevo.activity_id).size > 0 && (
@@ -453,7 +453,7 @@ function Materiales({ d }: { d: any }) {
             {!libres(nuevo.activity_id).length && <p className="text-warning w-full text-[12px]">Todos los materiales del catálogo ya están asociados a esta actividad.</p>}
           </div>
         )}
-        <table className="w-full"><thead className="text-muted-foreground text-[12px]"><tr><th className="py-1 text-left font-medium">Material</th><th className="text-left font-medium">Asociado a la actividad</th><th className="text-left font-medium">Consumo referencial</th><th className="text-left font-medium">Acciones</th></tr></thead>
+        <table className="w-full"><thead className="text-text-secondary text-xs"><tr><th className="py-1 text-left font-semibold">Material</th><th className="text-left font-semibold">Asociado a la actividad</th><th className="text-left font-semibold">Consumo referencial</th><th className="text-left font-semibold">Acciones</th></tr></thead>
           <tbody>{filas.slice(0, 300).map((x) => <tr key={x.id} className="border-t border-border"><td className="py-1.5">{x.supplies?.name}</td><td>{act(x.activity_id)?.name}</td>
             <td>{ed?.id === x.id ? <Input type="number" step="0.0001" min={0} value={ed!.cantidad} onChange={(e) => setEd({ id: ed!.id, cantidad: e.target.value })} className="h-8 w-28" />
               : <>{fmtNumber(Number(x.cantidad), 4)} {x.supplies?.units?.symbol ?? ''} / {d.units.find((u: any) => u.id === act(x.activity_id)?.unit_id)?.symbol ?? 'und'}</>}</td>
@@ -464,8 +464,8 @@ function Materiales({ d }: { d: any }) {
               {histDe === x.id && <ul className="text-muted-foreground mt-1 space-y-0.5 text-[12px]">{(hist.data ?? []).map((h: any, i: number) => <li key={i}>{fmtDateTime(h.cuando)} · {h.actor} · {h.accion}{h.motivo ? ` · ${h.motivo}` : ''}</li>)}{!(hist.data ?? []).length && <li>Sin cambios registrados.</li>}</ul>}</td></tr>)}</tbody></table>
         <p className="text-muted-foreground text-[12px]">El consumo referencial lo usa el requerimiento de insumos de Programación (pre-cantidad = metrado × consumo). Cambiarlo no altera requerimientos ya guardados.</p>
       </CardContent></Card>
-      <Card className="h-fit"><CardHeader className="pb-2"><CardTitle className="text-[14px]">Presentación de despacho</CardTitle></CardHeader>
-        <CardContent className="space-y-2 text-[12.5px]">
+      <Card className="h-fit"><CardHeader className="pb-2"><CardTitle className="text-sm">Presentación de despacho</CardTitle></CardHeader>
+        <CardContent className="space-y-2 text-[13px]">
           <p className="text-muted-foreground">El pedido práctico se redondea al múltiplo de la presentación (p. ej. 55 gal por cilindro de emulsión).</p>
           <div className="max-h-[calc(var(--vh)_*_50)] space-y-1 overflow-y-auto">
             {(sup.data ?? []).map((m: any) => pres?.id === m.id ? (
@@ -476,7 +476,7 @@ function Materiales({ d }: { d: any }) {
                 <div className="flex gap-1"><Button size="sm" onClick={guardarPres}>Guardar</Button><Button size="sm" variant="outline" onClick={() => setPres(null)}>Cancelar</Button></div>
               </div>
             ) : (
-              <button key={m.id} onClick={() => setPres({ id: m.id, presentacion: m.presentacion ?? '', presentacion_nombre: m.presentacion_nombre ?? '' })} className="hover:bg-secondary/50 flex w-full justify-between rounded px-1.5 py-1 text-left">
+              <button key={m.id} onClick={() => setPres({ id: m.id, presentacion: m.presentacion ?? '', presentacion_nombre: m.presentacion_nombre ?? '' })} className="hover:bg-surface-subtle flex w-full justify-between rounded px-1.5 py-1 text-left">
                 <span className="truncate">{m.name}</span><span className="text-muted-foreground whitespace-nowrap">{m.presentacion ? `${fmtNumber(Number(m.presentacion), 0)} ${m.units?.symbol ?? ''}${m.presentacion_nombre ? ` · ${m.presentacion_nombre}` : ''}` : 'Por unidad'}</span>
               </button>
             ))}
@@ -502,7 +502,7 @@ function Evidencias() {
   return (
     <div className="space-y-4">
     <p className="text-[13px] font-semibold">Reglas globales del contrato</p>
-    <Card className="max-w-xl"><CardContent className="space-y-2.5 p-4 text-[12.5px]">
+    <Card className="max-w-xl"><CardContent className="space-y-2.5 p-4 text-[13px]">
       {[['fecha_hora', 'Fecha y hora'], ['gps', 'GPS'], ['sello', 'Sello'], ['ats', 'ATS'], ['charla', 'Charla'], ['checklist', 'Checklist']].map(([k, t]) => (
         <div key={k} className="flex items-center justify-between gap-3"><span className="font-semibold">{t}</span>
           <Elegir etiqueta="" valor={v[k]} cambiar={(x) => setV({ ...v, [k]: x || v[k] })} opciones={[['obligatoria', 'Obligatoria'], ['opcional', 'Opcional'], ['minimo_1', 'Mínimo 1']]} /></div>
