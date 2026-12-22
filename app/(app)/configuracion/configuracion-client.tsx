@@ -443,7 +443,7 @@ export function ConfiguracionClient() {
           <TabsContent value="usuarios" className="mt-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold">Usuarios del servicio</h2>
+                <h2 className="sigov-titulo text-base font-semibold">Usuarios del servicio</h2>
                 <p className="text-muted-foreground text-[13px]">
                   {members.data?.length ?? 0} personas con acceso a {service.name}
                 </p>
@@ -604,7 +604,7 @@ export function ConfiguracionClient() {
           <TabsContent value="cuadrillas" className="mt-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold">Cuadrillas</h2>
+                <h2 className="sigov-titulo text-base font-semibold">Cuadrillas</h2>
                 <p className="text-muted-foreground text-[13px]">
                   {crews.data?.length ?? 0} cuadrillas ·{' '}
                   {(crews.data ?? []).reduce((s: number, c: any) => s + (c.crew_members?.length ?? 0), 0)} integrantes
@@ -708,7 +708,7 @@ export function ConfiguracionClient() {
           <TabsContent value="tramos" className="mt-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold">Tramos y progresivas</h2>
+                <h2 className="sigov-titulo text-base font-semibold">Tramos y progresivas</h2>
                 <p className="text-muted-foreground text-[13px]">
                   {sections.data?.length ?? 0} tramos ·{' '}
                   {fmtNumber((sections.data ?? []).reduce((s: number, r: any) => s + Number(r.length_m ?? 0), 0) / 1000, 1)} km
@@ -811,7 +811,7 @@ export function ConfiguracionClient() {
           <TabsContent value="servicios" className="mt-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold">Servicios y contratos</h2>
+                <h2 className="sigov-titulo text-base font-semibold">Servicios y contratos</h2>
                 <p className="text-muted-foreground text-[13px]">
                   {services.length} contrato{services.length === 1 ? '' : 's'} con tu usuario dentro
                 </p>

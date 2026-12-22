@@ -11,12 +11,18 @@ export interface StatCardProps {
   value: React.ReactNode
   unit?: string
   hint?: string
-  /** Se acepta por compatibilidad; la celda ya no pinta ícono (DESIGN.md) */
+  /** Ícono de 16 px junto a la etiqueta, en el tono de la celda */
   icon?: React.ComponentType<{ className?: string }>
   trend?: number | null
   trendLabel?: string
-  /** Solo `danger` colorea: el valor es un incumplimiento (vencidos, críticos) */
-  tone?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info'
+  /**
+   * El tono de la celda: pinta el filete corto superior y el ícono, nunca el
+   * número. Solo `danger` colorea además el valor (es un incumplimiento).
+   * `default` toma el tono que le toca por posición en la franja (azul,
+   * verde, navy, lima); los demás fijan uno: `primary`/`info` azul,
+   * `success` verde, `warning` ámbar, `navy`, `lima`, `orange`.
+   */
+  tone?: StatTone
   href?: string
   /**
    * Celda clicable sin navegación (filtro, abrir panel): se pinta como
@@ -33,20 +39,38 @@ export interface StatCardProps {
   index?: number
 }
 
+export type StatTone = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'navy' | 'lima' | 'orange'
+
+/** El color de acento de cada tono (`default` hereda el de la franja) */
+const ACENTO: Record<Exclude<StatTone, 'default'>, string> = {
+  primary: 'var(--tone-blue)',
+  info: 'var(--tone-blue)',
+  success: 'var(--tone-green)',
+  warning: 'var(--warning)',
+  danger: 'var(--sem-rojo)',
+  navy: 'var(--tone-navy)',
+  lima: 'var(--tone-lima)',
+  orange: 'var(--tone-orange)',
+}
+
 /**
- * Una celda de indicador (dirección sobria, 22/12).
+ * Una celda de indicador (vida y color, 22/12).
  *
- * Etiqueta → valor → meta, sin burbuja de ícono, riel de color, count-up ni
- * elevación. El color aparece solo cuando el valor es un incumplimiento
- * (`tone="danger"`): el valor en rojo y un punto de 8 px junto a la
- * etiqueta. Va dentro de un `StatStrip`, que pone el borde y los divisores.
+ * Etiqueta → valor → meta. La identidad de la celda es pequeña: un filete de
+ * 3 × 20 px arriba y, si lo hay, el ícono de 16 px junto a la etiqueta, ambos
+ * en el tono de la celda. El número queda siempre oscuro salvo un
+ * incumplimiento (`tone="danger"`), que va en rojo. Sin burbuja, count-up
+ * ni elevación. Va dentro de un `StatStrip`, que pone el borde, los
+ * divisores y reparte los tonos por posición.
  * El valor baja a 20/28 en el celular para que los montos quepan en 2 columnas.
  */
 export function StatCard({
-  label, value, unit, hint, trend, trendLabel,
+  label, value, unit, hint, icon: Icon, trend, trendLabel,
   tone = 'default', href, onClick, pressed, ariaLabel, decimals = 0, sparkline,
 }: StatCardProps) {
   const alerta = tone === 'danger'
+  // Sin tono propio, la celda usa el de su posición en la franja (--kpi)
+  const estilo = tone === 'default' ? undefined : ({ '--kpi': ACENTO[tone] } as React.CSSProperties)
   const clicable = Boolean(href || onClick)
   // Un estado en palabras («Publicada con cambios») va al tamaño de KPI secundario
   const textual = typeof value === 'string' && /^[^\d]/.test(value.trim())
@@ -63,10 +87,14 @@ export function StatCard({
       )}
     >
       <div className="flex items-center gap-2">
-        {alerta && <span aria-hidden className="bg-destructive size-2 shrink-0 rounded-full" />}
+        {Icon ? (
+          <Icon aria-hidden className="size-4 shrink-0 stroke-[1.75] text-(--kpi,var(--tone-blue))" />
+        ) : alerta ? (
+          <span aria-hidden className="bg-destructive size-2 shrink-0 rounded-full" />
+        ) : null}
         <span className="text-text-secondary min-w-0 flex-1 text-[13px] leading-4 font-medium">{label}</span>
         {clicable && (
-          <ArrowRight aria-hidden className="text-muted-foreground group-hover:text-primary size-3.5 shrink-0 transition-colors" />
+          <ArrowRight aria-hidden className="text-muted-foreground group-hover:text-primary size-3.5 shrink-0 transition-[color,transform] duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transform-none" />
         )}
       </div>
 
@@ -104,16 +132,16 @@ export function StatCard({
 
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} aria-pressed={pressed} aria-label={ariaLabel} className={foco}>
+      <button type="button" onClick={onClick} aria-pressed={pressed} aria-label={ariaLabel} className={foco} style={estilo}>
         {inner}
       </button>
     )
   }
   return href ? (
-    <Link href={href} aria-label={ariaLabel} className={foco}>
+    <Link href={href} aria-label={ariaLabel} className={foco} style={estilo}>
       {inner}
     </Link>
-  ) : inner
+  ) : <div className="h-full" style={estilo}>{inner}</div>
 }
 
 /** Columnas desde `sm` según el número de celdas de la franja */
@@ -127,7 +155,9 @@ const COLUMNAS = {
 
 /**
  * La franja de indicadores: un solo panel con borde y celdas separadas por
- * divisores de 1 px.
+ * divisores de 1 px. Cada celda lleva arriba un filete de 3 × 20 px en su
+ * tono (`--kpi`): el de su posición en la franja (azul, verde, navy, lima)
+ * o el que fije la celda (`style={{ '--kpi': … }}`), p. ej. rojo si es alerta.
  *
  * Cada celda pinta su filete derecho e inferior y la grilla se corre 1 px
  * fuera del panel (que recorta): la última columna y la última fila no
@@ -155,7 +185,8 @@ export function StatStrip({
     <div {...rest} className={cn('border-border bg-card overflow-hidden rounded-md border', className)}>
       <div
         className={cn(
-          '-mr-px -mb-px grid [&>*]:border-border [&>*]:bg-card [&>*]:border-r [&>*]:border-b',
+          // sigov-franja (globals.css): filete corto de cada celda y tonos por posición
+          'sigov-franja -mr-px -mb-px grid [&>*]:border-border [&>*]:bg-card [&>*]:border-r [&>*]:border-b',
           movil === 2 ? 'grid-cols-2' : 'grid-cols-1',
           COLUMNAS[columnas]
         )}
@@ -166,7 +197,7 @@ export function StatStrip({
   )
 }
 
-/** Tendencia: trazo neutro de 1.5 px, sin relleno */
+/** Tendencia: trazo de 1.5 px en el tono de la celda, sin relleno */
 function Sparkline({ data }: { data: number[] }) {
   const max = Math.max(...data, 1)
   const min = Math.min(...data, 0)
@@ -177,7 +208,7 @@ function Sparkline({ data }: { data: number[] }) {
   const points = data.map((d, i) => `${i * step},${h - ((d - min) / range) * h}`).join(' ')
 
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="text-muted-foreground mt-3 h-6 w-full" aria-hidden="true">
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="mt-3 h-6 w-full text-(--kpi,var(--tone-blue))" aria-hidden="true">
       <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   )

@@ -227,7 +227,7 @@ export function EntregaCovinca() {
         {/* ─── Izquierda: intervalo, filtros y qué incluir ─── */}
         <div className="space-y-5 p-4 sm:p-5">
           <div>
-            <h2 className="text-base leading-6 font-semibold">Entrega COVINCA</h2>
+            <h2 className="sigov-titulo text-base leading-6 font-semibold">Entrega COVINCA</h2>
             <p className="text-muted-foreground text-[13px]">
               Las carpetas y nombres que aprobó COVINCA, armados solos desde lo registrado.
             </p>

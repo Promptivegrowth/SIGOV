@@ -261,7 +261,7 @@ export function PaquetesClient() {
 
         {/* El paquete general (apartado 12.3): otra estructura, por secciones */}
         <div className="border-t border-border pt-5">
-          <h2 className="text-base font-semibold">Paquete general por secciones</h2>
+          <h2 className="sigov-titulo text-base font-semibold">Paquete general por secciones</h2>
           <p className="text-muted-foreground text-[13px]">
             Otra forma de entregar: carpetas 01_PROGRAMACION a 07_INVENTARIO con PDF consolidados, para un periodo y filtros libres.
           </p>

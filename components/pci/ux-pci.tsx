@@ -41,9 +41,10 @@ export function Etiqueta({ tono, className, children, title }: { tono: Tono; cla
 
 /**
  * Celda de cifra para un `StatStrip`: etiqueta 13/500 → valor 28 → meta 12.
- * Sin ícono ni burbuja; el valor solo se colorea si es un incumplimiento
- * (tono «rojo»), con un punto de 8 px junto a la etiqueta. El ícono se acepta
- * por compatibilidad pero no se pinta.
+ * Sin ícono ni burbuja; el filete superior lo pone la franja (tono por
+ * posición). El valor solo se colorea si es un incumplimiento (tono «rojo»),
+ * con un punto de 8 px junto a la etiqueta y el filete en rojo. El ícono se
+ * acepta por compatibilidad pero no se pinta.
  */
 export function Kpi({
   etiqueta, tono, valor, de, pie, barra, href, onClick, className,
@@ -77,15 +78,17 @@ export function Kpi({
       </span>
       {barra != null && (
         <span className="bg-muted mt-2 block h-1 overflow-hidden rounded-[2px]">
-          <span className="bg-success block h-full" style={{ width: `${Math.min(Math.max(barra, 0), 100)}%` }} />
+          <span className="block h-full bg-(--kpi,var(--tone-green))" style={{ width: `${Math.min(Math.max(barra, 0), 100)}%` }} />
         </span>
       )}
       {pie && <span className="text-muted-foreground mt-1 text-xs leading-4">{pie}</span>}
     </>
   )
-  if (href) return <Link href={href} className={clase}>{contenido}</Link>
-  if (onClick) return <button type="button" onClick={onClick} className={clase}>{contenido}</button>
-  return <div className={clase}>{contenido}</div>
+  // El filete de la franja va en rojo si la celda es una alerta
+  const estilo = alerta ? ({ '--kpi': 'var(--sem-rojo)' } as React.CSSProperties) : undefined
+  if (href) return <Link href={href} className={clase} style={estilo}>{contenido}</Link>
+  if (onClick) return <button type="button" onClick={onClick} className={clase} style={estilo}>{contenido}</button>
+  return <div className={clase} style={estilo}>{contenido}</div>
 }
 
 /** Pestañas subrayadas (2 px primario en la activa), como las del detalle del PCI. */

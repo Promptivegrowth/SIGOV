@@ -4,6 +4,8 @@ Sobrio e institucional. La jerarquía la hacen la tipografía, el espacio y los 
 
 Solo presentación: no se toca data ni lógica, se mantiene la API de props, el foco visible, «reducir movimiento» y el modo oscuro.
 
+> **Ajuste «Vida y color» (22/12, a pedido del cliente: «dale alguito más de vida y/o color… los brandeados y jerarquías sí van, pero no tan fuertes»).** Se conserva la estructura sobria; donde una regla de abajo choque con la sección [Vida y color](#vida-y-color-2212), manda esta última.
+
 ## Color (claro / oscuro)
 
 | Rol | Claro | Oscuro |
@@ -25,8 +27,8 @@ Solo presentación: no se toca data ni lógica, se mantiene la API de props, el 
 Uso de la marca:
 - **Navy #013266**: barra lateral, tinta de títulos, cabecera de la tabla formato COVINCA.
 - **Azul #014B97**: acciones primarias, links, tab activo, ítem activo del menú inferior, contadores.
-- **Verde #0B8637**: solo semáforo verde/éxito y logo. Nunca en botones.
-- **Lima #6BB43B**: solo sobre navy (barra del ítem activo de la barra lateral, la «V» de SIGOV) y logo. Nunca de fondo en botones ni sobre fondo claro.
+- **Verde #0B8637**: semáforo verde/éxito, logo, caption de la cabecera (tinta #0B6B2E) y el botón `success` (confirmar algo positivo).
+- **Lima #6BB43B**: sobre navy (barra e ícono del ítem activo, la «V» de SIGOV), logo y, como acento pequeño, filetes de KPI y series de gráfico (tinta #4E8F24 sobre blanco). Nunca de fondo en botones ni como texto sobre fondo claro.
 - **Naranja #E8590C**: logo y el estado «Observado / Por corregir» (texto #B5450B sobre #FDF0E8). Nunca en contadores, CTAs ni decoración.
 - Ningún degradado en la app.
 
@@ -90,10 +92,29 @@ Se elimina: entradas escalonadas (`sigov-entrada`, `stagger`), deriva, filete, s
 
 Sentence case. Títulos con sustantivos, sin separadores decorativos. Ej.: «Inicio · Situación de mis cuadrillas» → caption «Inicio» + H1 «Situación de mis cuadrillas».
 
+## Vida y color (22/12)
+
+El cliente pidió «alguito más de vida y color, nada más». La regla: **color en acentos pequeños y deliberados, nunca en superficies grandes ni en los números**. Sigue sin haber degradados, burbujas de ícono en cada tarjeta, números de colores ni motivos viales.
+
+Tokens nuevos (`app/globals.css`, claro / oscuro): `--tone-blue` #014B97 / #5B9BE0, `--tone-green` #0B8637 / #3FB96A, `--tone-navy` #013266 / #A9C4E6, `--tone-lima` #4E8F24 / #8CCB5E (el lima de marca #6BB43B queda en `--tone-lima-vivo`), `--tone-orange` #E8590C / #F08A4B, `--header-surface` #EAF0F8 / #0F1D33, `--header-caption` #0B6B2E / #6FD08F, `--nav-pill` #DCE8F7 / azul al 18 %, `--success-solid` #0B8637 (texto blanco 4.7:1) / #3FB96A (texto #04170B).
+
+| Pieza | Qué cambia |
+|---|---|
+| Cabecera de página (`PageHeader`) | Velo azul muy leve `--header-surface` a todo el ancho, cerrado por filete de 1 px; caption en verde de marca 13/600. Las pestañas van dentro (también las de Gestión). Sin banda ni degradado. |
+| Franja de KPI (`StatStrip` + `StatCard`) | Cada celda lleva arriba un filete de 3 × 20 px en su tono (`--kpi`); el ícono (16 px, trazo 1.75), si lo hay, va junto a la etiqueta en el mismo tono. Tono por posición: azul, verde, navy, lima (cada 4). `tone` lo fija: `primary`/`info` azul, `success` verde, `warning` ámbar, `danger` rojo, `navy`, `lima`, `orange`. Ámbar y rojo solo si el valor es > 0. El número sigue oscuro; solo `danger` lo pinta rojo. Sparkline en el tono de la celda. |
+| Títulos de sección y de panel | Un solo sistema: filete vertical de 3 × 14 px (16 en H2 de 16 px) azul de marca antes del texto. Automático en `CardTitle` dentro de `CardHeader`; en H2 sueltos, clase `.sigov-titulo`. |
+| Barra lateral | Ícono del ítem activo en lima; inactivos #C3D2E4 con tinte lima al pasar. Grupo plegado con pendientes: punto naranja #F59E5B de 8 px. |
+| Botones | `success` vuelve a ser verde de marca, solo para confirmar algo positivo (Validar, Aprobar, Conforme, Incorporar). Un primario (azul o verde) por región. Al presionar, hundido de 1 px (sin él con «reducir movimiento»). Outline: al pasar, borde con tinte azul. |
+| Badges y avisos | Rellenos tenues más saturados (verde #DCEFE3, ámbar #FCEDC9, rojo #FBDEDA, info #DCE8F7, observado #FCE3D3 con tinta #9F3C08); todas las tintas ≥ 5:1. En oscuro, fondo = punto al 20 %. |
+| Gráficos | Series en la paleta de marca: `--chart-1` azul, `-2` naranja, `-3` navy, `-4` verde, `-5` neutro, `-6` lima. Levantados en verde, registrado en lima, meta punteada neutra. El semáforo sigue con sus colores. |
+| Menú inferior móvil | Activo: píldora azul tenue (56 × 32) detrás del ícono, ícono y etiqueta azul 600. Sin línea superior. |
+| Estados vacíos | Ícono de 18 px azul en un círculo tenue de 36 px (`--info-bg`), arriba del título. Única «burbuja» permitida. |
+| Movimiento | Solo en respuesta a la persona: 150 ms en color/fondo, hundido al presionar, flecha de la celda clicable avanza 2 px al pasar. Nada en bucle. |
+
 ## Evitar
 
 1. Degradados de cualquier tipo.
-2. Tarjetas de KPI iguales con burbuja de ícono.
-3. Lima o verde de fondo en botones.
+2. Tarjetas de KPI iguales con burbuja de ícono, números de colores o rieles de color a todo el ancho.
+3. Lima de fondo en botones; verde de fondo salvo el botón `success` de confirmar.
 4. Etiquetas en mayúsculas con tracking.
 5. Motivos viales temáticos (señales, cinta de peligro, retícula, curvas de nivel): el cliente los rechazó como «caricatura».

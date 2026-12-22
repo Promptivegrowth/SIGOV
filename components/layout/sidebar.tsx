@@ -92,14 +92,15 @@ export function Sidebar({
           // 44 px de alto en el celular (dedo); 36 px en escritorio (ratón)
           'group relative flex min-h-11 items-center gap-3 rounded-md px-3 text-[14px] leading-5 transition-colors duration-150 ease-out lg:min-h-9',
           active
-            ? 'bg-white/10 font-semibold text-white'
+            ? 'bg-white/[0.12] font-semibold text-white'
             : 'font-medium text-[#E6ECF3] hover:bg-white/[0.06] hover:text-white',
           collapsed && 'lg:justify-center lg:px-0'
         )}
       >
         {/* El ítem activo: barra lima de 3 px a la izquierda, sin brillo */}
         {active && <span aria-hidden className="bg-brand-lima absolute inset-y-1.5 left-0 w-[3px] rounded-r-[2px]" />}
-        <item.icon className={cn('size-[18px] shrink-0 stroke-[1.75]', active ? 'text-white' : 'text-[#B8C7DA] group-hover:text-white')} />
+        {/* Vida y color (22/12): el ícono activo en lima; al pasar, toma un tinte lima suave */}
+        <item.icon className={cn('size-[18px] shrink-0 stroke-[1.75] transition-colors duration-150 ease-out', active ? 'text-brand-lima' : 'text-[#C3D2E4] group-hover:text-[#CFE8BE]')} />
         <span className={cn('flex-1 truncate', collapsed && 'lg:hidden')}>{rotuloDeNav(item, role)}</span>
         {badge > 0 && collapsed && (
           <span aria-hidden className={cn('absolute top-1.5 right-2 hidden size-2 rounded-full ring-2 ring-[#013266] lg:block dark:ring-[#0A1A30]', hayVencidos(item.badge) ? 'bg-[#F04438]' : 'bg-white/80')} />
@@ -189,7 +190,7 @@ export function Sidebar({
                   )}
                 >
                   <span className="flex-1 truncate">{g.label}</span>
-                  {avisoOculto && <span className="size-1.5 rounded-full bg-white/70" role="img" aria-label="Hay pendientes en este grupo" />}
+                  {avisoOculto && <span className="size-2 rounded-full bg-[#F59E5B]" role="img" aria-label="Hay pendientes en este grupo" />}
                   <ChevronDown aria-hidden className={cn('size-4 shrink-0 transition-transform duration-150 motion-reduce:transition-none', !abierto && '-rotate-90')} />
                 </button>
               ) : (

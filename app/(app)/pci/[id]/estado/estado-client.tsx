@@ -625,7 +625,7 @@ function Detalle({ filas }: { filas: FilaEstado[] }) {
     <section className="bg-card overflow-hidden rounded-lg border border-border" aria-labelledby="detalle-items">
       <div className="space-y-3 border-b border-border px-4 py-3 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="detalle-items" className="text-base leading-6 font-semibold">
+          <h2 id="detalle-items" className="sigov-titulo text-base leading-6 font-semibold">
             Detalle de ítems <span className="text-muted-foreground text-sm font-normal tabular-nums">{fmtNumber(visibles.length)}</span>
           </h2>
           <Select value={orden} onValueChange={(v) => setOrden(v as typeof orden)}>
@@ -792,7 +792,7 @@ function ResumenEnPantalla({
 
       {/* Por plazo */}
       <section className="bg-card rounded-lg border border-border px-4 py-1" aria-labelledby="estado-plazos">
-        <h2 id="estado-plazos" className="pt-3 text-base font-semibold">Avance por plazo</h2>
+        <h2 id="estado-plazos" className="sigov-titulo pt-3 text-base font-semibold">Avance por plazo</h2>
         {!e.plazos.length ? (
           <p className="text-muted-foreground py-6 text-center text-[13px]">Sin ítems.</p>
         ) : (

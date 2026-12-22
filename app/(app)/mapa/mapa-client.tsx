@@ -376,7 +376,7 @@ export function MapaClient() {
             className="bg-card shadow-overlay absolute top-16 bottom-4 left-3 z-10 flex w-[300px] max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-md border border-border"
           >
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
-              <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <h2 className="sigov-titulo flex items-center gap-2 text-sm font-semibold">
                 <Layers className="size-4" />
                 Capas del mapa
               </h2>

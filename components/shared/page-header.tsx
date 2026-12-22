@@ -9,11 +9,11 @@ import { cn } from '@/lib/utils'
 /**
  * La cabecera de cada apartado.
  *
- * Dirección sobria (22/12, docs/DESIGN.md): sin banda, sin fondo, sobre el
- * fondo de la página. Caption (el grupo del menú) → H1 → una línea de meta →
- * acciones a la derecha → pestañas o filtros al pie, cerrados por un filete
- * de 1 px. Sin sello, marca de agua ni filete de color. Mismas props: el
- * ícono se acepta pero ya no se pinta.
+ * Dirección sobria con vida (22/12, docs/DESIGN.md): un velo azul muy leve de
+ * la marca (`--header-surface`), sin banda ni degradado. Caption (el grupo
+ * del menú, en verde de la marca) → H1 navy → una línea de meta → acciones a
+ * la derecha → pestañas o filtros al pie, cerrados por un filete de 1 px.
+ * Sin sello ni marca de agua. Mismas props: el ícono se acepta pero no se pinta.
  *
  * Un título «X · Y» se lee como caption «X» + H1 «Y» (el H1 no lleva «·»).
  * Sin «·», el caption es el grupo del menú al que pertenece la ruta.
@@ -65,18 +65,19 @@ export function PageHeader({
   const conPie = Boolean(children || tabs)
 
   return (
-    <header className={cn('px-4 pt-4 lg:px-8 lg:pt-6', conPie ? 'border-border border-b' : 'pb-3 lg:pb-4', className)}>
+    <header className={cn('bg-header-surface border-border border-b px-4 pt-4 lg:px-8 lg:pt-6', !conPie && 'pb-3 lg:pb-5', className)}>
       <div className={cn('flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-3', apilar && 'max-xl:flex-col max-xl:items-stretch')}>
-        <div className="min-w-0 flex-1 basis-72">
+        {/* basis-72 pide ancho en fila; apilado (columna) sería alto: se anula */}
+        <div className={cn('min-w-0 flex-1 basis-72', apilar && 'max-xl:basis-auto')}>
           {/* En el celular la cabecera es compacta: solo el título y las acciones */}
           {caption && (
-            <p className="text-text-secondary mb-1 hidden truncate text-[13px] leading-4 font-medium sm:block">{caption}</p>
+            <p className="text-header-caption mb-1 hidden truncate text-[13px] leading-4 font-semibold sm:block">{caption}</p>
           )}
           <h1 className={cn('text-heading text-[20px] leading-7 font-semibold tracking-[-0.01em] text-balance sm:text-[24px] sm:leading-8', mono && 'font-mono tracking-normal')}>
             {h1}
           </h1>
           {description && (
-            <p className="text-muted-foreground mt-1 hidden max-w-3xl text-[13px] leading-5 sm:block">{description}</p>
+            <p className="text-text-secondary mt-1 hidden max-w-3xl text-[13px] leading-5 sm:block">{description}</p>
           )}
         </div>
         {/* max-w-full: con muchas acciones el grupo baja de línea y se

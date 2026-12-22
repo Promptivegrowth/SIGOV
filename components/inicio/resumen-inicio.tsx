@@ -229,7 +229,7 @@ export function ResumenInicio({
       <div className="grid items-start gap-6 xl:grid-cols-[1.45fr_1fr]">
         <section aria-labelledby="requiere-accion">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 id="requiere-accion" className="text-foreground flex items-center gap-2 text-base leading-6 font-semibold">
+            <h2 id="requiere-accion" className="sigov-titulo text-foreground flex items-center gap-2 text-base leading-6 font-semibold">
               Requiere tu acción
               <Badge variant="neutral">{acciones.length}</Badge>
             </h2>
@@ -250,7 +250,7 @@ export function ResumenInicio({
 
         <section aria-labelledby="avance-plazo" className="space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="avance-plazo" className="text-foreground text-base leading-6 font-semibold">Avance por plazo</h2>
+            <h2 id="avance-plazo" className="sigov-titulo text-foreground text-base leading-6 font-semibold">Avance por plazo</h2>
             <Link href="/mis-cuadrillas" className="text-primary inline-flex min-h-11 items-center px-1 text-[13px] font-medium hover:underline sm:min-h-0">
               {rol === 'supervisor' ? 'Mis cuadrillas' : 'Cuadrillas'}
             </Link>
@@ -321,7 +321,7 @@ function Kpi({ etiqueta, valor, de, pie, barra, href, onClick, alerta }: {
         {alerta && <span aria-hidden className="bg-destructive size-2 shrink-0 rounded-full" />}
         <span className="text-text-secondary min-w-0 flex-1 text-[13px] leading-4 font-medium">{etiqueta}</span>
         {(href || onClick) && (
-          <ArrowRight aria-hidden className="text-muted-foreground group-hover:text-primary size-3.5 shrink-0 transition-colors" />
+          <ArrowRight aria-hidden className="text-muted-foreground group-hover:text-primary size-3.5 shrink-0 transition-[color,transform] duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transform-none" />
         )}
       </span>
       <span className="mt-2 flex items-baseline gap-1">
@@ -330,15 +330,17 @@ function Kpi({ etiqueta, valor, de, pie, barra, href, onClick, alerta }: {
       </span>
       {barra != null && (
         <span className="bg-muted mt-2 block h-1 overflow-hidden rounded-[2px]">
-          <span className="bg-primary block h-full rounded-[2px]" style={{ width: `${Math.min(Math.max(barra, 0), 100)}%` }} />
+          <span className="block h-full rounded-[2px] bg-(--kpi,var(--tone-blue))" style={{ width: `${Math.min(Math.max(barra, 0), 100)}%` }} />
         </span>
       )}
       {pie && <span className="text-muted-foreground mt-1.5 text-xs leading-4">{pie}</span>}
     </>
   )
-  if (href) return <Link href={href} className={clase}>{contenido}</Link>
-  if (onClick) return <button type="button" onClick={onClick} className={clase}>{contenido}</button>
-  return <div className={clase}>{contenido}</div>
+  // El filete de la franja va en rojo si la celda es una alerta
+  const estilo = alerta ? ({ '--kpi': 'var(--sem-rojo)' } as React.CSSProperties) : undefined
+  if (href) return <Link href={href} className={clase} style={estilo}>{contenido}</Link>
+  if (onClick) return <button type="button" onClick={onClick} className={clase} style={estilo}>{contenido}</button>
+  return <div className={clase} style={estilo}>{contenido}</div>
 }
 
 /** Fila de acción: punto de estado, título, meta, un badge y un botón */

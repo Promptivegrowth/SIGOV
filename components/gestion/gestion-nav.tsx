@@ -19,16 +19,17 @@ export const RUTAS_GESTION = [
 ] as const
 
 /**
- * Dirección sobria (22/12): pestañas subrayadas (2 px primario en la activa),
+ * Dirección sobria (22/12): pestañas subrayadas (2 px primario en la activa)
+ * que van en la ranura `tabs` de la PageHeader (sobre su velo de marca),
  * cerradas por un filete de 1 px. En el celular corre en una fila que se
  * desliza, con táctiles de 44 px.
  */
 export function GestionNav({ activo }: { activo: string }) {
   return (
-    <nav aria-label="Secciones de Gestión" className="no-scrollbar flex max-w-full gap-4 overflow-x-auto border-b border-border">
+    <nav aria-label="Secciones de Gestión" className="no-scrollbar flex max-w-full gap-4 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)]">
       {RUTAS_GESTION.map((r) => (
         <Link key={r.href} href={r.href} aria-current={activo === r.href ? 'page' : undefined}
-          className={cn('-mb-px flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 lg:min-h-10',
+          className={cn('flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 lg:min-h-10',
             activo === r.href ? 'border-primary text-primary font-semibold' : 'text-text-secondary hover:text-foreground border-transparent font-medium')}>
           {r.t}
         </Link>
@@ -41,9 +42,11 @@ export function GestionNav({ activo }: { activo: string }) {
  * Celda de indicador de Gestión: delega en StatCard (va dentro de un
  * StatStrip). Mismas props; el rojo solo si el valor es un incumplimiento (> 0).
  */
-export function Kpi({ valor, etiqueta, tono }: { icono?: any; valor: any; etiqueta: string; tono: 'azul' | 'verde' | 'ambar' | 'rojo' }) {
+export function Kpi({ icono, valor, etiqueta, tono }: { icono?: any; valor: any; etiqueta: string; tono: 'azul' | 'verde' | 'ambar' | 'rojo' }) {
   const n = typeof valor === 'number' ? valor : Number(String(valor ?? '').replace(/[^0-9.-]/g, ''))
-  return <StatCard label={etiqueta} value={valor ?? '—'} tone={tono === 'rojo' && n > 0 ? 'danger' : 'default'} />
+  // Azul (o rojo/ámbar en cero) toma el tono de su posición en la franja
+  const tone = tono === 'rojo' ? (n > 0 ? 'danger' : 'default') : tono === 'verde' ? 'success' : tono === 'ambar' && n > 0 ? 'warning' : 'default'
+  return <StatCard label={etiqueta} icon={icono} value={valor ?? '—'} tone={tone} />
 }
 
 /** Sub-pestañas de una página de Gestión: grupo segmentado con borde, activo en blanco con borde. */

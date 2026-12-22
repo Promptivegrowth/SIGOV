@@ -142,7 +142,7 @@ export function BandejaPartes({ desde, hasta, crewFilter, crews, q = '' }: { des
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <section aria-labelledby="titulo-bandeja-partes" className="bg-card min-w-0 overflow-hidden rounded-lg border border-border">
           <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-            <h2 id="titulo-bandeja-partes" className="text-[14px] font-semibold">Bandeja de revisión: {etiquetaTab.toLowerCase()}</h2>
+            <h2 id="titulo-bandeja-partes" className="sigov-titulo text-[14px] font-semibold">Bandeja de revisión: {etiquetaTab.toLowerCase()}</h2>
             <span className="text-muted-foreground text-[12px] tabular-nums">{filas.length} {filas.length === 1 ? 'parte' : 'partes'}</span>
           </header>
           {partes.isLoading ? <div className="p-4"><SkeletonList rows={4} /></div> : filas.length === 0 ? (

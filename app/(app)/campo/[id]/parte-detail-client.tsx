@@ -400,7 +400,7 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
         )}
 
         {!!entries.data?.length && (
-          <h2 className="text-heading flex items-baseline gap-2 pt-2 text-base font-semibold">
+          <h2 className="sigov-titulo text-heading flex items-baseline gap-2 pt-2 text-base font-semibold">
             Actividades del parte <span className="text-muted-foreground text-[13px] font-normal tabular-nums">{entries.data.length}</span>
           </h2>
         )}

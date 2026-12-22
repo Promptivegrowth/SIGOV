@@ -58,7 +58,7 @@ export function PciTendencia({ data }: { data: any[] }) {
           <Tooltip contentStyle={CAJA} />
           <Legend wrapperStyle={{ fontSize: 12 }} />
           <Line isAnimationActive={false} type="monotone" dataKey="Agregados" stroke="var(--primary)" strokeWidth={2} dot={false} />
-          <Line isAnimationActive={false} type="monotone" dataKey="Levantados" stroke="var(--text-tertiary)" strokeWidth={2} dot={false} />
+          <Line isAnimationActive={false} type="monotone" dataKey="Levantados" stroke="var(--tone-green)" strokeWidth={2} dot={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>

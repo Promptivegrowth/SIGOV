@@ -682,7 +682,7 @@ function AlertasDelSupervisor({
 
   return (
     <section aria-label="Alertas y notificaciones">
-      <h2 className="text-foreground mb-3 text-base leading-6 font-semibold">
+      <h2 className="sigov-titulo text-foreground mb-3 text-base leading-6 font-semibold">
         Alertas y notificaciones
       </h2>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
@@ -712,9 +712,10 @@ function AlertasDelSupervisor({
 // ═══════════════════════════════════════════════════════════════════════════
 type TonoCifra = 'azul' | 'verde' | 'ambar' | 'rojo' | 'gris'
 /** Cifra compacta (mismo estilo que el Resumen del Inicio): dos por fila en el celular */
-function Cifra({ etiqueta, tono, valor, pie, href }: {
+const TONO_CIFRA = { azul: 'primary', verde: 'success', ambar: 'warning', rojo: 'danger', gris: 'navy' } as const
+function Cifra({ etiqueta, icono, tono, valor, pie, href }: {
   etiqueta: string; icono: React.ComponentType<{ className?: string }>; tono: TonoCifra; valor: number; pie?: string; href?: string
 }) {
-  // Celda de la franja: la misma StatCard; solo el rojo es dato
-  return <StatCard label={etiqueta} value={valor} hint={pie} href={href} tone={tono === 'rojo' ? 'danger' : 'default'} />
+  // Celda de la franja: la misma StatCard; el tono pinta el filete y el ícono, solo el rojo pinta el número
+  return <StatCard label={etiqueta} icon={icono} value={valor} hint={pie} href={href} tone={TONO_CIFRA[tono]} />
 }

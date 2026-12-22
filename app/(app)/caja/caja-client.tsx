@@ -267,7 +267,7 @@ export function CajaClient() {
         )}
 
         {/* Los saldos: lo primero que administración necesita ver (la caja presupuestal los resume en sus KPIs) */}
-        {!presupuestal && <h2 className="text-foreground mb-2 text-base font-semibold">Saldo por caja{caja !== 'todas' && <span className="text-muted-foreground text-[13px] font-normal"> · toca de nuevo la caja elegida para ver todas</span>}</h2>}
+        {!presupuestal && <h2 className="text-foreground mb-2 text-base font-semibold">Saldo por caja{caja !== 'todas' && <span className="sigov-titulo text-muted-foreground text-[13px] font-normal"> · toca de nuevo la caja elegida para ver todas</span>}</h2>}
         <div className={cn('grid gap-3 sm:grid-cols-2 xl:grid-cols-3', presupuestal && 'hidden')}>
           {cajas.isLoading && <SkeletonList rows={3} />}
           {cajas.data?.map((c: any) => {

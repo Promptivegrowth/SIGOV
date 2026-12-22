@@ -49,9 +49,8 @@ export function GestionCatalogos() {
   const d = base.data
   return (
     <>
-      <PageHeader title="Catálogos oficiales" description="Base oficial de actividades y recursos" />
+      <PageHeader title="Catálogos oficiales" description="Base oficial de actividades y recursos" tabs={<GestionNav activo="/gestion/catalogos" />} />
       <PageBody className="space-y-4">
-        <GestionNav activo="/gestion/catalogos" />
         <SubPestanas valor={tab} cambiar={setTab} opciones={[['actividades', 'Actividades', List], ['rendimientos', 'Rendimientos', Gauge], ['unidades', 'Unidades', Layers], ['materiales', 'Materiales', Box], ['evidencias', 'Evidencias', ImageIcon]] as const} />
         {/* Rediseño UX (22/12): un error de carga ya no deja el esqueleto girando para siempre */}
         {base.isError ? <Card><LoadError message={mensajeAmigable(base.error)} onRetry={() => base.refetch()} /></Card> : !d ? <SkeletonList rows={6} /> : tab === 'actividades' ? <Actividades d={d} ir={setTab} /> : tab === 'rendimientos' ? <Rendimientos d={d} />

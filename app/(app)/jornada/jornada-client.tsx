@@ -167,7 +167,7 @@ export function JornadaClient() {
 
         {/* ═══ Funciones rápidas ════════════════════════════════════════ */}
         <section aria-label="Funciones rápidas">
-          <h2 className="mb-2 text-base font-semibold">
+          <h2 className="sigov-titulo mb-2 text-base font-semibold">
             Funciones rápidas
           </h2>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">

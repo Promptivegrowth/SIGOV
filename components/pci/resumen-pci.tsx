@@ -89,7 +89,7 @@ export function ResumenPci({
       <div className="grid gap-4 xl:grid-cols-2">
         {/* ═══ Avance por estado ═══════════════════════════════════ */}
         <section className="bg-card rounded-lg border border-border p-4 sm:p-5" aria-labelledby="pci-avance">
-          <h2 id="pci-avance" className="text-sm leading-5 font-semibold">Avance</h2>
+          <h2 id="pci-avance" className="sigov-titulo text-sm leading-5 font-semibold">Avance</h2>
           <div className="mt-3 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
             <Dona segmentos={segmentos} total={total} centro={fmtNumber(done)} pie={`de ${fmtNumber(total)} ${plural(total, 'ítem atendido', 'ítems atendidos')}`} />
             <ul className="w-full min-w-0 flex-1 space-y-0.5">
@@ -119,7 +119,7 @@ export function ResumenPci({
         {/* ═══ Observados ══════════════════════════════════════════ */}
         <section className="bg-card rounded-lg border border-border p-4 sm:p-5" aria-labelledby="pci-observados">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="pci-observados" className="text-sm leading-5 font-semibold">Observados <span className="text-muted-foreground font-normal tabular-nums">{fmtNumber(datos.observados.length)}</span></h2>
+            <h2 id="pci-observados" className="text-sm leading-5 font-semibold">Observados <span className="sigov-titulo text-muted-foreground font-normal tabular-nums">{fmtNumber(datos.observados.length)}</span></h2>
             {datos.observados.length > 0 && (
               <button type="button" onClick={() => alFiltrarEstado('observado')} className="text-primary min-h-11 text-[13px] font-semibold hover:underline sm:min-h-0">
                 Ver en Ítems
@@ -157,7 +157,7 @@ export function ResumenPci({
         {/* ═══ Por plazo ═══════════════════════════════════════════ */}
         <section className="bg-card rounded-lg border border-border p-4 sm:p-5" aria-labelledby="pci-plazo">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="pci-plazo" className="text-sm leading-5 font-semibold">Por plazo</h2>
+            <h2 id="pci-plazo" className="sigov-titulo text-sm leading-5 font-semibold">Por plazo</h2>
             <span className="text-muted-foreground flex items-center gap-3 text-xs">
               <span className="flex items-center gap-1.5"><span className="bg-success size-2.5 rounded-sm" />Atendidos</span>
               <span className="flex items-center gap-1.5"><span className="bg-secondary size-2.5 rounded-sm border border-border" />Pendientes</span>
@@ -182,7 +182,7 @@ export function ResumenPci({
 
         {/* ═══ Datos del PCI ═══════════════════════════════════════ */}
         <section className="bg-card rounded-lg border border-border p-4 sm:p-5" aria-labelledby="pci-datos">
-          <h2 id="pci-datos" className="text-sm leading-5 font-semibold">Datos del PCI</h2>
+          <h2 id="pci-datos" className="sigov-titulo text-sm leading-5 font-semibold">Datos del PCI</h2>
           <dl className="mt-2 divide-y divide-border text-[13px]">
             {([
               ['Estado', p.published_at ? `Publicado el ${fmtDate(p.published_at)}` : 'Borrador · sin publicar'],
@@ -207,7 +207,7 @@ export function ResumenPci({
       <section className="bg-card overflow-hidden rounded-lg border border-border" aria-labelledby="pci-vence">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-5">
           <div className="min-w-0">
-            <h2 id="pci-vence" className="text-sm leading-5 font-semibold">Próximos vencimientos</h2>
+            <h2 id="pci-vence" className="sigov-titulo text-sm leading-5 font-semibold">Próximos vencimientos</h2>
             <p className="text-muted-foreground text-xs leading-4">Ítems aún sin atender</p>
           </div>
           <div className="flex flex-wrap gap-2">

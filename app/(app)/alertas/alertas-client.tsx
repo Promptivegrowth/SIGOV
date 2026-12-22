@@ -171,7 +171,7 @@ export function AlertasClient() {
         {/* ═══ Lo que está abierto ══════════════════════════════════════ */}
         <section aria-label="Alertas de la operación">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 className="text-sm font-semibold">Estado de la operación</h2>
+            <h2 className="sigov-titulo text-sm font-semibold">Estado de la operación</h2>
             {!alertas.isLoading && filas.length > 0 && (
               <span className="text-muted-foreground text-xs">
                 {filas.length} {filas.length === 1 ? 'alerta abierta' : 'alertas abiertas'}

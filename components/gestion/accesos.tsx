@@ -74,9 +74,8 @@ export function HistorialAccesos() {
 
   return (
     <>
-      <PageHeader title="Usuarios" description="Gestión de usuarios y roles del sistema" />
+      <PageHeader title="Usuarios" description="Gestión de usuarios y roles del sistema" tabs={<GestionNav activo="/gestion/accesos" />} />
       <PageBody className="space-y-4">
-        <GestionNav activo="/gestion/accesos" />
         <StatStrip movil={2}>
           <Kpi icono={Users} valor={fmtNumber(todos.length)} etiqueta="Total de accesos" tono="azul" />
           <Kpi icono={CheckCircle2} valor={fmtNumber(todos.filter((a) => a.resultado === 'exitoso').length)} etiqueta="Exitosos" tono="verde" />

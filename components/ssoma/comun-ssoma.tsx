@@ -127,7 +127,7 @@ export function Paginador({ p }: { p: { pagina: number; setPagina: (n: number) =
  * el color del estado en el borde izquierdo. Si el número aún no llega se
  * muestra «—», nunca un cero que no es.
  */
-export function KpiSsoma({ valor, texto, tono, cargando }: {
+export function KpiSsoma({ icono, valor, texto, tono, cargando }: {
   icono?: React.ComponentType<{ className?: string }>; valor: unknown; texto: string; tono: 'info' | 'ambar' | 'rojo' | 'verde'; cargando?: boolean
 }) {
   // Una celda de la franja de indicadores (va dentro de un StatStrip). El
@@ -136,8 +136,9 @@ export function KpiSsoma({ valor, texto, tono, cargando }: {
   return (
     <StatCard
       label={texto}
+      icon={icono}
       value={cargando || n == null || Number.isNaN(n) ? '—' : n}
-      tone={tono === 'rojo' && !cargando && (n ?? 0) > 0 ? 'danger' : 'default'}
+      tone={tono === 'rojo' ? (!cargando && (n ?? 0) > 0 ? 'danger' : 'default') : tono === 'verde' ? 'success' : tono === 'ambar' && !cargando && (n ?? 0) > 0 ? 'warning' : 'default'}
     />
   )
 }

@@ -423,7 +423,7 @@ export function PciTableroClient() {
           <section className="bg-card overflow-hidden rounded-lg border border-border" aria-labelledby="ultimos-pci">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
               <div className="min-w-0">
-                <h2 id="ultimos-pci" className="text-sm leading-5 font-semibold">Últimos PCI agregados</h2>
+                <h2 id="ultimos-pci" className="sigov-titulo text-sm leading-5 font-semibold">Últimos PCI agregados</h2>
                 <p className="text-muted-foreground text-[13px]">Los más recientes del periodo filtrado</p>
               </div>
               <Button variant="outline" size="sm" asChild className="max-sm:min-h-11">
@@ -520,7 +520,7 @@ export function PciTableroClient() {
 
         {/* ═══ Acciones rápidas ═════════════════════════════════════════ */}
         <section aria-labelledby="acciones-rapidas">
-          <h2 id="acciones-rapidas" className="mb-3 text-base leading-6 font-semibold">
+          <h2 id="acciones-rapidas" className="sigov-titulo mb-3 text-base leading-6 font-semibold">
             Acciones rápidas
           </h2>
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -565,7 +565,7 @@ function Campo({ label, children }: { label: string; children: React.ReactNode }
 function Tarjeta({ titulo, nota, className, children }: { titulo: string; nota?: string; className?: string; children: React.ReactNode }) {
   return (
     <section className={cn('bg-card min-w-0 rounded-lg border border-border p-4 sm:p-5', className)}>
-      <h2 className="text-sm leading-5 font-semibold">{titulo}</h2>
+      <h2 className="sigov-titulo text-sm leading-5 font-semibold">{titulo}</h2>
       {nota && <p className="text-muted-foreground mb-3 text-[13px] leading-snug">{nota}</p>}
       {children}
     </section>
@@ -593,7 +593,7 @@ function TablaCumplimiento({
       <div className="flex items-start gap-3 px-4 py-3 sm:px-5">
         
         <div className="min-w-0">
-          <h2 className="text-sm leading-5 font-semibold">{titulo}</h2>
+          <h2 className="sigov-titulo text-sm leading-5 font-semibold">{titulo}</h2>
           <p className="text-muted-foreground text-[13px]">{descripcion}</p>
         </div>
       </div>

@@ -10,6 +10,17 @@ import { NAV, rotuloDeNav, type NavItem } from '@/lib/constants'
 import { LayoutDashboard } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
+const CORTOS: Record<string, string> = { 'Programación': 'Programa' }
+
+/** La primera palabra basta en la barra: «Reportes diarios» → «Reportes» */
+function rotuloCorto(rotulo: string) {
+  const palabras = rotulo.split(' ')
+  // «Mi jornada» → «Jornada»: el posesivo solo no dice nada
+  const clave = /^mis?$/i.test(palabras[0]) && palabras[1] ? palabras[1] : palabras[0]
+  const primera = clave.charAt(0).toUpperCase() + clave.slice(1)
+  return CORTOS[primera] ?? primera
+}
+
 /**
  * Barra inferior del MODO CAMPO.
  * Objetivos táctiles de 56 px: se usa con guantes, de pie, bajo el sol.
@@ -54,23 +65,23 @@ export function BottomNav() {
                 prefetch
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'focus-visible:ring-ring relative flex h-16 flex-col items-center justify-center gap-1 px-0.5 transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
+                  'focus-visible:ring-ring relative flex h-16 flex-col items-center justify-center gap-1 px-0.5 transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset active:[&>span:first-child]:bg-nav-pill',
                   active ? 'text-primary' : 'text-text-secondary'
                 )}
               >
-                {/* El activo: línea superior de 2 px, sin burbuja */}
-                {active && <span aria-hidden className="bg-primary absolute inset-x-3 top-0 h-0.5 rounded-b-[2px]" />}
-                <span className="relative grid h-8 place-items-center">
-                  <item.icon aria-hidden className="size-[22px] stroke-[1.75]" />
+                {/* El activo: píldora azul tenue detrás del ícono (vida y color, 22/12) */}
+                <span className={cn('relative grid h-8 w-14 place-items-center rounded-full transition-colors duration-150 ease-out', active && 'bg-nav-pill')}>
+                  <item.icon aria-hidden className={cn('size-[22px]', active ? 'stroke-2' : 'stroke-[1.75]')} />
                   {badge > 0 && (
-                    <span className="bg-primary text-primary-foreground ring-card absolute top-0 -right-3 flex h-5 min-w-5 items-center justify-center rounded-[4px] px-1 text-[12px] leading-none font-semibold tabular-nums ring-2">
+                    <span className="bg-primary text-primary-foreground ring-card absolute -top-0.5 right-0.5 flex h-5 min-w-5 items-center justify-center rounded-[4px] px-1 text-[12px] leading-none font-semibold tabular-nums ring-2">
                       {badge > 9 ? '9+' : badge}
                     </span>
                   )}
                 </span>
-                {/* El mismo nombre que en el menú del rol («Reporte diario» para la cuadrilla) */}
+                {/* Nombre corto: con cinco destinos en 390 px, «Programación» y
+                    «Reportes diarios» salían cortados («Programac…») */}
                 <span className={cn('max-w-full truncate text-[12px] leading-4', active ? 'font-semibold' : 'font-medium')}>
-                  {item.href === '/dashboard' ? 'Inicio' : rotuloDeNav(item, role)}
+                  {item.href === '/dashboard' ? 'Inicio' : rotuloCorto(rotuloDeNav(item, role))}
                 </span>
               </Link>
             </li>

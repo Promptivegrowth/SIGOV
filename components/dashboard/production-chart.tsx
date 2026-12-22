@@ -117,7 +117,7 @@ export function ProductionChart({ data, desde, hasta }: { data: FilaAvanceUnidad
                     {/* Serie principal en el primario; el resto en neutros, sin rellenos */}
                     <Line isAnimationActive={false} type="monotone" dataKey="validado" name="Validado" stroke="var(--primary)" strokeWidth={2}
                       dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />
-                    <Line isAnimationActive={false} type="monotone" dataKey="registrado" name="Registrado (todos los estados)" stroke="var(--text-tertiary)" strokeWidth={1.5}
+                    <Line isAnimationActive={false} type="monotone" dataKey="registrado" name="Registrado (todos los estados)" stroke="var(--tone-lima)" strokeWidth={1.5}
                       dot={false} activeDot={{ r: 3 }} />
                     <Line isAnimationActive={false} type="monotone" dataKey="meta" name="Meta programada" stroke="var(--text-secondary)" strokeWidth={1.5}
                       strokeDasharray="5 4" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />

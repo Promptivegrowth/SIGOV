@@ -262,7 +262,7 @@ export function BandejaClient() {
           <section aria-labelledby="titulo-lista" className="bg-card min-w-0 overflow-hidden rounded-lg border border-border">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
               <div className="min-w-0">
-                <h2 id="titulo-lista" className="text-sm font-semibold">
+                <h2 id="titulo-lista" className="sigov-titulo text-sm font-semibold">
                   {esSupervisor ? 'Reportes recibidos' : 'Reportes disponibles'} · {pestanaActual.t}
                 </h2>
                 <p className="text-muted-foreground text-[13px]">

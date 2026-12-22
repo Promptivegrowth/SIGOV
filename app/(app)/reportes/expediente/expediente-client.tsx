@@ -394,7 +394,7 @@ export function ExpedienteClient() {
               )}
               <div className="grid gap-2 sm:grid-cols-[auto_1fr]">
                 <Button variant="outline" onClick={() => setPrevia(true)} disabled={!elegidos.length}><Eye className="size-4" />Detalle</Button>
-                <SiPuede modulo="reportes" accion="exportar"><Button variant="success" size="lg" className="w-full" onClick={generar} loading={estadoPaquete === 'En preparación'} disabled={!elegidos.length}><Download className="size-5" />Descargar ZIP</Button></SiPuede>
+                <SiPuede modulo="reportes" accion="exportar"><Button size="lg" className="w-full" onClick={generar} loading={estadoPaquete === 'En preparación'} disabled={!elegidos.length}><Download className="size-5" />Descargar ZIP</Button></SiPuede>
               </div>
               {estadoPaquete && <p className={cn('text-[13px] font-medium', estadoPaquete === 'Error' ? 'text-destructive' : estadoPaquete === 'Listo' ? 'text-success' : 'text-info')}>
                 Estado: {estadoPaquete}{estadoPaquete === 'Error' ? ' · puedes reintentar sin duplicar' : ''}</p>}

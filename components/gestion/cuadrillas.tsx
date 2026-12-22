@@ -69,9 +69,8 @@ export function GestionCuadrillas() {
 
   return (
     <>
-      <PageHeader title="Cuadrillas" description="Administración de cuadrillas, sus jefes, supervisores y sectores" />
+      <PageHeader title="Cuadrillas" description="Administración de cuadrillas, sus jefes, supervisores y sectores" tabs={<GestionNav activo="/gestion/cuadrillas" />} />
       <PageBody className="space-y-4">
-        <GestionNav activo="/gestion/cuadrillas" />
         <StatStrip movil={2} columnas={3}>
           <Kpi icono={Users} valor={d?.crews.length} etiqueta="Cuadrillas registradas" tono="azul" />
           <Kpi icono={HardHat} valor={d?.crews.filter((x) => x.leader_id).length} etiqueta="Jefes asignados" tono="verde" />

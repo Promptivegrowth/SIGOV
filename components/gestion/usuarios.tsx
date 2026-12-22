@@ -71,9 +71,8 @@ export function GestionUsuarios() {
 
   return (
     <>
-      <PageHeader title="Usuarios" description="Gestión de usuarios y roles del sistema" />
+      <PageHeader title="Usuarios" description="Gestión de usuarios y roles del sistema" tabs={<GestionNav activo="/gestion/usuarios" />} />
       <PageBody className="space-y-4">
-        <GestionNav activo="/gestion/usuarios" />
         <StatStrip movil={2}>
           <Kpi icono={Users} valor={todos.length} etiqueta="Total usuarios" tono="azul" />
           <Kpi icono={UserCheck} valor={todos.filter((u) => u.estado === 'activo').length} etiqueta="Activos" tono="verde" />

@@ -65,8 +65,8 @@
   --warning-ink: #8A5A00;
   --danger-ink: #B42318;
   --info-ink: #014B97;
-  --accent-ink: #B5450B;
-  --observado-ink: #B5450B;
+  --accent-ink: #9F3C08;
+  --observado-ink: #9F3C08;
   --neutral-ink: #3D4B5F;
   --sem-verde-ink: #0B6B2E;
   --sem-ambar-ink: #8A5A00;
@@ -75,16 +75,18 @@
   --sem-ok-ink: #3D4B5F;
 
   /* Fondo tenue y borde de cada estado (badges, avisos) */
-  --success-bg: #E8F3EC;
-  --success-border: #B9DCC5;
-  --warning-bg: #FDF4E1;
-  --warning-border: #EED7A1;
-  --danger-bg: #FDECEA;
-  --danger-border: #F4C1BC;
-  --info-bg: #EAF1FA;
-  --info-border: #C3D7EE;
-  --observado-bg: #FDF0E8;
-  --observado-border: #F5CDB3;
+  /* Vida y color (22/12): rellenos algo más saturados, para que el estado
+     se lea de un vistazo; la tinta de cada uno sigue pasando AA (≥ 5:1) */
+  --success-bg: #DCEFE3;
+  --success-border: #A9D5B8;
+  --warning-bg: #FCEDC9;
+  --warning-border: #EBCB86;
+  --danger-bg: #FBDEDA;
+  --danger-border: #F0B0A9;
+  --info-bg: #DCE8F7;
+  --info-border: #AFC9EA;
+  --observado-bg: #FCE3D3;
+  --observado-border: #F2BE9C;
   --neutral-bg: #F1F4F7;
   --neutral-border: #DDE3EA;
 
@@ -105,14 +107,37 @@
   /* Sombra: solo en overlays (popover, diálogo, menú) */
   --overlay-shadow: 0 8px 24px -8px rgb(15 27 45 / .18);
 
+  /* Vida y color (22/12): los tonos de la marca para acentos pequeños
+     (filete de KPI, ícono de celda, marca de título, serie de gráfico).
+     Nunca de fondo grande ni en el número. Los de ícono pasan 3:1. */
+  --tone-blue: #014B97;
+  --tone-green: #0B8637;
+  --tone-lima: #4E8F24;      /* lima con tinta suficiente sobre blanco */
+  --tone-lima-vivo: #6BB43B; /* el lima de la marca: solo filetes y sobre navy */
+  --tone-navy: #013266;
+  --tone-orange: #E8590C;
+  /* Cabecera de página: un velo azul de la marca, muy leve */
+  --header-surface: #EAF0F8;
+  /* Botón «success»: verde de la marca con texto blanco (4.7:1) */
+  --success-solid: #0B8637;
+  --success-solid-hover: #096E2D;
+  --success-solid-active: #075A25;
+  --success-solid-foreground: #FFFFFF;
+  --header-caption: #0B6B2E;
+  /* Ítem activo del menú inferior: píldora azul tenue */
+  --nav-pill: #DCE8F7;
+
   /* Gráficos · paleta categórica validada (banda de luminosidad, piso de croma,
      separación CVD, piso de visión normal y contraste ≥ 3:1 sobre la superficie).
      El orden es FIJO: nunca se cicla ni se reasigna al filtrar. */
-  --chart-1: oklch(0.51 0.19 264);  /* #2b5bd1 azul   */
-  --chart-2: oklch(0.64 0.15 68);   /* #c67700 ámbar  */
-  --chart-3: oklch(0.55 0.20 320);  /* #a23db8 morado */
-  --chart-4: oklch(0.542 0.152 148);  /* #0b8637 verde de marca */
+  /* Vida y color (22/12): series en la paleta Servicon. Azul y navy se
+     separan por luminosidad; verde y lima también. El semáforo va aparte. */
+  --chart-1: #014B97;  /* azul      */
+  --chart-2: #E8590C;  /* naranja   */
+  --chart-3: #013266;  /* navy      */
+  --chart-4: #0B8637;  /* verde     */
   --chart-5: oklch(0.52 0.03 258);  /* neutro "Otros" */
+  --chart-6: #6BB43B;  /* lima      */
 
   /* Barra lateral: navy plano */
   --sidebar: #013266;
@@ -172,17 +197,17 @@
   --sem-vencido-ink: #FF8A80;
   --sem-ok-ink: #A9B6C7;
 
-  /* En oscuro el fondo del estado es su punto al 14 % */
-  --success-bg: color-mix(in srgb, var(--success) 14%, transparent);
-  --success-border: color-mix(in srgb, var(--success) 32%, transparent);
-  --warning-bg: color-mix(in srgb, var(--warning) 14%, transparent);
-  --warning-border: color-mix(in srgb, var(--warning) 32%, transparent);
-  --danger-bg: color-mix(in srgb, var(--sem-rojo) 14%, transparent);
-  --danger-border: color-mix(in srgb, var(--sem-rojo) 32%, transparent);
-  --info-bg: color-mix(in srgb, var(--info) 14%, transparent);
-  --info-border: color-mix(in srgb, var(--info) 32%, transparent);
-  --observado-bg: color-mix(in srgb, var(--observado) 14%, transparent);
-  --observado-border: color-mix(in srgb, var(--observado) 32%, transparent);
+  /* En oscuro el fondo del estado es su punto al 20 % (vida y color, 22/12) */
+  --success-bg: color-mix(in srgb, var(--success) 20%, transparent);
+  --success-border: color-mix(in srgb, var(--success) 40%, transparent);
+  --warning-bg: color-mix(in srgb, var(--warning) 20%, transparent);
+  --warning-border: color-mix(in srgb, var(--warning) 40%, transparent);
+  --danger-bg: color-mix(in srgb, var(--sem-rojo) 20%, transparent);
+  --danger-border: color-mix(in srgb, var(--sem-rojo) 40%, transparent);
+  --info-bg: color-mix(in srgb, var(--info) 20%, transparent);
+  --info-border: color-mix(in srgb, var(--info) 40%, transparent);
+  --observado-bg: color-mix(in srgb, var(--observado) 20%, transparent);
+  --observado-border: color-mix(in srgb, var(--observado) 40%, transparent);
   --neutral-bg: #16243A;
   --neutral-border: #24344B;
 
@@ -200,13 +225,28 @@
 
   --overlay-shadow: 0 8px 24px -8px rgb(0 0 0 / .5);
 
+  --tone-blue: #5B9BE0;
+  --tone-green: #3FB96A;
+  --tone-lima: #8CCB5E;
+  --tone-lima-vivo: #8CCB5E;
+  --tone-navy: #A9C4E6;
+  --tone-orange: #F08A4B;
+  --header-surface: #0F1D33;
+  --success-solid: #3FB96A;
+  --success-solid-hover: #5CC883;
+  --success-solid-active: #34A55C;
+  --success-solid-foreground: #04170B;
+  --header-caption: #6FD08F;
+  --nav-pill: color-mix(in srgb, #5B9BE0 18%, transparent);
+
   /* Pasos propios para oscuro — validados contra la superficie oscura,
      no una inversión automática de los claros. */
-  --chart-1: oklch(0.66 0.17 264);  /* #5b8df9 */
-  --chart-2: oklch(0.66 0.14 70);   /* #c8800d */
-  --chart-3: oklch(0.63 0.19 320);  /* #ba5bcf */
-  --chart-4: oklch(0.65 0.16 148);  /* #37a953 */
+  --chart-1: #5B9BE0;
+  --chart-2: #F08A4B;
+  --chart-3: #A9C4E6;
+  --chart-4: #3FB96A;
   --chart-5: oklch(0.62 0.03 258);  /* neutro "Otros" */
+  --chart-6: #8CCB5E;
 
   --sidebar: #0A1A30;
   --sidebar-foreground: #E6ECF3;
@@ -290,6 +330,21 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+
+  --color-tone-blue: var(--tone-blue);
+  --color-tone-green: var(--tone-green);
+  --color-tone-lima: var(--tone-lima);
+  --color-tone-lima-vivo: var(--tone-lima-vivo);
+  --color-tone-navy: var(--tone-navy);
+  --color-tone-orange: var(--tone-orange);
+  --color-header-surface: var(--header-surface);
+  --color-header-caption: var(--header-caption);
+  --color-nav-pill: var(--nav-pill);
+  --color-success-solid: var(--success-solid);
+  --color-success-solid-hover: var(--success-solid-hover);
+  --color-success-solid-active: var(--success-solid-active);
+  --color-success-solid-foreground: var(--success-solid-foreground);
 
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -508,3 +563,49 @@ html[data-transicion] #sigov-boot { display: none !important; }
     transform: translate(-50%, -50%);
   }
 }
+
+/* ═══ Vida y color (22/12): la marca de título ════════════════════════
+   Un solo sistema para los títulos de sección y de panel: un filete
+   vertical de 3 × 14 px, redondeado, en el azul de la marca, antes del
+   texto. Lo llevan los títulos de tarjeta (CardTitle dentro de su
+   cabecera) y los H2 de sección que usan `.sigov-titulo`. */
+[data-slot='card-header'] [data-slot='card-title']::before,
+.sigov-titulo::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 14px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: var(--tone-blue);
+  vertical-align: -2px;
+  flex-shrink: 0;
+}
+/* En un título flex el hueco ya lo pone `gap` */
+[data-slot='card-header'] [data-slot='card-title'].flex::before,
+.sigov-titulo.flex::before { margin-right: 0; align-self: center; }
+.sigov-titulo.text-base::before { height: 16px; vertical-align: -3px; }
+
+/* ═══ Vida y color (22/12): la franja de indicadores ══════════════════
+   Cada celda de un StatStrip lleva arriba un filete corto (3 × 20 px) en
+   su tono. El tono lo da la posición (azul, verde, navy, lima, cada 4) o
+   la propia celda con `--kpi` en línea (rojo si es alerta). El número no
+   se colorea por esto. */
+.sigov-franja > :nth-child(4n + 1) { --kpi: var(--tone-blue); }
+.sigov-franja > :nth-child(4n + 2) { --kpi: var(--tone-green); }
+.sigov-franja > :nth-child(4n + 3) { --kpi: var(--tone-navy); }
+.sigov-franja > :nth-child(4n + 4) { --kpi: var(--tone-lima); }
+.sigov-franja > * { position: relative; }
+.sigov-franja > *::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  width: 20px;
+  height: 3px;
+  border-radius: 0 0 2px 2px;
+  background: var(--kpi, var(--tone-blue));
+  pointer-events: none;
+  z-index: 1;
+}
+@media (min-width: 1024px) { .sigov-franja > *::before { left: 20px; } }

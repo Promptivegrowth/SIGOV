@@ -21,8 +21,8 @@ export function EmptyState({
   className?: string
 }) {
   return (
-    // Panel con borde, ícono gris de 16 px en línea, título, una frase y una
-    // acción outline (DESIGN.md). Dentro de una tarjeta o una celda no repite
+    // Panel con borde, ícono de 18 px en un círculo tenue de la marca (36 px),
+    // título, una frase y una acción outline (DESIGN.md, vida y color). Dentro de una tarjeta o una celda no repite
     // el borde: ya lo pone el contenedor.
     <div
       className={cn(
@@ -31,10 +31,10 @@ export function EmptyState({
         className
       )}
     >
-      <h3 className="text-foreground flex items-center gap-2 text-sm leading-5 font-semibold">
-        <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
-        {title}
-      </h3>
+      <span aria-hidden className="bg-info-bg text-primary mb-3 grid size-9 place-items-center rounded-full">
+        <Icon className="size-[18px] stroke-[1.75]" />
+      </span>
+      <h3 className="text-foreground text-sm leading-5 font-semibold">{title}</h3>
       {description && (
         <p className="text-muted-foreground mt-1 max-w-md text-[13px] leading-5">{description}</p>
       )}

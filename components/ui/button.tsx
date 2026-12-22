@@ -7,9 +7,10 @@ import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  // Rediseño sobrio (22/12/2026): plano, sin degradado, sombra, translate ni scale.
-  // Solo cambian color y fondo, en 150 ms.
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors duration-150 ease-out disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+  // Rediseño sobrio (22/12/2026): plano, sin degradado ni sombra. Cambian
+  // color y fondo en 150 ms y, al presionar, un hundido de 1 px que responde
+  // al dedo (vida y color, 22/12); con «reducir movimiento», sin hundido.
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[color,background-color,border-color,transform] duration-150 ease-out active:translate-y-px motion-reduce:active:translate-y-0 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
   {
     variants: {
       variant: {
@@ -21,16 +22,17 @@ const buttonVariants = cva(
         destructive:
           'bg-destructive text-destructive-foreground hover:bg-destructive-hover',
         outline:
-          'border border-border-strong bg-card text-foreground hover:bg-surface-subtle',
+          'border border-border-strong bg-card text-foreground hover:bg-surface-subtle hover:border-primary/40',
         secondary:
           'bg-secondary text-secondary-foreground hover:bg-surface-subtle',
         ghost:
           'text-text-secondary hover:bg-surface-subtle hover:text-foreground',
         link:
           'text-primary underline-offset-4 hover:underline',
-        // Se conserva en la API, pero se ve como el primario (el verde es solo semáforo)
+        // Verde de la marca para confirmar algo positivo (Validar, Aprobar,
+        // Conforme). Blanco sobre #0B8637 = 4.7:1. Uno por región, como el primario.
         success:
-          'bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active',
+          'bg-success-solid text-success-solid-foreground hover:bg-success-solid-hover active:bg-success-solid-active',
       },
       size: {
         // En el celular y la tableta (por debajo de lg) todo objetivo mide
