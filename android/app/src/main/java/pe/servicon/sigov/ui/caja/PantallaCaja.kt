@@ -160,8 +160,8 @@ fun PantallaCaja(
             BarraDeAccionUx {
                 Button(
                     onClick = { formularioAbierto = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = Marca.VerdeBandera),
-                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = null)
@@ -224,7 +224,7 @@ private fun colorDeSolicitud(estado: String): Color = when (estado) {
 }
 
 @Composable
-private fun SolicitudFila(pedido: PedidoDeDeposito, alCorregir: () -> Unit) {
+internal fun SolicitudFila(pedido: PedidoDeDeposito, alCorregir: () -> Unit) {
     val tono = colorDeSolicitud(pedido.status)
     val fecha = runCatching {
         java.time.OffsetDateTime.parse(pedido.creado.replace(" ", "T"))
@@ -285,8 +285,8 @@ private fun SolicitudFila(pedido: PedidoDeDeposito, alCorregir: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = alCorregir,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Marca.Naranja),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
+                    colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                 ) {
                     Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -302,7 +302,7 @@ private fun SolicitudFila(pedido: PedidoDeDeposito, alCorregir: () -> Unit) {
 private fun Etiqueta(texto: String, tono: Color) = EtiquetaUx(texto, tono)
 
 @Composable
-private fun Saldo(estado: EstadoCaja, alPedirDeposito: () -> Unit) {
+internal fun Saldo(estado: EstadoCaja, alPedirDeposito: () -> Unit) {
     val caja = estado.caja ?: return
     val color = if (estado.saldoBajo) Semaforo.Urgente else Marca.Azul
 
@@ -323,7 +323,7 @@ private fun Saldo(estado: EstadoCaja, alPedirDeposito: () -> Unit) {
                         style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Bold,
                         color = color,
-                        maxLines = 1,
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -347,7 +347,7 @@ private fun Saldo(estado: EstadoCaja, alPedirDeposito: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Semaforo.Urgente.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                        .background(Semaforo.Urgente.copy(alpha = 0.12f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                 ) {
                     Icon(
@@ -369,7 +369,7 @@ private fun Saldo(estado: EstadoCaja, alPedirDeposito: () -> Unit) {
             OutlinedButton(
                 onClick = alPedirDeposito,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                 border = BorderStroke(1.dp, AzulClaro.copy(alpha = 0.5f)),
             ) {
                 Icon(
@@ -385,7 +385,7 @@ private fun Saldo(estado: EstadoCaja, alPedirDeposito: () -> Unit) {
 }
 
 @Composable
-private fun MovimientoFila(movimiento: Movimiento) {
+internal fun MovimientoFila(movimiento: Movimiento) {
     val entra = movimiento.importeConSigno >= 0
     val color = when (movimiento.status) {
         "observado" -> Semaforo.PorVencer
@@ -447,7 +447,7 @@ private fun MovimientoFila(movimiento: Movimiento) {
                     color = tono,
                     modifier = Modifier
                         .padding(start = 56.dp)
-                        .background(tono.copy(alpha = 0.10f), RoundedCornerShape(10.dp))
+                        .background(tono.copy(alpha = 0.10f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 )
             }

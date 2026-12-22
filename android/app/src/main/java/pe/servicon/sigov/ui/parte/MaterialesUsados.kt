@@ -52,7 +52,7 @@ fun MaterialesUsados(
                 Spacer(Modifier.width(12.dp))
                 Text("Materiales usados", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (cerrado == null) {
-                    FilledTonalButton(onClick = alAgregar, shape = RoundedCornerShape(12.dp), modifier = Modifier.heightIn(min = 48.dp)) {
+                    FilledTonalButton(onClick = alAgregar, shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Anotar")
@@ -62,7 +62,7 @@ fun MaterialesUsados(
             cerrado?.let {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)
-                        .background(Fondo, RoundedCornerShape(12.dp)).padding(10.dp),
+                        .background(Fondo, pe.servicon.sigov.ui.theme.FormasSigov.medium).padding(10.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(Icons.Outlined.Lock, contentDescription = null, tint = TintaSuave, modifier = Modifier.size(18.dp))
@@ -249,7 +249,7 @@ fun DialogoMaterialUsado(
                                 FilterChip(
                                     selected = registro?.clientId == r.clientId,
                                     onClick = { registro = if (registro?.clientId == r.clientId) null else r },
-                                    label = { Text(r.actividadNombre, maxLines = 1) },
+                                    label = { Text(r.actividadNombre, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                                 )
                             }
                         }

@@ -102,7 +102,7 @@ fun PantallaCharlas(
                 item {
                     OutlinedButton(
                         onClick = { dictando = true },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         border = androidx.compose.foundation.BorderStroke(1.dp, Borde),
                         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Marca.Azul),
                         modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -147,7 +147,7 @@ private fun DiariaDeHoy(charla: Charla?) {
 
     Surface(
         color = color.copy(alpha = 0.10f),
-        shape = RoundedCornerShape(16.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -264,7 +264,7 @@ private fun DictarCharla(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.93f),
-            shape = RoundedCornerShape(20.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
             color = MaterialTheme.colorScheme.surface,
         ) {
             Column(Modifier.fillMaxSize()) {
@@ -288,7 +288,7 @@ private fun DictarCharla(
                     TipoCharla.entries.forEach { opcion ->
                         Surface(
                             onClick = { tipo = opcion; if (opcion != TipoCharla.DIARIA) minutos = "30" },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                             color = if (tipo == opcion) Marca.Azul.copy(alpha = 0.10f)
                             else MaterialTheme.colorScheme.surface,
                             border = CardDefaults.outlinedCardBorder(),
@@ -318,7 +318,7 @@ private fun DictarCharla(
                         label = { Text("Tema") },
                         placeholder = { Text("Trabajos junto a vía con tránsito") },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -327,7 +327,7 @@ private fun DictarCharla(
                         onValueChange = { contenido = it },
                         label = { Text("Qué se trató") },
                         minLines = 2,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -339,7 +339,7 @@ private fun DictarCharla(
                             suffix = { Text("min") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                             modifier = Modifier.weight(1f),
                         )
                         OutlinedTextField(
@@ -348,7 +348,7 @@ private fun DictarCharla(
                             label = { Text("Lugar") },
                             placeholder = { Text("Km 940") },
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -369,7 +369,7 @@ private fun DictarCharla(
                         val firmado = firmas.containsKey(miembro.id)
                         Surface(
                             onClick = { firmando = miembro },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                             color = if (firmado) Marca.VerdeBandera.copy(alpha = 0.08f)
                             else MaterialTheme.colorScheme.surface,
                             border = CardDefaults.outlinedCardBorder(),
@@ -421,7 +421,7 @@ private fun DictarCharla(
                     OutlinedButton(
                         onClick = alCerrar,
                         modifier = Modifier.weight(1f).height(52.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     ) { Text("Cancelar") }
 
                     Button(
@@ -446,7 +446,7 @@ private fun DictarCharla(
                         },
                         enabled = !guardando,
                         modifier = Modifier.weight(1f).height(52.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     ) {
                         if (guardando) {
                             CircularProgressIndicator(
@@ -499,7 +499,7 @@ private fun DialogoDeFirma(
             }
         },
         confirmButton = {
-            Button(
+            Button(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, 
                 enabled = hayTrazo,
                 onClick = { control.aMapaDeBits()?.let(alFirmar) },
             ) { Text("Guardar firma") }

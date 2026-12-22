@@ -11,16 +11,11 @@ import androidx.compose.ui.unit.sp
 import pe.servicon.sigov.R
 
 /**
- * Dos tipografías con oficios distintos.
+ * Inter para toda la interfaz, como la web. Saira queda solo para el
+ * logotipo «SIGOV» (ver [Logotipo]). Ambas son fuentes variables: un solo
+ * archivo cubre todos los pesos.
  *
- * **Saira** para los títulos: es geométrica y de corte recto, la más cercana
- * al trazo angular del wordmark SERVICON sin caer en lo ilegible.
- *
- * **Inter** para el cuerpo, los datos y los formularios: está dibujada para
- * leerse en pantalla, que es lo que importa cuando el capataz mira el celular
- * con guantes y bajo el sol.
- *
- * Ambas son fuentes variables, así que un solo archivo cubre todos los pesos.
+ * Escala permitida (igual a la web): 12 / 13 / 14 / 15 / 16 / 20 / 24 / 28.
  */
 @OptIn(ExperimentalTextApi::class)
 private fun saira(peso: Int) = Font(
@@ -36,72 +31,40 @@ private fun inter(peso: Int) = Font(
     variationSettings = FontVariation.Settings(FontVariation.weight(peso)),
 )
 
-val Titulos = FontFamily(
-    saira(400), saira(500), saira(600), saira(700),
-)
-
 val Cuerpo = FontFamily(
     inter(400), inter(500), inter(600), inter(700),
 )
 
-val TipografiaSigov = Typography(
-    // ── Títulos: Saira ────────────────────────────────────────────────────
-    displayLarge = TextStyle(
-        fontFamily = Titulos, fontWeight = FontWeight.Bold,
-        fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-0.4).sp,
-    ),
-    displayMedium = TextStyle(
-        fontFamily = Titulos, fontWeight = FontWeight.Bold,
-        fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.3).sp,
-    ),
-    headlineLarge = TextStyle(
-        fontFamily = Titulos, fontWeight = FontWeight.Bold,
-        fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.2).sp,
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = Titulos, fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp, lineHeight = 26.sp,
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = Titulos, fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp, lineHeight = 24.sp,
-    ),
-    titleLarge = TextStyle(
-        fontFamily = Titulos, fontWeight = FontWeight.SemiBold,
-        fontSize = 17.sp, lineHeight = 23.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = Titulos, fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp, lineHeight = 21.sp,
-    ),
+/** Se conserva el nombre; ahora también es Inter (la jerarquía la da el peso). */
+val Titulos = Cuerpo
 
-    // ── Cuerpo y datos: Inter ─────────────────────────────────────────────
-    titleSmall = TextStyle(
-        fontFamily = Cuerpo, fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp, lineHeight = 20.sp,
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = Cuerpo, fontWeight = FontWeight.Normal,
-        fontSize = 16.sp, lineHeight = 24.sp,
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = Cuerpo, fontWeight = FontWeight.Normal,
-        fontSize = 14.sp, lineHeight = 20.sp,
-    ),
-    bodySmall = TextStyle(
-        fontFamily = Cuerpo, fontWeight = FontWeight.Normal,
-        fontSize = 12.5f.sp, lineHeight = 18.sp,
-    ),
-    labelLarge = TextStyle(
-        fontFamily = Cuerpo, fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp, lineHeight = 20.sp,
-    ),
-    labelMedium = TextStyle(
-        fontFamily = Cuerpo, fontWeight = FontWeight.Medium,
-        fontSize = 13.sp, lineHeight = 18.sp,
-    ),
-    labelSmall = TextStyle(
-        fontFamily = Cuerpo, fontWeight = FontWeight.Medium,
-        fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = 0.4.sp,
-    ),
+/** Saira: solo para el logotipo SIGOV. */
+val Logotipo = FontFamily(
+    saira(600), saira(700),
+)
+
+private fun estilo(tamano: Int, linea: Int, peso: FontWeight, tracking: Double = 0.0) = TextStyle(
+    fontFamily = Cuerpo,
+    fontWeight = peso,
+    fontSize = tamano.sp,
+    lineHeight = linea.sp,
+    letterSpacing = tracking.sp,
+)
+
+val TipografiaSigov = Typography(
+    displayLarge = estilo(28, 32, FontWeight.SemiBold, -0.28),
+    displayMedium = estilo(28, 32, FontWeight.SemiBold, -0.28),
+    displaySmall = estilo(24, 32, FontWeight.SemiBold, -0.24),
+    headlineLarge = estilo(24, 32, FontWeight.SemiBold, -0.24),
+    headlineMedium = estilo(24, 32, FontWeight.SemiBold, -0.24),
+    headlineSmall = estilo(24, 32, FontWeight.SemiBold, -0.24),
+    titleLarge = estilo(20, 28, FontWeight.SemiBold, -0.1),
+    titleMedium = estilo(16, 24, FontWeight.SemiBold),
+    titleSmall = estilo(14, 20, FontWeight.SemiBold),
+    bodyLarge = estilo(16, 24, FontWeight.Normal),
+    bodyMedium = estilo(15, 22, FontWeight.Normal),
+    bodySmall = estilo(13, 18, FontWeight.Normal),
+    labelLarge = estilo(14, 20, FontWeight.Medium),
+    labelMedium = estilo(13, 16, FontWeight.Medium),
+    labelSmall = estilo(12, 16, FontWeight.Medium),
 )

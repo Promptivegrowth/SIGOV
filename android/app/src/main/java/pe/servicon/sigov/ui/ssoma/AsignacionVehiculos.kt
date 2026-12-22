@@ -172,7 +172,7 @@ fun DialogoVehiculoNuevo(
                     val dia = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
                     listOf(Triple("soat", "SOAT", soat), Triple("revision", "Revisión técnica", revision), Triple("poliza", "Póliza", poliza))
                         .forEach { (k, nombre, fecha) ->
-                            OutlinedButton(onClick = { eligiendoDoc = k }, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, onClick = { eligiendoDoc = k }, modifier = Modifier.fillMaxWidth()) {
                                 Text(if (fecha != null) "$nombre · vence ${fecha.format(dia)}" else "$nombre · sin registrar")
                             }
                         }
@@ -189,7 +189,7 @@ fun DialogoVehiculoNuevo(
             }
         },
         confirmButton = {
-            Button(enabled = listo && !guardando, shape = RoundedCornerShape(12.dp), onClick = {
+            Button(enabled = listo && !guardando, shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, onClick = {
                 val nota = listOfNotNull(
                     otroMotivo.trim().takeIf { motivo == "otro" && it.isNotBlank() }?.let { "Motivo: $it" },
                     obs.trim().ifBlank { null },
@@ -228,7 +228,7 @@ fun DialogoDevolverTitular(reemplazo: Vehiculo, guardando: Boolean, error: Strin
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
-        confirmButton = { Button(enabled = !guardando && !menor, shape = RoundedCornerShape(12.dp), onClick = { alConfirmar(km.toIntOrNull()) }) { Text("Confirmar") } },
+        confirmButton = { Button(enabled = !guardando && !menor, shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, onClick = { alConfirmar(km.toIntOrNull()) }) { Text("Confirmar") } },
         dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } },
     )
 }

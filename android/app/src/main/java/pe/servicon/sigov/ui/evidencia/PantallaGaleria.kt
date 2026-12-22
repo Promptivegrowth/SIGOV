@@ -116,7 +116,7 @@ fun PantallaGaleria(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         colors = OutlinedTextFieldDefaults.colors(
                             unfocusedContainerColor = Color.White,
                             focusedContainerColor = Color.White,
@@ -127,8 +127,8 @@ fun PantallaGaleria(
                     if (estado.sugerencias.isNotEmpty()) {
                         Surface(
                             color = Color.White,
-                            shape = RoundedCornerShape(12.dp),
-                            shadowElevation = 2.dp,
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, pe.servicon.sigov.ui.theme.Borde),
                             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                         ) {
                             Column {
@@ -172,8 +172,8 @@ fun PantallaGaleria(
                 val filtrosActivos = (if (estado.origen != OrigenDeFoto.entries.first()) 1 else 0) + estado.pcis.size
                 Surface(
                     color = Color.White,
-                    shape = RoundedCornerShape(16.dp),
-                    shadowElevation = 1.dp,
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, pe.servicon.sigov.ui.theme.Borde),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 ) {
                     Column {
@@ -219,7 +219,7 @@ fun PantallaGaleria(
                                     CampoDeFecha("Fecha final", estado.hasta, Modifier.weight(1f), vm::cambiarHasta)
                                 }
                                 Text(
-                                    "ORIGEN",
+                                    "Origen",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = TintaSuave,
@@ -259,9 +259,8 @@ fun PantallaGaleria(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "Evidencias encontradas: ${estado.visibles.size}".uppercase(),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
+                        "Evidencias encontradas: ${estado.visibles.size}",
+                        style = MaterialTheme.typography.titleSmall,
                         color = TintaSuave,
                         modifier = Modifier.weight(1f),
                     )
@@ -403,7 +402,7 @@ private fun TarjetaDeGrupo(grupo: GrupoDeFotos, alAbrir: () -> Unit, alAbrirFoto
                         Modifier
                             .weight(1f)
                             .aspectRatio(1f)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
                             .background(AzulSuave)
                             .clickable(onClick = alAbrir),
                         contentAlignment = Alignment.Center,
@@ -448,7 +447,7 @@ private fun CampoDeFecha(etiqueta: String, fecha: LocalDate, modifier: Modifier,
     var abierto by remember { mutableStateOf(false) }
     OutlinedCard(
         onClick = { abierto = true },
-        shape = RoundedCornerShape(12.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
         colors = CardDefaults.outlinedCardColors(containerColor = Color.White),
         border = androidx.compose.foundation.BorderStroke(1.dp, Borde),
         modifier = modifier.heightIn(min = 56.dp),
@@ -508,7 +507,7 @@ private fun Miniatura(foto: EvidenciaEnGaleria, alTocar: () -> Unit, conEtapa: B
     Box(
         Modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
             .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
         AsyncImage(

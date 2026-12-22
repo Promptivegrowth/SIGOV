@@ -248,7 +248,7 @@ fun PantallaHigiene(vm: HigieneViewModel = hiltViewModel(), alVolver: () -> Unit
                             label = { Text("Personas en la cuadrilla hoy") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -284,7 +284,7 @@ fun PantallaHigiene(vm: HigieneViewModel = hiltViewModel(), alVolver: () -> Unit
                         onClick = { vm.guardar(comoBorrador = true) },
                         enabled = !estado.guardando && (!estado.yaGuardado || estado.cambiado),
                         modifier = Modifier.fillMaxWidth().height(48.dp),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     ) { Text("Guardar como borrador incompleto") }
                 }
             }
@@ -305,7 +305,7 @@ private fun Resumen(estado: EstadoHigiene, dia: java.time.LocalDate) {
             "Registrado · ${estado.guardadas.values.count { it.cumple }} de ${PuntoDeHigiene.entries.size} cumplidos · incumplimiento con motivo" to Marca.Naranja
         else -> "Registrado hoy · ${estado.guardadas.values.count { it.cumple }} de ${PuntoDeHigiene.entries.size} cumplidos" to Marca.VerdeBandera
     }
-    Surface(color = color.copy(alpha = 0.10f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+    Surface(color = color.copy(alpha = 0.10f), shape = pe.servicon.sigov.ui.theme.FormasSigov.large, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             IconoEnCuadro(
                 when {
@@ -359,7 +359,7 @@ private fun FilaPunto(
                     placeholder = { Text("No llegó el bloqueador, sin agua en la unidad…") },
                     isError = faltaMotivo,
                     supportingText = if (faltaMotivo) { { Text("Escribe el motivo: un «No» sin motivo deja el checklist incompleto.") } } else null,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -372,7 +372,7 @@ private fun FilaPunto(
 private fun Opcion(texto: String, icono: androidx.compose.ui.graphics.vector.ImageVector, elegida: Boolean, color: Color, alTocar: () -> Unit) {
     Surface(
         onClick = alTocar,
-        shape = RoundedCornerShape(12.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
         color = if (elegida) color else Color.White,
         contentColor = if (elegida) Color.White else TintaSuave,
         border = if (elegida) null else androidx.compose.foundation.BorderStroke(1.dp, Borde),

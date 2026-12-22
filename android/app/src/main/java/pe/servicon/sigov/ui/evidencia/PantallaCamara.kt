@@ -170,7 +170,7 @@ fun PantallaCamara(
                     color = Color.White.copy(alpha = 0.7f),
                 )
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = { permisos.launchMultiplePermissionRequest() }) {
+                Button(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, onClick = { permisos.launchMultiplePermissionRequest() }) {
                     Text("Dar permiso")
                 }
             }
@@ -386,12 +386,12 @@ private fun Cabecera(
 private fun AvisoDeGirarCompacto() {
     Row(
         Modifier
-            .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(24.dp))
+            .background(Color.Black.copy(alpha = 0.65f), pe.servicon.sigov.ui.theme.FormasSigov.large)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(Icons.Outlined.ScreenRotation, contentDescription = null, tint = Marca.Naranja, modifier = Modifier.size(20.dp))
+        Icon(Icons.Outlined.ScreenRotation, contentDescription = null, tint = Marca.NaranjaLogo, modifier = Modifier.size(20.dp))
         Text(
             "Gira el celular · las fotos van en horizontal",
             style = MaterialTheme.typography.labelLarge,
@@ -424,7 +424,7 @@ private fun SelectorDeFase(
                 val elegida = opcion == fase
                 Surface(
                     onClick = { alCambiarFase(opcion) },
-                    shape = RoundedCornerShape(24.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
                     color = if (elegida) Color.White else Color.Transparent,
                     contentColor = if (elegida) Marca.Azul else Color.White,
                     modifier = Modifier.heightIn(min = 48.dp),
@@ -446,7 +446,7 @@ private fun SelectorDeFase(
                             opcion.etiqueta,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (elegida) FontWeight.Bold else FontWeight.Normal,
-                            maxLines = 1,
+                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             softWrap = false,
                         )
                     }
@@ -470,7 +470,7 @@ private fun ChipDelSello(
     val imprime = conMarca && selloActivo
     Surface(
         onClick = alTocar,
-        shape = RoundedCornerShape(24.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
         color = Color.Black.copy(alpha = 0.6f),
         contentColor = Color.White,
         modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp),
@@ -483,7 +483,7 @@ private fun ChipDelSello(
             Icon(
                 Icons.Outlined.BrandingWatermark,
                 contentDescription = null,
-                tint = if (imprime && fechaEditada != null) Marca.Naranja else Color.White,
+                tint = if (imprime && fechaEditada != null) Marca.NaranjaLogo else Color.White,
                 modifier = Modifier.size(18.dp),
             )
             Text(
@@ -493,19 +493,19 @@ private fun ChipDelSello(
                     else -> "Sello: " + momento.format(DateTimeFormatter.ofPattern("dd/MM HH:mm"))
                 },
                 style = MaterialTheme.typography.labelLarge,
-                color = if (imprime && fechaEditada != null) Marca.Naranja else Color.White,
-                maxLines = 1,
+                color = if (imprime && fechaEditada != null) Marca.NaranjaLogo else Color.White,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             Text("·", color = Color.White.copy(alpha = 0.7f))
             when {
                 buscando -> {
                     CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp, color = Marca.Verde)
-                    Text("GPS…", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text("GPS…", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 precision != null ->
-                    Text("GPS $precision", style = MaterialTheme.typography.labelLarge, color = Marca.Verde, maxLines = 1)
+                    Text("GPS $precision", style = MaterialTheme.typography.labelLarge, color = Marca.Verde, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 else ->
-                    Text("Sin GPS", style = MaterialTheme.typography.labelLarge, color = Marca.Naranja, maxLines = 1)
+                    Text("Sin GPS", style = MaterialTheme.typography.labelLarge, color = Marca.NaranjaLogo, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             Icon(Icons.Outlined.ExpandLess, contentDescription = "Ajustes del sello", modifier = Modifier.size(20.dp))
         }
@@ -519,7 +519,7 @@ private fun MiniaturaDeFotos(ultima: EvidenciaLocal?, contador: String?, alAbrir
         Surface(
             onClick = alAbrir,
             enabled = ultima != null,
-            shape = RoundedCornerShape(12.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
             color = Color.White.copy(alpha = 0.12f),
             border = BorderStroke(2.dp, Color.White.copy(alpha = if (ultima != null) 1f else 0.4f)),
             modifier = Modifier.size(56.dp).align(Alignment.BottomStart),
@@ -545,7 +545,7 @@ private fun MiniaturaDeFotos(ultima: EvidenciaLocal?, contador: String?, alAbrir
                 color = Color.White,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .background(Marca.VerdeBandera, RoundedCornerShape(10.dp))
+                    .background(Marca.VerdeBandera, pe.servicon.sigov.ui.theme.FormasSigov.medium)
                     .padding(horizontal = 6.dp, vertical = 1.dp),
             )
         }
@@ -584,7 +584,7 @@ private fun HojaDelSello(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 140.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
                     .background(Brush.verticalGradient(listOf(Color(0xFF5B7A99), Color(0xFF2E333B)))),
             ) {
                 SelloEnVivo(
@@ -654,7 +654,7 @@ private fun HojaDelSello(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant, pe.servicon.sigov.ui.theme.FormasSigov.medium)
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -667,7 +667,7 @@ private fun HojaDelSello(
                 )
             }
 
-            Button(
+            Button(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, 
                 onClick = { alcance.launch { hoja.hide() }.invokeOnCompletion { alCerrar() } },
                 colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul, contentColor = Color.White),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -710,7 +710,7 @@ private fun HojaDeFotos(
                     style = MaterialTheme.typography.labelLarge,
                     color = Color.White,
                     modifier = Modifier
-                        .background(Marca.VerdeBandera.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                        .background(Marca.VerdeBandera.copy(alpha = 0.35f), pe.servicon.sigov.ui.theme.FormasSigov.large)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
@@ -734,7 +734,7 @@ private fun HojaDeFotos(
                             Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(4f / 3f)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
                                 .background(Color.Black)
                                 .clickable { alAbrir(foto) },
                         ) {
@@ -843,7 +843,7 @@ internal fun VisorDeCamara(onListo: (ImageCapture) -> Unit) {
 internal fun SelloEnVivo(buscando: Boolean, coordenadas: String?, modifier: Modifier = Modifier) {
     Surface(
         color = Color.Black.copy(alpha = 0.55f),
-        shape = RoundedCornerShape(24.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
         modifier = modifier,
     ) {
         Row(
@@ -875,7 +875,7 @@ internal fun SelloEnVivo(buscando: Boolean, coordenadas: String?, modifier: Modi
                     Icon(
                         Icons.Outlined.GpsOff,
                         contentDescription = null,
-                        tint = Marca.Naranja,
+                        tint = Marca.NaranjaLogo,
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
@@ -921,7 +921,7 @@ internal fun rememberGiroDelEquipo(): State<Int> {
 internal fun AvisoDeGirar(modifier: Modifier = Modifier) {
     Column(
         modifier
-            .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+            .background(Color.Black.copy(alpha = 0.65f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
             .padding(horizontal = 20.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -1005,7 +1005,7 @@ internal fun SelloPrevio(fechaEditada: FechaEditada?, extras: List<String>, modi
             Peru.sello(momento),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = if (fechaEditada != null) Marca.Naranja else Color.White,
+            color = if (fechaEditada != null) Marca.NaranjaLogo else Color.White,
             modifier = Modifier.background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
                 .padding(horizontal = 8.dp, vertical = 2.dp),
         )
@@ -1166,7 +1166,7 @@ internal fun BotonDeFlash(
             }
             disparo?.flashMode = modo
         },
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
         color = Color.Black.copy(alpha = 0.55f),
         contentColor = Color.White,
         modifier = modifier,

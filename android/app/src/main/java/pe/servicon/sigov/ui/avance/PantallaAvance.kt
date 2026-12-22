@@ -263,8 +263,8 @@ private fun Contador(
     Surface(
         onClick = alTocar,
         color = Color.White,
-        shape = RoundedCornerShape(16.dp),
-        shadowElevation = 1.dp,
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
+        border = androidx.compose.foundation.BorderStroke(1.dp, pe.servicon.sigov.ui.theme.Borde),
         modifier = modifier,
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -312,7 +312,7 @@ private fun Partida(p: AvanceDePartida) {
             LinearProgressIndicator(
                 progress = { fraccion },
                 modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                color = if (cerrada) Marca.VerdeBandera else Marca.Verde,
+                color = if (cerrada) Marca.VerdeBandera else Marca.Azul,
                 trackColor = Borde,
                 drawStopIndicator = {},
             )
@@ -352,8 +352,8 @@ private fun MetradoDe(etiqueta: String, valor: Double, unidad: String, color: Co
         modifier.background(color.copy(alpha = 0.10f), RoundedCornerShape(8.dp)).padding(vertical = 6.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(cifra(valor) + unidad, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(cifra(valor) + unidad, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = color, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -364,7 +364,7 @@ private fun Aviso(texto: String, color: Color) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .background(color.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+            .background(color.copy(alpha = 0.10f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
@@ -385,7 +385,7 @@ private fun SelectorDeSemana(estado: EstadoAvance, alMover: (Int) -> Unit) {
     val rango = r?.let {
         runCatching { "${LocalDate.parse(it.desde).format(DIA_CORTO)} – ${LocalDate.parse(it.hasta).format(DIA_CORTO)}" }.getOrNull()
     }
-    Surface(color = Color.White, shape = RoundedCornerShape(16.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+    Surface(color = Color.White, shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, border = androidx.compose.foundation.BorderStroke(1.dp, pe.servicon.sigov.ui.theme.Borde), modifier = Modifier.fillMaxWidth()) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { alMover(-1) }) {
@@ -394,8 +394,8 @@ private fun SelectorDeSemana(estado: EstadoAvance, alMover: (Int) -> Unit) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     when (estado.semana) {
-                        0 -> "ESTA SEMANA"
-                        -1 -> "SEMANA PASADA"
+                        0 -> "Esta semana"
+                        -1 -> "Semana pasada"
                         else -> "HACE ${-estado.semana} SEMANAS"
                     },
                     style = MaterialTheme.typography.labelMedium,
@@ -595,16 +595,16 @@ private fun BloquePci(panel: List<PanelDePci>, alAbrir: (estado: String?, plazo:
             Text(p.codigo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Marca.Azul,
                 modifier = Modifier.clickable { alAbrir(null, null, p.pciId) }.padding(vertical = 6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                CifraPci("Por atender", p.porAtender, Color(0xFF616161), Modifier.weight(1f)) { alAbrir("POR_ATENDER", null, p.pciId) }
+                CifraPci("Por atender", p.porAtender, pe.servicon.sigov.ui.theme.Texto3, Modifier.weight(1f)) { alAbrir("POR_ATENDER", null, p.pciId) }
                 CifraPci("En ejecución", p.enEjecucion, Semaforo.PorVencer, Modifier.weight(1f)) { alAbrir("EN_EJECUCION", null, p.pciId) }
                 CifraPci("Observados", p.observados, Semaforo.Vencido, Modifier.weight(1f)) { alAbrir("OBSERVADOS", null, p.pciId) }
             }
             // Ronda 7 (R7-JEF-01): la revisión SERVICON y la decisión de COVINCA, cada una aparte
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 CifraPci("Revisión\nSERVICON", p.conformes, Semaforo.Levantado, Modifier.weight(1f)) { alAbrir("CONFORMES", null, p.pciId) }
-                CifraPci("Validado\nsin publicar", p.sinPublicar, Color(0xFF0E7490), Modifier.weight(1f)) { alAbrir("SIN_PUBLICAR", null, p.pciId) }
-                CifraPci("Pendiente\nCOVINCA", p.publicados, Color(0xFF6D28D9), Modifier.weight(1f)) { alAbrir("PUBLICADO", null, p.pciId) }
-                CifraPci("Conformes\nCOVINCA", p.validados, Color(0xFF166534), Modifier.weight(1f)) { alAbrir("VALIDADOS", null, p.pciId) }
+                CifraPci("Validado\nsin publicar", p.sinPublicar, pe.servicon.sigov.ui.theme.Primario, Modifier.weight(1f)) { alAbrir("SIN_PUBLICAR", null, p.pciId) }
+                CifraPci("Pendiente\nCOVINCA", p.publicados, pe.servicon.sigov.ui.theme.PrimarioOscuro, Modifier.weight(1f)) { alAbrir("PUBLICADO", null, p.pciId) }
+                CifraPci("Conformes\nCOVINCA", p.validados, pe.servicon.sigov.ui.theme.Estado.Verde.texto, Modifier.weight(1f)) { alAbrir("VALIDADOS", null, p.pciId) }
             }
             if (p.vencidos > 0) {
                 Text(
@@ -622,15 +622,15 @@ private fun BloquePci(panel: List<PanelDePci>, alAbrir: (estado: String?, plazo:
 private fun CifraPci(etiqueta: String, n: Int, color: Color, modifier: Modifier, alTocar: () -> Unit) {
     Column(
         modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(color.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+            .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
+            .background(color.copy(alpha = 0.10f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
             .clickable(onClick = alTocar)
             .heightIn(min = 56.dp)
             .padding(vertical = 8.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("$n", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -756,7 +756,7 @@ private fun FilaOtro(titulo: String, valor: String, detalle: String, color: Colo
 @Composable
 private fun TituloDeBloque(titulo: String, detalle: String) {
     Column(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp)) {
-        Text(titulo.uppercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = TintaSuave)
+        Text(titulo, style = MaterialTheme.typography.titleMedium, color = pe.servicon.sigov.ui.theme.Texto)
         Text(detalle, style = MaterialTheme.typography.bodySmall, color = TintaSuave)
     }
 }

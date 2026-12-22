@@ -49,16 +49,15 @@ data class Acceso(
 fun GrupoDeAccesos(titulo: String, accesos: List<Acceso>, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(
-            titulo.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = TintaSuave,
-            fontWeight = FontWeight.Bold,
+            titulo,
+            style = MaterialTheme.typography.titleMedium,
+            color = pe.servicon.sigov.ui.theme.Texto,
             modifier = Modifier.padding(start = 4.dp, top = 14.dp, bottom = 8.dp),
         )
         Surface(
             color = Color.White,
-            shape = RoundedCornerShape(16.dp),
-            shadowElevation = 1.dp,
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
+            border = androidx.compose.foundation.BorderStroke(1.dp, pe.servicon.sigov.ui.theme.Borde),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
@@ -83,7 +82,7 @@ fun FilaDeAcceso(a: Acceso) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
-            Modifier.size(40.dp).background(a.color.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+            Modifier.size(40.dp).background(a.color.copy(alpha = 0.12f), pe.servicon.sigov.ui.theme.FormasSigov.medium),
             contentAlignment = Alignment.Center,
         ) { Icon(a.icono, contentDescription = null, tint = a.color, modifier = Modifier.size(22.dp)) }
         Column(Modifier.weight(1f)) {
@@ -91,7 +90,7 @@ fun FilaDeAcceso(a: Acceso) {
             Text(a.detalle, style = MaterialTheme.typography.bodySmall, color = TintaSuave, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         a.insignia?.let {
-            Surface(color = Marca.Naranja, shape = RoundedCornerShape(10.dp)) {
+            Surface(color = Marca.Naranja, shape = pe.servicon.sigov.ui.theme.FormasSigov.medium) {
                 Text(it, style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
             }

@@ -94,6 +94,8 @@ fun PantallaPci(
     vm: PciViewModel = hiltViewModel(),
     alVolver: () -> Unit,
     alTomarFoto: (registroId: String, fase: Fase) -> Unit,
+    /** Sin flecha cuando se entra como pestaña de la barra inferior. */
+    conVolver: Boolean = true,
 ) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     val avisos = remember { SnackbarHostState() }
@@ -178,7 +180,7 @@ fun PantallaPci(
         titulo = pci?.let { codigoCortoDePci(it.code) ?: it.code } ?: if (estado.soloConsulta) "PCI · Consulta COVINCA" else "Mis PCI",
         // Rediseño 22/12: sin «Apartado 4.5»; el subtítulo dice qué se mira
         seccion = subtituloDe(estado),
-        alVolver = { if (estado.abierto != null) vm.cerrarPci() else alVolver() },
+        alVolver = if (estado.abierto != null) ({ vm.cerrarPci() }) else if (conVolver) alVolver else null,
         cuadrilla = estado.cuadrilla.ifBlank { null },
         ayuda = if (pci == null) (if (estado.soloConsulta) "Los ítems de los PCI de todas las cuadrillas, " else "Los ítems de tus PCI activos, ") + "${estado.orden.etiqueta.lowercase()}."
                 else "${pci.items} ítems en este PCI (los de apoyo temporal llevan su etiqueta).",
@@ -252,7 +254,7 @@ private fun ejecutados(estado: EstadoPci): Int = ETAPAS_EJECUTADAS.sumOf { estad
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ListaDeItems(estado: EstadoPci, vm: PciViewModel, alRegistrarFotos: (ItemPci) -> Unit) {
+internal fun ListaDeItems(estado: EstadoPci, vm: PciViewModel?, alRegistrarFotos: (ItemPci) -> Unit) {
     val general = estado.abierto == null
     val visibles = estado.visibles
     val enVista = estado.estadoEnVista
@@ -260,7 +262,7 @@ private fun ListaDeItems(estado: EstadoPci, vm: PciViewModel, alRegistrarFotos: 
     // de un PCI, su propio filtro (los dos del ViewModel, como antes)
     val elegirEstado: (Estado) -> Unit = { e ->
         if (e != enVista) {
-            if (general) vm.elegirContador(e) else vm.filtrarEstadoDelPci(e)
+            if (general) vm?.elegirContador(e) else vm?.filtrarEstadoDelPci(e)
         }
     }
     var buscando by remember { mutableStateOf(false) }
@@ -278,7 +280,7 @@ private fun ListaDeItems(estado: EstadoPci, vm: PciViewModel, alRegistrarFotos: 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ResumenDeAvance(estado)
                 // Cómo va el PCI entero, con todas sus cuadrillas (CASO 6)
-                if (!general) SituacionDelPci(estado.abierto, vm)
+                if (!general && vm != null) SituacionDelPci(estado.abierto, vm)
             }
         }
 
@@ -290,13 +292,13 @@ private fun ListaDeItems(estado: EstadoPci, vm: PciViewModel, alRegistrarFotos: 
                 Fichas {
                     FilterChip(
                         selected = estado.plazo == null,
-                        onClick = { vm.filtrarPlazo(null) },
+                        onClick = { vm?.filtrarPlazo(null) },
                         label = { Text("Cualquier plazo") },
                     )
                     estado.plazosEnVista.forEach { p ->
                         FilterChip(
                             selected = estado.plazo == p,
-                            onClick = { vm.filtrarPlazo(p) },
+                            onClick = { vm?.filtrarPlazo(p) },
                             label = { Text("${etiquetaPlazo(p)} · ${estado.cuantos(p)}") },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = colorDe(p).copy(alpha = 0.16f),
@@ -326,7 +328,7 @@ private fun ListaDeItems(estado: EstadoPci, vm: PciViewModel, alRegistrarFotos: 
                     )
                     IconButton(onClick = {
                         if (conBuscador) {
-                            vm.buscar("")
+                            vm?.buscar("")
                             buscando = false
                         } else buscando = true
                     }) {
@@ -336,19 +338,19 @@ private fun ListaDeItems(estado: EstadoPci, vm: PciViewModel, alRegistrarFotos: 
                             tint = Marca.Azul,
                         )
                     }
-                    SelectorDeOrden(estado.orden, vm::ordenar)
+                    SelectorDeOrden(estado.orden, { vm?.ordenar(it) })
                 }
                 if (conBuscador) {
                     OutlinedTextField(
                         value = estado.busqueda,
-                        onValueChange = vm::buscar,
+                        onValueChange = { vm?.buscar(it) },
                         placeholder = { Text("Buscar por ruta, código o descripción") },
                         leadingIcon = { Icon(Icons.Outlined.Search, null) },
                         trailingIcon = if (estado.busqueda.isNotEmpty()) {
-                            { IconButton(onClick = { vm.buscar("") }) { Icon(Icons.Outlined.Close, "Borrar la búsqueda") } }
+                            { IconButton(onClick = { vm?.buscar("") }) { Icon(Icons.Outlined.Close, "Borrar la búsqueda") } }
                         } else null,
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     )
                 }
@@ -366,9 +368,9 @@ private fun ListaDeItems(estado: EstadoPci, vm: PciViewModel, alRegistrarFotos: 
                     conBotones = !estado.soloConsulta,
                     conPci = general,
                     ocupado = estado.trabajando == item.id,
-                    alTocar = { vm.abrirFicha(item) },
+                    alTocar = { vm?.abrirFicha(item) },
                     alRegistrarFotos = { alRegistrarFotos(item) },
-                    alVerReferencia = { vm.verReferencia(item) },
+                    alVerReferencia = { vm?.verReferencia(item) },
                 )
             }
         }
@@ -386,12 +388,12 @@ private fun ListaDeItems(estado: EstadoPci, vm: PciViewModel, alRegistrarFotos: 
 
 /** Los PCI activos en fichas: «Todos» (vista general) y uno por PCI, con sus vencidos. */
 @Composable
-private fun SelectorDePci(estado: EstadoPci, vm: PciViewModel) {
+internal fun SelectorDePci(estado: EstadoPci, vm: PciViewModel?) {
     val general = estado.abierto == null
     Fichas {
         FilterChip(
             selected = general,
-            onClick = { if (!general) vm.cerrarPci() },
+            onClick = { if (!general) vm?.cerrarPci() },
             label = { Text(if (estado.pcis.size == 1) "Vista general" else "Todos · ${estado.pcis.size} PCI") },
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = Marca.Azul,
@@ -401,7 +403,7 @@ private fun SelectorDePci(estado: EstadoPci, vm: PciViewModel) {
         estado.pcisOrdenados.forEach { p ->
             FilterChip(
                 selected = p.pciId == estado.abierto,
-                onClick = { if (p.pciId != estado.abierto) vm.abrirPci(p.pciId) },
+                onClick = { if (p.pciId != estado.abierto) vm?.abrirPci(p.pciId) },
                 label = { Text(codigoCortoDePci(p.code) ?: p.code, fontWeight = FontWeight.SemiBold) },
                 trailingIcon = when {
                     p.vencidos > 0 -> {
@@ -432,7 +434,7 @@ private fun Insignia(n: Int, color: Color, descripcion: String) {
             .clearAndSetSemantics { contentDescription = descripcion },
         contentAlignment = Alignment.Center,
     ) {
-        Text("$n", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, lineHeight = 14.sp)
+        Text("$n", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, lineHeight = 16.sp)
     }
 }
 
@@ -460,8 +462,8 @@ private fun ResumenDeAvance(estado: EstadoPci) {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface, pe.servicon.sigov.ui.theme.FormasSigov.large)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, pe.servicon.sigov.ui.theme.FormasSigov.large)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -531,7 +533,7 @@ private fun PestanasDeEstado(estado: EstadoPci, elegir: (Estado) -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -551,9 +553,9 @@ private fun PestanasDeEstado(estado: EstadoPci, elegir: (Estado) -> Unit) {
                 Modifier
                     .weight(1f)
                     .heightIn(min = 56.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
                     .background(if (elegida) MaterialTheme.colorScheme.surface else Color.Transparent)
-                    .then(if (elegida) Modifier.border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(10.dp)) else Modifier)
+                    .then(if (elegida) Modifier.border(1.dp, color.copy(alpha = 0.45f), pe.servicon.sigov.ui.theme.FormasSigov.medium) else Modifier)
                     .selectable(selected = elegida, role = Role.Tab) {
                         when (p) {
                             PestanaPci.PENDIENTES -> elegir(Estado.PENDIENTES)
@@ -580,7 +582,7 @@ private fun PestanasDeEstado(estado: EstadoPci, elegir: (Estado) -> Unit) {
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (elegida) FontWeight.SemiBold else FontWeight.Medium,
                     color = if (elegida) color else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }
         }
@@ -641,7 +643,7 @@ private fun TarjetaDeItem(
     val estado = estadoDe(item)
     val observado = item.estaObservado
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = if (observado) BorderStroke(1.5.dp, Marca.Naranja.copy(alpha = 0.7f)) else CardDefaults.outlinedCardBorder(),
         modifier = Modifier.fillMaxWidth().clickable(onClick = alTocar),
@@ -659,7 +661,7 @@ private fun TarjetaDeItem(
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
                         Text(
                             item.tituloCorto,
@@ -687,7 +689,7 @@ private fun TarjetaDeItem(
                         Icon(Icons.Outlined.Image, contentDescription = "Tiene foto referencial", tint = Marca.Azul, modifier = Modifier.size(18.dp))
                     }
                     textoDelPlazo(item).takeIf { it.isNotEmpty() }?.let {
-                        Text(it, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = colorDelPlazo(item), maxLines = 1)
+                        Text(it, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = colorDelPlazo(item), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                 }
                 if (conBotones) {
@@ -696,7 +698,7 @@ private fun TarjetaDeItem(
                             Boton(
                                 if (observado) "Corregir foto" else "Registrar fotos",
                                 Icons.Outlined.PhotoCamera,
-                                if (observado) Marca.Naranja else Marca.Azul,
+                                Marca.Azul,
                                 ocupado,
                                 true,
                                 Modifier.weight(1f),
@@ -747,8 +749,8 @@ private fun CasillasDeFotos(item: ItemPci) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text(letra, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = color)
-                Text("$n", fontSize = 12.sp, lineHeight = 14.sp, color = color)
+                Text(letra, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = color)
+                Text("$n", fontSize = 12.sp, lineHeight = 16.sp, color = color)
             }
         }
     }
@@ -767,8 +769,8 @@ private fun AvisoDeObservacion(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(NaranjaSuave, RoundedCornerShape(10.dp))
-            .border(1.dp, Marca.Naranja.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+            .background(NaranjaSuave, pe.servicon.sigov.ui.theme.FormasSigov.medium)
+            .border(1.dp, Marca.Naranja.copy(alpha = 0.45f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -910,7 +912,7 @@ private fun FichaDelItem(
                 color = color,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(color.copy(alpha = 0.10f), RoundedCornerShape(10.dp))
+                    .background(color.copy(alpha = 0.10f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
                     .padding(12.dp),
             )
         }
@@ -927,7 +929,7 @@ private fun FichaDelItem(
                 accion = if (corrigeAqui) {
                     {
                         Boton(
-                            "Tomar / reemplazar foto", Icons.Outlined.PhotoCamera, Marca.Naranja, ocupado, true,
+                            "Tomar / reemplazar foto", Icons.Outlined.PhotoCamera, Marca.Azul, ocupado, true,
                             Modifier.fillMaxWidth(), relleno = true, alTocar = tomarFotos,
                         )
                     }
@@ -964,7 +966,7 @@ private fun FichaDelItem(
                 OutlinedTextField(
                     value = notaCovinca, onValueChange = { notaCovinca = it.take(500) },
                     label = { Text("Observación (obligatoria para observar)") },
-                    minLines = 2, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
+                    minLines = 2, shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, modifier = Modifier.fillMaxWidth(),
                 )
                 Boton("Conforme COVINCA", Icons.Outlined.CheckCircle, Marca.VerdeBandera, ocupado, true, Modifier.fillMaxWidth()) {
                     alRevisar(true, null)
@@ -1020,8 +1022,8 @@ private fun FichaDelItem(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp)),
+                    .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, pe.servicon.sigov.ui.theme.FormasSigov.medium),
             ) {
                 Row(
                     Modifier
@@ -1059,7 +1061,7 @@ private fun FichaDelItem(
                             suffix = { item.unidad?.let { Text(it) } },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                             modifier = Modifier.weight(1f),
                         )
                         Boton(
@@ -1097,7 +1099,7 @@ private fun FichaDelItem(
                     )
                     OutlinedTextField(
                         value = motivoExceso, onValueChange = { motivoExceso = it },
-                        label = { Text("Motivo (opcional)") }, shape = RoundedCornerShape(12.dp),
+                        label = { Text("Motivo (opcional)") }, shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -1121,7 +1123,7 @@ private fun DatosClave(item: ItemPci) {
     Column(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -1194,7 +1196,7 @@ private fun SituacionDelPci(pciId: String?, vm: PciViewModel) {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
             .background(Marca.Azul.copy(alpha = 0.06f)),
     ) {
         Row(
@@ -1316,7 +1318,7 @@ private fun Boton(
         Button(
             onClick = alTocar,
             enabled = !ocupado && habilitado,
-            shape = RoundedCornerShape(10.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
             contentPadding = PaddingValues(horizontal = 12.dp),
             modifier = modifier.height(48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White),
@@ -1326,7 +1328,7 @@ private fun Boton(
         OutlinedButton(
             onClick = alTocar,
             enabled = !ocupado && habilitado,
-            shape = RoundedCornerShape(10.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
             contentPadding = PaddingValues(horizontal = 12.dp),
             modifier = modifier.height(48.dp),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
@@ -1393,12 +1395,12 @@ private fun colorDelPlazo(item: ItemPci): Color {
 
 /** El color de cada estado (observado en naranja, como en la maqueta). */
 private fun colorDe(e: Estado): Color = when (e) {
-    Estado.POR_ATENDER -> Color(0xFF616161)
+    Estado.POR_ATENDER -> pe.servicon.sigov.ui.theme.Texto3
     Estado.EN_EJECUCION -> Semaforo.PorVencer
     Estado.CONFORMES -> Semaforo.Levantado
-    Estado.SIN_PUBLICAR -> Color(0xFF0E7490)
-    Estado.PUBLICADO -> Color(0xFF6D28D9)
-    Estado.VALIDADOS -> Color(0xFF166534)
+    Estado.SIN_PUBLICAR -> pe.servicon.sigov.ui.theme.Primario
+    Estado.PUBLICADO -> pe.servicon.sigov.ui.theme.PrimarioOscuro
+    Estado.VALIDADOS -> pe.servicon.sigov.ui.theme.Estado.Verde.texto
     Estado.OBSERVADOS -> NaranjaOscuro
     Estado.PENDIENTES, Estado.TODOS -> Marca.Azul
 }
@@ -1448,14 +1450,14 @@ private fun FotoReferencialDeFicha(item: ItemPci, url: String?, alVer: () -> Uni
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
                     .padding(12.dp),
             )
             url == null -> Box(
                 Modifier
                     .fillMaxWidth()
                     .height(160.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .clickable(onClick = alVer),
                 contentAlignment = Alignment.Center,
@@ -1470,7 +1472,7 @@ private fun FotoReferencialDeFicha(item: ItemPci, url: String?, alVer: () -> Uni
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(160.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .clickable(onClick = alVer),
                 )
@@ -1558,7 +1560,7 @@ private fun FotosTomadas(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
                                     .background(MaterialTheme.colorScheme.surfaceVariant)
                                     .clickable { alVer(f) },
                             )
@@ -1566,7 +1568,7 @@ private fun FotosTomadas(
                                 Text(
                                     "Por enviar",
                                     fontSize = 12.sp,
-                                    lineHeight = 14.sp,
+                                    lineHeight = 16.sp,
                                     color = Color.White,
                                     modifier = Modifier
                                         .align(Alignment.BottomStart)

@@ -61,6 +61,8 @@ import kotlinx.coroutines.launch
 fun PantallaParte(
     vm: ParteViewModel = hiltViewModel(),
     alVolver: () -> Unit,
+    /** Sin flecha cuando se entra como pestaña de la barra inferior. */
+    conVolver: Boolean = true,
     alTomarEvidencia: (registroClientId: String) -> Unit = {},
     /** Ronda 6 (SSOMA-01): abre el formato en la fecha de la jornada del parte. */
     alAbrirDocumento: (pe.servicon.sigov.datos.DocumentoDelDia) -> Unit = {},
@@ -126,7 +128,7 @@ fun PantallaParte(
     ArmazonDeApartado(
         titulo = "Reporte diario",
         seccion = "Apartado 4.6",
-        alVolver = alVolver,
+        alVolver = if (conVolver) alVolver else null,
         cuadrilla = estado.cuadrilla.ifBlank { null },
         ayuda = "Registra lo ejecutado en el día y genera el formato oficial.",
         avisos = avisos,
@@ -352,7 +354,7 @@ fun PantallaParte(
                             item {
                                 OutlinedButton(
                                     onClick = { verTodas = true },
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                                     modifier = Modifier.fillMaxWidth().height(48.dp),
                                 ) {
                                     Text("Ver las ${filtrados.size - visibles.size} actividades restantes")
@@ -381,8 +383,8 @@ fun PantallaParte(
                 if (estado.registros.isEmpty()) {
                     Button(
                         onClick = { formularioAbierto = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = Marca.VerdeBandera),
-                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                     ) {
                         Icon(Icons.Outlined.Add, contentDescription = null)
@@ -527,7 +529,7 @@ fun PantallaParte(
  * validado u observado) y cuántas actividades lleva y le faltan.
  */
 @Composable
-private fun Resumen(estado: EstadoParte) {
+internal fun Resumen(estado: EstadoParte) {
     val enCola = ("envio:" + estado.parte?.clientId) in estado.porEnviar
     val texto = if (!estado.estadoConfirmado && estado.parte?.idEnServidor == null && estado.registros.isEmpty()) "Consultando…"
         else if (estado.parte?.idEnServidor == null && estado.registros.isEmpty() && estado.parte?.estado == "borrador") "Sin registrar"
@@ -575,7 +577,7 @@ private fun Resumen(estado: EstadoParte) {
 
 /** Borrador → Enviado → Validado (u Observado): hecho en verde, actual en azul. */
 @Composable
-private fun PasosDelReporte(estado: String) {
+internal fun PasosDelReporte(estado: String) {
     val actual = when (estado) { "borrador" -> 0; "enviado" -> 1; else -> 2 }
     val pasos = listOf("Borrador", "Enviado", if (estado == "observado") "Observado" else "Validado")
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -606,7 +608,7 @@ private fun PasosDelReporte(estado: String) {
                 fontWeight = if (i <= actual) FontWeight.SemiBold else FontWeight.Medium,
                 color = if (i <= actual || hecho) (if (observado) Marca.Naranja else MaterialTheme.colorScheme.onSurface) else TintaSuave,
                 modifier = Modifier.padding(start = 6.dp),
-                maxLines = 1,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             if (i < pasos.lastIndex) {
                 Box(
@@ -682,7 +684,7 @@ private fun FiltrosDeActividades(
                     { IconButton(onClick = { alBuscar("") }) { Icon(Icons.Outlined.Close, "Borrar la búsqueda") } }
                 } else null,
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                 colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -697,7 +699,7 @@ private fun FiltrosDeActividades(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Registro(
+internal fun Registro(
     registro: RegistroLocal,
     item: Int?,
     fases: Map<String, Int>,
@@ -791,7 +793,7 @@ private fun Registro(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     onClick = alTomarEvidencia,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     color = Marca.Azul.copy(alpha = 0.07f),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
@@ -832,7 +834,7 @@ private fun Registro(
 
 /** «Registrar actividad» al pie de la lista: un recuadro punteado, fácil de tocar. */
 @Composable
-private fun BotonAgregarActividad(alTocar: () -> Unit) {
+internal fun BotonAgregarActividad(alTocar: () -> Unit) {
     val color = AzulClaro
     Surface(
         onClick = alTocar,
@@ -867,7 +869,7 @@ private fun BotonAgregarActividad(alTocar: () -> Unit) {
  * ATS (p. ej. Observado y su motivo) se ve aquí sin aprobar nada por sí solo.
  */
 @Composable
-private fun DocumentosDeLaJornada(
+internal fun DocumentosDeLaJornada(
     fecha: java.time.LocalDate,
     docs: List<pe.servicon.sigov.datos.DocumentoDelDia>,
     estadoParte: String?,
@@ -997,7 +999,8 @@ private fun actividadObservada(nota: String, registros: List<RegistroLocal>, ite
  * programación y el avance. Solo presentan; no guardan ni cambian datos.
  */
 
-internal val FormaUx = RoundedCornerShape(16.dp)
+internal val FormaUx = pe.servicon.sigov.ui.theme.FormasSigov.medium
+private val FileteUx = BorderStroke(1.dp, Borde)
 
 /** Tarjeta blanca con sombra suave sobre el fondo gris. */
 @Composable
@@ -1011,10 +1014,10 @@ internal fun TarjetaUx(
     if (alTocar != null) {
         Surface(
             onClick = alTocar, enabled = habilitada, color = Color.White, shape = FormaUx,
-            shadowElevation = 1.dp, border = borde, modifier = modifier.fillMaxWidth(),
+            border = borde ?: FileteUx, modifier = modifier.fillMaxWidth(),
         ) { contenido() }
     } else {
-        Surface(color = Color.White, shape = FormaUx, shadowElevation = 1.dp, border = borde, modifier = modifier.fillMaxWidth()) {
+        Surface(color = Color.White, shape = FormaUx, border = borde ?: FileteUx, modifier = modifier.fillMaxWidth()) {
             contenido()
         }
     }
@@ -1024,11 +1027,12 @@ internal fun TarjetaUx(
 @Composable
 internal fun TituloUx(texto: String, modifier: Modifier = Modifier, accion: String? = null, alTocarAccion: () -> Unit = {}) {
     Row(modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(width = 3.dp, height = 16.dp).background(pe.servicon.sigov.ui.theme.Primario))
+        Spacer(Modifier.width(8.dp))
         Text(
-            texto.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = TintaSuave,
-            fontWeight = FontWeight.Bold,
+            texto,
+            style = MaterialTheme.typography.titleMedium,
+            color = pe.servicon.sigov.ui.theme.Texto,
             modifier = Modifier.weight(1f),
         )
         if (accion != null) {
@@ -1042,14 +1046,14 @@ internal fun TituloUx(texto: String, modifier: Modifier = Modifier, accion: Stri
 /** Etiqueta de estado: texto del color sobre su mismo color al 12 %. */
 @Composable
 internal fun EtiquetaUx(texto: String, color: Color, icono: ImageVector? = null) {
-    Surface(color = color.copy(alpha = 0.12f), shape = RoundedCornerShape(50)) {
+    Surface(color = color.copy(alpha = 0.08f), shape = pe.servicon.sigov.ui.theme.FormasSigov.extraSmall, border = BorderStroke(1.dp, color.copy(alpha = 0.30f))) {
         Row(
-            Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             icono?.let { Icon(it, contentDescription = null, tint = color, modifier = Modifier.size(14.dp)) }
-            Text(texto, style = MaterialTheme.typography.labelMedium, color = color, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(texto, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }
@@ -1058,7 +1062,7 @@ internal fun EtiquetaUx(texto: String, color: Color, icono: ImageVector? = null)
 @Composable
 internal fun IconoUx(icono: ImageVector, color: Color, tamano: Dp = 44.dp) {
     Box(
-        Modifier.size(tamano).background(color.copy(alpha = 0.10f), RoundedCornerShape(12.dp)),
+        Modifier.size(tamano).background(color.copy(alpha = 0.10f), androidx.compose.foundation.shape.CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icono, contentDescription = null, tint = color, modifier = Modifier.size(tamano * 0.52f))
@@ -1068,11 +1072,11 @@ internal fun IconoUx(icono: ImageVector, color: Color, tamano: Dp = 44.dp) {
 /** La barra fija de abajo con la acción principal de la pantalla. */
 @Composable
 internal fun BarraDeAccionUx(contenido: @Composable RowScope.() -> Unit) {
-    Surface(color = Color.White, shadowElevation = 8.dp) {
+    Surface(color = Color.White) {
         Column {
             HorizontalDivider(color = Borde)
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) { contenido() }
@@ -1091,7 +1095,7 @@ internal fun PestanasUx(
     Row(
         modifier
             .fillMaxWidth()
-            .background(Borde.copy(alpha = 0.8f), RoundedCornerShape(14.dp))
+            .background(Borde.copy(alpha = 0.8f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -1100,7 +1104,7 @@ internal fun PestanasUx(
             Surface(
                 onClick = { alElegir(i) },
                 color = if (activa) Color.White else Color.Transparent,
-                shape = RoundedCornerShape(10.dp),
+                shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                 shadowElevation = if (activa) 1.dp else 0.dp,
                 modifier = Modifier.weight(1f).heightIn(min = 44.dp),
             ) {

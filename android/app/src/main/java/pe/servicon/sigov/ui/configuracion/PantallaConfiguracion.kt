@@ -136,7 +136,7 @@ fun PantallaConfiguracion(
             if (estado.delEquipo != null) {
                 OutlinedButton(
                     onClick = vm::volverAlContrato,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                 ) {
                     Text("Volver a lo que fija el contrato")
@@ -260,7 +260,7 @@ private fun VistaPrevia(sello: Sello) {
         Modifier
             .fillMaxWidth()
             .aspectRatio(4f / 3f)
-            .background(Color(0xFF5B6B57), RoundedCornerShape(16.dp))
+            .background(Color(0xFF5B6B57), pe.servicon.sigov.ui.theme.FormasSigov.large)
             .padding(12.dp),
     ) {
         Text(

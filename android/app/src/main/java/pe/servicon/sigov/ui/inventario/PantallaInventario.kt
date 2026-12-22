@@ -70,21 +70,21 @@ import pe.servicon.sigov.ui.theme.Marca
 import pe.servicon.sigov.ui.theme.TintaSuave
 
 private val COLOR_SEMAFORO = mapOf(
-    Semaforo.AL_DIA to Color(0xFF16A34A),
-    Semaforo.POR_VENCER to Color(0xFFF59E0B),
-    Semaforo.CRITICO to Color(0xFFDC2626),
-    Semaforo.SIN_INTERVENIR to Color(0xFF64748B),
+    Semaforo.AL_DIA to pe.servicon.sigov.ui.theme.Estado.Verde.punto,
+    Semaforo.POR_VENCER to pe.servicon.sigov.ui.theme.Estado.Ambar.punto,
+    Semaforo.CRITICO to pe.servicon.sigov.ui.theme.Estado.Rojo.punto,
+    Semaforo.SIN_INTERVENIR to pe.servicon.sigov.ui.theme.Texto3,
 )
 
 /** El rojo de lo observado en campo. */
-private val ROJO_OBSERVADO = Color(0xFFB91C1C)
+private val ROJO_OBSERVADO = pe.servicon.sigov.ui.theme.Estado.Rojo.texto
 
 private const val FUENTE = "src-inventario"
 private const val CAPA = "capa-inventario"
 
 /** «#7C3AED» → Color; si no se entiende, gris. */
 internal fun colorDe(hex: String?): Color =
-    runCatching { Color(android.graphics.Color.parseColor(hex ?: "")) }.getOrDefault(Color(0xFF64748B))
+    runCatching { Color(android.graphics.Color.parseColor(hex ?: "")) }.getOrDefault(pe.servicon.sigov.ui.theme.Texto3)
 
 /**
  * El inventario del tramo (boceto de Elvis del 14/10).
@@ -122,7 +122,7 @@ fun PantallaInventario(
         avisos = avisos,
         acciones = {
             // Lo que no está en el inventario, en su propio apartado (Elvis, 14/10)
-            if (!estado.soloConsulta) TextButton(onClick = alVerObservaciones) { Text("Observaciones", fontSize = 12.5.sp) }
+            if (!estado.soloConsulta) TextButton(onClick = alVerObservaciones) { Text("Observaciones", fontSize = 13.sp) }
             IconButton(onClick = vm::refrescar) {
                 Icon(Icons.Outlined.Refresh, "Actualizar", tint = Marca.Azul)
             }
@@ -135,7 +135,7 @@ fun PantallaInventario(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    CircularProgressIndicator(color = Marca.Verde, strokeWidth = 3.dp)
+                    CircularProgressIndicator(color = Marca.Azul, strokeWidth = 3.dp)
                     Spacer(Modifier.height(14.dp))
                     Text("Bajando el inventario…", style = MaterialTheme.typography.bodySmall, color = TintaSuave)
                 }
@@ -152,7 +152,7 @@ fun PantallaInventario(
                     FilterChip(
                         selected = estado.tramoId == null,
                         onClick = { vm.elegirTramo(null) },
-                        label = { Text("Todo el contrato", fontSize = 12.5.sp) },
+                        label = { Text("Todo el contrato", fontSize = 13.sp) },
                         colors = chipAzul(),
                     )
                 }
@@ -160,7 +160,7 @@ fun PantallaInventario(
                     FilterChip(
                         selected = estado.tramoId == t.id,
                         onClick = { vm.elegirTramo(t.id) },
-                        label = { Text(t.etiqueta, fontSize = 12.5.sp) },
+                        label = { Text(t.etiqueta, fontSize = 13.sp) },
                         colors = chipAzul(),
                     )
                 }
@@ -168,11 +168,11 @@ fun PantallaInventario(
 
             // ── Componentes: varios a la vez, cada uno con su color ───
             Row(Modifier.padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Rotulo("COMPONENTES", Modifier.weight(1f))
+                Rotulo("Componentes", Modifier.weight(1f))
                 if (estado.tipos.isNotEmpty()) {
                     TextButton(onClick = vm::limpiarTipos) { Text("Limpiar", fontSize = 12.sp) }
                 } else {
-                    Text("Puedes elegir varios", fontSize = 11.sp, color = TintaSuave, modifier = Modifier.padding(end = 10.dp, top = 6.dp, bottom = 6.dp))
+                    Text("Puedes elegir varios", fontSize = 12.sp, color = TintaSuave, modifier = Modifier.padding(end = 10.dp, top = 6.dp, bottom = 6.dp))
                 }
             }
             LazyRow(
@@ -236,11 +236,11 @@ fun PantallaInventario(
                 Button(
                     onClick = alVerPciEnMapa,
                     colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     contentPadding = PaddingValues(horizontal = 12.dp),
                     modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).height(40.dp),
                 ) {
-                    Text("Ver PCI en mapa", fontSize = 12.5.sp)
+                    Text("Ver PCI en mapa", fontSize = 13.sp)
                     Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp))
                 }
             }
@@ -268,7 +268,7 @@ private fun chipAzul() = FilterChipDefaults.filterChipColors(
 
 @Composable
 private fun Rotulo(texto: String, modifier: Modifier = Modifier) {
-    Text(texto, fontSize = 10.5.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, color = TintaSuave, modifier = modifier)
+    Text(texto, style = MaterialTheme.typography.titleSmall, color = pe.servicon.sigov.ui.theme.Texto2, modifier = modifier)
 }
 
 @Composable
@@ -283,8 +283,8 @@ private fun Leyenda(etiqueta: String, cuantos: Int, color: Color, activo: Boolea
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Box(Modifier.size(9.dp).clip(if (cuadrado) RoundedCornerShape(2.dp) else CircleShape).background(color))
-        Text(etiqueta, fontSize = 11.5.sp, fontWeight = if (activo) FontWeight.Bold else FontWeight.Medium)
-        Text("$cuantos", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = color)
+        Text(etiqueta, fontSize = 12.sp, fontWeight = if (activo) FontWeight.Bold else FontWeight.Medium)
+        Text("$cuantos", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = color)
     }
 }
 
@@ -310,7 +310,7 @@ private fun ListaDeElementos(estado: EstadoInventario, vm: InventarioViewModel, 
                 modifier = Modifier.weight(1f))
             if (estado.tipos.isNotEmpty()) {
                 Text("Filtrados: ${estado.tipos.size} ${if (estado.tipos.size == 1) "componente" else "componentes"}",
-                    fontSize = 11.sp, color = TintaSuave)
+                    fontSize = 12.sp, color = TintaSuave)
             }
         }
         HorizontalDivider()
@@ -348,23 +348,23 @@ private fun FilaDeElemento(e: ElementoVial, vm: InventarioViewModel, alUbicar: (
             }
         }
         Column(Modifier.weight(1f)) {
-            Text(e.name ?: e.tipo ?: "Elemento", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(e.name ?: e.tipo ?: "Elemento", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Text(
                 listOfNotNull(e.tipo, e.tramoCorto, e.progresiva?.let { "km $it" }).joinToString(" · "),
-                fontSize = 11.5.sp, color = TintaSuave, maxLines = 1,
+                fontSize = 12.sp, color = TintaSuave, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 val (texto, color) = if (e.observado) "Observado" to ROJO_OBSERVADO else semaforo.etiqueta to (COLOR_SEMAFORO[semaforo] ?: Color.Gray)
-                Text(texto, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = color,
+                Text(texto, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = color,
                     modifier = Modifier.background(color.copy(alpha = 0.12f), RoundedCornerShape(5.dp)).padding(horizontal = 6.dp, vertical = 1.dp))
-                e.diasSinIntervenir?.let { Text("Hace $it días", fontSize = 11.sp, color = TintaSuave) }
+                e.diasSinIntervenir?.let { Text("Hace $it días", fontSize = 12.sp, color = TintaSuave) }
             }
         }
         Row(
             Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = alAbrir).padding(horizontal = 6.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Abrir", fontSize = 12.5.sp, color = Marca.Azul, fontWeight = FontWeight.SemiBold)
+            Text("Abrir", fontSize = 13.sp, color = Marca.Azul, fontWeight = FontWeight.SemiBold)
             Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = Marca.Azul)
         }
     }
@@ -561,11 +561,11 @@ private fun FichaDelElemento(
         }
 
         // El estado: lo que trajo al supervisor hasta aquí
-        Surface(shape = RoundedCornerShape(10.dp), color = color.copy(alpha = 0.10f), modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, color = color.copy(alpha = 0.10f), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                 Text(if (elemento.observado) "Observado" else semaforo.etiqueta, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = color)
                 elemento.observacion?.takeIf { elemento.observado }?.let {
-                    Text(it, fontSize = 12.5.sp, color = color)
+                    Text(it, fontSize = 13.sp, color = color)
                 }
                 Text(
                     elemento.ultimaIntervencion?.let {
@@ -615,12 +615,12 @@ private fun FichaDelElemento(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.ListAlt, null, Modifier.size(14.dp), tint = TintaSuave)
                     Spacer(Modifier.width(5.dp))
-                    Rotulo("DATOS DEL INVENTARIO")
+                    Rotulo("Datos del inventario")
                 }
-                Surface(shape = RoundedCornerShape(10.dp), color = Color(0xFFF5F7FA), modifier = Modifier.fillMaxWidth()) {
+                Surface(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, color = pe.servicon.sigov.ui.theme.SuperficieSutil, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
                         campos.forEachIndexed { i, (etiqueta, valor) ->
-                            if (i > 0) HorizontalDivider(color = Color(0xFFE3E8EF))
+                            if (i > 0) HorizontalDivider(color = pe.servicon.sigov.ui.theme.Borde)
                             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(etiqueta, fontSize = 12.sp, color = TintaSuave, modifier = Modifier.weight(1f))
                                 Text(valor, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -633,14 +633,14 @@ private fun FichaDelElemento(
 
         // Cuando la coordenada del Excel no era de fiar
         if (texto(elemento, "ubicacion") == "progresiva") {
-            Surface(shape = RoundedCornerShape(10.dp), color = Color(0xFFF5F7FA), modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, color = pe.servicon.sigov.ui.theme.SuperficieSutil, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(10.dp)) {
                     Icon(Icons.Outlined.Info, null, Modifier.size(15.dp), tint = TintaSuave)
                     Spacer(Modifier.width(7.dp))
                     Text(
                         "Ubicado por su progresiva sobre la vía oficial." +
                             (texto(elemento, "motivo_ubicacion")?.let { " La coordenada del inventario quedaba $it." } ?: ""),
-                        fontSize = 11.5.sp, color = TintaSuave,
+                        fontSize = 12.sp, color = TintaSuave,
                     )
                 }
             }
@@ -651,19 +651,19 @@ private fun FichaDelElemento(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(14.dp), tint = TintaSuave)
                 Spacer(Modifier.width(5.dp))
-                Rotulo("FOTOGRAFÍAS")
+                Rotulo("Fotografías")
             }
-            Surface(shape = RoundedCornerShape(10.dp), color = Marca.Azul.copy(alpha = 0.06f), modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, color = Marca.Azul.copy(alpha = 0.06f), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Info, null, Modifier.size(16.dp), tint = Marca.Azul)
                     Spacer(Modifier.width(7.dp))
                     Text("Cada intervención agrega una nueva foto con fecha y hora; no reemplaza la foto base.",
-                        fontSize = 11.5.sp, color = Marca.Azul)
+                        fontSize = 12.sp, color = Marca.Azul)
                 }
             }
             if (estado.cargandoFicha) {
                 Box(Modifier.fillMaxWidth().height(60.dp), Alignment.Center) {
-                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Marca.Verde)
+                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Marca.Azul)
                 }
             } else {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -683,7 +683,7 @@ private fun FichaDelElemento(
                     if (!estado.soloConsulta) item {
                         Surface(
                             onClick = { registrando = true },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                             color = Marca.VerdeBandera.copy(alpha = 0.06f),
                             border = androidx.compose.foundation.BorderStroke(1.5.dp, Marca.VerdeBandera.copy(alpha = 0.6f)),
                             modifier = Modifier.width(118.dp).aspectRatio(1f),
@@ -693,7 +693,7 @@ private fun FichaDelElemento(
                                     Icon(Icons.Outlined.Add, null, tint = Color.White)
                                 }
                                 Spacer(Modifier.height(6.dp))
-                                Text("Registrar nueva foto", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
+                                Text("Registrar nueva foto", fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                                     color = Marca.VerdeBandera, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             }
                         }
@@ -705,34 +705,34 @@ private fun FichaDelElemento(
         // ── Historial de intervenciones (las fotos, de la más nueva a la base) ─
         if (estado.galeria.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Rotulo("HISTORIAL DE INTERVENCIONES")
+                Rotulo("Historial de intervenciones")
                 (intervenciones + listOfNotNull(base)).forEach { (foto, url) ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp),
                         modifier = Modifier.fillMaxWidth().clickable { ampliar(foto.ruta) }) {
                         val c = when {
-                            foto.esBase -> Color(0xFF64748B)
+                            foto.esBase -> pe.servicon.sigov.ui.theme.Texto3
                             foto.estado == "observado" -> ROJO_OBSERVADO
                             else -> Marca.Azul
                         }
                         Box(Modifier.size(8.dp).clip(CircleShape).background(c))
                         Text(
                             when { foto.esBase -> "Foto base"; foto.estado == "observado" -> "Observado"; else -> "Intervención" },
-                            fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(88.dp),
+                            fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(88.dp),
                         )
                         AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop,
                             error = rememberVectorPainter(Icons.Outlined.BrokenImage),
                             fallback = rememberVectorPainter(Icons.Outlined.BrokenImage),
-                            modifier = Modifier.size(width = 46.dp, height = 34.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFFE9EDF3)))
+                            modifier = Modifier.size(width = 46.dp, height = 34.dp).clip(RoundedCornerShape(5.dp)).background(pe.servicon.sigov.ui.theme.SuperficieSutil))
                         Column(Modifier.weight(1f)) {
                             Text(if (foto.esBase) pieDeFoto(foto.ruta, foto.tomada) else fechaYHora(foto.tomada), fontSize = 12.sp)
                             // No se finge una foto que no está (OBS 12)
                             when {
-                                foto.pendiente && url != null -> Text("Fotografía pendiente de sincronización", fontSize = 11.sp, color = Marca.Naranja)
-                                foto.pendiente -> Text("Fotografía no disponible en este teléfono", fontSize = 11.sp, color = ROJO_OBSERVADO)
-                                url == null -> Text("Fotografía no disponible sin conexión", fontSize = 11.sp, color = TintaSuave)
+                                foto.pendiente && url != null -> Text("Fotografía pendiente de sincronización", fontSize = 12.sp, color = Marca.Naranja)
+                                foto.pendiente -> Text("Fotografía no disponible en este teléfono", fontSize = 12.sp, color = ROJO_OBSERVADO)
+                                url == null -> Text("Fotografía no disponible sin conexión", fontSize = 12.sp, color = TintaSuave)
                             }
                             foto.caption?.takeIf { it.isNotBlank() && !foto.esBase }?.let {
-                                Text(it, fontSize = 11.sp, color = TintaSuave, maxLines = 2)
+                                Text(it, fontSize = 12.sp, color = TintaSuave, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -747,8 +747,8 @@ private fun FichaDelElemento(
         // El aviso, dentro de la ficha: abajo quedaría tapado
         (estado.error ?: estado.aviso)?.let { t ->
             val c = if (estado.error != null) ROJO_OBSERVADO else Marca.VerdeBandera
-            Text(t, fontSize = 12.5.sp, color = c,
-                modifier = Modifier.fillMaxWidth().background(c.copy(alpha = 0.10f), RoundedCornerShape(10.dp)).padding(12.dp))
+            Text(t, fontSize = 13.sp, color = c,
+                modifier = Modifier.fillMaxWidth().background(c.copy(alpha = 0.10f), pe.servicon.sigov.ui.theme.FormasSigov.medium).padding(12.dp))
         }
     }
 
@@ -822,7 +822,7 @@ private fun DialogoNuevaFoto(
         title = { Text("Registrar nueva foto") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = ::tomar, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(10.dp)) {
+                OutlinedButton(onClick = ::tomar, modifier = Modifier.fillMaxWidth().height(52.dp), shape = pe.servicon.sigov.ui.theme.FormasSigov.medium) {
                     Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(if (toma == null) "Tomar foto" else "Volver a tomar", modifier = Modifier.weight(1f))
@@ -830,9 +830,9 @@ private fun DialogoNuevaFoto(
                 }
                 toma?.let {
                     AsyncImage(model = it, contentDescription = "La foto tomada", contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp)))
+                        modifier = Modifier.fillMaxWidth().height(150.dp).clip(pe.servicon.sigov.ui.theme.FormasSigov.medium))
                 }
-                Text("¿Cómo está?", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                Text("¿Cómo está?", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("ok" to "OK", "observado" to "Observado").forEach { (clave, texto) ->
                         val c = if (clave == "ok") Marca.VerdeBandera else ROJO_OBSERVADO
@@ -855,12 +855,12 @@ private fun DialogoNuevaFoto(
                     minLines = 2,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(Modifier.fillMaxWidth().background(Marca.VerdeBandera.copy(alpha = 0.08f), RoundedCornerShape(10.dp)).padding(10.dp),
+                Row(Modifier.fillMaxWidth().background(Marca.VerdeBandera.copy(alpha = 0.08f), pe.servicon.sigov.ui.theme.FormasSigov.medium).padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Schedule, null, Modifier.size(18.dp), tint = Marca.VerdeBandera)
                     Spacer(Modifier.width(8.dp))
                     Text("Fecha y hora automáticas: se registra con la fecha y hora actual del equipo.",
-                        fontSize = 11.5.sp, color = Marca.VerdeBandera)
+                        fontSize = 12.sp, color = Marca.VerdeBandera)
                 }
                 error?.let { Text(it, color = ROJO_OBSERVADO, fontSize = 12.sp) }
             }
@@ -896,10 +896,10 @@ private fun fechaYHora(iso: String?): String {
 
 @Composable
 private fun DatoFicha(etiqueta: String, valor: String, modifier: Modifier = Modifier) {
-    Surface(shape = RoundedCornerShape(9.dp), color = Color(0xFFF5F7FA), modifier = modifier) {
+    Surface(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, color = pe.servicon.sigov.ui.theme.SuperficieSutil, modifier = modifier) {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
-            Text(etiqueta.uppercase(), fontSize = 9.5.sp, letterSpacing = 0.8.sp, color = TintaSuave)
-            Text(valor, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2)
+            Text(etiqueta, fontSize = 12.sp, color = TintaSuave)
+            Text(valor, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }
@@ -920,8 +920,8 @@ private fun FotoDeFicha(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFFE9EDF3))
+                .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
+                .background(pe.servicon.sigov.ui.theme.SuperficieSutil)
                 .clickable(onClick = alTocar),
         ) {
             AsyncImage(
@@ -936,7 +936,7 @@ private fun FotoDeFicha(
                 color = if (destacada) colorTitulo.copy(alpha = 0.9f) else Color.Black.copy(alpha = 0.6f),
             ) {
                 Text(titulo, Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                    fontSize = 9.5.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
+                    fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
             }
             alQuitar?.let { quitar ->
                 Box(
@@ -946,7 +946,7 @@ private fun FotoDeFicha(
                 ) { Icon(Icons.Outlined.Close, "Quitar la foto", tint = Color.White, modifier = Modifier.size(16.dp)) }
             }
         }
-        Text(pie, fontSize = 10.5.sp, color = TintaSuave, modifier = Modifier.padding(top = 3.dp))
+        Text(pie, fontSize = 12.sp, color = TintaSuave, modifier = Modifier.padding(top = 3.dp))
     }
 }
 

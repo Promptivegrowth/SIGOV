@@ -36,7 +36,7 @@ fun ConformeONo(
             onClick = { alCambiar(true) },
             label = { Text("Conforme") },
             leadingIcon = { Icon(Icons.Outlined.CheckCircle, null, Modifier.size(18.dp)) },
-            shape = RoundedCornerShape(16.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = Marca.VerdeBandera.copy(alpha = 0.16f),
                 selectedLabelColor = Marca.VerdeBandera,
@@ -48,7 +48,7 @@ fun ConformeONo(
             onClick = { alCambiar(false) },
             label = { Text("No conforme") },
             leadingIcon = { Icon(Icons.Outlined.Cancel, null, Modifier.size(18.dp)) },
-            shape = RoundedCornerShape(16.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = Semaforo.Urgente.copy(alpha = 0.14f),
                 selectedLabelColor = Semaforo.Urgente,

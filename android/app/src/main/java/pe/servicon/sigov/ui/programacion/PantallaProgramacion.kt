@@ -99,7 +99,7 @@ fun PantallaProgramacion(
             title = { Text("Falta el avance") },
             text = { Text("Primero registre el avance ejecutado de esta actividad.") },
             confirmButton = {
-                Button(onClick = { vm.cerrarAvisoSinAvance(); alRegistrarAvance(partida) }) {
+                Button(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, onClick = { vm.cerrarAvisoSinAvance(); alRegistrarAvance(partida) }) {
                     Text("Registrar avance")
                 }
             },
@@ -311,7 +311,7 @@ internal fun SelectorDeDia(
                 }
                 Row(
                     Modifier.weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
                         .then(if (alElegir != null) Modifier.clickable { calendario = true } else Modifier)
                         .heightIn(min = 48.dp)
                         .padding(horizontal = 8.dp),
@@ -368,7 +368,7 @@ internal fun SelectorDeDia(
                             onClick = { alElegir(d) },
                             enabled = habilitado && !elegido,
                             color = if (elegido) Marca.Azul else Color.White,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                             border = if (elegido) null else androidx.compose.foundation.BorderStroke(1.dp, if (d == hoy) Marca.Azul else Borde),
                             modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                         ) {
@@ -469,8 +469,8 @@ internal fun CasillaDeEstado(status: String) {
         else -> Triple(Borde, Borde, Icons.Outlined.Close)
     }
     Box(
-        Modifier.size(32.dp).background(fondo, RoundedCornerShape(10.dp))
-            .border(2.dp, borde, RoundedCornerShape(10.dp)),
+        Modifier.size(32.dp).background(fondo, pe.servicon.sigov.ui.theme.FormasSigov.medium)
+            .border(2.dp, borde, pe.servicon.sigov.ui.theme.FormasSigov.medium),
         contentAlignment = Alignment.Center,
     ) {
         icono?.let {
@@ -589,7 +589,7 @@ private fun Partida(
             item.notes?.takeIf { it.isNotBlank() }?.let {
                 Spacer(Modifier.height(8.dp))
                 Row(
-                    Modifier.fillMaxWidth().background(Fondo, RoundedCornerShape(10.dp)).padding(10.dp),
+                    Modifier.fillMaxWidth().background(Fondo, pe.servicon.sigov.ui.theme.FormasSigov.medium).padding(10.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(Icons.Outlined.Info, contentDescription = null, tint = AzulClaro, modifier = Modifier.size(18.dp))
@@ -731,7 +731,7 @@ private fun Boton(
         Button(
             onClick = alTocar,
             enabled = !ocupada,
-            shape = RoundedCornerShape(12.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
             modifier = modifier.height(48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = color),
             contentPadding = PaddingValues(horizontal = 12.dp),
@@ -741,7 +741,7 @@ private fun Boton(
         OutlinedButton(
             onClick = alTocar,
             enabled = !ocupada,
-            shape = RoundedCornerShape(12.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
             // 48 dp de alto: en obra se toca con guantes
             modifier = modifier.height(48.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.5f)),
@@ -798,7 +798,7 @@ private fun DialogoDeImpedimento(
                     onValueChange = { motivo = it },
                     placeholder = { Text("No llegó el material, vía cerrada, lluvia…") },
                     minLines = 3,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))

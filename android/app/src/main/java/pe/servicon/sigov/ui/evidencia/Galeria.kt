@@ -112,8 +112,8 @@ fun BotonDeGaleria(
                 AsyncImage(
                     model = uri, contentDescription = "Foto elegida", contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.Black.copy(alpha = 0.06f), RoundedCornerShape(12.dp)),
+                        .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
+                        .background(Color.Black.copy(alpha = 0.06f), pe.servicon.sigov.ui.theme.FormasSigov.medium),
                 )
                 extra?.invoke()
                 Text(
@@ -129,13 +129,13 @@ fun BotonDeGaleria(
                 Spacer(Modifier.height(4.dp))
                 Button(
                     onClick = { importar(true) },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Marca.VerdeBandera),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
+                    colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) { Text("Sí, aplicar sello SIGOV", fontWeight = FontWeight.Bold) }
                 OutlinedButton(
                     onClick = { importar(false) },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) { Text("No, conservar original", color = Marca.Azul, fontWeight = FontWeight.SemiBold) }
             }

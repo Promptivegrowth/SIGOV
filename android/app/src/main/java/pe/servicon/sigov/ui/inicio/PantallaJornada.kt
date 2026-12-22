@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pe.servicon.sigov.ui.componentes.AzulejoDeMenu
+import pe.servicon.sigov.ui.componentes.Banner
+import pe.servicon.sigov.ui.componentes.Esqueleto
+import pe.servicon.sigov.ui.componentes.TonoBanner
 import pe.servicon.sigov.ui.componentes.CabeceraDeMarca
 import pe.servicon.sigov.ui.componentes.EncabezadoDeApartado
 import pe.servicon.sigov.ui.componentes.FichaDato
@@ -131,9 +134,78 @@ fun PantallaJornada(
     // observado por corregir y lo que toca hoy—, luego el avance de sus PCI y
     // los formatos del día; el resto del menú pasó a «Más» en la barra inferior.
     val esJefe = estado.rol == "jefe_cuadrilla"
+    // El avance de sus PCI: solo para el jefe y una vez que se sabe su cuadrilla
+    val pci = if (esJefe && !estado.cargando) {
+        val pciVm: pe.servicon.sigov.ui.pci.PciViewModel = hiltViewModel()
+        val cicloPci = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        DisposableEffect(cicloPci) {
+            val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+                if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) pciVm.alVolver()
+            }
+            cicloPci.lifecycle.addObserver(obs)
+            onDispose { cicloPci.lifecycle.removeObserver(obs) }
+        }
+        pciVm.estado.collectAsStateWithLifecycle().value
+    } else null
+    ContenidoHoy(
+        estado = estado,
+        pciItems = pci?.items.orEmpty(),
+        pciTotal = pci?.pcis?.size ?: 0,
+        pciCargando = pci?.cargando ?: true,
+        alReintentar = vm::refrescar,
+        alElegirPersona = { eligiendoPersona = true },
+        alElegirDia = { eligiendoDia = true },
+        alVolverAHoy = { vm.verDia(pe.servicon.sigov.datos.Peru.hoy()) },
+        alAbrirAvisos = alAbrirAvisos,
+        alAbrirSincronizacion = alAbrirSincronizacion,
+        alAbrirObservaciones = alAbrirObservaciones,
+        alAbrirInventario = alAbrirInventario,
+        alAbrirProgramacion = alAbrirProgramacion,
+        alAbrirProgramacionDelDia = alAbrirProgramacionDelDia,
+        alAbrirItemPci = alAbrirItemPci,
+        alAbrirPci = alAbrirPci,
+        alAbrirParteDelDia = alAbrirParteDelDia,
+        alAbrirHigieneDelDia = alAbrirHigieneDelDia,
+        alAbrirDocumento = alAbrirDocumento,
+        alAbrirParte = alAbrirParte,
+        alAbrirCaja = alAbrirCaja,
+        alAbrirAvance = alAbrirAvance,
+    )
+    if (eligiendoDia) ElegirDia(estado.diaDocumentos, alElegir = vm::verDia, alCerrar = { eligiendoDia = false })
+}
+
+/**
+ * El contenido de «Hoy», sin ViewModel: recibe lo ya calculado y solo lo
+ * presenta (así también se dibuja en las capturas de verificación).
+ */
+@Composable
+fun ContenidoHoy(
+    estado: EstadoJornada,
+    pciItems: List<pe.servicon.sigov.datos.ItemPci>,
+    pciTotal: Int,
+    pciCargando: Boolean,
+    alReintentar: () -> Unit = {},
+    alElegirPersona: () -> Unit = {},
+    alElegirDia: () -> Unit = {},
+    alVolverAHoy: () -> Unit = {},
+    alAbrirAvisos: () -> Unit = {},
+    alAbrirSincronizacion: () -> Unit = {},
+    alAbrirObservaciones: () -> Unit = {},
+    alAbrirInventario: () -> Unit = {},
+    alAbrirProgramacion: () -> Unit = {},
+    alAbrirProgramacionDelDia: (String) -> Unit = {},
+    alAbrirItemPci: (pciId: String, itemId: String) -> Unit = { _, _ -> },
+    alAbrirPci: () -> Unit = {},
+    alAbrirParteDelDia: (String) -> Unit = {},
+    alAbrirHigieneDelDia: (String) -> Unit = {},
+    alAbrirDocumento: (pe.servicon.sigov.datos.DocumentoDelDia) -> Unit = {},
+    alAbrirParte: () -> Unit = {},
+    alAbrirCaja: () -> Unit = {},
+    alAbrirAvance: () -> Unit = {},
+) {
+    val esJefe = estado.rol == "jefe_cuadrilla"
     Surface(color = Fondo, modifier = Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
-        CabeceraDeMarca()
         EncabezadoHoy(
             saludo = estado.saludo,
             nombre = estado.nombre,
@@ -145,33 +217,39 @@ fun PantallaJornada(
             alAbrirAvisos = alAbrirAvisos,
             alAbrirSincronizacion = alAbrirSincronizacion,
         )
+        CabeceraDeMarca()
 
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (!esJefe) {
-                if (!estado.cargando) {
-                    Text(
-                        "Desde el teléfono registras observaciones de campo y revisas el inventario vial. " +
-                            "La programación, los PCI y las revisiones se gestionan en la plataforma web.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TintaSuave,
-                    )
-                    TarjetaAtajo(Icons.Outlined.ReportProblem, "Observaciones", "Registrar en campo", Marca.Naranja, alAbrirObservaciones, Modifier.fillMaxWidth())
-                    TarjetaAtajo(Icons.Outlined.Map, "Inventario vial", "Consulta del tramo", Marca.Azul, alAbrirInventario, Modifier.fillMaxWidth())
-                }
+            // El error, arriba y con su salida; no en letra chica al pie
+            estado.error?.let {
+                Banner(it, tono = TonoBanner.Error, titulo = "No se pudo actualizar", accion = "Reintentar", alAccion = alReintentar)
+            }
+            if (estado.cargando) {
+                Esqueleto(bloques = listOf(148.dp, 72.dp, 132.dp, 72.dp))
+            } else if (!esJefe) {
+                Text(
+                    "Desde el teléfono registras observaciones de campo y revisas el inventario vial. " +
+                        "La programación, los PCI y las revisiones se gestionan en la plataforma web.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TintaSuave,
+                )
+                TarjetaAtajo(Icons.Outlined.ReportProblem, "Observaciones", "Registrar en campo", Marca.Naranja, alAbrirObservaciones, Modifier.fillMaxWidth())
+                TarjetaAtajo(Icons.Outlined.Map, "Inventario vial", "Consulta del tramo", Marca.Azul, alAbrirInventario, Modifier.fillMaxWidth())
             } else {
                 if (estado.personas.isNotEmpty()) {
                     Surface(
-                        onClick = { eligiendoPersona = true },
-                        color = Color.White, shape = RoundedCornerShape(12.dp),
+                        onClick = alElegirPersona,
+                        color = Color.White, shape = MaterialTheme.shapes.medium,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, pe.servicon.sigov.ui.theme.Borde),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.PhoneAndroid, null, tint = Marca.Azul, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(10.dp))
                             Text("Usa este celular: ", style = MaterialTheme.typography.bodyMedium, color = TintaSuave)
@@ -185,28 +263,16 @@ fun PantallaJornada(
                 // ── El día y la semana ───────────────────────────────────────
                 TarjetaDia(
                     estado = estado,
-                    alElegirDia = { eligiendoDia = true },
-                    alVolverAHoy = { vm.verDia(pe.servicon.sigov.datos.Peru.hoy()) },
+                    alElegirDia = alElegirDia,
+                    alVolverAHoy = alVolverAHoy,
                     alAbrirProgramacion = alAbrirProgramacion,
                     alAbrirDia = alAbrirProgramacionDelDia,
                 )
 
                 // ── Lo observado por corregir y el avance de sus PCI ─────────
-                if (!estado.cargando) {
-                    val pciVm: pe.servicon.sigov.ui.pci.PciViewModel = hiltViewModel()
-                    val pci by pciVm.estado.collectAsStateWithLifecycle()
-                    val cicloPci = androidx.lifecycle.compose.LocalLifecycleOwner.current
-                    DisposableEffect(cicloPci) {
-                        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
-                            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) pciVm.alVolver()
-                        }
-                        cicloPci.lifecycle.addObserver(obs)
-                        onDispose { cicloPci.lifecycle.removeObserver(obs) }
-                    }
-                    PorCorregir(pci.items, alAbrirItem = { alAbrirItemPci(it.pciId, it.id) }, alVerTodos = alAbrirPci)
-                    HoyTeToca(estado.programadas, estado.semana != null, alAbrirProgramacion)
-                    MisPci(pci.items, pci.pcis.size, pci.cargando, alAbrirPci)
-                }
+                PorCorregir(pciItems, alAbrirItem = { alAbrirItemPci(it.pciId, it.id) }, alVerTodos = alAbrirPci)
+                HoyTeToca(estado.programadas, estado.semana != null, alAbrirProgramacion)
+                MisPci(pciItems, pciTotal, pciCargando, alAbrirPci)
 
                 // ── Los formatos y el reporte del día ────────────────────────
                 if (estado.documentos.isNotEmpty()) {
@@ -224,24 +290,19 @@ fun PantallaJornada(
 
                 // ── Atajos para registrar ────────────────────────────────────
                 Titulo("Registrar")
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
                     TarjetaAtajo(Icons.Outlined.EditNote, "Reporte diario", "Lo ejecutado e insumos", Marca.VerdeBandera, alAbrirParte, Modifier.weight(1f).fillMaxHeight())
-                    TarjetaAtajo(Icons.Outlined.AccountBalanceWallet, "Caja chica", estado.saldo.takeIf { it != "—" } ?: "Saldo y gastos",pe.servicon.sigov.ui.theme.Semaforo.PorVencer, alAbrirCaja, Modifier.weight(1f).fillMaxHeight())
+                    TarjetaAtajo(Icons.Outlined.AccountBalanceWallet, "Caja chica", estado.saldo.takeIf { it != "—" } ?: "Saldo y gastos", Marca.Azul, alAbrirCaja, Modifier.weight(1f).fillMaxHeight())
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
                     TarjetaAtajo(Icons.Outlined.ReportProblem, "Observación", "Algo en la vía, con GPS", Marca.Naranja, alAbrirObservaciones, Modifier.weight(1f).fillMaxHeight())
                     TarjetaAtajo(Icons.Outlined.BarChart, "Mi avance", "Del día y la semana", Marca.Azul, alAbrirAvance, Modifier.weight(1f).fillMaxHeight())
                 }
-            }
-
-            estado.error?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
             Spacer(Modifier.height(4.dp))
         }
     }
     }
-    if (eligiendoDia) ElegirDia(estado.diaDocumentos, alElegir = vm::verDia, alCerrar = { eligiendoDia = false })
 }
 
 /** El día de los documentos: hoy o cualquiera anterior, nunca a futuro. */
@@ -285,9 +346,10 @@ private fun DocumentosDelDia(
     val porGrupo = documentos.groupingBy { it.grupo }.eachCount()
     val alDia = documentos.all { it.grupo == pe.servicon.sigov.datos.GrupoDocumento.REGISTRADO }
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, pe.servicon.sigov.ui.theme.Borde),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(vertical = 8.dp)) {
@@ -298,13 +360,12 @@ private fun DocumentosDelDia(
                 Text(
                     "Formatos y reporte del día",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
-                Text(
+                pe.servicon.sigov.ui.componentes.Insignia(
                     if (alDia) "Todo al día" else "Hay pendientes",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (alDia) Marca.VerdeBandera else pe.servicon.sigov.ui.theme.Semaforo.Vencido,
+                    if (alDia) pe.servicon.sigov.ui.theme.Estado.Verde else pe.servicon.sigov.ui.theme.Estado.Rojo,
+                    punto = true,
                 )
             }
             // Rediseño UX (12/2026): sin la fila de cuatro contadores; cada
@@ -319,9 +380,9 @@ private fun DocumentosDelDia(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Box(Modifier.size(10.dp).background(color, CircleShape))
+                    Box(Modifier.size(8.dp).background(color, CircleShape))
                     Column(Modifier.weight(1f)) {
-                        Text(d.nombre, style = MaterialTheme.typography.bodyLarge)
+                        Text(d.nombre, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Text(
                             d.estadoLegible + d.rotuloPaginas,
                             style = MaterialTheme.typography.bodySmall,

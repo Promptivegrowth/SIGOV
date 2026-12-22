@@ -209,7 +209,7 @@ fun PantallaSemana(
                     Button(
                         onClick = { alAbrirDia(dia.toString()) },
                         colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                     ) {
                         Icon(Icons.Outlined.Checklist, contentDescription = null)
@@ -239,7 +239,7 @@ private fun DiaDeLaSemana(dia: LocalDate, partidas: List<ItemProgramado>, elegid
     Surface(
         onClick = alTocar,
         color = if (elegido) Marca.Azul else Color.White,
-        shape = RoundedCornerShape(12.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
         border = if (elegido) null else androidx.compose.foundation.BorderStroke(1.dp, if (esHoy) Marca.Azul else Borde),
         modifier = modifier,
     ) {

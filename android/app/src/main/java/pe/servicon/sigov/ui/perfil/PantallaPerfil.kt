@@ -119,13 +119,16 @@ fun PantallaPerfil(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // La tarjeta de identidad: quién registra
                 // Rediseño UX (12/2026): tarjetas blancas con sombra suave y los
                 // datos agrupados en una sola tarjeta con separadores.
-                pe.servicon.sigov.ui.documentos.TarjetaBlanca {
+                if (estado.nombre.isBlank() && estado.correo.isBlank()) {
+                    // Mientras llega la cuenta: un esqueleto, no una tarjeta vacía
+                    pe.servicon.sigov.ui.componentes.Esqueleto(bloques = listOf(90.dp, 180.dp))
+                } else pe.servicon.sigov.ui.documentos.TarjetaBlanca {
                     Row(
                         Modifier.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -192,7 +195,7 @@ fun PantallaPerfil(
                 OutlinedButton(
                     onClick = { confirmando = true },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = MaterialTheme.colorScheme.error),
                 ) {
@@ -230,7 +233,7 @@ fun PantallaPerfil(
                 )
             },
             confirmButton = {
-                Button(onClick = { confirmando = false; vm.salir(alSalir) }) {
+                Button(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, onClick = { confirmando = false; vm.salir(alSalir) }) {
                     Text("Cerrar sesión")
                 }
             },
@@ -255,7 +258,7 @@ private fun Dato(icono: ImageVector, etiqueta: String, valor: String, color: Col
             etiqueta,
             style = MaterialTheme.typography.bodyMedium,
             color = TintaSuave,
-            maxLines = 1,
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
         Text(
             valor,

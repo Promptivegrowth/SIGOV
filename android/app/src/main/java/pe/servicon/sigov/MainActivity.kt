@@ -19,7 +19,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.AndroidEntryPoint
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -73,15 +83,6 @@ class MainActivity : ComponentActivity() {
         destinoPedido.value = intent?.getStringExtra("destino")
         setContent {
             SigovTheme {
-                // Se reafirma dentro de la composición: el tema de Compose
-                // vuelve a tocar la ventana al montarse y, si se fija solo en
-                // onCreate, los iconos quedan blancos sobre la cabecera
-                // blanca y el reloj desaparece.
-                val ventana = (LocalView.current.context as Activity).window
-                SideEffect {
-                    WindowCompat.getInsetsController(ventana, ventana.decorView)
-                        .isAppearanceLightStatusBars = true
-                }
                 val nav = rememberNavController()
                 val pila by nav.currentBackStackEntryAsState()
                 val ruta = pila?.destination?.route
@@ -106,7 +107,13 @@ class MainActivity : ComponentActivity() {
                 }
                 // Trabajos es de la cuadrilla; el Visor COVINCA tiene sus fotos
                 // y los demás roles, solo Inicio y Perfil (Elvis, 17/11)
-                val rol by androidx.compose.runtime.produceState<String?>(null, ruta) { value = barra.rol() }
+                // Hasta saber el rol no se dibuja ni la barra ni el inicio: así
+                // el supervisor no ve por un instante la Jornada del jefe.
+                var rolConocido by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                val rol by androidx.compose.runtime.produceState<String?>(null, ruta) {
+                    if (ruta == "acceso") { rolConocido = false; return@produceState }
+                    value = barra.rol(); rolConocido = true
+                }
                 // Cada rol con la barra de su maqueta móvil (revisión visual 18/11)
                 val secciones = pe.servicon.sigov.ui.componentes.seccionesDelRol(rol)
                 val conPortal = rol != null && rol != "jefe_cuadrilla"
@@ -117,7 +124,40 @@ class MainActivity : ComponentActivity() {
                 // Rediseño UX (12/2026): se compara sin los parámetros
                 // («pci?estado=…», «parte?fecha=…»), y con la barra del rol.
                 val rutaBase = ruta?.substringBefore("?")
-                val seccion = secciones.firstOrNull { it.ruta == rutaBase }
+                val seccion = secciones.firstOrNull { it.ruta == rutaBase }?.takeIf { rolConocido }
+
+                // La franja de la barra de estado acompaña al encabezado de
+                // cada pantalla: navy en el arranque y en «Hoy», negro en la
+                // cámara, blanco en el resto. Así no queda una franja clara
+                // suelta sobre un encabezado oscuro.
+                val esInicioJefe = rutaBase == "jornada" && rolConocido && !conPortal
+                val colorBarraEstado = when {
+                    rutaBase == null || rutaBase == "arranque" -> pe.servicon.sigov.ui.theme.PrimarioOscuro
+                    esInicioJefe -> pe.servicon.sigov.ui.theme.PrimarioOscuro
+                    rutaBase.startsWith("evidencia") -> androidx.compose.ui.graphics.Color.Black
+                    rutaBase == "jornada" && !rolConocido -> Fondo
+                    // La web dentro de la app tiene su propia barra blanca
+                    conPortal && (rutaBase == "jornada" || rutaBase.startsWith("portal") || rutaBase == "web") -> androidx.compose.ui.graphics.Color.White
+                    rutaBase == "web" -> androidx.compose.ui.graphics.Color.White
+                    // El velo azul leve de la cabecera de cada apartado
+                    else -> pe.servicon.sigov.ui.theme.CabeceraFondo
+                }
+                val iconosOscuros = colorBarraEstado != pe.servicon.sigov.ui.theme.PrimarioOscuro && colorBarraEstado != androidx.compose.ui.graphics.Color.Black
+                val ventana = (LocalView.current.context as Activity).window
+                SideEffect {
+                    WindowCompat.getInsetsController(ventana, ventana.decorView)
+                        .isAppearanceLightStatusBars = iconosOscuros
+                }
+                // Una pestaña de la barra inferior se abre sin apilar.
+                fun irAPestana(destino: String) {
+                    nav.navigate(destino) {
+                        popUpTo("jornada") { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
+                // Sin flecha si se entró como pestaña (desde el inicio).
+                fun comoPestana(): Boolean =
+                    nav.previousBackStackEntry?.destination?.route == "jornada" && !conPortal
 
                 Scaffold(
                     bottomBar = {
@@ -140,11 +180,21 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     containerColor = Fondo,
+                    // Arriba la franja propia; abajo la barra de navegación.
+                    // El teclado lo resuelve cada pantalla con imePadding.
+                    contentWindowInsets = WindowInsets.navigationBars,
                 ) { relleno ->
+                Column(Modifier.padding(relleno).consumeWindowInsets(relleno)) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsTopHeight(WindowInsets.statusBars)
+                        .background(colorBarraEstado),
+                )
                 NavHost(
                     navController = nav,
                     startDestination = "arranque",
-                    modifier = Modifier.padding(relleno),
+                    modifier = Modifier.weight(1f).consumeWindowInsets(WindowInsets.statusBars),
                 ) {
                     composable("arranque") {
                         PantallaArranque(
@@ -175,15 +225,16 @@ class MainActivity : ComponentActivity() {
                         composable(sec.ruta) { pe.servicon.sigov.ui.portal.PantallaPortal(pe.servicon.sigov.ui.componentes.rutaWeb(sec, rol)) }
                     }
                     composable("jornada") {
-                        if (conPortal) pe.servicon.sigov.ui.portal.PantallaPortal("/dashboard") else PantallaJornada(
+                        if (!rolConocido) pe.servicon.sigov.ui.componentes.PantallaDeEspera("Preparando tu inicio…")
+                        else if (conPortal) pe.servicon.sigov.ui.portal.PantallaPortal("/dashboard") else PantallaJornada(
                             alSalir = {
                                 nav.navigate("acceso") {
                                     popUpTo("jornada") { inclusive = true }
                                 }
                             },
-                            alAbrirParte = { nav.navigate("parte") },
+                            alAbrirParte = { irAPestana("parte") },
                             alAbrirProgramacion = { nav.navigate("programacion") },
-                            alAbrirPci = { nav.navigate("pci") },
+                            alAbrirPci = { irAPestana("pci") },
                             alAbrirCaja = { nav.navigate("caja") },
                             alAbrirEvidencias = { nav.navigate("evidencias") },
                             alAbrirMateriales = { nav.navigate("materiales") },
@@ -201,7 +252,7 @@ class MainActivity : ComponentActivity() {
                             alAbrirSincronizacion = { nav.navigate("sincronizacion") },
                             alAbrirConfiguracion = { nav.navigate("configuracion") },
                             alAbrirAvisos = { nav.navigate("avisos") },
-                            alAbrirItemPci = { pciId, itemId -> nav.navigate("pci?pci=$pciId&item=$itemId") },
+                            alAbrirItemPci = { pciId, itemId -> irAPestana("pci?pci=$pciId&item=$itemId") },
                             alAbrirProgramacionDelDia = { dia -> nav.navigate("programacion?fecha=$dia") },
                             alAbrirDocumento = { d ->
                                 nav.navigate(
@@ -214,7 +265,7 @@ class MainActivity : ComponentActivity() {
                     // Rediseño UX (12/2026): el botón verde del centro y «Más»
                     composable("foto") {
                         pe.servicon.sigov.ui.inicio.PantallaFoto(
-                            alAbrirPci = { nav.navigate("pci") },
+                            alAbrirPci = { irAPestana("pci") },
                             alAbrirProgramacion = { nav.navigate("programacion") },
                             alAbrirAst = { nav.navigate("ast") },
                             alAbrirCharla = { nav.navigate("documento/charla") },
@@ -260,6 +311,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         PantallaPci(
                             alVolver = { nav.popBackStack() },
+                            conVolver = !comoPestana(),
                             alTomarFoto = { registroId, fase -> nav.navigate("evidencia/$registroId?fase=${fase.valor}") },
                         )
                     }
@@ -406,6 +458,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         PantallaParte(
                             alVolver = { nav.popBackStack() },
+                            conVolver = !comoPestana(),
                             alTomarEvidencia = { registroId -> nav.navigate("evidencia/" + registroId) },
                             // Ronda 6 (SSOMA-01): el formato se abre en la fecha de la jornada del parte
                             alAbrirDocumento = { d ->
@@ -430,6 +483,7 @@ class MainActivity : ComponentActivity() {
                             alVolver = { nav.popBackStack() },
                         )
                     }
+                }
                 }
                 }
             }

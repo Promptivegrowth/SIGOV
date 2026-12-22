@@ -74,7 +74,7 @@ fun BotonDescargarFoto(modelo: Any?, modifier: Modifier = Modifier) {
             if (falta) permiso.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else descargar()
         },
         enabled = modelo != null && !guardando,
-        modifier = modifier.background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(24.dp)),
+        modifier = modifier.background(Color.Black.copy(alpha = 0.45f), pe.servicon.sigov.ui.theme.FormasSigov.large),
     ) {
         if (guardando) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
         else Icon(Icons.Outlined.Download, contentDescription = "Descargar a la galería", tint = Color.White)

@@ -84,7 +84,7 @@ fun DetalleDelRegistro(
                         coil.compose.AsyncImage(
                             model = f, contentDescription = null,
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            modifier = Modifier.size(140.dp, 105.dp).clip(RoundedCornerShape(10.dp)).clickable { ampliada = f },
+                            modifier = Modifier.size(140.dp, 105.dp).clip(pe.servicon.sigov.ui.theme.FormasSigov.medium).clickable { ampliada = f },
                         )
                     }
                 }
@@ -140,7 +140,7 @@ fun DetalleDelRegistro(
             }
 
             // Fotos por etapa, como en el módulo PCI
-            Surface(color = Fondo, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(color = Fondo, shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, modifier = Modifier.fillMaxWidth()) {
                 Row(
                     Modifier.padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -154,7 +154,7 @@ fun DetalleDelRegistro(
                     }
                     FilledTonalButton(
                         onClick = alTomarFoto,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         Icon(Icons.Outlined.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -185,7 +185,7 @@ fun DetalleDelRegistro(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = if (registro.unidad == "und") KeyboardType.Number else KeyboardType.Decimal),
                 textStyle = MaterialTheme.typography.titleLarge,
-                shape = RoundedCornerShape(12.dp),
+                shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -224,7 +224,7 @@ fun DetalleDelRegistro(
                 label = { Text("Observación (opcional)") },
                 enabled = editable,
                 minLines = 2,
-                shape = RoundedCornerShape(12.dp),
+                shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -232,7 +232,7 @@ fun DetalleDelRegistro(
                 Button(
                     onClick = { alGuardar(cantidad ?: 0.0, observacion) },
                     enabled = cambio,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
@@ -305,7 +305,7 @@ private fun Vacio(texto: String) {
 @Composable
 private fun Linea(nombre: String, cantidad: String, porEnviar: Boolean, alQuitar: (() -> Unit)?) {
     Row(
-        Modifier.fillMaxWidth().background(Fondo, RoundedCornerShape(12.dp)).heightIn(min = 48.dp).padding(start = 12.dp),
+        Modifier.fillMaxWidth().background(Fondo, pe.servicon.sigov.ui.theme.FormasSigov.medium).heightIn(min = 48.dp).padding(start = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(nombre, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 8.dp))

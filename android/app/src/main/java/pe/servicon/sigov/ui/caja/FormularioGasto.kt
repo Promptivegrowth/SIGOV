@@ -100,11 +100,13 @@ fun FormularioGasto(
 
     Dialog(
         onDismissRequest = alCerrar,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        // El teclado no tapa los campos: el cuadro se acomoda sobre él
+        Box(Modifier.fillMaxSize().systemBarsPadding().imePadding(), contentAlignment = Alignment.Center) {
         Surface(
             modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f),
-            shape = RoundedCornerShape(20.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
             color = Color.White,
         ) {
             Column(Modifier.fillMaxSize()) {
@@ -145,7 +147,7 @@ fun FormularioGasto(
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         textStyle = MaterialTheme.typography.headlineSmall,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -157,7 +159,7 @@ fun FormularioGasto(
                         label = { Text("En qué se gastó") },
                         placeholder = { Text("Petróleo para la camioneta de la cuadrilla") },
                         minLines = 2,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -167,7 +169,7 @@ fun FormularioGasto(
                         label = { Text("Proveedor") },
                         placeholder = { Text("Grifo Repsol El Pedregal") },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -178,7 +180,7 @@ fun FormularioGasto(
                             label = { Text("RUC") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                             modifier = Modifier.weight(1f),
                         )
                         OutlinedTextField(
@@ -187,7 +189,7 @@ fun FormularioGasto(
                             label = { Text("N.º comprobante") },
                             placeholder = { Text("B001-0001234") },
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -206,7 +208,7 @@ fun FormularioGasto(
                             label = { Text("¿Por qué no hay comprobante?") },
                             placeholder = { Text("Mercado sin boleta en la zona; se pagó en efectivo") },
                             minLines = 2,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                             modifier = Modifier.fillMaxWidth(),
                             supportingText = { Text("Va a revisión de administración. La foto es opcional.") },
                         )
@@ -221,7 +223,7 @@ fun FormularioGasto(
                     error?.let {
                         Row(
                             Modifier.fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.08f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
@@ -243,7 +245,7 @@ fun FormularioGasto(
                     OutlinedButton(
                         onClick = alCerrar,
                         modifier = Modifier.weight(1f).height(52.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     ) { Text("Cancelar", color = Marca.Azul) }
 
                     Button(
@@ -265,9 +267,9 @@ fun FormularioGasto(
                             }
                         },
                         enabled = !guardando,
-                        colors = ButtonDefaults.buttonColors(containerColor = Marca.VerdeBandera),
+                        colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
                         modifier = Modifier.weight(1.4f).height(52.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     ) {
                         if (guardando) {
                             CircularProgressIndicator(
@@ -283,6 +285,7 @@ fun FormularioGasto(
                     }
                 }
             }
+        }
         }
     }
 }
@@ -321,7 +324,7 @@ fun SolicitudDeposito(
                         style = MaterialTheme.typography.bodyMedium,
                         color = Marca.Naranja,
                         modifier = Modifier.fillMaxWidth()
-                            .background(Marca.Naranja.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+                            .background(Marca.Naranja.copy(alpha = 0.10f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
                             .padding(12.dp),
                     )
                 } else {
@@ -338,7 +341,7 @@ fun SolicitudDeposito(
                     prefix = { Text("S/ ") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -347,7 +350,7 @@ fun SolicitudDeposito(
                     label = { Text("Para qué") },
                     placeholder = { Text("Combustible y peajes de la semana") },
                     minLines = 2,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text("Prioridad", style = MaterialTheme.typography.labelLarge)
@@ -385,7 +388,7 @@ fun SolicitudDeposito(
                     if (error == null) alEnviar(monto!!, motivo.trim(), prioridad)
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
-                shape = RoundedCornerShape(12.dp),
+                shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(if (corrigiendo) "Enviar corrección" else "Enviar solicitud", fontWeight = FontWeight.SemiBold) }
         },
@@ -403,7 +406,7 @@ private fun BotonDeFoto(hayFoto: Boolean, obligatoria: Boolean, alTocar: () -> U
 
     Surface(
         onClick = alTocar,
-        shape = RoundedCornerShape(16.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
         color = color.copy(alpha = 0.06f),
         border = BorderStroke(1.5.dp, color.copy(alpha = 0.45f)),
         modifier = Modifier.fillMaxWidth(),
@@ -459,7 +462,7 @@ private fun Selector(
                     leadingIcon = if (elegida) {
                         { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                     } else null,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = Marca.Azul.copy(alpha = 0.10f),
                         selectedLabelColor = Marca.Azul,

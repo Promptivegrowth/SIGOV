@@ -292,7 +292,7 @@ private fun DialogoInspeccion(
                     coil.compose.AsyncImage(
                         model = f, contentDescription = null,
                         contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().height(220.dp).background(Color(0xFFE9EDF3), RoundedCornerShape(12.dp)),
+                        modifier = Modifier.fillMaxWidth().height(220.dp).background(pe.servicon.sigov.ui.theme.SuperficieSutil, pe.servicon.sigov.ui.theme.FormasSigov.medium),
                     )
                 }
                 if (foto == null) {
@@ -304,7 +304,7 @@ private fun DialogoInspeccion(
                 } else {
                     OutlinedButton(
                         onClick = { camara = true },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                     ) {
                         Icon(Icons.Outlined.PhotoCamera, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -318,13 +318,13 @@ private fun DialogoInspeccion(
                     label = { Text("Nota (opcional)") },
                     placeholder = { Text("Si algo llama la atención: manómetro en rojo…") },
                     minLines = 2,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
         confirmButton = {
-            Button(
+            Button(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, 
                 enabled = !guardando && foto != null,
                 onClick = { foto?.let { alRegistrar(it, nota.ifBlank { null }) } },
             ) { Text(if (guardando) "Enviando…" else "Enviar a revisión SSOMA") }
@@ -346,7 +346,7 @@ private fun colorDe(urgencia: Urgencia): Color = when (urgencia) {
     Urgencia.VENCIDO -> Semaforo.Vencido
     Urgencia.SIETE -> Semaforo.Urgente
     Urgencia.QUINCE -> Semaforo.PorVencer
-    Urgencia.TREINTA -> Marca.Verde
+    Urgencia.TREINTA -> Marca.VerdeBandera
     Urgencia.HOLGADO -> Semaforo.EnPlazo
 }
 
@@ -354,7 +354,7 @@ internal fun colorDeSemaforo(semaforo: String): Color = when (semaforo) {
     "vencido" -> Semaforo.Vencido
     "rojo" -> Semaforo.Urgente
     "ambar" -> Semaforo.PorVencer
-    "verde" -> Marca.Verde
+    "verde" -> Marca.VerdeBandera
     else -> Semaforo.EnPlazo
 }
 

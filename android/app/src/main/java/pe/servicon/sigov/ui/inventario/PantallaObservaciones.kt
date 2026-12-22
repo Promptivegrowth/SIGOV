@@ -108,9 +108,9 @@ import java.net.URL
 import javax.inject.Inject
 
 private val COLOR_ESTADO = mapOf(
-    "pendiente" to Color(0xFFDC2626),
-    "programada" to Color(0xFFF59E0B),
-    "atendida" to Color(0xFF16A34A),
+    "pendiente" to pe.servicon.sigov.ui.theme.Estado.Rojo.punto,
+    "programada" to pe.servicon.sigov.ui.theme.Estado.Ambar.punto,
+    "atendida" to pe.servicon.sigov.ui.theme.Estado.Verde.punto,
 )
 
 /** Las observaciones sin tipo de actividad (las de antes del 26/10). */
@@ -705,8 +705,8 @@ private fun DialogoDeFiltros(estado: EstadoObservaciones, alAplicar: (FiltrosObs
                 Selector("Registrado por", l.mapNotNull { it.autor }.distinct().sorted().map { it to it }, f.autor) { f = f.copy(autor = it) }
                 Text("Fecha de registro", style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { eligiendoFecha = true }, modifier = Modifier.weight(1f)) { Text(f.desde?.let { "Desde ${dia(it)}" } ?: "Desde") }
-                    OutlinedButton(onClick = { eligiendoFecha = false }, modifier = Modifier.weight(1f)) { Text(f.hasta?.let { "Hasta ${dia(it)}" } ?: "Hasta") }
+                    OutlinedButton(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, onClick = { eligiendoFecha = true }, modifier = Modifier.weight(1f)) { Text(f.desde?.let { "Desde ${dia(it)}" } ?: "Desde") }
+                    OutlinedButton(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, onClick = { eligiendoFecha = false }, modifier = Modifier.weight(1f)) { Text(f.hasta?.let { "Hasta ${dia(it)}" } ?: "Hasta") }
                 }
             }
         },
@@ -744,7 +744,7 @@ private fun Selector(etiqueta: String, opciones: List<Pair<String, String>>, val
         )
         ExposedDropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
             DropdownMenuItem(text = { Text("Todos") }, onClick = { alElegir(null); abierto = false })
-            opciones.forEach { (v, t) -> DropdownMenuItem(text = { Text(t, maxLines = 2) }, onClick = { alElegir(v); abierto = false }) }
+            opciones.forEach { (v, t) -> DropdownMenuItem(text = { Text(t, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }, onClick = { alElegir(v); abierto = false }) }
         }
     }
 }
@@ -843,7 +843,7 @@ private fun DetalleObservacion(
                     }
                 }
                 if (puedeEditar && o.progresiva != null) {
-                    OutlinedButton(onClick = alAgregarActividad, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, onClick = alAgregarActividad, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                         Text("Agregar otra actividad en este punto")
                     }
@@ -854,7 +854,7 @@ private fun DetalleObservacion(
                     o.galeria.forEach { (llave, modelo) ->
                         Box {
                             AsyncImage(model = modeloDe(llave, modelo), contentDescription = null, contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(96.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFE9EDF3))
+                                modifier = Modifier.size(96.dp).clip(pe.servicon.sigov.ui.theme.FormasSigov.medium).background(pe.servicon.sigov.ui.theme.SuperficieSutil)
                                     .clickable { ampliada = modeloDe(llave, modelo) })
                             if (puedeEditar && o.fotos.size > 1) {
                                 BotonQuitar("Quitar foto", Modifier.align(Alignment.TopEnd)) { fotoAQuitar = llave }
@@ -908,7 +908,7 @@ private fun DetalleObservacion(
 @Composable
 private fun BotonQuitar(descripcion: String, modifier: Modifier, alTocar: () -> Unit) {
     // Rediseño UX (12/2026): se ve igual de chica, pero se toca en 40 dp
-    Box(modifier.size(40.dp).clickable(onClick = alTocar), contentAlignment = Alignment.Center) {
+    Box(modifier.size(48.dp).clickable(onClick = alTocar), contentAlignment = Alignment.Center) {
         Box(
             Modifier.size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)),
             contentAlignment = Alignment.Center,
@@ -1029,8 +1029,10 @@ private fun FormularioObservacion(estado: EstadoObservaciones, vm: Observaciones
         )
     }
 
-    Dialog(onDismissRequest = { vm.abrirFormulario(false) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.94f), shape = RoundedCornerShape(20.dp)) {
+    Dialog(onDismissRequest = { vm.abrirFormulario(false) }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // El teclado no tapa los campos: el cuadro se acomoda sobre él
+        Box(Modifier.fillMaxSize().systemBarsPadding().imePadding(), contentAlignment = Alignment.Center) {
+        Surface(Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.94f), shape = pe.servicon.sigov.ui.theme.FormasSigov.large) {
             Column(Modifier.fillMaxSize()) {
                 Text(if (base == null) "Registrar observación" else "Otra actividad en este punto",
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
@@ -1039,7 +1041,7 @@ private fun FormularioObservacion(estado: EstadoObservaciones, vm: Observaciones
                     // ── Las actividades: categoría y partida; varias en un mismo punto (REV3-OBS-33/34)
                     entradas.forEachIndexed { i, e ->
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -1106,7 +1108,7 @@ private fun FormularioObservacion(estado: EstadoObservaciones, vm: Observaciones
                         }
                     }
                     if (entradas.size < 6) {
-                        OutlinedButton(onClick = { entradas += Entrada() }, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, onClick = { entradas += Entrada() }, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                             Text("Agregar otra actividad en este punto")
                         }
@@ -1114,7 +1116,7 @@ private fun FormularioObservacion(estado: EstadoObservaciones, vm: Observaciones
 
                     // ── Dónde: la progresiva manda el tramo
                     if (base != null) {
-                        Surface(shape = RoundedCornerShape(12.dp), color = Marca.Azul.copy(alpha = 0.06f), modifier = Modifier.fillMaxWidth()) {
+                        Surface(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, color = Marca.Azul.copy(alpha = 0.06f), modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(12.dp)) {
                                 Text("En el punto de ${base.codigo ?: "la observación"}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(listOfNotNull(base.tramoCorto, base.progresivas?.let { "km $it" }, Lados.etiqueta(base.side)).joinToString(" · "),
@@ -1170,7 +1172,7 @@ private fun FormularioObservacion(estado: EstadoObservaciones, vm: Observaciones
 
                     // ── Las fotos del momento, como en las demás fichas (en verde)
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         color = Marca.VerdeBandera.copy(alpha = 0.06f),
                         border = BorderStroke(1.dp, Marca.VerdeBandera.copy(alpha = 0.45f)),
                         modifier = Modifier.fillMaxWidth(),
@@ -1190,15 +1192,15 @@ private fun FormularioObservacion(estado: EstadoObservaciones, vm: Observaciones
                                 fotos.forEach { f ->
                                     Box {
                                         AsyncImage(model = f, contentDescription = null, contentScale = ContentScale.Crop,
-                                            modifier = Modifier.size(92.dp).clip(RoundedCornerShape(10.dp))
-                                                .border(2.dp, Marca.VerdeBandera, RoundedCornerShape(10.dp)))
+                                            modifier = Modifier.size(92.dp).clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
+                                                .border(2.dp, Marca.VerdeBandera, pe.servicon.sigov.ui.theme.FormasSigov.medium))
                                         BotonQuitar("Quitar", Modifier.align(Alignment.TopEnd)) { fotos.remove(f) }
                                     }
                                 }
                                 if (fotos.size < 3) {
                                     OutlinedButton(
                                         onClick = { camaraAbierta = true },
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                                         border = BorderStroke(1.5.dp, Marca.VerdeBandera),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Marca.VerdeBandera),
                                         modifier = Modifier.size(92.dp),
@@ -1224,15 +1226,16 @@ private fun FormularioObservacion(estado: EstadoObservaciones, vm: Observaciones
                 }
                 HorizontalDivider()
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = { vm.abrirFormulario(false) }, modifier = Modifier.weight(1f).height(50.dp)) { Text("Cancelar") }
-                    Button(
+                    OutlinedButton(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, onClick = { vm.abrirFormulario(false) }, modifier = Modifier.weight(1f).height(50.dp)) { Text("Cancelar") }
+                    Button(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, 
                         onClick = { guardar(gpsConfirmado = false) },
                         enabled = !estado.guardando,
-                        colors = ButtonDefaults.buttonColors(containerColor = Marca.VerdeBandera),
+                        colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
                         modifier = Modifier.weight(1f).height(50.dp),
                     ) { Text(if (estado.guardando) "Guardando…" else "Guardar") }
                 }
             }
+        }
         }
     }
     // El GPS quedó lejos de la progresiva escrita (REV3-OBS-37)

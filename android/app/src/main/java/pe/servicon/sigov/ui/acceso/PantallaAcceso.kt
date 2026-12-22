@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pe.servicon.sigov.R
@@ -45,18 +46,31 @@ fun PantallaAcceso(
     alEntrar: () -> Unit,
 ) {
     val estado by vm.estado.collectAsStateWithLifecycle()
-    val teclado = LocalSoftwareKeyboardController.current
-    val foco = LocalFocusManager.current
-    var verContrasena by remember { mutableStateOf(false) }
 
     LaunchedEffect(estado.entro) {
         if (estado.entro) alEntrar()
     }
+    ContenidoAcceso(estado, vm::correoCambio, vm::contrasenaCambio, vm::entrar)
+}
+
+/** El ingreso sin ViewModel: solo presenta (también se dibuja en las capturas). */
+@Composable
+fun ContenidoAcceso(
+    estado: EstadoAcceso,
+    alCambiarCorreo: (String) -> Unit,
+    alCambiarContrasena: (String) -> Unit,
+    alEntrar: () -> Unit,
+) {
+    val teclado = LocalSoftwareKeyboardController.current
+    val foco = LocalFocusManager.current
+    var verContrasena by remember { mutableStateOf(false) }
 
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                // El teclado no tapa la contraseña ni el botón «Entrar»
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -71,11 +85,7 @@ fun PantallaAcceso(
 
             Spacer(Modifier.height(28.dp))
 
-            Text(
-                "SIGOV",
-                style = MaterialTheme.typography.displayMedium,
-                color = Marca.Azul,
-            )
+            pe.servicon.sigov.ui.componentes.LogotipoSigov(sobreNavy = false, tamano = 32.sp)
             Text(
                 "Gestión operativa vial",
                 style = MaterialTheme.typography.bodyMedium,
@@ -86,7 +96,7 @@ fun PantallaAcceso(
 
             OutlinedTextField(
                 value = estado.correo,
-                onValueChange = vm::correoCambio,
+                onValueChange = alCambiarCorreo,
                 label = { Text("Usuario o correo") },
                 leadingIcon = { Icon(Icons.Outlined.Mail, contentDescription = null) },
                 singleLine = true,
@@ -96,13 +106,13 @@ fun PantallaAcceso(
                     imeAction = ImeAction.Next,
                 ),
                 keyboardActions = KeyboardActions(onNext = { foco.moveFocus(FocusDirection.Down) }),
-                shape = RoundedCornerShape(14.dp),
+                shape = MaterialTheme.shapes.medium,
                 // Rediseño UX (12/2026): solo color; tamaño y posición, iguales
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Marca.Azul,
                     focusedLabelColor = Marca.Azul,
                     focusedLeadingIconColor = Marca.Azul,
-                    unfocusedBorderColor = pe.servicon.sigov.ui.theme.Borde,
+                    unfocusedBorderColor = pe.servicon.sigov.ui.theme.BordeFuerte,
                     focusedContainerColor = androidx.compose.ui.graphics.Color.White,
                     unfocusedContainerColor = androidx.compose.ui.graphics.Color.White,
                 ),
@@ -115,7 +125,7 @@ fun PantallaAcceso(
 
             OutlinedTextField(
                 value = estado.contrasena,
-                onValueChange = vm::contrasenaCambio,
+                onValueChange = alCambiarContrasena,
                 label = { Text("Contraseña") },
                 leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
                 trailingIcon = {
@@ -134,14 +144,14 @@ fun PantallaAcceso(
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done,
                 ),
-                keyboardActions = KeyboardActions(onDone = { teclado?.hide(); vm.entrar() }),
-                shape = RoundedCornerShape(14.dp),
+                keyboardActions = KeyboardActions(onDone = { teclado?.hide(); alEntrar() }),
+                shape = MaterialTheme.shapes.medium,
                 // Rediseño UX (12/2026): solo color; tamaño y posición, iguales
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Marca.Azul,
                     focusedLabelColor = Marca.Azul,
                     focusedLeadingIconColor = Marca.Azul,
-                    unfocusedBorderColor = pe.servicon.sigov.ui.theme.Borde,
+                    unfocusedBorderColor = pe.servicon.sigov.ui.theme.BordeFuerte,
                     focusedContainerColor = androidx.compose.ui.graphics.Color.White,
                     unfocusedContainerColor = androidx.compose.ui.graphics.Color.White,
                 ),
@@ -157,7 +167,7 @@ fun PantallaAcceso(
                         .fillMaxWidth()
                         .background(
                             MaterialTheme.colorScheme.errorContainer,
-                            RoundedCornerShape(12.dp),
+                            MaterialTheme.shapes.small,
                         )
                         .padding(14.dp),
                 ) {
@@ -172,13 +182,13 @@ fun PantallaAcceso(
             Spacer(Modifier.height(24.dp))
 
             Button(
-                onClick = { teclado?.hide(); vm.entrar() },
+                onClick = { teclado?.hide(); alEntrar() },
                 enabled = !estado.cargando && estado.correo.isNotBlank() && estado.contrasena.isNotBlank(),
-                shape = RoundedCornerShape(14.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(58.dp),
+                    .height(52.dp),
             ) {
                 if (estado.cargando) {
                     CircularProgressIndicator(
@@ -187,7 +197,7 @@ fun PantallaAcceso(
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 } else {
-                    Text("Entrar", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text("Entrar", style = MaterialTheme.typography.titleMedium)
                 }
             }
 

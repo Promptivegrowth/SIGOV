@@ -196,9 +196,8 @@ fun PantallaAvisos(
                         if (lista.isEmpty()) return
                         item(key = "t-$titulo") {
                             Text(
-                                "$titulo · ${lista.size}".uppercase(),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
+                                "$titulo · ${lista.size}",
+                                style = MaterialTheme.typography.titleSmall,
                                 color = if (titulo == "Urgentes") Semaforo.Vencido else TintaSuave,
                                 modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp),
                             )

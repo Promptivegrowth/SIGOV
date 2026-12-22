@@ -110,3 +110,5 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+# Capturas de pantalla en pruebas JVM (solo pruebas; no entra al APK)
+paparazzi = { id = "app.cash.paparazzi", version = "1.3.5" }

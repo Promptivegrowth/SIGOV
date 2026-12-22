@@ -44,7 +44,7 @@ fun RecursosDelDia(
                 Spacer(Modifier.width(12.dp))
                 Text("Equipos y otros recursos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (editable) {
-                    FilledTonalButton(onClick = alAgregar, shape = RoundedCornerShape(12.dp), modifier = Modifier.heightIn(min = 48.dp)) {
+                    FilledTonalButton(onClick = alAgregar, shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Anotar")

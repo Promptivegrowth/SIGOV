@@ -2,6 +2,7 @@ package pe.servicon.sigov.ui.componentes
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -39,7 +40,7 @@ fun FichaDato(
     Card(
         onClick = { alTocar?.invoke() },
         enabled = alTocar != null,
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         // Un recuadro que no se toca se pintaba con el color «deshabilitado»
         // (gris oscuro con el teléfono en modo oscuro): ahora es igual a los demás
         colors = CardDefaults.cardColors(
@@ -58,15 +59,15 @@ fun FichaDato(
         ) {
             Box(
                 Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(color),
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(color.copy(alpha = 0.10f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     icono,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = color,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -76,12 +77,14 @@ fun FichaDato(
                     style = MaterialTheme.typography.labelSmall,
                     color = TintaSuave,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     valor,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -107,7 +110,7 @@ fun AzulejoDeMenu(
 ) {
     Card(
         onClick = alTocar,
-        shape = RoundedCornerShape(14.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.dp, Borde),
@@ -119,21 +122,21 @@ fun AzulejoDeMenu(
         // En columna, no en fila: a dos por pantalla el ancho no alcanza para
         // icono, texto y galón sin partir las palabras.
         Column(
-            Modifier.fillMaxWidth().padding(11.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Box {
                 Box(
                     Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(color),
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(color.copy(alpha = 0.10f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         icono,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = color,
                         modifier = Modifier.size(19.dp),
                     )
                 }
@@ -142,7 +145,7 @@ fun AzulejoDeMenu(
                         Modifier
                             .align(Alignment.TopEnd)
                             .offset(x = 6.dp, y = (-5).dp)
-                            .background(Marca.Naranja, RoundedCornerShape(9.dp))
+                            .background(Marca.Azul, pe.servicon.sigov.ui.theme.FormasSigov.medium)
                             .padding(horizontal = 5.dp, vertical = 1.dp),
                     ) {
                         Text(
@@ -157,8 +160,8 @@ fun AzulejoDeMenu(
 
             Text(
                 titulo,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleSmall,
+                color = Tinta,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -170,7 +173,6 @@ fun AzulejoDeMenu(
                 // subtítulo cortado se lee peor que uno breve.
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                lineHeight = 12.sp,
             )
         }
     }

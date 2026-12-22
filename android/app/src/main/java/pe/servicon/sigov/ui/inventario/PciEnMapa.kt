@@ -73,13 +73,13 @@ import pe.servicon.sigov.ui.theme.Marca
  */
 enum class AvancePci(val etiqueta: String, val singular: String, val color: Color) {
     // Los que no tienen ni una foto (Elvis, 26/10: «un filtro de pendientes»)
-    POR_ATENDER("Por atender", "Por atender · sin fotos", Color(0xFF94A3B8)),
-    EN_EJECUCION("En ejecución", "En ejecución", Color(0xFF2563EB)),
+    POR_ATENDER("Por atender", "Por atender · sin fotos", pe.servicon.sigov.ui.theme.Estado.Neutro.punto),
+    EN_EJECUCION("En ejecución", "En ejecución", pe.servicon.sigov.ui.theme.Primario),
     // OBS 8 (4.º entregable): lo que espera revisión no es lo conforme
-    POR_VALIDAR("Por validar", "Por validar", Color(0xFF0891B2)),
-    CONFORME("Conformes", "Conforme COVINCA", Color(0xFF16A34A)),
+    POR_VALIDAR("Por validar", "Por validar", Color(0xFF5B9BE0)),
+    CONFORME("Conformes", "Conforme COVINCA", pe.servicon.sigov.ui.theme.Estado.Verde.punto),
     // Morado, para no confundirlo con el rojo de lo vencido (REV3-OBS-30)
-    OBSERVADO("Observados", "Observado", Color(0xFF7C3AED)),
+    OBSERVADO("Observados", "Observado", pe.servicon.sigov.ui.theme.Estado.Observado.punto),
 }
 
 fun avanceDe(item: ItemPci): AvancePci = when (estadoDe(item)) {
@@ -110,8 +110,8 @@ fun colorEnMapa(item: ItemPci): Color {
 
 /** El plazo de lo que falta atender: aparte del estado, para no mezclarlos. */
 enum class PlazoEnMapa(val etiqueta: String, val color: Color) {
-    POR_VENCER("Por vencer (2 días)", Color(0xFFEAB308)),
-    VENCIDO("Vencidos", Color(0xFFDC2626)),
+    POR_VENCER("Por vencer (2 días)", pe.servicon.sigov.ui.theme.Estado.Ambar.punto),
+    VENCIDO("Vencidos", pe.servicon.sigov.ui.theme.Estado.Rojo.punto),
 }
 
 /**
@@ -333,7 +333,7 @@ fun PantallaPciEnMapa(
                 return@Column
             }
             // Los PCI activos, se pueden quitar y volver a poner
-            Text("PCI · puedes seleccionar varios", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Text("PCI · puedes seleccionar varios", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 14.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -357,7 +357,7 @@ fun PantallaPciEnMapa(
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Plazo", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Plazo", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 // Estado y plazo se combinan: «Por atender + Vencidos» (REV3-OBS-29)
                 FilterChip(
                     selected = estado.plazos.isEmpty(),
@@ -394,7 +394,7 @@ fun PantallaPciEnMapa(
                                 fila.forEach { (c, t) ->
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.size(8.dp).clip(CircleShape).background(c))
-                                        Text(" $t", fontSize = 9.5.sp, color = Color(0xFF334155))
+                                        Text(" $t", fontSize = 12.sp, color = pe.servicon.sigov.ui.theme.Texto2)
                                     }
                                 }
                             }
@@ -441,34 +441,34 @@ private fun TarjetaPciEnMapa(item: ItemPci, ocupado: Boolean, alUbicar: () -> Un
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(listOfNotNull(item.pciCorto, item.numero?.let { "Ítem $it" }).joinToString(" · "),
                 fontWeight = FontWeight.Bold, color = Marca.Azul, fontSize = 13.sp, modifier = Modifier.weight(1f))
-            Text(a.singular, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = a.color,
+            Text(a.singular, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = a.color,
                 modifier = Modifier.background(a.color.copy(alpha = 0.12f), RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 2.dp))
         }
-        Text(item.tituloCorto, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(item.tituloCorto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(listOfNotNull(item.tramo, Progresiva.rango(item.progresiva, item.progresivaFin)?.let { "km $it" }).joinToString(" · "),
-            fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // Las fotos por etapa, como en el módulo PCI
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("A" to item.fotosAntes, "D" to item.fotosDurante, "DP" to item.fotosDespues).forEach { (letra, n) ->
-                val c = if (n > 0) Color(0xFF16A34A) else Color(0xFFDC2626)
-                Text("$letra $n", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = c,
+                val c = if (n > 0) pe.servicon.sigov.ui.theme.Estado.Verde.punto else pe.servicon.sigov.ui.theme.Estado.Rojo.punto
+                Text("$letra $n", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c,
                     modifier = Modifier.background(c.copy(alpha = 0.10f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
             }
             plazoDe(item)?.let { p ->
                 Spacer(Modifier.weight(1f))
-                Text(if (p == PlazoEnMapa.VENCIDO) "Vencido" else "Por vencer", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = p.color)
+                Text(if (p == PlazoEnMapa.VENCIDO) "Vencido" else "Por vencer", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = p.color)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
             // Abre el ítem en el módulo PCI y al cerrarlo vuelve aquí (REV3-OBS-32)
-            OutlinedButton(onClick = alVerFicha, modifier = Modifier.weight(1f).height(40.dp), shape = RoundedCornerShape(10.dp)) {
+            OutlinedButton(onClick = alVerFicha, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = pe.servicon.sigov.ui.theme.FormasSigov.medium) {
                 Text("Gestionar ítem"); Icon(Icons.Outlined.ChevronRight, null, Modifier.size(16.dp))
             }
             if (item.fotoReferencia != null) {
-                OutlinedButton(onClick = alReferencia, modifier = Modifier.height(40.dp), shape = RoundedCornerShape(10.dp),
+                OutlinedButton(onClick = alReferencia, modifier = Modifier.heightIn(min = 48.dp), shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     contentPadding = PaddingValues(horizontal = 10.dp)) { Text("Ref.") }
             }
-            OutlinedButton(onClick = alFotos, enabled = !ocupado, modifier = Modifier.weight(1f).height(40.dp), shape = RoundedCornerShape(10.dp)) {
+            OutlinedButton(onClick = alFotos, enabled = !ocupado, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = pe.servicon.sigov.ui.theme.FormasSigov.medium) {
                 Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Tomar fotos")
             }
         }
@@ -605,14 +605,14 @@ private fun MapaDePci(
 @Composable
 private fun Cifra(n: Int, etiqueta: String, color: Color, activo: Boolean, alTocar: () -> Unit) {
     Column(
-        Modifier.clip(RoundedCornerShape(10.dp))
+        Modifier.clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
             .background(color.copy(alpha = if (activo) 0.22f else 0.09f))
             .clickable(onClick = alTocar)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("$n", fontWeight = FontWeight.Bold, color = color, fontSize = 16.sp)
-        Text(etiqueta, fontSize = 11.sp)
+        Text(etiqueta, fontSize = 12.sp)
     }
 }
 

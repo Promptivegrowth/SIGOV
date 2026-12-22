@@ -245,11 +245,13 @@ fun FormularioActividad(
 
     Dialog(
         onDismissRequest = alCerrar,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        // El teclado no tapa los campos: el cuadro se acomoda sobre él
+        Box(Modifier.fillMaxSize().systemBarsPadding().imePadding(), contentAlignment = Alignment.Center) {
         Surface(
             modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.94f),
-            shape = RoundedCornerShape(20.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
             color = MaterialTheme.colorScheme.surface,
         ) {
             Column(Modifier.fillMaxSize()) {
@@ -368,7 +370,7 @@ fun FormularioActividad(
                                         placeholder = { Text("Buscar por nombre o código…") },
                                         supportingText = actividad?.let { a -> { Text(a.code, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
                                         trailingIcon = { Icon(Icons.Outlined.Search, null) },
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     // Todo el campo abre el buscador
@@ -410,7 +412,7 @@ fun FormularioActividad(
                                         placeholder = { Text("1334.600") },
                                         singleLine = true,
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                                         modifier = Modifier.weight(1f),
                                     )
                                     OutlinedTextField(
@@ -420,7 +422,7 @@ fun FormularioActividad(
                                         placeholder = { Text("1335.000") },
                                         singleLine = true,
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
@@ -459,7 +461,7 @@ fun FormularioActividad(
                                     singleLine = true,
                                     // Lo que se cuenta por unidad (señales, tachas…) va en enteros (Elvis, 22/10)
                                     keyboardOptions = KeyboardOptions(keyboardType = if (unidad == "und") KeyboardType.Number else KeyboardType.Decimal),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                                     colors = OutlinedTextFieldDefaults.colors(
                                         unfocusedBorderColor = Marca.VerdeBandera, focusedBorderColor = Marca.VerdeBandera,
                                     ),
@@ -473,7 +475,7 @@ fun FormularioActividad(
                                 label = { Text(if (origen is OrigenDelTrabajo.Emergencia) "Observación (obligatoria)" else "Observación") },
                                 placeholder = { Text("Si hay alguna observación: condiciones, incidencias…") },
                                 minLines = 2,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                                 modifier = Modifier.fillMaxWidth(),
                             )
 
@@ -553,7 +555,7 @@ fun FormularioActividad(
                         OutlinedButton(
                             onClick = { if (inicial != null) alCerrar() else atras() },
                             modifier = Modifier.weight(1f).height(52.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         ) { Text("Cancelar", color = Marca.Azul) }
 
                         Button(
@@ -600,9 +602,9 @@ fun FormularioActividad(
                                 }
                             },
                             enabled = !guardando,
-                            colors = ButtonDefaults.buttonColors(containerColor = Marca.VerdeBandera),
+                            colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
                             modifier = Modifier.weight(1f).height(52.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         ) {
                             if (guardando) {
                                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
@@ -615,6 +617,7 @@ fun FormularioActividad(
                     }
                 }
             }
+        }
         }
     }
 
@@ -734,7 +737,7 @@ private fun TarjetaDeOrigen(
     OutlinedCard(
         onClick = alTocar,
         enabled = habilitada,
-        shape = RoundedCornerShape(16.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
         colors = CardDefaults.outlinedCardColors(
             containerColor = Color.White,
             disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
@@ -754,7 +757,7 @@ private fun TarjetaDeOrigen(
                 )
                 Icon(Icons.Outlined.ChevronRight, contentDescription = null)
             }
-            Text(detalle, style = MaterialTheme.typography.bodySmall, color = pe.servicon.sigov.ui.theme.TintaSuave, maxLines = 2)
+            Text(detalle, style = MaterialTheme.typography.bodySmall, color = pe.servicon.sigov.ui.theme.TintaSuave, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }
@@ -763,7 +766,7 @@ private fun TarjetaDeOrigen(
 private fun Pestana(texto: String, elegida: Boolean, modifier: Modifier, alTocar: () -> Unit) {
     Surface(
         onClick = alTocar,
-        shape = RoundedCornerShape(10.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
         color = if (elegida) Marca.Azul else pe.servicon.sigov.ui.theme.AzulSuave,
         modifier = modifier.height(48.dp),
     ) {
@@ -778,7 +781,7 @@ private fun Pestana(texto: String, elegida: Boolean, modifier: Modifier, alTocar
 @Composable
 private fun TarjetaDePartida(p: ItemProgramado, registrada: Boolean, alSeleccionar: () -> Unit) {
     OutlinedCard(
-        shape = RoundedCornerShape(16.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
         colors = CardDefaults.outlinedCardColors(containerColor = Color.White),
         border = androidx.compose.foundation.BorderStroke(1.dp, pe.servicon.sigov.ui.theme.Borde),
         modifier = Modifier.fillMaxWidth(),
@@ -836,7 +839,7 @@ private fun ListaDeItemsPci(pcis: List<ItemPci>, registrados: Set<String>, alSel
     visibles.forEach { item ->
         val fotos = item.fotosAntes + item.fotosDurante + item.fotosDespues
         OutlinedCard(
-            shape = RoundedCornerShape(16.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
             colors = CardDefaults.outlinedCardColors(containerColor = Color.White),
             border = androidx.compose.foundation.BorderStroke(1.dp, pe.servicon.sigov.ui.theme.Borde),
             modifier = Modifier.fillMaxWidth(),
@@ -884,7 +887,7 @@ private fun BotonSeleccionar(alTocar: () -> Unit) {
     Button(
         onClick = alTocar,
         colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
-        shape = RoundedCornerShape(10.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
         contentPadding = PaddingValues(horizontal = 18.dp),
         modifier = Modifier.height(44.dp),
     ) { Text("Seleccionar", fontWeight = FontWeight.SemiBold) }
@@ -913,7 +916,7 @@ private fun CampoFijo(etiqueta: String, valor: String, modifier: Modifier = Modi
         label = { Text(etiqueta) },
         trailingIcon = { Icon(Icons.Outlined.Lock, contentDescription = "Fijo", modifier = Modifier.size(18.dp)) },
         maxLines = lineas,
-        shape = RoundedCornerShape(12.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
         colors = OutlinedTextFieldDefaults.colors(
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -951,7 +954,7 @@ private fun MaterialesDeLaActividad(
             val aprox = rend?.let { r -> metrado?.let { m -> r * m } }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text(ins.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                    Text(ins.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     aprox?.let {
                         Text("Según el rendimiento, aprox. ${cifra(it)} ${ins.unidad.orEmpty()}",
                             style = MaterialTheme.typography.labelMedium, color = Marca.Azul)
@@ -964,12 +967,12 @@ private fun MaterialesDeLaActividad(
                     suffix = { ins.unidad?.let { Text(it) } },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.width(120.dp),
                 )
                 // Lo agregado a mano se puede quitar; lo del rendimiento se deja en cero
                 if (id in otros) {
-                    IconButton(onClick = { alQuitarOtro(id) }, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = { alQuitarOtro(id) }, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Outlined.Close, contentDescription = "Quitar ${ins.name}")
                     }
                 }
@@ -991,13 +994,13 @@ private fun BuscadorDeMaterial(
         insumos.filter { t.isBlank() || sinTildes(it.name).contains(t) || sinTildes(it.code).contains(t) }.take(60)
     }
     Dialog(onDismissRequest = alCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.8f), shape = RoundedCornerShape(20.dp)) {
+        Surface(modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.8f), shape = pe.servicon.sigov.ui.theme.FormasSigov.large) {
             Column(Modifier.padding(16.dp)) {
                 OutlinedTextField(
                     value = q, onValueChange = { q = it },
                     label = { Text("Buscar material") },
                     leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                    singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
+                    singleLine = true, shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, modifier = Modifier.fillMaxWidth(),
                 )
                 LazyColumn(Modifier.weight(1f).padding(top = 6.dp)) {
                     items(visibles, key = { it.id }) { i ->
@@ -1029,7 +1032,7 @@ private fun BuscadorDeActividad(
     Dialog(onDismissRequest = alCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.88f),
-            shape = RoundedCornerShape(20.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
         ) {
             Column(Modifier.padding(16.dp)) {
                 OutlinedTextField(
@@ -1039,7 +1042,7 @@ private fun BuscadorDeActividad(
                     placeholder = { Text("limpieza, señal, COV-SV…") },
                     leadingIcon = { Icon(Icons.Outlined.Search, null) },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
@@ -1096,7 +1099,7 @@ private fun Selector(
             label = { Text(etiqueta) },
             placeholder = { Text("Selecciona…") },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(abierto) },
-            shape = RoundedCornerShape(12.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
             modifier = Modifier
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable)
                 .fillMaxWidth(),
@@ -1166,11 +1169,11 @@ private fun CampoCorto(
     OutlinedTextField(
         value = valor,
         onValueChange = alCambiar,
-        label = { Text(etiqueta, maxLines = 1) },
+        label = { Text(etiqueta, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
         placeholder = { Text(ejemplo) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = teclado),
-        shape = RoundedCornerShape(12.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
         modifier = modifier,
     )
 }
@@ -1218,7 +1221,7 @@ private fun Aviso(texto: String, color: Color, margen: Dp = 0.dp) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = margen)
-            .background(color.copy(alpha = 0.10f), RoundedCornerShape(10.dp))
+            .background(color.copy(alpha = 0.10f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Text(texto, style = MaterialTheme.typography.bodySmall, color = color)

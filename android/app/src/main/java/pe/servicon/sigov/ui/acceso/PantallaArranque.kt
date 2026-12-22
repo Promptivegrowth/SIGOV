@@ -3,6 +3,7 @@ package pe.servicon.sigov.ui.acceso
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -75,7 +76,7 @@ fun PantallaArranque(
         }
     }
 
-    Surface(color = AzulOscuro) {
+    Surface(color = pe.servicon.sigov.ui.theme.PrimarioOscuro) {
         Column(
             Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
@@ -84,28 +85,25 @@ fun PantallaArranque(
             LogoEnMovimiento(tamano = 116.dp)
 
             Spacer(Modifier.height(28.dp))
+            pe.servicon.sigov.ui.componentes.LogotipoSigov(sobreNavy = true, tamano = 32.sp)
+            Spacer(Modifier.height(4.dp))
             Text(
-                buildAnnotatedString {
-                    append("SIGO")
-                    withStyle(SpanStyle(color = Marca.Verde)) { append("V") }
-                },
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "GESTIÓN OPERATIVA VIAL",
-                style = MaterialTheme.typography.labelSmall,
-                letterSpacing = 3.sp,
-                color = Color.White.copy(alpha = 0.45f),
+                "Gestión operativa vial",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.82f),
             )
 
-            Spacer(Modifier.height(34.dp))
+            Spacer(Modifier.height(36.dp))
+            LinearProgressIndicator(
+                Modifier.width(120.dp).height(3.dp),
+                color = Marca.Lima,
+                trackColor = Color.White.copy(alpha = 0.16f),
+            )
+            Spacer(Modifier.height(12.dp))
             Text(
                 "Preparando tu jornada…",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.55f),
+                color = Color.White.copy(alpha = 0.78f),
             )
         }
     }

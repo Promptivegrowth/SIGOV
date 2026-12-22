@@ -7,6 +7,8 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    // Capturas de las pantallas clave en pruebas JVM (no afecta al APK)
+    alias(libs.plugins.paparazzi)
 }
 
 /**
@@ -72,7 +74,8 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             // En el emulador, los módulos web se prueban contra el servidor local
-            buildConfigField("String", "WEB_URL", "\"http://10.0.2.2:3100\"")
+            // Para una demo en un celular real: SIGOV_WEB_URL_DEBUG en .env.local o en el entorno
+            buildConfigField("String", "WEB_URL", "\"${env("SIGOV_WEB_URL_DEBUG", "http://10.0.2.2:3100")}\"")
         }
         release {
             isMinifyEnabled = true

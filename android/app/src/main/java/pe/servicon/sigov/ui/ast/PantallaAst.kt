@@ -171,7 +171,7 @@ internal fun Aviso(texto: String, color: Color) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(color.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+            .background(color.copy(alpha = 0.10f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Text(texto, style = MaterialTheme.typography.bodySmall, color = color)

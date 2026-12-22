@@ -288,7 +288,7 @@ private fun FilaVehiculo(
                 // Los papeles y el mantenimiento, plegados (Rediseño UX 12/2026)
                 Spacer(Modifier.height(6.dp))
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { verPapeles = !verPapeles }
+                    Modifier.fillMaxWidth().clip(pe.servicon.sigov.ui.theme.FormasSigov.medium).clickable { verPapeles = !verPapeles }
                         .heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -431,7 +431,7 @@ private fun Preoperacional(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f),
-            shape = RoundedCornerShape(20.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
             color = MaterialTheme.colorScheme.surface,
         ) {
             Column(Modifier.fillMaxSize()) {
@@ -459,7 +459,7 @@ private fun Preoperacional(
                         suffix = { Text("km") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -476,7 +476,7 @@ private fun Preoperacional(
                                 .background(
                                     if (conforme) Color.Transparent
                                     else Semaforo.Urgente.copy(alpha = 0.08f),
-                                    RoundedCornerShape(10.dp),
+                                    pe.servicon.sigov.ui.theme.FormasSigov.medium,
                                 )
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                         ) {
@@ -498,7 +498,7 @@ private fun Preoperacional(
                                     onValueChange = { hallazgos[clave] = it.take(200) },
                                     label = { Text("Qué encontraste en este punto") },
                                     singleLine = false, minLines = 1,
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }
@@ -523,7 +523,7 @@ private fun Preoperacional(
                     OutlinedButton(
                         onClick = alCerrar,
                         modifier = Modifier.weight(1f).height(52.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     ) { Text("Cancelar") }
 
                     Button(
@@ -549,7 +549,7 @@ private fun Preoperacional(
                         },
                         enabled = !guardando,
                         modifier = Modifier.weight(1f).height(52.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     ) {
                         if (guardando) {
                             CircularProgressIndicator(
@@ -584,7 +584,7 @@ private fun colorDeDias(dias: Int?): Color = when {
     dias < 0 -> Semaforo.Vencido
     dias <= 7 -> Semaforo.Urgente
     dias <= 15 -> Semaforo.PorVencer
-    dias <= 30 -> Marca.Verde
+    dias <= 30 -> Marca.VerdeBandera
     else -> Semaforo.EnPlazo
 }
 
@@ -595,7 +595,7 @@ private fun HistorialDeReemplazos(historial: List<pe.servicon.sigov.datos.Reempl
         Text("Historial de reemplazos", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         historial.forEach { h ->
             Card(
-                shape = RoundedCornerShape(10.dp),
+                shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder(),
                 modifier = Modifier.fillMaxWidth(),

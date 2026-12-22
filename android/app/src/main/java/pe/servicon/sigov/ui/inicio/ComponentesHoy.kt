@@ -21,7 +21,9 @@ import androidx.compose.ui.unit.dp
 import pe.servicon.sigov.datos.ItemPci
 import pe.servicon.sigov.datos.Peru
 import pe.servicon.sigov.ui.componentes.SimboloDeMarca
-import pe.servicon.sigov.ui.pci.Estado
+import pe.servicon.sigov.ui.pci.Estado as EstadoPci
+import pe.servicon.sigov.ui.theme.Estado
+import pe.servicon.sigov.ui.theme.PrimarioOscuro
 import pe.servicon.sigov.ui.pci.diasQueLeQuedan
 import pe.servicon.sigov.ui.pci.estadoDe
 import pe.servicon.sigov.ui.pci.yaAtendido
@@ -38,24 +40,12 @@ import java.time.LocalDate
  * guarda ni cambia datos.
  */
 
-private val Tarjeta = RoundedCornerShape(16.dp)
+private val Tarjeta = RoundedCornerShape(8.dp)
+private val Filete = androidx.compose.foundation.BorderStroke(1.dp, Borde)
 
 @Composable
 internal fun Titulo(texto: String, accion: String? = null, alTocarAccion: () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            texto.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = TintaSuave,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f),
-        )
-        if (accion != null) {
-            TextButton(onClick = alTocarAccion, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                Text(accion, style = MaterialTheme.typography.labelLarge, color = pe.servicon.sigov.ui.theme.AzulClaro)
-            }
-        }
-    }
+    pe.servicon.sigov.ui.componentes.TituloDeSeccion(texto, accion = accion, alAccion = alTocarAccion)
 }
 
 /** El encabezado de «Hoy»: saludo, cuadrilla y tramo, envío y avisos. */
@@ -70,51 +60,64 @@ internal fun EncabezadoHoy(
     alAbrirAvisos: () -> Unit,
     alAbrirSincronizacion: () -> Unit,
 ) {
-    Surface(color = Color.White) {
+    // La presencia de la marca vive aquí: navy del wordmark, el isotipo en su
+    // placa y un filete lima al pie. El resto de la app es blanco y neutro.
+    Surface(color = PrimarioOscuro) {
         Column {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SimboloDeMarca()
-                Spacer(Modifier.width(10.dp))
+                SimboloDeMarca(tamano = 40.dp)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     val primerNombre = nombre.trim().split(" ").firstOrNull().orEmpty()
                     Text(
                         if (primerNombre.isBlank()) saludo else "$saludo, $primerNombre",
                         style = MaterialTheme.typography.titleLarge,
-                        color = Marca.Azul,
-                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(detalle, style = MaterialTheme.typography.bodySmall, color = TintaSuave, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(detalle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                // El envío, de un vistazo: verde si todo subió, naranja si espera señal
-                IconButton(onClick = alAbrirSincronizacion) {
-                    BadgedBox(badge = { if (pendientes > 0) Badge(containerColor = Marca.Naranja) { Text(if (pendientes > 99) "99+" else "$pendientes") } }) {
+                // El envío, de un vistazo: lima si todo subió, ámbar si espera señal
+                IconButton(onClick = alAbrirSincronizacion, modifier = Modifier.size(48.dp)) {
+                    BadgedBox(badge = {
+                        if (pendientes > 0) Badge(containerColor = Color.White, contentColor = PrimarioOscuro) {
+                            Text(if (pendientes > 99) "99+" else "$pendientes")
+                        }
+                    }) {
                         Icon(
                             when {
                                 rechazados > 0 -> Icons.Outlined.CloudOff
                                 pendientes > 0 -> Icons.Outlined.CloudUpload
                                 else -> Icons.Outlined.CloudDone
                             },
-                            contentDescription = "Sincronización",
+                            contentDescription = when {
+                                rechazados > 0 -> "Sincronización: hay envíos rechazados"
+                                pendientes > 0 -> "Sincronización: $pendientes por enviar"
+                                else -> "Sincronización: todo enviado"
+                            },
                             tint = when {
-                                rechazados > 0 -> Semaforo.Vencido
-                                pendientes > 0 -> Marca.Naranja
-                                else -> Marca.VerdeBandera
+                                rechazados > 0 -> Color(0xFFFFB4AB)
+                                pendientes > 0 -> Color(0xFFF2C14E)
+                                else -> Marca.Lima
                             },
                         )
                     }
                 }
-                IconButton(onClick = alAbrirAvisos) {
-                    BadgedBox(badge = { if (avisos > 0) Badge { Text(if (avisos > 99) "99+" else "$avisos") } }) {
-                        Icon(Icons.Outlined.Notifications, contentDescription = "Avisos", tint = Marca.Azul)
+                IconButton(onClick = alAbrirAvisos, modifier = Modifier.size(48.dp)) {
+                    BadgedBox(badge = {
+                        if (avisos > 0) Badge(containerColor = Marca.Lima, contentColor = PrimarioOscuro) {
+                            Text(if (avisos > 99) "99+" else "$avisos")
+                        }
+                    }) {
+                        Icon(Icons.Outlined.Notifications, contentDescription = "Avisos", tint = Color.White)
                     }
                 }
             }
-            HorizontalDivider(color = Borde)
+            Box(Modifier.fillMaxWidth().height(3.dp).background(Marca.Lima))
         }
     }
 }
@@ -131,8 +134,8 @@ internal fun TarjetaDia(
     val hoy = Peru.hoy()
     val dia = estado.diaDocumentos
     val esHoy = dia == hoy
-    Surface(color = Color.White, shape = Tarjeta, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Surface(color = Color.White, shape = Tarjeta, border = Filete, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     Modifier.weight(1f).clip16().clickable(onClick = alElegirDia).padding(vertical = 4.dp),
@@ -147,7 +150,7 @@ internal fun TarjetaDia(
                         Text(
                             Peru.fechaLarga(dia),
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                            color = pe.servicon.sigov.ui.theme.Titulo,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -164,12 +167,13 @@ internal fun TarjetaDia(
             if (!estado.cargando) {
                 val s = estado.semana
                 val sinConfirmar = s == null && !estado.semanaConfirmada
-                val color = when {
-                    s != null -> Marca.VerdeBandera
-                    sinConfirmar -> TintaSuave
-                    else -> Marca.Naranja
+                val tono = when {
+                    s != null -> Estado.Verde
+                    sinConfirmar -> Estado.Neutro
+                    else -> Estado.Ambar
                 }
-                Surface(onClick = alAbrirProgramacion, color = color.copy(alpha = 0.10f), shape = RoundedCornerShape(12.dp)) {
+                val color = tono.texto
+                Surface(onClick = alAbrirProgramacion, color = tono.fondo, border = androidx.compose.foundation.BorderStroke(1.dp, tono.borde), shape = RoundedCornerShape(6.dp)) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(
                             when {
@@ -227,67 +231,59 @@ private fun DiaDeLaTira(d: LocalDate, esHoy: Boolean, elegido: Boolean, modifier
     Column(
         modifier
             .clip16()
-            .background(fondo, RoundedCornerShape(12.dp))
-            .then(if (!esHoy) Modifier.border(1.dp, Borde, RoundedCornerShape(12.dp)) else Modifier)
+            .background(fondo, RoundedCornerShape(8.dp))
+            .then(if (!esHoy) Modifier.border(1.dp, if (elegido) Marca.Azul else Borde, RoundedCornerShape(8.dp)) else Modifier)
             .clickable(onClick = alTocar)
-            .padding(vertical = 8.dp),
+            .heightIn(min = 52.dp)
+            .padding(vertical = 6.dp),
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(letras[d.dayOfWeek].orEmpty(), style = MaterialTheme.typography.labelSmall, color = if (esHoy) Color.White else TintaSuave)
+        Text(letras[d.dayOfWeek].orEmpty(), style = MaterialTheme.typography.labelSmall, color = if (esHoy) Color.White.copy(alpha = 0.85f) else TintaSuave)
         Text(
             d.dayOfMonth.toString(),
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = if (esHoy) Color.White else Marca.Azul,
+            color = if (esHoy) Color.White else pe.servicon.sigov.ui.theme.Titulo,
         )
     }
 }
 
-private fun Modifier.clip16() = this.then(Modifier.clip(RoundedCornerShape(12.dp)))
+private fun Modifier.clip16() = this.then(Modifier.clip(RoundedCornerShape(8.dp)))
 
 /** Los ítems observados: quién observó, qué dijo y el botón para corregir. */
 @Composable
 internal fun PorCorregir(items: List<ItemPci>, alAbrirItem: (ItemPci) -> Unit, alVerTodos: () -> Unit) {
-    val observados = items.filter { estadoDe(it) == Estado.OBSERVADOS }
+    val observados = items.filter { estadoDe(it) == EstadoPci.OBSERVADOS }
     if (observados.isEmpty()) return
     Titulo("Por corregir · ${observados.size}", accion = if (observados.size > 2) "Ver todos" else null, alTocarAccion = alVerTodos)
     observados.take(2).forEach { item ->
-        Surface(color = Color.White, shape = Tarjeta, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+        Surface(color = Color.White, shape = Tarjeta, border = Filete, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.height(IntrinsicSize.Min)) {
-                Box(Modifier.width(4.dp).fillMaxHeight().background(Marca.Naranja))
+                Box(Modifier.width(3.dp).fillMaxHeight().background(Estado.Observado.punto))
                 Column(Modifier.weight(1f).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         listOfNotNull(item.numero?.let { "Ítem $it" }, item.pciCorto?.let { "PCI $it" } ?: item.pciCodigo).joinToString(" · "),
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
                     )
                     Text(item.tituloCorto, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     val quien = listOfNotNull(item.observadoPor, item.observadoPorNombre?.takeIf { it.isNotBlank() }).joinToString(" · ")
                     val cuando = item.observadoEn?.let { runCatching { Peru.fechaHora(it) }.getOrNull() }
                     if (quien.isNotBlank() || cuando != null) {
-                        Surface(color = Marca.Naranja.copy(alpha = 0.12f), shape = RoundedCornerShape(8.dp)) {
-                            Text(
-                                listOfNotNull("Observado por ${quien.ifBlank { "revisión" }}", cuando).joinToString(" · "),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Marca.Naranja,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            )
-                        }
+                        pe.servicon.sigov.ui.componentes.Insignia(
+                            listOfNotNull("Observado por ${quien.ifBlank { "revisión" }}", cuando).joinToString(" · "),
+                            Estado.Observado,
+                            punto = true,
+                        )
                     }
                     item.observacion?.takeIf { it.isNotBlank() }?.let {
-                        Text("«$it»", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF8A3A06))
+                        Text("«$it»", style = MaterialTheme.typography.bodyMedium, color = Estado.Observado.texto)
                     }
-                    Button(
-                        onClick = { alAbrirItem(item) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Marca.VerdeBandera),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                    ) {
-                        Icon(Icons.Outlined.PhotoCamera, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Corregir foto", fontWeight = FontWeight.SemiBold)
-                    }
+                    pe.servicon.sigov.ui.componentes.BotonPrimario(
+                        "Corregir foto",
+                        alTocar = { alAbrirItem(item) },
+                        icono = Icons.Outlined.PhotoCamera,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
@@ -297,11 +293,9 @@ internal fun PorCorregir(items: List<ItemPci>, alAbrirItem: (ItemPci) -> Unit, a
 /** Lo programado para el día, con su acceso a la lista de trabajos. */
 @Composable
 internal fun HoyTeToca(programadas: Int, hayProgramacion: Boolean, alAbrirProgramacion: () -> Unit) {
-    Surface(onClick = alAbrirProgramacion, color = Color.White, shape = Tarjeta, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).background(Marca.Azul.copy(alpha = 0.10f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Checklist, contentDescription = null, tint = Marca.Azul)
-            }
+    Surface(onClick = alAbrirProgramacion, color = Color.White, shape = Tarjeta, border = Filete, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            pe.servicon.sigov.ui.componentes.IconoTintado(Icons.Outlined.Checklist, Marca.Azul, tamano = 44.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -311,7 +305,6 @@ internal fun HoyTeToca(programadas: Int, hayProgramacion: Boolean, alAbrirProgra
                         else -> "Hoy te tocan $programadas trabajos"
                     },
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                 )
                 Text("Tu checklist del día: registra y fotografía cada uno", style = MaterialTheme.typography.bodySmall, color = TintaSuave)
             }
@@ -327,29 +320,29 @@ internal fun MisPci(items: List<ItemPci>, pcis: Int, cargando: Boolean, alAbrirP
     if (items.isEmpty()) return
     val total = items.size
     val ejecutados = items.count { yaAtendido(it) }
-    val observados = items.count { estadoDe(it) == Estado.OBSERVADOS }
+    val observados = items.count { estadoDe(it) == EstadoPci.OBSERVADOS }
     val pendientes = total - ejecutados
     val vencenHoy = items.count { !yaAtendido(it) && diasQueLeQuedan(it) == 0 }
     val vencidos = items.count { !yaAtendido(it) && (diasQueLeQuedan(it)?.let { d -> d < 0 } ?: false) }
     val avance = if (total == 0) 0f else ejecutados.toFloat() / total
 
     Titulo("Mis PCI", accion = "Ver todo", alTocarAccion = alAbrirPci)
-    Surface(onClick = alAbrirPci, color = Color.White, shape = Tarjeta, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Surface(onClick = alAbrirPci, color = Color.White, shape = Tarjeta, border = Filete, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.size(84.dp)) {
                     CircularProgressIndicator(
                         progress = { avance },
                         modifier = Modifier.fillMaxSize(),
                         color = Marca.VerdeBandera,
-                        trackColor = Borde,
-                        strokeWidth = 9.dp,
+                        trackColor = Estado.Verde.fondo,
+                        strokeWidth = 8.dp,
                     )
-                    Text("${(avance * 100).toInt()}%", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("${(avance * 100).toInt()}%", style = MaterialTheme.typography.titleMedium, color = Estado.Verde.texto)
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("$ejecutados de $total", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Marca.Azul)
+                    Text("$ejecutados de $total", style = MaterialTheme.typography.headlineSmall, color = pe.servicon.sigov.ui.theme.Titulo)
                     Text(
                         "ítems ejecutados" + if (pcis > 1) " · $pcis PCI activos" else "",
                         style = MaterialTheme.typography.bodySmall,
@@ -358,10 +351,10 @@ internal fun MisPci(items: List<ItemPci>, pcis: Int, cargando: Boolean, alAbrirP
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Etiqueta("$pendientes pendientes", TintaSuave)
-                if (observados > 0) Etiqueta("$observados observados", Marca.Naranja)
-                if (vencenHoy > 0) Etiqueta("$vencenHoy vencen hoy", Semaforo.PorVencer)
-                else if (vencidos > 0) Etiqueta("$vencidos vencidos", Semaforo.Vencido)
+                pe.servicon.sigov.ui.componentes.Insignia("$pendientes pendientes")
+                if (observados > 0) pe.servicon.sigov.ui.componentes.Insignia("$observados observados", Estado.Observado, punto = true)
+                if (vencenHoy > 0) pe.servicon.sigov.ui.componentes.Insignia("$vencenHoy vencen hoy", Estado.Ambar, punto = true)
+                else if (vencidos > 0) pe.servicon.sigov.ui.componentes.Insignia("$vencidos vencidos", Estado.Rojo, punto = true)
             }
         }
     }
@@ -371,21 +364,18 @@ internal fun MisPci(items: List<ItemPci>, pcis: Int, cargando: Boolean, alAbrirP
 private fun Etiqueta(texto: String, color: Color) {
     Surface(color = color.copy(alpha = 0.12f), shape = RoundedCornerShape(50)) {
         Text(texto, style = MaterialTheme.typography.labelMedium, color = color, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), maxLines = 1)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
-/** Un atajo de dos líneas en tarjeta. */
+/** Un atajo de dos líneas en tarjeta: superficie neutra e ícono en círculo tenue. */
 @Composable
 internal fun TarjetaAtajo(icono: ImageVector, titulo: String, detalle: String, color: Color, alTocar: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(onClick = alTocar, color = Color.White, shape = Tarjeta, shadowElevation = 1.dp, modifier = modifier) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).background(color.copy(alpha = 0.12f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                Icon(icono, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
-            }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2)
+    Surface(onClick = alTocar, color = Color.White, shape = Tarjeta, border = Filete, modifier = modifier) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            pe.servicon.sigov.ui.componentes.IconoTintado(icono, color, tamano = 40.dp)
+            Column {
+                Text(titulo, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(detalle, style = MaterialTheme.typography.bodySmall, color = TintaSuave, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }

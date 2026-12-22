@@ -105,7 +105,7 @@ fun VisorDeFoto(
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
                     .padding(8.dp)
-                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(24.dp)),
+                    .background(Color.Black.copy(alpha = 0.45f), pe.servicon.sigov.ui.theme.FormasSigov.large),
             ) {
                 Icon(Icons.Outlined.Close, contentDescription = "Cerrar", tint = Color.White)
             }
@@ -120,7 +120,7 @@ fun VisorDeFoto(
             // hacen lo mismo y siempre responden.
             Surface(
                 color = Color.Black.copy(alpha = 0.55f),
-                shape = RoundedCornerShape(24.dp),
+                shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
@@ -150,7 +150,7 @@ fun VisorDeFoto(
                         modifier = Modifier
                             .align(Alignment.End)
                             .padding(8.dp)
-                            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(20.dp)),
+                            .background(Color.Black.copy(alpha = 0.55f), pe.servicon.sigov.ui.theme.FormasSigov.large),
                     ) {
                         Icon(Icons.Outlined.Delete, contentDescription = null, tint = Marca.Naranja)
                         Spacer(Modifier.width(6.dp))

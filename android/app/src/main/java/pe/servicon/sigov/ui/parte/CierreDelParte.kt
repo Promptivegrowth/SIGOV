@@ -150,7 +150,7 @@ fun ObservacionDelSupervisor(
             Box(Modifier.width(4.dp).fillMaxHeight().background(Marca.Naranja))
             Column(Modifier.weight(1f).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 EtiquetaUx("Reporte observado por el supervisor", Marca.Naranja, Icons.Outlined.WarningAmber)
-                Text("«$nota»", style = MaterialTheme.typography.bodyLarge, color = Color(0xFF8A3A06))
+                Text("«$nota»", style = MaterialTheme.typography.bodyLarge, color = pe.servicon.sigov.ui.theme.Estado.Observado.texto)
                 listOfNotNull(por, cuando).takeIf { it.isNotEmpty() }?.let {
                     Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = TintaSuave)
                 }
@@ -161,16 +161,16 @@ fun ObservacionDelSupervisor(
                 if (alAbrirActividad != null && actividad != null) {
                     Button(
                         onClick = alAbrirActividad,
-                        colors = ButtonDefaults.buttonColors(containerColor = Marca.Naranja),
-                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Marca.Azul),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) { Text("Abrir la actividad observada: $actividad", fontWeight = FontWeight.SemiBold) }
                 } else if (alVerActividades != null) {
                     OutlinedButton(
                         onClick = alVerActividades,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) { Text("Ver las actividades del reporte", color = Marca.Naranja) }
+                    ) { Text("Ver las actividades del reporte", color = Marca.Azul) }
                 }
             }
         }
@@ -183,7 +183,7 @@ fun BotonEnviar(reenviar: Boolean, alTocar: () -> Unit) {
     Button(
         onClick = alTocar,
         modifier = Modifier.fillMaxWidth().height(52.dp),
-        shape = RoundedCornerShape(14.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
         colors = ButtonDefaults.buttonColors(containerColor = Marca.VerdeBandera),
     ) {
         Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null)

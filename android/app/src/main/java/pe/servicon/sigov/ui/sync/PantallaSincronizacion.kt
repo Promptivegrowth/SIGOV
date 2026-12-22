@@ -217,9 +217,8 @@ fun PantallaSincronizacion(
                 item {
                     Column(Modifier.padding(start = 4.dp, top = 4.dp)) {
                         Text(
-                            "Rechazados por el servidor · ${rechazados.size}".uppercase(),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
+                            "Rechazados por el servidor · ${rechazados.size}",
+                            style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.error,
                         )
                         Text(
@@ -277,7 +276,7 @@ fun PantallaSincronizacion(
 }
 
 @Composable
-private fun Resumen(
+internal fun Resumen(
     pendientes: Int,
     estado: EstadoSincronizacion,
     modo: pe.servicon.sigov.datos.ModoOriginales = pe.servicon.sigov.datos.ModoOriginales.SOLO_WIFI,
@@ -335,7 +334,7 @@ private fun Resumen(
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = alSubirOriginales,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                 ) {
                     Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(20.dp), tint = Marca.Azul)
@@ -407,7 +406,7 @@ private fun Linea(texto: String, color: Color) {
 }
 
 @Composable
-private fun FiltroDeGrupos(elegido: GrupoEnvio?, cuantos: (GrupoEnvio) -> Int, alElegir: (GrupoEnvio?) -> Unit) {
+internal fun FiltroDeGrupos(elegido: GrupoEnvio?, cuantos: (GrupoEnvio) -> Int, alElegir: (GrupoEnvio?) -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -456,7 +455,7 @@ private fun esConflicto(error: String?): Boolean {
 }
 
 @Composable
-private fun Envio(envio: EnvioPendiente, faltaArchivo: Boolean) {
+internal fun Envio(envio: EnvioPendiente, faltaArchivo: Boolean) {
     val etiqueta = etiquetaDe(envio)
 
     TarjetaBlanca {

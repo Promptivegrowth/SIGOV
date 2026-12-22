@@ -21,7 +21,22 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.dp
+import pe.servicon.sigov.ui.componentes.CabeceraDeMarca
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LinearProgressIndicator
@@ -81,6 +96,10 @@ fun PantallaPortal(ruta: String, vm: PortalViewModel = hiltViewModel()) {
     var progreso by remember { mutableIntStateOf(0) }
     var web by remember { mutableStateOf<WebView?>(null) }
     var sinSesion by remember { mutableStateOf(false) }
+    // Estados nativos: abriendo, sin conexión (en vez de la página de error de Chrome)
+    var falloCarga by remember { mutableStateOf(false) }
+    var abierta by remember(ruta) { mutableStateOf(false) }
+    var intento by remember { mutableIntStateOf(0) }
     var callbackArchivos by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     // Selector de archivos con los tipos reales: antes se pasaba «.xlsx» como tipo y Android
     // no abría nada (ronda 5, TR-01); con «image/*,application/pdf» solo se veían imágenes.
@@ -92,7 +111,7 @@ fun PantallaPortal(ruta: String, vm: PortalViewModel = hiltViewModel()) {
         callbackArchivos?.onReceiveValue(uri?.let { arrayOf(it) })
         callbackArchivos = null
     }
-    LaunchedEffect(ruta) {
+    LaunchedEffect(ruta, intento) {
         url = vm.entrada(ruta)
         sinSesion = url == null
     }
@@ -116,10 +135,9 @@ fun PantallaPortal(ruta: String, vm: PortalViewModel = hiltViewModel()) {
         onDispose { cb.remove() }
     }
 
+    Column(Modifier.fillMaxSize()) {
+    CabeceraDeMarca()
     Box(Modifier.fillMaxSize()) {
-        if (sinSesion) {
-            Text("La sesión no está disponible. Sal y vuelve a entrar.", Modifier.align(Alignment.Center))
-        }
         url?.let { destino ->
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -141,6 +159,11 @@ fun PantallaPortal(ruta: String, vm: PortalViewModel = hiltViewModel()) {
                                 return false
                             }
                             override fun onPageStarted(view: WebView, u: String?, favicon: android.graphics.Bitmap?) { puente.urlActual = u }
+                            override fun onPageFinished(view: WebView, u: String?) { if (!falloCarga) abierta = true }
+                            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                                // Solo la página principal: un recurso suelto que falla no tapa la pantalla
+                                if (request.isForMainFrame) { falloCarga = true; abierta = false }
+                            }
                             override fun doUpdateVisitedHistory(view: WebView, u: String?, isReload: Boolean) { puente.urlActual = u }
                         }
                         // Archivos remotos (PDF u originales con enlace firmado): a Descargas/SIGOV con aviso
@@ -177,8 +200,40 @@ fun PantallaPortal(ruta: String, vm: PortalViewModel = hiltViewModel()) {
                     }
                 },
             )
-            if (progreso in 1..99) {
-                LinearProgressIndicator(progress = { progreso / 100f }, color = Marca.Azul, modifier = Modifier.fillMaxWidth())
+            if (progreso in 1..99 && abierta) {
+                LinearProgressIndicator(progress = { progreso / 100f }, color = Marca.Azul, trackColor = pe.servicon.sigov.ui.theme.Borde, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        when {
+            sinSesion -> EstadoDelPortal(
+                icono = Icons.Outlined.Lock,
+                titulo = "Tu sesión no está disponible",
+                texto = "Vuelve a intentarlo. Si sigue igual, sal desde Perfil y entra de nuevo.",
+                alReintentar = { sinSesion = false; intento++ },
+            )
+            falloCarga -> EstadoDelPortal(
+                icono = Icons.Outlined.CloudOff,
+                titulo = "Sin conexión",
+                texto = "No se pudo abrir esta sección. Revisa la señal e inténtalo de nuevo.",
+                alReintentar = { falloCarga = false; web?.reload() ?: run { intento++ } },
+            )
+            !abierta -> pe.servicon.sigov.ui.componentes.PantallaDeEspera("Abriendo la plataforma…")
+        }
+    }
+    }
+}
+
+/** Un estado de pantalla completa (sin sesión, sin conexión) con su salida. */
+@Composable
+private fun EstadoDelPortal(icono: androidx.compose.ui.graphics.vector.ImageVector, titulo: String, texto: String, alReintentar: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(pe.servicon.sigov.ui.theme.Fondo).padding(24.dp), contentAlignment = Alignment.Center) {
+        pe.servicon.sigov.ui.componentes.Panel {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(icono, contentDescription = null, tint = pe.servicon.sigov.ui.theme.Texto3, modifier = Modifier.size(20.dp))
+                Text(titulo, style = MaterialTheme.typography.titleMedium, color = pe.servicon.sigov.ui.theme.Texto)
+                Text(texto, style = MaterialTheme.typography.bodyMedium, color = pe.servicon.sigov.ui.theme.Texto2)
+                Spacer(Modifier.height(4.dp))
+                pe.servicon.sigov.ui.componentes.BotonPrimario("Reintentar", alReintentar, Modifier.fillMaxWidth(), icono = Icons.Outlined.Refresh)
             }
         }
     }

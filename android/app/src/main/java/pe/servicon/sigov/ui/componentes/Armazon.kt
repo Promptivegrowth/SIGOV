@@ -70,11 +70,12 @@ fun ArmazonDeApartado(
                 // volver a reservarlos aquí deja franjas vacías.
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
             ) { relleno ->
-                Column(Modifier.fillMaxSize().padding(relleno)) {
+                // El teclado no tapa los campos: el contenido se acorta sobre él.
+                Column(Modifier.fillMaxSize().padding(relleno).imePadding()) {
                     ayuda?.takeIf { verAyuda }?.let {
                         AvisoInformativo(
                             it,
-                            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                         )
                     }
                     contenido(PaddingValues(0.dp))

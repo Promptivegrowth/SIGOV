@@ -1,7 +1,16 @@
 package pe.servicon.sigov.ui.componentes
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.ripple
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import pe.servicon.sigov.ui.theme.Primario
+import pe.servicon.sigov.ui.theme.Texto3
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -92,7 +101,8 @@ fun rutaWeb(seccion: SeccionInferior, rol: String?): String = when (seccion) {
  * La barra inferior.
  *
  * Objetivos táctiles grandes: se usa de pie, con guantes y con una sola mano,
- * así que cada destino ocupa un cuarto del ancho y toda la altura de la barra.
+ * así que cada destino ocupa todo su ancho y toda la altura de la barra. El
+ * activo lleva una píldora tenue del azul de acción detrás del ícono.
  */
 @Composable
 fun BarraInferior(
@@ -101,102 +111,90 @@ fun BarraInferior(
     pendientes: Int = 0,
     secciones: List<SeccionInferior> = SeccionInferior.entries,
 ) {
-    Surface(color = Color.White, shadowElevation = 12.dp) {
+    Surface(color = Color.White) {
         Column {
             HorizontalDivider(color = Borde)
             Row(
                 Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .height(64.dp),
+                    .height(68.dp)
+                    .selectableGroup(),
             ) {
                 secciones.forEach { seccion ->
                     val activa = seccion == actual
-                    if (seccion.destacada) {
-                        BotonCentral(seccion, Modifier.weight(1f).fillMaxHeight()) { alIr(seccion) }
-                        return@forEach
-                    }
+                    val color = if (activa) Primario else Texto3
+                    val contador = if ((seccion == SeccionInferior.INICIO || seccion == SeccionInferior.HOY) && pendientes > 0) pendientes else 0
                     Column(
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .then(
-                                if (activa) {
-                                    Modifier.background(Marca.Azul.copy(alpha = 0.06f))
-                                } else Modifier
+                            .selectable(
+                                selected = activa,
+                                onClick = { alIr(seccion) },
+                                role = Role.Tab,
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = ripple(bounded = false, radius = 36.dp),
                             )
-                            .clickableSinRipple { alIr(seccion) },
+                            .semantics(mergeDescendants = true) {
+                                if (contador > 0) stateDescription = "$contador por enviar"
+                            },
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Box {
+                        Box(contentAlignment = Alignment.Center) {
+                            Box(
+                                Modifier
+                                    .size(width = 56.dp, height = 32.dp)
+                                    .background(
+                                        when {
+                                            seccion.destacada -> Primario
+                                            activa -> pe.servicon.sigov.ui.theme.PildoraNav
+                                            else -> Color.Transparent
+                                        },
+                                        pe.servicon.sigov.ui.theme.FormasSigov.large,
+                                    ),
+                            )
                             Icon(
                                 seccion.icono,
-                                contentDescription = seccion.etiqueta,
-                                tint = if (activa) Marca.Azul else TintaSuave,
-                                modifier = Modifier.size(23.dp),
+                                contentDescription = null,
+                                tint = if (seccion.destacada) Color.White else color,
+                                modifier = Modifier.size(22.dp),
                             )
                             // Lo pendiente de enviar se avisa donde el capataz
                             // mira, no escondido en un menú.
-                            if ((seccion == SeccionInferior.INICIO || seccion == SeccionInferior.HOY) && pendientes > 0) {
+                            if (contador > 0) {
                                 Box(
                                     Modifier
                                         .align(Alignment.TopEnd)
-                                        .offset(x = 7.dp, y = (-4).dp)
-                                        .background(Marca.Naranja, RoundedCornerShape(8.dp))
-                                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                                        .offset(x = (-6).dp, y = (-4).dp)
+                                        .background(Primario, RoundedCornerShape(8.dp))
+                                        .border(1.5.dp, Color.White, RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 5.dp),
                                 ) {
                                     Text(
-                                        if (pendientes > 9) "9+" else "$pendientes",
+                                        if (contador > 9) "9+" else "$contador",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color.White,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                     )
                                 }
                             }
                         }
-                        Spacer(Modifier.height(3.dp))
+                        Spacer(Modifier.height(4.dp))
                         Text(
                             seccion.etiqueta,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (activa) Marca.Azul else TintaSuave,
-                            fontWeight = if (activa) FontWeight.Bold else FontWeight.Normal,
+                            // El rótulo de Foto sigue al resto: en azul solo si está activa.
+                            // Antes iba siempre en azul y parecía haber dos pestañas activas.
+                            color = color,
+                            fontWeight = if (activa) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
             }
         }
     }
-}
-
-/** La cámara, al centro y en verde: lo que más hace el jefe en campo. */
-@Composable
-private fun BotonCentral(seccion: SeccionInferior, modifier: Modifier, alTocar: () -> Unit) {
-    Column(
-        modifier.clickableSinRipple(alTocar),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            Modifier
-                .size(46.dp)
-                .background(Marca.VerdeBandera, RoundedCornerShape(23.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(seccion.icono, contentDescription = seccion.etiqueta, tint = Color.White, modifier = Modifier.size(26.dp))
-        }
-        Spacer(Modifier.height(2.dp))
-        Text(seccion.etiqueta, style = MaterialTheme.typography.labelSmall, color = Marca.VerdeBandera, fontWeight = FontWeight.Bold)
-    }
-}
-
-/** Sin la onda del material: en la barra inferior estorba más que ayuda. */
-@Composable
-private fun Modifier.clickableSinRipple(alTocar: () -> Unit): Modifier {
-    val interaccion = remember { MutableInteractionSource() }
-    return this.clickable(
-        interactionSource = interaccion,
-        indication = null,
-        onClick = alTocar,
-    )
 }

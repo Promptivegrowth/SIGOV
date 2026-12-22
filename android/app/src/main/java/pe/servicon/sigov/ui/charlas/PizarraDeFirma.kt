@@ -46,7 +46,7 @@ fun PizarraDeFirma(
             Modifier
                 .fillMaxWidth()
                 .height(190.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
                 .background(Color.White)
                 .pointerInput(Unit) {
                     detectDragGestures(

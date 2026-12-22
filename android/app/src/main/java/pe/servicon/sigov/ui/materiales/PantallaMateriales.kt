@@ -90,8 +90,8 @@ fun PantallaMateriales(
             // Rediseño UX (12/2026): pestañas segmentadas en una pastilla
             Surface(
                 color = Color.White,
-                shape = RoundedCornerShape(14.dp),
-                shadowElevation = 1.dp,
+                shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
+                border = androidx.compose.foundation.BorderStroke(1.dp, pe.servicon.sigov.ui.theme.Borde),
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
             ) {
                 Row(Modifier.padding(4.dp)) {
@@ -104,7 +104,7 @@ fun PantallaMateriales(
                             onClick = { pestana = i },
                             color = if (elegida) Marca.Azul else Color.White,
                             contentColor = if (elegida) Color.White else TintaSuave,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                             modifier = Modifier.weight(1f).height(44.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -163,7 +163,7 @@ private fun Almacen(estado: EstadoMateriales, vm: MaterialesViewModel) {
                 }
             },
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
             modifier = Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 4.dp),
         )
 
@@ -271,7 +271,7 @@ private fun PedirAparte(onClick: () -> Unit) {
 private fun FilaEscrita(renglon: RenglonPedido, alQuitar: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Marca.Verde.copy(alpha = 0.08f)),
-        shape = RoundedCornerShape(14.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -332,7 +332,7 @@ private fun DialogoInsumoEscrito(
                     label = { Text("Qué necesitas") },
                     placeholder = { Text("Manguera reforzada de media") },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -341,7 +341,7 @@ private fun DialogoInsumoEscrito(
                     label = { Text("Cuánto") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
@@ -441,7 +441,7 @@ private fun FilaInsumo(insumo: Insumo, cantidad: Double, alCambiar: (Double) -> 
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
                 ),
-                shape = RoundedCornerShape(10.dp),
+                shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -510,7 +510,7 @@ private fun DetalleDePedido(
             pedido.reason?.takeIf { it.isNotBlank() }?.let { Text("«$it»", style = MaterialTheme.typography.bodyMedium) }
             pedido.respuesta?.takeIf { it.isNotBlank() }?.let { Text("Respuesta: $it", color = Semaforo.PorVencer, style = MaterialTheme.typography.bodyMedium) }
 
-            Text("INSUMOS", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+            Text("Insumos", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
             val d = detalle
             when {
                 d == null -> CircularProgressIndicator(Modifier.size(24.dp))
@@ -537,7 +537,7 @@ private fun DetalleDePedido(
             }
 
             if (!d?.historial.isNullOrEmpty()) {
-                Text("HISTORIAL", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                Text("Historial", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                 d!!.historial.forEach { h ->
                     Column {
                         Text(
@@ -644,7 +644,7 @@ private fun FormularioPedido(
                     label = { Text("Para cuándo") },
                     placeholder = { Text("2026-09-24") },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -653,7 +653,7 @@ private fun FormularioPedido(
                     label = { Text("Para qué") },
                     placeholder = { Text("Sellado de fisuras en Camaná – La Joya") },
                     minLines = 2,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 error?.let {
@@ -662,7 +662,7 @@ private fun FormularioPedido(
             }
         },
         confirmButton = {
-            Button(
+            Button(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, 
                 enabled = !guardando,
                 onClick = {
                     error = when {

@@ -72,7 +72,7 @@ fun VisorConZoom(modelo: Any?, descripcion: String?, alCerrar: () -> Unit) {
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
                     .padding(8.dp)
-                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(24.dp)),
+                    .background(Color.Black.copy(alpha = 0.45f), pe.servicon.sigov.ui.theme.FormasSigov.large),
             ) { Icon(Icons.Outlined.Close, contentDescription = "Cerrar", tint = Color.White) }
 
             // Descargar esta foto a la galería del teléfono (Luigi, 14/11)
@@ -83,7 +83,7 @@ fun VisorConZoom(modelo: Any?, descripcion: String?, alCerrar: () -> Unit) {
 
             Surface(
                 color = Color.Black.copy(alpha = 0.55f),
-                shape = RoundedCornerShape(24.dp),
+                shape = pe.servicon.sigov.ui.theme.FormasSigov.large,
                 modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

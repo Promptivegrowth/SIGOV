@@ -77,7 +77,7 @@ fun CamaraSimple(
                     Text(
                         it, color = Color.White, style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(top = 162.dp, start = 12.dp, end = 12.dp)
-                            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+                            .background(Color.Black.copy(alpha = 0.55f), pe.servicon.sigov.ui.theme.FormasSigov.medium).padding(horizontal = 10.dp, vertical = 6.dp),
                     )
                 }
                 if (sello?.activo == true) {
@@ -120,7 +120,7 @@ fun CamaraSimple(
                 Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("La cámara necesita tu permiso", color = Color.White, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { permiso.launchPermissionRequest() }) { Text("Dar permiso") }
+                    Button(shape = pe.servicon.sigov.ui.theme.FormasSigov.medium, onClick = { permiso.launchPermissionRequest() }) { Text("Dar permiso") }
                 }
             }
             Row(
@@ -134,7 +134,7 @@ fun CamaraSimple(
                 Text(
                     it, color = Color.White, style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 72.dp)
-                        .background(Color(0xFFB3261E), RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
+                        .background(Color(0xFFB3261E), pe.servicon.sigov.ui.theme.FormasSigov.medium).padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
         }

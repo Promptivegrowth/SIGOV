@@ -275,7 +275,7 @@ fun PantallaDocumento(
                     color = Color.White,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.align(Alignment.TopCenter).padding(12.dp)
-                        .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                        .background(Color.Black.copy(alpha = 0.5f), pe.servicon.sigov.ui.theme.FormasSigov.large)
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                 )
                 Disparador(
@@ -396,8 +396,8 @@ fun PantallaDocumento(
                     items(estado.paginas, key = { it.clientId }) { p ->
                         Surface(
                             color = Color.White,
-                            shape = RoundedCornerShape(14.dp),
-                            shadowElevation = 1.dp,
+                            shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, pe.servicon.sigov.ui.theme.Borde),
                             modifier = Modifier.width(140.dp),
                         ) {
                             Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -406,7 +406,7 @@ fun PantallaDocumento(
                                         model = p.modelo,
                                         contentDescription = "Página",
                                         contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(10.dp))
+                                        modifier = Modifier.fillMaxWidth().height(170.dp).clip(pe.servicon.sigov.ui.theme.FormasSigov.medium)
                                             .background(Color(0xFFE6E8EC)).clickable { ampliada = p },
                                     )
                                     if (p.enTelefono) {
@@ -429,7 +429,7 @@ fun PantallaDocumento(
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Box(
-                                                Modifier.size(32.dp).clip(RoundedCornerShape(16.dp))
+                                                Modifier.size(32.dp).clip(pe.servicon.sigov.ui.theme.FormasSigov.large)
                                                     .background(Color.Black.copy(alpha = 0.55f)),
                                                 contentAlignment = Alignment.Center,
                                             ) { Icon(Icons.Outlined.Close, contentDescription = "Quitar", tint = Color.White, modifier = Modifier.size(18.dp)) }
@@ -510,7 +510,7 @@ private fun RotuloDePagina(p: Pagina, huboObservacion: Boolean) {
         p.enTelefono -> (if (huboObservacion) "Corrección · por enviar" else "En el teléfono · por enviar") to Marca.Naranja
         t == null -> "Recibida" to Marca.Azul
         t.estado == "observada" -> (if (t.toma == 0) "Original observada" else "${t.etiqueta ?: "Corrección"} · observada") to Semaforo.Vencido
-        t.estado == "reemplazada" -> "${t.etiqueta ?: "Toma"} · reemplazada" to Color(0xFF616161)
+        t.estado == "reemplazada" -> "${t.etiqueta ?: "Toma"} · reemplazada" to pe.servicon.sigov.ui.theme.Texto3
         t.estado == "vigente" -> "Vigente · ${t.etiqueta ?: ""}".trimEnd(' ', '·') to Semaforo.Levantado
         else -> (if (t.toma == 0) "Original · pendiente de revisión" else "Corrección · pendiente de revisión") to Marca.Azul
     }
@@ -520,7 +520,7 @@ private fun RotuloDePagina(p: Pagina, huboObservacion: Boolean) {
     tomada?.let { Text("Tomada $it", style = MaterialTheme.typography.labelMedium, color = TintaSuave) }
     recibida?.let { Text("Recibida $it", style = MaterialTheme.typography.labelMedium, color = TintaSuave) }
     t?.motivo?.takeIf { it.isNotBlank() && t.estado == "observada" }?.let {
-        Text("Motivo: $it", style = MaterialTheme.typography.labelMedium, color = Semaforo.Vencido, maxLines = 3)
+        Text("Motivo: $it", style = MaterialTheme.typography.labelMedium, color = Semaforo.Vencido, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
@@ -541,7 +541,7 @@ fun colorDelEstado(doc: DocumentoDelDia): Color = when {
     doc.estado in setOf("conforme", "validado") -> Semaforo.Levantado
     doc.estado in setOf("pendiente_revision", "subsanado", "enviado") -> Marca.Azul
     doc.estado == "borrador" -> Semaforo.PorVencer
-    else -> Color(0xFF616161)
+    else -> pe.servicon.sigov.ui.theme.Texto3
 }
 
 /**
@@ -589,7 +589,7 @@ fun AccesoAFoto(
 // dibujan; no guardan ni deciden nada.
 // ─────────────────────────────────────────────────────────────────────────
 
-private val FormaTarjeta = RoundedCornerShape(16.dp)
+private val FormaTarjeta = pe.servicon.sigov.ui.theme.FormasSigov.medium
 
 /** La tarjeta blanca del rediseño, sobre el fondo gris claro. */
 @Composable
@@ -599,13 +599,13 @@ fun TarjetaBlanca(
     borde: Color? = null,
     contenido: @Composable () -> Unit,
 ) {
-    val trazo = borde?.let { androidx.compose.foundation.BorderStroke(1.5.dp, it) }
+    // Sin sombra: la separación la hace el filete de 1 px, como en la web
+    val trazo = androidx.compose.foundation.BorderStroke(if (borde != null) 1.5.dp else 1.dp, borde ?: pe.servicon.sigov.ui.theme.Borde)
     if (alTocar != null) {
         Surface(
             onClick = alTocar,
             color = Color.White,
             shape = FormaTarjeta,
-            shadowElevation = 1.dp,
             border = trazo,
             modifier = modifier.fillMaxWidth(),
         ) { contenido() }
@@ -613,7 +613,6 @@ fun TarjetaBlanca(
         Surface(
             color = Color.White,
             shape = FormaTarjeta,
-            shadowElevation = 1.dp,
             border = trazo,
             modifier = modifier.fillMaxWidth(),
         ) { contenido() }
@@ -624,11 +623,12 @@ fun TarjetaBlanca(
 @Composable
 fun TituloSeccion(texto: String, modifier: Modifier = Modifier, accion: (@Composable () -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(width = 3.dp, height = 16.dp).background(pe.servicon.sigov.ui.theme.Primario))
+        Spacer(Modifier.width(8.dp))
         Text(
-            texto.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = TintaSuave,
-            fontWeight = FontWeight.Bold,
+            texto,
+            style = MaterialTheme.typography.titleMedium,
+            color = pe.servicon.sigov.ui.theme.Texto,
             modifier = Modifier.weight(1f),
         )
         accion?.invoke()
@@ -653,7 +653,7 @@ fun EtiquetaColor(texto: String, color: Color, modifier: Modifier = Modifier) {
 @Composable
 fun IconoEnCuadro(icono: ImageVector, color: Color, tamano: Dp = 44.dp, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(tamano).background(color.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+        modifier.size(tamano).background(color.copy(alpha = 0.12f), pe.servicon.sigov.ui.theme.FormasSigov.medium),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icono, contentDescription = null, tint = color, modifier = Modifier.size(tamano * 0.52f))
@@ -667,7 +667,7 @@ fun BotonGrande(
     alTocar: () -> Unit,
     modifier: Modifier = Modifier,
     icono: ImageVector? = null,
-    color: Color = Marca.VerdeBandera,
+    color: Color = Marca.Azul,
     habilitado: Boolean = true,
     cargando: Boolean = false,
     alto: Dp = 52.dp,
@@ -675,7 +675,7 @@ fun BotonGrande(
     Button(
         onClick = alTocar,
         enabled = habilitado,
-        shape = RoundedCornerShape(14.dp),
+        shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White),
         modifier = modifier.fillMaxWidth().height(alto),
     ) {
@@ -686,7 +686,7 @@ fun BotonGrande(
             Icon(icono, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
         }
-        Text(texto, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2)
+        Text(texto, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
@@ -714,7 +714,7 @@ fun CajaDeAviso(
 ) {
     Row(
         modifier.fillMaxWidth()
-            .background(color.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+            .background(color.copy(alpha = 0.10f), pe.servicon.sigov.ui.theme.FormasSigov.medium)
             .padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
