@@ -69,7 +69,7 @@ export function PageHeader({
       <div className={cn('flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-3', apilar && 'max-xl:flex-col max-xl:items-stretch')}>
         {/* basis-72 pide ancho en fila; apilado (columna) sería alto: se anula */}
         <div className={cn('min-w-0 flex-1 basis-72', apilar && 'max-xl:basis-auto')}>
-          {/* En el celular la cabecera es compacta: solo el título y las acciones */}
+          {/* En el celular la cabecera es compacta: sin caption y con la descripción en dos líneas */}
           {caption && (
             <p className="text-header-caption mb-1 hidden truncate text-[13px] leading-4 font-semibold sm:block">{caption}</p>
           )}
@@ -77,7 +77,7 @@ export function PageHeader({
             {h1}
           </h1>
           {description && (
-            <p className="text-text-secondary mt-1 hidden max-w-3xl text-[13px] leading-5 sm:block">{description}</p>
+            <p className="text-text-secondary mt-1 line-clamp-2 max-w-3xl text-[13px] leading-5 sm:line-clamp-none">{description}</p>
           )}
         </div>
         {/* max-w-full: con muchas acciones el grupo baja de línea y se

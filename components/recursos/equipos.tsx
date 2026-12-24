@@ -111,7 +111,7 @@ export function EquiposOperativos() {
         <Sel i={CalendarDays} t="Mantenimiento" v={f.mant} set={(v) => setF({ ...f, mant: v })} ops={Object.entries(MANT).map(([k, [t]]) => [k, t])} />
         </div>
       </div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
         <Card className="min-w-0"><CardContent className="p-0">
           {d.isLoading ? <p className="text-muted-foreground p-6 text-[13px]">Cargando…</p> : filas.length === 0 ? (
             <p className="text-muted-foreground p-8 text-center text-[13px]">{todos.length ? 'Sin equipos con estos filtros.' : 'Aún no hay equipos registrados. Registra el primero (hidrolavadora, desbrozadora, compactadora…).'}</p>

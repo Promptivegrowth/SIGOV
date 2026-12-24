@@ -85,7 +85,7 @@ export function RendimientosForm({ serviceId, editable }: { serviceId: string; e
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_1fr]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,360px)_1fr]">
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm"><Gauge className="size-4" />Partidas</CardTitle>

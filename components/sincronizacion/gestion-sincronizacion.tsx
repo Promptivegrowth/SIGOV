@@ -103,9 +103,9 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
       <PageHeader title={titulo} description={`${quien} · Monitoreo, confirmación y resolución de registros de campo`}
         actions={<span className="text-muted-foreground text-xs">Actualizado: {hora(d?.actualizado)}</span>} />
       <PageBody className="space-y-4">
-        <div role="tablist" className="no-scrollbar flex gap-4 overflow-x-auto border-b border-border lg:flex-wrap">
+        <div role="tablist" className="no-scrollbar flex gap-4 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)] lg:flex-wrap">
           {([['dispositivos', 'Dispositivos', Laptop], ['sincronizaciones', 'Sincronizaciones', Layers], ['registros', 'Registros', FileText], ['configuracion', 'Configuración', Settings]] as const).map(([k, t, I]) => (
-            <button key={k} onClick={() => setPestana(k)} role="tab" aria-selected={pestana === k} className={cn('-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 max-lg:min-h-11 lg:min-h-10',
+            <button key={k} onClick={() => setPestana(k)} role="tab" aria-selected={pestana === k} className={cn('flex shrink-0 items-center gap-1.5 border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 max-lg:min-h-11 lg:min-h-10',
               pestana === k ? 'border-primary text-primary font-semibold' : 'border-transparent text-text-secondary font-medium hover:text-foreground')}>
               {t}{k === 'registros' && conflictos.filter((c) => c.estado === 'abierto').length > 0 && <span className="bg-primary text-primary-foreground ml-1 rounded-sm px-1.5 text-xs font-semibold tabular-nums">{conflictos.filter((c) => c.estado === 'abierto').length}</span>}
             </button>
@@ -122,7 +122,7 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
         )}
 
         {pestana === 'dispositivos' && (
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
             <div className="min-w-0 space-y-3">
               <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                 <Filtro i={HardHat} t="Cuadrilla" v={f.crew} set={(v) => setF({ ...f, crew: v })} ops={opciones(todos.filter((x) => x.crew_code).map((x) => [x.crew_code, `${x.crew_code} · ${x.crew_name}`]))} todos="Todas" />

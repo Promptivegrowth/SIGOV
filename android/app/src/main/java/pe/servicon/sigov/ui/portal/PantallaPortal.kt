@@ -158,7 +158,11 @@ fun PantallaPortal(ruta: String, vm: PortalViewModel = hiltViewModel()) {
                                 // Todo SIGOV se queda dentro; lo externo (mapas, PDF remotos) también, para no perder el contexto
                                 return false
                             }
-                            override fun onPageStarted(view: WebView, u: String?, favicon: android.graphics.Bitmap?) { puente.urlActual = u }
+                            override fun onPageStarted(view: WebView, u: String?, favicon: android.graphics.Bitmap?) {
+                                puente.urlActual = u
+                                // Una carga nueva limpia el aviso de un fallo anterior; si vuelve a fallar, onReceivedError lo repone
+                                falloCarga = false
+                            }
                             override fun onPageFinished(view: WebView, u: String?) { if (!falloCarga) abierta = true }
                             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
                                 // Solo la página principal: un recurso suelto que falla no tapa la pantalla

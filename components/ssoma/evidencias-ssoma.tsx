@@ -107,7 +107,7 @@ export function EvidenciasSsoma({ objetoTipo, objetoId, codigoObjeto, evidencias
             <Button size="sm" variant="outline" onClick={() => setFiltro(borradorF)}>Aplicar</Button>
             <span className="text-muted-foreground ml-auto">{visibles.length} {visibles.length === 1 ? 'evidencia' : 'evidencias'}</span>
           </div>
-        <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_300px]">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {visibles.length === 0 && <p className="text-muted-foreground col-span-3 text-[13px]">{todas.length ? 'Sin evidencias con estos filtros.' : 'Sin evidencias todavía.'}</p>}
             {visibles.map((t) => {

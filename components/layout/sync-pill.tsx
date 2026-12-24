@@ -46,7 +46,7 @@ export function SyncPill() {
       className={cn('bg-card hover:bg-surface-subtle inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-[12px] leading-4 font-medium transition-colors lg:hidden', s.clase)}
     >
       <Icono aria-hidden className={cn('size-4', 'gira' in s && s.gira && 'animate-spin motion-reduce:animate-none')} />
-      <span className="max-[359px]:sr-only">{s.texto}</span>
+      <span className="max-[399px]:sr-only">{s.texto}</span>
     </Link>
   )
 }

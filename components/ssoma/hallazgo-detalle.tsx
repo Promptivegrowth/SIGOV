@@ -104,7 +104,7 @@ export function HallazgoDetalle({ id }: { id: string }) {
         </div>
         {h.estado !== 'cerrado' && h.bloquea_aptitud && <NotaSsoma tono="rojo">No apto hasta revisión documental conforme.</NotaSsoma>}
 
-        <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
           <div className="min-w-0">
             {tab === 'detalle' && (
               <Card><CardContent className="space-y-2 p-4 text-[13px]">

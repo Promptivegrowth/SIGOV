@@ -437,7 +437,7 @@ function Materiales({ d }: { d: any }) {
     toast.success('Presentación guardada', { description: 'El pedido práctico se redondea a su múltiplo.' }); setPres(null); refrescar()
   }
   return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
       <Card className="min-w-0"><CardContent className="space-y-3 p-4 text-[13px]">
         <div className="flex flex-wrap items-end gap-2">
           <Elegir etiqueta="Actividad" valor={actId} cambiar={setActId} todos="Todas" opciones={d.acts.filter((a: any) => (r.data ?? []).some((x) => x.activity_id === a.id)).map((a: any) => [a.id, `${a.code} · ${a.name}`])} />

@@ -22,7 +22,7 @@ function SelectTrigger({
       className={cn(
         'border-border-strong bg-card flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow] duration-150 outline-none',
         'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-        'disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 [&>span]:text-left',
+        'disabled:cursor-not-allowed disabled:opacity-50 [&>span]:min-w-0 [&>span]:truncate [&>span]:text-left',
         'data-[placeholder]:text-text-tertiary',
         size === 'sm' ? 'h-8 text-xs max-lg:h-11 max-lg:text-[13px]' : 'h-9 max-lg:h-11',
         className

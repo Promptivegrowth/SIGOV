@@ -962,7 +962,7 @@ export function ImportarClient() {
           {/* ── 4. Validación ─────────────────────────────────────────── */}
           {step === 'validacion' && schema?.key === 'pci' && subpaso === 'plazos' && (
             <motion.div key="plazos" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-4">
-              <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.2fr_1fr]">
                 <div className="space-y-4">
                   <Card><CardContent className="space-y-2 p-4">
                     <p className="flex items-center gap-2 text-sm font-semibold"><FileText className="size-4" />Archivo de origen</p>

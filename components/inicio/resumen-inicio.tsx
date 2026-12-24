@@ -155,7 +155,7 @@ export function ResumenInicio({
     return (
       <div className="space-y-4">
         <SkeletonStatStrip cells={4} />
-        <div className="grid gap-4 xl:grid-cols-[1.45fr_1fr]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.45fr_1fr]">
           <div className="bg-card rounded-lg border border-border p-4"><SkeletonList rows={5} /></div>
           <div className="bg-card rounded-lg border border-border p-4"><SkeletonList rows={4} /></div>
         </div>

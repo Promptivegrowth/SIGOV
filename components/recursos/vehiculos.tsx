@@ -129,7 +129,7 @@ export function VehiculosTab({ v, a, c, onEditar, onAsignar }: { v: any[]; a: an
         <Sel i={FileText} t="Documental" v={f.doc} set={(x) => setF({ ...f, doc: x })} ops={[['apto', 'Apto'], ['no_apto', 'No apto']]} />
         <Sel i={Activity} t="Estado" v={f.est} set={(x) => setF({ ...f, est: x })} ops={Object.entries(EST).map(([k, [t]]) => [k, t])} />
       </Filtros>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
         <Card className="min-w-0"><CardContent className="p-0">
           {/* Celular y tableta: una tarjeta por vehículo, con lo que decide si sale (apto o no) a la vista */}
           <ul className="divide-y divide-border lg:hidden">
@@ -341,7 +341,7 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
           <input type="date" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} className="min-w-0 flex-1 bg-transparent outline-none lg:flex-none" /></label>
         <Sel i={Activity} t="Estado" v={f.est} set={(x) => setF({ ...f, est: x })} ops={Object.entries(E).map(([k, [t]]) => [k, t])} />
       </Filtros>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card className="min-w-0"><CardContent className="p-0">
           {/* Celular y tableta: una tarjeta por asignación */}
           <ul className="divide-y divide-border lg:hidden">

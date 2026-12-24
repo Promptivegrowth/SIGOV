@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import * as AlertDialog from '@radix-ui/react-alert-dialog'
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, LogOut } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { MarcaDeTransicion, ICONO_ROL, nombreCorto, useOcultarCargas } from '@/components/shared/bienvenida'
 import { ROLES, APP, type Role } from '@/lib/constants'
@@ -58,6 +59,7 @@ export function Despedida() {
       await pedido.salir()
     } catch {
       setSaliendo(false) // si la salida falla, no se queda la pantalla encima
+      toast.error('No se pudo cerrar la sesión. Revisa tu conexión e inténtalo de nuevo.')
     }
   }, [pedido])
 

@@ -336,7 +336,7 @@ export function ParteDetailClient({ orderId }: { orderId: string }) {
           (dentro de la app Android, pegada al borde: la barra es nativa) */}
       {editable && isOwner && puede('reporte_diario', 'crear') && (
         <>
-          <div className="safe-bottom fixed inset-x-0 bottom-16 z-30 border-t border-border bg-card px-4 py-3 lg:hidden en-app:bottom-0">
+          <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 border-t border-border bg-card px-4 py-3 lg:hidden en-app:bottom-0">
             <Button size="field" className="w-full" onClick={submit} disabled={!entries.data?.length}>
               <Send className="size-5" />
               Enviar a validación

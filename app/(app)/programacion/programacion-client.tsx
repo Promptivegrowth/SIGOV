@@ -539,7 +539,8 @@ export function ProgramacionClient() {
             <Button variant="ghost" size="icon-sm" onClick={() => setOffset((v) => v - 1)} aria-label="Semana anterior" className="max-lg:size-11">
               <ChevronLeft className="size-4" />
             </Button>
-            <div className="border-border flex h-full flex-1 items-center justify-center gap-2 border-x px-3 text-[13px] leading-4 whitespace-nowrap">
+            {/* En el celular la semana y el rango van en dos líneas: en una sola empujaban la flecha fuera de la pantalla */}
+            <div className="border-border flex h-full min-w-0 flex-1 items-center justify-center gap-2 border-x px-3 text-[13px] leading-4 whitespace-nowrap max-sm:flex-col max-sm:gap-0 max-sm:px-1">
               <span className="font-semibold">Semana {semanaVisible}</span>
               <span className="text-muted-foreground tabular-nums">{fmtDate(monday)} – {fmtDate(sunday)}</span>
             </div>
@@ -665,14 +666,16 @@ export function ProgramacionClient() {
           <Tabs value={view} onValueChange={(v) => setView(v as typeof view)} className="max-lg:w-full">
             <TabsList variant="segmented" aria-label="Vista de la semana" className="max-lg:grid max-lg:w-full max-lg:grid-cols-4">
               {[
-                { k: 'grilla' as const, icon: List, label: 'Grilla semanal' },
-                { k: 'tablero' as const, icon: LayoutGrid, label: 'Por cuadrilla' },
-                { k: 'calendario' as const, icon: CalendarDays, label: 'Calendario' },
-                { k: 'lista' as const, icon: List, label: 'Lista' },
+                { k: 'grilla' as const, icon: List, label: 'Grilla semanal', corto: 'Grilla' },
+                { k: 'tablero' as const, icon: LayoutGrid, label: 'Por cuadrilla', corto: 'Cuadrillas' },
+                { k: 'calendario' as const, icon: CalendarDays, label: 'Calendario', corto: 'Calendario' },
+                { k: 'lista' as const, icon: List, label: 'Lista', corto: 'Lista' },
               ].map((v) => (
                 <TabsTrigger key={v.k} value={v.k} className="max-lg:px-1.5 max-lg:text-xs">
                   <v.icon className="hidden size-3.5 shrink-0 sm:block" />
-                  {v.label}
+                  {/* Rótulo corto en el celular: los cuatro no caben en 360 px */}
+                  <span className="sm:hidden">{v.corto}</span>
+                  <span className="max-sm:hidden">{v.label}</span>
                 </TabsTrigger>
               ))}
             </TabsList>

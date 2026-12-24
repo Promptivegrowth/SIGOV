@@ -319,14 +319,16 @@ export function CampoClient() {
                     <div className="min-w-0 flex-1">
                       <p className="flex min-w-0 items-center gap-2 text-[14px] font-semibold">
                         {o.crews?.color && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: o.crews.color }} />}
-                        <span className="truncate">{o.crews?.name ?? 'Cuadrilla'}</span>
+                        <span className="max-sm:line-clamp-2 sm:truncate">{o.crews?.name ?? 'Cuadrilla'}</span>
                       </p>
                       <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px]">
                         <span className="flex items-center gap-1">
                           <CalendarDays className="size-3" />
-                          {fmtDate(o.work_date, 'long')}
+                          {/* El recuadro ya dice día y mes: aquí basta el día de la semana */}
+                          <span className="capitalize sm:hidden">{new Date(`${o.work_date}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long' })}</span>
+                          <span className="max-sm:hidden">{fmtDate(o.work_date, 'long')}</span>
                         </span>
-                        <span>{o.work_entries?.[0]?.count ?? 0} registros</span>
+                        <span>{o.work_entries?.[0]?.count ?? 0} {(o.work_entries?.[0]?.count ?? 0) === 1 ? 'registro' : 'registros'}</span>
                         {o.weather && (
                           <span className="flex items-center gap-1">
                             <WeatherIcon w={o.weather} />

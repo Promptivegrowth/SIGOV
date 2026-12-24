@@ -136,7 +136,7 @@ export function AuditoriaClient() {
           {hayFiltros && <button type="button" onClick={() => setF({ ...f, q: '', usuario: '', modulo: '', accion: '', resultado: '' })} className="text-info flex min-h-11 items-center gap-1 text-[13px] font-semibold lg:min-h-0"><Filter className="size-3.5" />Limpiar filtros</button>}
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
           <Card className="min-w-0">
             <CardHeader className="flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 space-y-0 pb-2">
               <CardTitle className="text-sm">Registros de bitácora ({fmtNumber(filas.length)} eventos)</CardTitle>

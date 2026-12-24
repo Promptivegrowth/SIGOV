@@ -270,6 +270,12 @@ export function CajaClient() {
         {!presupuestal && <h2 className="text-foreground mb-2 text-base font-semibold">Saldo por caja{caja !== 'todas' && <span className="sigov-titulo text-muted-foreground text-[13px] font-normal"> · toca de nuevo la caja elegida para ver todas</span>}</h2>}
         <div className={cn('grid gap-3 sm:grid-cols-2 xl:grid-cols-3', presupuestal && 'hidden')}>
           {cajas.isLoading && <SkeletonList rows={3} />}
+          {/* Sin esto el título quedaba suelto sobre un hueco */}
+          {!cajas.isLoading && cajas.data?.length === 0 && (
+            <p className="text-muted-foreground border-border rounded-lg border border-dashed px-4 py-3 text-[13px] sm:col-span-2 xl:col-span-3">
+              No hay cajas abiertas para mostrar todavía.
+            </p>
+          )}
           {cajas.data?.map((c: any) => {
             const bajo = Number(c.balance) <= Number(c.low_balance_threshold)
             const elegida = caja === c.id

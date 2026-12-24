@@ -309,7 +309,7 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px]">
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-sm">Detalle de actividad seleccionada</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-[13px]">

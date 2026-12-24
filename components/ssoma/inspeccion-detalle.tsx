@@ -84,14 +84,14 @@ export function InspeccionDetalle({ id }: { id: string }) {
       </PageHeader>
       <PageBody className="space-y-4">
         {/* Pestañas subrayadas (2 px en el activo), 44 px en el celular */}
-        <div role="tablist" aria-label="Secciones de la inspección" className="no-scrollbar border-border flex max-w-full gap-5 overflow-x-auto border-b">
+        <div role="tablist" aria-label="Secciones de la inspección" className="no-scrollbar flex max-w-full gap-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)]">
           {([['general', 'General', Info], ['documentos', 'Documentos', FolderOpen], ['evidencias', 'Evidencias', ImageIcon], ['hallazgos', `Hallazgos (${d.hallazgos.length})`, TriangleAlert], ['historial', 'Historial', Clock]] as const).map(([k, t, I]) => (
-            <button key={k} role="tab" aria-selected={tab === k} onClick={() => irA(k)} className={cn('-mb-px flex h-11 shrink-0 items-center gap-1.5 border-b-2 px-0.5 text-[14px] whitespace-nowrap transition-colors lg:h-10',
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => irA(k)} className={cn('flex h-11 shrink-0 items-center gap-1.5 border-b-2 px-0.5 text-[14px] whitespace-nowrap transition-colors lg:h-10',
               tab === k ? 'border-primary text-primary font-semibold' : 'text-text-secondary hover:text-foreground border-transparent font-medium')}><I className="size-4 shrink-0" />{t}</button>
           ))}
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">
           <div className="min-w-0 space-y-4">
             <Card>
               <CardContent className="grid grid-cols-2 gap-3 p-4 text-[13px] sm:grid-cols-4">

@@ -79,6 +79,12 @@ class MainActivity : ComponentActivity() {
                 android.graphics.Color.TRANSPARENT,
                 android.graphics.Color.TRANSPARENT,
             ),
+            // La barra inferior también es blanca y la app es siempre clara:
+            // sin esto, con el teléfono en modo oscuro salen iconos claros sobre blanco.
+            navigationBarStyle = SystemBarStyle.light(
+                android.graphics.Color.WHITE,
+                android.graphics.Color.WHITE,
+            ),
         )
         destinoPedido.value = intent?.getStringExtra("destino")
         setContent {

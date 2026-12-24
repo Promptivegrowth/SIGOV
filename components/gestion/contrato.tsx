@@ -80,7 +80,7 @@ export function ConfigContrato() {
   const todos = q.data?.sectores ?? []
   return (
     <>
-      <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
         <Card>
           <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><FileText className="size-4" />Contrato <Badge variant="info">v{q.data?.versiones[0]?.version ?? 1}</Badge></CardTitle>
             <CardDescription>Datos generales del contrato y parámetros base de operación.</CardDescription></CardHeader>

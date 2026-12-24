@@ -55,15 +55,16 @@ export function PerfilClient() {
                 {initials(profile.full_name)}
               </AvatarFallback>
             </Avatar>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-xl font-semibold tracking-tight">{profile.full_name}</h2>
+            {/* basis-44: sin ancho mínimo el nombre se partía palabra por palabra junto al botón */}
+            <div className="min-w-0 flex-1 basis-44">
+              <h2 className="text-xl font-semibold tracking-tight text-balance">{profile.full_name}</h2>
               <p className="text-muted-foreground text-[13px]">{profile.position ?? r.label}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Badge style={{ background: r.color, color: 'white' }}>{r.label}</Badge>
-                {crew && <Badge variant="outline">{crew.name}</Badge>}
+                {crew && <Badge variant="outline" className="max-w-full whitespace-normal">{crew.name}</Badge>}
               </div>
             </div>
-            <Button variant="outline" onClick={() => pedirCierreDeSesion({ nombre: profile.full_name, rol: role, salir: signOut })}>
+            <Button variant="outline" className="max-sm:w-full" onClick={() => pedirCierreDeSesion({ nombre: profile.full_name, rol: role, salir: signOut })}>
               <LogOut className="size-4" />
               Cerrar sesión
             </Button>
@@ -110,7 +111,7 @@ export function PerfilClient() {
                     )}
                   >
                     <span
-                      className="flex size-7 shrink-0 items-center justify-center rounded text-[12px] font-semibold text-white"
+                      className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded px-1.5 text-[12px] font-semibold text-white"
                       style={{ background: s.color }}
                     >
                       {s.code}

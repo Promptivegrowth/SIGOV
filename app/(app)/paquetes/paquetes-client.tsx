@@ -266,7 +266,7 @@ export function PaquetesClient() {
             Otra forma de entregar: carpetas 01_PROGRAMACION a 07_INVENTARIO con PDF consolidados, para un periodo y filtros libres.
           </p>
         </div>
-        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
           <div className="space-y-3">
             {PARTES.filter((p) => !p.soloAdmin || can.admin).map((p) => {
               const elegido = contenido[p.clave]

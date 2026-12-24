@@ -150,7 +150,7 @@ export function ApoyoClient() {
           <Historial lista={lista.data ?? []} cargando={lista.isLoading} revocar={revocar} refrescar={refrescar} />
         ) : (
           <>
-            <div className="grid gap-4 xl:grid-cols-[1fr_400px]">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_400px]">
               <Card>
                 <CardContent className="space-y-3 p-4 text-[13px] sm:p-5">
                   <p className="bg-info-bg text-info-ink border-primary flex items-center gap-2 rounded-md border-l-[3px] px-3 py-2 font-medium">

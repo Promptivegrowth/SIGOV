@@ -453,10 +453,10 @@ export function CentroReportes() {
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-4">
             {/* Familias */}
-            <div role="tablist" aria-label="Familia de reporte" className="no-scrollbar flex w-0 min-w-full items-center gap-4 overflow-x-auto border-b border-border lg:w-auto lg:flex-wrap lg:overflow-visible">
+            <div role="tablist" aria-label="Familia de reporte" className="no-scrollbar flex w-0 min-w-full items-center gap-4 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)] lg:w-auto lg:flex-wrap lg:overflow-visible">
               {principales.map((x) => (
                 <button key={x.key} type="button" role="tab" aria-selected={x.key === fam.key} onClick={() => x.key !== fam.key && irAFamilia(x.key)}
-                  className={cn('-mb-px flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 lg:min-h-10',
+                  className={cn('flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 lg:min-h-10',
                     x.key === fam.key ? 'border-primary text-primary font-semibold' : 'border-transparent text-text-secondary font-medium hover:text-foreground')}>
                   {x.label}
                 </button>

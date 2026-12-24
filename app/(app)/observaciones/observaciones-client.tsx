@@ -513,7 +513,7 @@ export function ObservacionesClient() {
           </div>
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-[1fr_480px]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_480px]">
           <div className="relative h-[300px] overflow-hidden rounded-lg border border-border sm:h-[380px] xl:h-[calc(var(--vh)_*_100_-_17rem)] xl:min-h-[440px]">
             <MapCanvas ref={mapaRef} onReady={setMapa} className="absolute inset-0" initialZoom={6} showFullscreen />
           </div>

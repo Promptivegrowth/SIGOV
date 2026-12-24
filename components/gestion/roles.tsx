@@ -134,7 +134,7 @@ export function RolesPermisos() {
             <p className="text-[13px]"><span className="text-muted-foreground">Alcance:</span> <strong>{ALCANCE[rol]}</strong></p>
           </CardContent>
         </Card>
-        <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
           <Card className="min-w-0">
             <CardContent className="overflow-x-auto p-0">
               <table className="w-full min-w-[40rem] text-[13px]">

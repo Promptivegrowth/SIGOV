@@ -124,7 +124,7 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr]">
         <Card>
           <CardContent className="p-0">
             <div className="border-b border-border px-4 py-3">

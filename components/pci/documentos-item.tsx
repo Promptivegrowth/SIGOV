@@ -166,7 +166,7 @@ export function DocumentosItem({ item, fotos, historial, publicaciones, esVisor,
   const Icono = (d: Doc) => (d.ext === 'xlsx' || d.ext === 'csv' ? <FileSpreadsheet className="text-success-ink size-4" /> : <FileText className="text-destructive size-4" />)
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
       <Card className="min-w-0">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm">Documentos publicados · Ítem {item.item_number}</CardTitle>

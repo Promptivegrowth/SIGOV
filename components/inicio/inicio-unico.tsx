@@ -700,7 +700,7 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
             )}
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <Card>
               <CardHeader>
                 <CardTitle>Distribución por plazo</CardTitle>
@@ -738,7 +738,7 @@ function PestanaPci({ rol, f, fijar, datos: d, cargando, error, cuadrillas, abri
             </Card>
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <Card>
               <CardHeader><CardTitle>Detalle situacional por plazo</CardTitle></CardHeader>
               <CardContent className="overflow-x-auto">
@@ -918,7 +918,7 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
             <span className="flex items-center gap-1.5"><Target className="text-muted-foreground size-4" />Referencia: <strong>{d.referencia == null ? 'Sin rendimiento configurado' : `${fmtNumber(Number(d.referencia), 1)}${u}/jornada`}</strong></span>
             <span className="flex items-center gap-1.5"><Ruler className="text-muted-foreground size-4" />Unidad homogénea: <strong>{d.unidad ?? '—'}</strong></span>
           </div>
-          <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <Card>
               <CardHeader>
                 <CardTitle>Programado vs. ejecutado por día</CardTitle>
@@ -980,7 +980,7 @@ function PestanaMr({ rol, f, fijar, datos: d, cargando, error, cuadrillas, super
             </Card>
           )}
           {rol !== 'visor' && (d.por_cuadrilla as any[]).length > 0 && (
-            <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
               <Card>
                 <CardHeader><CardTitle>Detalle de programación por cuadrilla</CardTitle></CardHeader>
                 <CardContent className="overflow-x-auto">

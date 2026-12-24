@@ -288,7 +288,7 @@ export function ExpedienteClient() {
       <PageHeader title="Expediente de un PCI"
         description={`${pcis.data?.find((p) => p.id === pci)?.code ?? 'PCI'}${plazo ? ` / Plazo ${plazo} días` : ''} · carpetas PCI › plazo › ítem con fotos (1) Antes, (2) Durante y (3) Después`} />
       <PageBody className="space-y-4">
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <Card>
             <CardContent className="space-y-5 p-4 sm:p-5">
               <div>

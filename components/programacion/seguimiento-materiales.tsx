@@ -217,7 +217,7 @@ export function SeguimientoMateriales({ serviceId, crewId, crewNombre, desde, ha
       </Card>
 
       {s && (
-        <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-sm">Saldo de {s.nombre}</CardTitle></CardHeader>
             <CardContent className="space-y-3 text-[13px]">

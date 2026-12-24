@@ -160,7 +160,7 @@ export function AsignacionClient() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_420px]">
             <Card>
               <CardContent className="space-y-3 p-4 text-[13px] sm:p-5">
                 <Fila etiqueta="PCI" obligatorio>

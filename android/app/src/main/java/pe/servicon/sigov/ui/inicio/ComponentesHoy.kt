@@ -314,6 +314,7 @@ internal fun HoyTeToca(programadas: Int, hayProgramacion: Boolean, alAbrirProgra
 }
 
 /** Ejecutado contra pendiente en sus PCI (Elvis: «de 100 ítems, 55 con sus 3 fotos»). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MisPci(items: List<ItemPci>, pcis: Int, cargando: Boolean, alAbrirPci: () -> Unit) {
     if (cargando && items.isEmpty()) return
@@ -350,7 +351,8 @@ internal fun MisPci(items: List<ItemPci>, pcis: Int, cargando: Boolean, alAbrirP
                     )
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // FlowRow: a 360 dp y fuente grande las tres insignias no caben en una fila
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 pe.servicon.sigov.ui.componentes.Insignia("$pendientes pendientes")
                 if (observados > 0) pe.servicon.sigov.ui.componentes.Insignia("$observados observados", Estado.Observado, punto = true)
                 if (vencenHoy > 0) pe.servicon.sigov.ui.componentes.Insignia("$vencenHoy vencen hoy", Estado.Ambar, punto = true)

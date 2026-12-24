@@ -254,7 +254,7 @@ export function ResumenCaja({ cajas, onRevisar, verComprobante, irA }: { cajas: 
         <Button variant="outline" onClick={() => irA('rendiciones')}><CheckSquare className="size-4" />Revisar rendición</Button>
         <MenuExportar alElegir={(fmt) => exportar(fmt, 'Movimientos del período', filas, service, profile.full_name, `Del ${fmtDate(f.desde)} al ${fmtDate(f.hasta)}`)} />
       </div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card className="min-w-0">
           <CardHeader className="flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 space-y-0 pb-2"><CardTitle className="text-sm">Movimientos del período
             {porRevisar > 0 && <Badge variant="warning" className="ml-2">{porRevisar} gasto{porRevisar === 1 ? '' : 's'} sin aprobar</Badge>}</CardTitle>
@@ -437,7 +437,7 @@ export function MovimientosCaja({ cajas, onRevisar, verComprobante, nuevo, extra
         <Campo i={Activity} t="Estado"><Sel v={f.estado} set={(v) => setF({ ...f, estado: v })} ops={Object.entries(ESTADO).map(([k, [t]]) => [k, t])} /></Campo>
         {(f.caja || f.tipo || f.estado || f.q) && <button type="button" onClick={() => setF({ ...f, caja: '', tipo: '', estado: '', q: '' })} className="text-primary text-[13px] font-medium max-lg:min-h-11">Limpiar filtros</button>}
       </Plegable>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-3">
           <Card>
             <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm">Movimientos del período</CardTitle>
@@ -634,7 +634,7 @@ export function ConciliacionCaja({ cajas }: { cajas: any[] }) {
         <div className={cn('w-full rounded-md border border-current/20 px-3 py-2 sm:w-auto', Math.abs(diferencia) > 0.004 ? 'bg-danger-bg text-danger-ink' : 'bg-success-bg text-success-ink')}><p className="text-[12px]"><AlertTriangle className="mr-1 inline size-3.5" />Diferencia</p><p className="text-base font-semibold tabular-nums sm:text-base">{soles(diferencia)}</p></div>
         {c && <span className="text-muted-foreground text-[12px]">Según {c.codigo} ({fmtDateTime(c.cuando)}){Math.abs(diferencia - pendiente) > 0.004 ? ` · aclarado ${soles(Math.abs(diferencia) - Math.abs(pendiente))}` : ''}</span>}
       </CardContent></Card>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-3">
           <Card>
             <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm">Movimientos del período</CardTitle>

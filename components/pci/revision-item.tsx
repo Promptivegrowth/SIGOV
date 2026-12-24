@@ -214,7 +214,7 @@ export function RevisionItem({ pciId, itemId }: { pciId: string; itemId: string 
       </PageHeader>
       <PageBody>
         {/* Escritorio: fotos a la izquierda y decisión a la derecha. Celular: fotos → decisión → historial. */}
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-4 xl:col-start-1">
             <SegmentedControl
               ariaLabel="Secciones del ítem"
@@ -773,7 +773,7 @@ function TabObservaciones({ item, obs, fotos, rol, alCambiar }: { item: any; obs
   })) }])
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_300px]">
       <div className="space-y-3">
         {obs.length > 1 && (
           <div className="flex flex-wrap gap-1.5">
