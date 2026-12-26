@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ListAlt
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Report
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -122,7 +123,10 @@ fun PantallaInventario(
         avisos = avisos,
         acciones = {
             // Lo que no está en el inventario, en su propio apartado (Elvis, 14/10)
-            if (!estado.soloConsulta) TextButton(onClick = alVerObservaciones) { Text("Observaciones", fontSize = 13.sp) }
+            // 26/12: ícono con su nombre para el lector: el texto «Observaciones» dejaba el título en «Invent…»
+            if (!estado.soloConsulta) IconButton(onClick = alVerObservaciones) {
+                Icon(Icons.Outlined.Report, contentDescription = "Observaciones de campo", tint = Marca.Azul)
+            }
             IconButton(onClick = vm::refrescar) {
                 Icon(Icons.Outlined.Refresh, "Actualizar", tint = Marca.Azul)
             }

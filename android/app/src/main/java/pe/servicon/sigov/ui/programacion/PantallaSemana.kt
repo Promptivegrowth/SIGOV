@@ -131,13 +131,14 @@ fun PantallaSemana(
                 Column {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { vm.mover(-1) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Icon(Icons.Outlined.ChevronLeft, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Text("Semana anterior")
+                            Icon(Icons.Outlined.ChevronLeft, contentDescription = "Semana anterior", modifier = Modifier.size(20.dp))
+                            // Una línea siempre, también con la letra grande del celular (26/12)
+                            Text("Anterior", maxLines = 1, softWrap = false)
                         }
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = { vm.mover(1) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text("Semana siguiente")
-                            Icon(Icons.Outlined.ChevronRight, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Text("Siguiente", maxLines = 1, softWrap = false)
+                            Icon(Icons.Outlined.ChevronRight, contentDescription = "Semana siguiente", modifier = Modifier.size(20.dp))
                         }
                     }
                     if (!estado.cargando && estado.error == null) {

@@ -163,7 +163,21 @@ fun PantallaPortal(ruta: String, vm: PortalViewModel = hiltViewModel()) {
                                 // Una carga nueva limpia el aviso de un fallo anterior; si vuelve a fallar, onReceivedError lo repone
                                 falloCarga = false
                             }
-                            override fun onPageFinished(view: WebView, u: String?) { if (!falloCarga) abierta = true }
+                            override fun onPageFinished(view: WebView, u: String?) {
+                                if (falloCarga || abierta) return
+                                // La pantalla de carga nativa (idéntica a la web) se retira recién
+                                // cuando la web avisa que terminó de abrir y no le queda pantalla de
+                                // carga de ruta: una sola espera, continua (tope de 12 s).
+                                val inicio = System.currentTimeMillis()
+                                fun preguntar() {
+                                    view.evaluateJavascript("(function(){return !!window.__sigovListo && !document.querySelector('.sigov-pantalla-carga')})()") { r ->
+                                        if (falloCarga) return@evaluateJavascript
+                                        if (r == "true" || System.currentTimeMillis() - inicio > 12_000) abierta = true
+                                        else view.postDelayed({ preguntar() }, 150)
+                                    }
+                                }
+                                preguntar()
+                            }
                             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
                                 // Solo la página principal: un recurso suelto que falla no tapa la pantalla
                                 if (request.isForMainFrame) { falloCarga = true; abierta = false }
@@ -221,7 +235,14 @@ fun PantallaPortal(ruta: String, vm: PortalViewModel = hiltViewModel()) {
                 texto = "No se pudo abrir esta sección. Revisa la señal e inténtalo de nuevo.",
                 alReintentar = { falloCarga = false; web?.reload() ?: run { intento++ } },
             )
-            !abierta -> pe.servicon.sigov.ui.componentes.PantallaDeEspera("Abriendo la plataforma…")
+        }
+        // La espera se desvanece sobre la web ya abierta (como el arranque web), en vez de cortarse
+        androidx.compose.animation.AnimatedVisibility(
+            visible = !abierta && !falloCarga && !sinSesion,
+            enter = androidx.compose.animation.EnterTransition.None,
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(500)),
+        ) {
+            pe.servicon.sigov.ui.componentes.PantallaDeCargaSigov("Abriendo la plataforma")
         }
     }
     }

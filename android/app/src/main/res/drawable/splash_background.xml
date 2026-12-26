@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pantalla de arranque: fondo azul de la marca con el logo al centro -->
+<!-- Arranque (26/12): el mismo fondo navy en degradado de la pantalla de carga
+     (CargaSigov.kt y la web): la animación del isotipo nace sobre él sin corte. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/servicon_azul" />
-    <item android:gravity="center">
-        <bitmap android:src="@drawable/logo_servicon" android:gravity="center" />
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="290"
+                android:startColor="#013D7C"
+                android:centerColor="#013266"
+                android:endColor="#011D3D"
+                android:type="linear" />
+        </shape>
     </item>
 </layer-list>

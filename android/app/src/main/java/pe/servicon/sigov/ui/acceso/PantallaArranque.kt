@@ -76,35 +76,7 @@ fun PantallaArranque(
         }
     }
 
-    Surface(color = pe.servicon.sigov.ui.theme.PrimarioOscuro) {
-        Column(
-            Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            LogoEnMovimiento(tamano = 116.dp)
-
-            Spacer(Modifier.height(28.dp))
-            pe.servicon.sigov.ui.componentes.LogotipoSigov(sobreNavy = true, tamano = 32.sp)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Gestión operativa vial",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.82f),
-            )
-
-            Spacer(Modifier.height(36.dp))
-            LinearProgressIndicator(
-                Modifier.width(120.dp).height(3.dp),
-                color = Marca.Lima,
-                trackColor = Color.White.copy(alpha = 0.16f),
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Preparando tu jornada…",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.78f),
-            )
-        }
-    }
+    // 26/12: la misma pantalla de carga de la web (CargaSigov.kt); si la sesión
+    // existe, el portal la continúa sin corte hasta que la web termina de abrir.
+    pe.servicon.sigov.ui.componentes.PantallaDeCargaSigov("Abriendo SIGOV")
 }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: el sistema pinta su propio splash; mismo navy de la pantalla de carga -->
+    <style name="Theme.Sigov.Splash" parent="Theme.Sigov">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+        <item name="android:windowSplashScreenBackground">#013266</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_sin_icono</item>
+    </style>
+</resources>

@@ -2,9 +2,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- El tema real lo pinta Compose; esto es lo que se ve antes de que arranque -->
     <style name="Theme.Sigov" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">@color/servicon_azul</item>
+        <item name="android:statusBarColor">#013266</item>
         <item name="android:navigationBarColor">@color/blanco</item>
         <item name="android:windowLightStatusBar">false</item>
+        <!-- Lo que se ve entre el splash y el primer cuadro de Compose: el mismo navy -->
+        <item name="android:windowBackground">@drawable/splash_background</item>
     </style>
 
     <style name="Theme.Sigov.Splash" parent="Theme.Sigov">

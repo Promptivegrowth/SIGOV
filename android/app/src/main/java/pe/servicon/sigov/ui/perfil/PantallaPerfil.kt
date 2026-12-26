@@ -252,21 +252,21 @@ private fun Dato(icono: ImageVector, etiqueta: String, valor: String, color: Col
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         pe.servicon.sigov.ui.documentos.IconoEnCuadro(icono, color, 40.dp)
-        // La etiqueta ocupa lo suyo y el valor se lleva el resto: al
-        // revés, un valor largo partía la palabra de la etiqueta.
-        Text(
-            etiqueta,
-            style = MaterialTheme.typography.bodyMedium,
-            color = TintaSuave,
-            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        )
-        Text(
-            valor,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f),
-        )
+        // 26/12: etiqueta arriba y valor debajo, a todo el ancho. En fila, con
+        // la letra grande del celular el valor se partía letra por letra
+        // («sincr / oniz / ado»); apilado no se parte a ningún tamaño.
+        Column(Modifier.weight(1f)) {
+            Text(
+                etiqueta,
+                style = MaterialTheme.typography.bodySmall,
+                color = TintaSuave,
+            )
+            Text(
+                valor,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }
 

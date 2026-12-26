@@ -105,12 +105,15 @@ fun PantallaCharlas(
                         shape = pe.servicon.sigov.ui.theme.FormasSigov.medium,
                         border = androidx.compose.foundation.BorderStroke(1.dp, Borde),
                         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Marca.Azul),
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        // 26/12: alto mínimo y no fijo: con la letra grande la segunda parte se cortaba
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     ) {
                         Icon(Icons.Outlined.Draw, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Dictar charla", fontWeight = FontWeight.SemiBold)
-                        Text("  · firmas en el celular", style = MaterialTheme.typography.bodySmall, color = TintaSuave)
+                        Column {
+                            Text("Dictar charla", fontWeight = FontWeight.SemiBold)
+                            Text("Firmas en el celular", style = MaterialTheme.typography.bodySmall, color = TintaSuave)
+                        }
                     }
                 }
 

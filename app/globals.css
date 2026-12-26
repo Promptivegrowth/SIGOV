@@ -1424,3 +1424,20 @@ main td :is(button, a)[data-variant='ghost'][data-size^='icon']:is(:has(.text-de
   }
   .dark input:is([type='date'], [type='month'], [type='time'], [type='datetime-local'], [type='week'])::-webkit-calendar-picker-indicator { filter: invert(1); }
 }
+
+/* ═══ Responsive en celular y en la app (26/12, revisión del APK) ════════
+   Dos causas de fondo de los desbordes vistos en la app:
+   · Una grilla sin columnas explícitas (`grid` sin `grid-cols-*` en ese ancho)
+     crea una columna que mide lo que su contenido más largo —una ruta de
+     carpetas, un código—, y empuja la tarjeta fuera de la pantalla (Entregables
+     › vista previa del ZIP). Se le da una columna que sí se encoge.
+   · Las palabras sin espacios (rutas, correos, códigos largos) fijaban el ancho
+     mínimo de su caja. En celular pueden partirse donde haga falta.
+   En capa base: cualquier `grid-cols-*`, `whitespace-nowrap` o `truncate` de
+   la pantalla sigue mandando. */
+@layer base {
+  main .grid { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 1023.98px) {
+    main { overflow-wrap: anywhere; }
+  }
+}

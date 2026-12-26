@@ -19,6 +19,10 @@
  *    avisó `sigov:ready` Y no queda ninguna pantalla de carga de ruta montada.
  *    El ojo ve una sola espera, continua, de principio a fin.
  *
+ * En la app Android (agente «SIGOV-App») este arranque no se pinta: la app
+ * muestra la misma pantalla, nativa, hasta que `window.__sigovListo` es true y
+ * no queda pantalla de carga de ruta (pantalla-portal de la app).
+ *
  * Detalles: las piezas del isotipo Servicon llegan y encajan, la placa gira
  * por tercios dentro de un aro con los colores de la marca, tres puntos de
  * esos colores orbitan por detrás, suben partículas de luz, la regla de
@@ -110,6 +114,13 @@ html:has(> #sigov-boot) .sigov-pantalla-carga{opacity:0!important}
 `
 
 const SCRIPT = `(function(){
+  // La app Android pregunta por esto para retirar su pantalla de carga nativa
+  // (idéntica a esta) recién cuando el sistema terminó de abrir.
+  window.__sigovListo = false;
+  window.addEventListener('sigov:ready', function(){ window.__sigovListo = true }, { once: true });
+  // Dentro de la app la espera la muestra la app (la misma, nativa): aquí no se
+  // pinta otra encima, que es lo que hacía ver dos pantallas de carga.
+  if (/SIGOV-App/.test(navigator.userAgent)) return;
   if (document.getElementById('sigov-boot')) return;
   var etapas = ${JSON.stringify(['Abriendo SIGOV', ...ETAPAS_DE_CARGA])};
   var part = ${JSON.stringify(PARTICULAS)}.map(function(p){
