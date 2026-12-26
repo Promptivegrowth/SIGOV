@@ -118,3 +118,60 @@ Tokens nuevos (`app/globals.css`, claro / oscuro): `--tone-blue` #014B97 / #5B9B
 3. Lima de fondo en botones; verde de fondo salvo el botón `success` de confirmar.
 4. Etiquetas en mayúsculas con tracking.
 5. Motivos viales temáticos (señales, cinta de peligro, retícula, curvas de nivel): el cliente los rechazó como «caricatura».
+
+## Movimiento y marca (26/12)
+
+Observación del supervisor: «las barras, los gráficos y el tablero tienen que ser animados; que el sistema no se vea tan plano; el logo, el login y el preloader están muy genéricos». Donde esta sección choque con [Movimiento](#movimiento), [Vida y color](#vida-y-color-2212) o [Evitar](#evitar), manda esta.
+
+| Pieza | Qué cambia |
+|---|---|
+| Isotipo | (Reemplazado en la 2.ª ronda: ver abajo.) |
+| Preloader (`boot-screen.tsx`, `PantallaDeCarga`) | Fondo de marca (`.sigov-fondo-marca`: navy con luces difusas que derivan). La vía del isotipo se traza (1,1 s), aparece el punto, el eje corre; la palabra y la barra tricolor entran después. Mínimo visible del arranque: 1,15 s. |
+| Login | Panel de marca con la foto fundida (luminosidad) que se acerca despacio, la «S» gigante al 6 % trazándose, titular 40/46 con «bajo control.» en lima, cuatro capacidades (las del párrafo) y entrada escalonada. Tarjeta con sombra, radio 10 y filete tricolor. En el celular la tarjeta se monta sobre la cabecera. Mismos campos, ids y flujo. |
+| KPI | La cifra cuenta (`NumeroAnimado` / `CifraAnimada`, 900 ms, desacelera). Celdas en cascada (60 ms). El filete superior se estira a 48 px al pasar. Sparkline se traza. |
+| Barras | `.sigov-crece` (se llenan desde la izquierda) y `.sigov-revela` (barras apiladas, se descubren como un bloque). `ProgressBar` pasa a 6 px redondeada. |
+| Gráficos (`lib/graficos.ts`) | Una sola configuración `ANIMACION` (950 ms, ease-out; la segunda serie entra 200 ms después). Áreas con velo degradado, barras con degradado vertical y radio 5, grilla punteada, leyenda circular, cursor tenue. Donas propias: barrido desde las 12 (`.sigov-barrido`). El anillo se cierra desde cero. |
+| Profundidad | `--card-shadow` en paneles y franjas; los paneles-link suben 2 px con sombra mayor. Barra lateral con caída leve. Skeleton con brillo. |
+| Pantallas | Cada cambio de ruta entra subiendo 8 px (`.sigov-pagina`, sin remontar la página). |
+
+Todo se apaga con «reducir movimiento». Los degradados quedan acotados a superficies de marca (isotipo, preloader, login, velo de gráficos); la UI de trabajo sigue sobria.
+
+## Segunda ronda del supervisor (26/12)
+
+«El logo hay que corregirlo: usa el de Servicon, pero animado. El preloading, dale más vida: la barra es muy genérica. Igual al cerrar sesión y al entrar. Modales y botones más modernos, con su brandeado.»
+
+| Pieza | Qué cambia |
+|---|---|
+| Isotipo (`components/shared/logo-animado.tsx`) | Vuelve la marca oficial de Servicon en su placa blanca. Las tres piezas (`/marca/piezas`, mismo marco 531 × 472) se animan por separado: `entrada` (llegan girando desde su lado y encajan con un leve rebote; al pasar el mouse, un tercio de vuelta), `ciclo` (después gira por tercios y las piezas se separan y vuelven) y `anillo` (aro azul-verde-lima-naranja girando alrededor, con halo). Barra lateral, topbar, login, sin conexión: `entrada`. Preloader, bienvenida y despedida: `ciclo` + `anillo`. La «S» de SIGOV se retiró. |
+| Indicador de espera (`ruta-de-hitos.tsx`) | Reemplaza la barra: una regla de progresivas (marca cada 10 px, mayor cada 50 px) con un cometa de los colores de la marca. Con `pasos`, hitos que se encienden con un check (la bienvenida: Sesión → Contrato → Tu espacio); sin pasos, el cometa va y viene. |
+| Bienvenida y despedida | Fondo de marca, logo en ciclo, cada línea entra en cascada (desenfocada → nítida), rol en una píldora de vidrio, ruta de hitos. Despedida con un check que se dibuja. Confirmación de salida: radio 16, filete tricolor, ícono, iniciales, entrada con resorte y velo con desenfoque. |
+| Botones | Sólidos (`.sigov-btn-solido`): velo de luz superior, sombra del color del botón, suben 1 px con un brillo diagonal que los cruza y se hunden al presionar. Outline y ghost se tiñen de azul al pasar. Radio 8. La base del botón no lleva `overflow-hidden` (recortaría contadores). |
+| Modales y menús | Velo navy con desenfoque, radio 16, sombra profunda, entrada escala + subida con leve rebote, filete tricolor arriba, cierre que gira. Select, menú y popover: radio 12, entrada desde su lado, opción enfocada en azul tenue. |
+| Campos | Radio 8; al enfocar, borde primario y halo de 4 px. |
+| Barras de avance | Riel hundido de 8 px, degradado del tono, brillo que la recorre cada 3,2 s y punta encendida. KPI con el mismo tratamiento en su tono. |
+| Navegación | Pestañas con subrayado degradado que crece desde el centro (todas las implementaciones, `.sigov-pestana`). Selector segmentado con píldora que se desliza. Ítem activo de la barra lateral con barra lima que crece y fondo que se enciende. |
+| Detalles | Puntos de «Requiere tu acción» que laten; filas que muestran un filete al pasar; la campana se mece si hay avisos sin leer. |
+
+## Jerarquía de marca (26/12, 4.ª ronda)
+
+«Un brandeado para distinguir todo el contenido, darle jerarquía.»
+
+| Pieza | Qué cambia |
+|---|---|
+| Cabecera de página | Placa del apartado a la izquierda del título: el ícono del menú (o `icon`) en blanco sobre el degradado azul de la marca, 52 px, radio 16, con un brillo que la cruza al abrir. Caption con filete lima delante. Luz azul que cae desde la derecha del velo. |
+| Franja de KPI (todas) | Filete superior a todo el ancho en el tono de la celda (del pleno a casi transparente; engrosa al pasar), tinte radial muy leve del tono desde la esquina, etiqueta 13/600, cifra 32/36 700. Si hay ícono, va en una burbuja de 40 px radio 12 del tono (`.sigov-kpi-burbuja`). |
+| Tonos por significado | Gestión y SSOMA: azul = total, verde = correctos, ámbar = advertencias, rojo = fallidos (tono `alerta`: acento rojo sin pintar la cifra cuando es 0; `danger` la pinta solo si hay). |
+| Píldoras de filtro (`.sigov-chip`) | Redondas, ícono en su tono y contador en cápsula; la activa en azul sólido con velo de luz y sombra de color. |
+| Bitácora | Tabla a todo el ancho sin evento elegido; con detalle abierto, «Acciones» fija a la derecha y Módulo/Resultado ocultos por debajo de 2xl. |
+
+## Tablas, pestañas y acciones (26/12, 5.ª ronda)
+
+| Pieza | Qué cambia |
+|---|---|
+| Todas las tablas (`@layer base`) | Filete de marca bajo la cabecera, cebra muy leve y, al pasar, tinte azul con filete izquierdo de 3 px. En capa base: lo que la pantalla fije (grilla COVINCA) manda. |
+| `.sigov-tabla` | Además: cabecera con el velo de la marca y títulos en navy; filas que entran en cascada. |
+| Celdas (`components/shared/celdas.tsx`) | `Persona` (avatar de iniciales en un color estable por nombre), `CodigoChip` (código en cápsula mono con su color). El color sale del texto, no de la posición. |
+| Cuadrillas | Cada cuadrilla con su ícono en su color, personas con avatar, sectores como chips, integrantes en cápsula, vehículos y equipos con ícono, código y estado. |
+| Pestañas en píldoras (`TabsList variant="pildoras"`) | Para muchas secciones (Configuración): cada una es un botón con borde e ícono azul; la activa, rellena en azul. |
+| Botones de ícono en filas | `Button` expone `data-variant`/`data-size`; en una celda, los ghost de ícono llevan borde, fondo y sombra en reposo; al pasar se tiñen de azul (rojo si son destructivos). |
+| Paneles de detalle (Bitácora, Sincronización, Caja, Recursos) | El panel solo ocupa columna con un elemento elegido; «Acciones» fija a la derecha. |

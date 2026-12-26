@@ -7,11 +7,13 @@ import Image from 'next/image'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   Eye, EyeOff, ChevronRight, ArrowLeft, User, Lock, Loader2,
+  CalendarRange, WifiOff, MapPin, ClipboardCheck,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
-import { ServiconLogo, ServiconMark } from '@/components/shared/logo'
+import { ServiconLogo } from '@/components/shared/logo'
+import { LogoSigov, MarcaServicon } from '@/components/shared/logo-animado'
 import { mostrarBienvenida, ICONO_ROL } from '@/components/shared/bienvenida'
 import { DEMO_USERS, DEMO_PASSWORD, ROLES, APP, type Role } from '@/lib/constants'
 import { cn } from '@/lib/utils'
@@ -24,7 +26,13 @@ const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === 'true'
 /**
  * El acceso al sistema.
  *
- * Dirección sobria (22/12, docs/DESIGN.md): a la izquierda la foto de la vía,
+ * Rediseño 26/12 (observación del supervisor: «el login está muy genérico»):
+ * a la izquierda, el fondo de marca con la foto de la vía fundida, la «S» del
+ * isotipo trazándose a gran escala y las piezas entrando en cascada; a la
+ * derecha, la tarjeta con sombra y el filete de los colores de Servicon. En
+ * el celular la vía es una cabecera y la tarjeta se monta encima.
+ *
+ * Antes (22/12, docs/DESIGN.md): a la izquierda la foto de la vía,
  * quieta y bajo un velo navy plano, con la marca y una frase; a la derecha,
  * sobre el fondo de la página, una tarjeta plana (radio 6, filete de 1 px)
  * con el formulario y el botón primario sólido. Sin vidrio, grano, acercamiento
@@ -89,61 +97,72 @@ export function LoginClient() {
 
 
   return (
-    <div className="bg-background text-foreground relative min-h-[calc(var(--vh)_*_100)] lg:grid lg:h-[calc(var(--vh)_*_100)] lg:grid-cols-[1.12fr_1fr]">
-      {/* ═══ Escritorio: la foto de la vía, quieta, bajo el velo navy ═══ */}
-      <section className="sigov-sidebar relative hidden overflow-hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-14">
+    <div className="bg-background text-foreground relative flex min-h-[calc(var(--vh)_*_100)] flex-col lg:grid lg:h-[calc(var(--vh)_*_100)] lg:grid-cols-[1.12fr_1fr]">
+      {/* ═══ Escritorio: la vía bajo el fondo de marca, con movimiento ═══ */}
+      <section className="sigov-fondo-marca relative hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-14">
         <FotoVia />
+        <TrazoDeMarca />
 
-        <div className="relative flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-sm bg-white">
-            <ServiconMark size={28} />
-          </span>
-          <div className="leading-none">
-            <span className="font-marca block text-2xl font-bold text-white">
-              SIGO<span className="text-brand-lima">V</span>
-            </span>
-            <span className="mt-1 block text-[13px] text-white/75">{APP.tagline}</span>
-          </div>
-        </div>
+        <motion.div {...entrada(0)} className="relative">
+          <LogoSigov size={46} claro bajada={APP.tagline} />
+        </motion.div>
 
-        <div className="relative max-w-[520px]">
-          <p className="text-[13px] font-medium text-white/80">{APP.fullName}</p>
-          <h1 className="mt-3 text-[28px] leading-8 font-semibold tracking-[-0.01em] text-white">
-            La vía, bajo control.
-          </h1>
-          <p className="mt-4 max-w-[440px] text-base leading-6 text-white/80">
+        <div className="relative max-w-[540px]">
+          <motion.p {...entrada(0.08)} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[13px] font-medium text-white/85 backdrop-blur-sm">
+            <span aria-hidden className="bg-brand-lima size-1.5 rounded-full shadow-[0_0_0_3px_rgb(107_180_59/.25)]" />
+            {APP.fullName}
+          </motion.p>
+          <motion.h1 {...entrada(0.16)} className="mt-5 text-[40px] leading-[46px] font-semibold tracking-[-0.02em] text-white xl:text-[44px] xl:leading-[50px]">
+            La vía, <span className="text-brand-lima">bajo control.</span>
+          </motion.h1>
+          <motion.p {...entrada(0.24)} className="mt-4 max-w-[460px] text-base leading-6 text-white/80">
             Programación, ejecución en campo sin señal, evidencia georreferenciada y PCIs de
             OSITRAN en una sola plataforma.
-          </p>
+          </motion.p>
+
+          {/* Lo mismo que dice el párrafo, en cuatro piezas que se leen de un vistazo */}
+          <ul className="mt-8 grid max-w-[500px] grid-cols-2 gap-3">
+            {CAPACIDADES.map((c, i) => (
+              <motion.li
+                key={c.texto}
+                {...entrada(0.32 + i * 0.07)}
+                className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2.5 backdrop-blur-sm transition-colors hover:bg-white/[0.09]"
+              >
+                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-white/10">
+                  <c.icono aria-hidden className="text-brand-lima size-4" />
+                </span>
+                <span className="text-[13px] leading-4 font-medium text-white/90">{c.texto}</span>
+              </motion.li>
+            ))}
+          </ul>
         </div>
 
-        <div className="relative flex items-center gap-5">
+        <motion.div {...entrada(0.6)} className="relative flex items-center gap-5">
           <ServiconLogo width={140} claro />
           <span className="h-6 w-px bg-white/20" />
           <span className="text-xs text-white/75">Desarrollado por {APP.builtBy}</span>
-        </div>
+        </motion.div>
       </section>
 
-      {/* ═══ Celular: la foto como cabecera corta ════════════════════════ */}
-      <header className="sigov-sidebar relative flex h-40 items-end overflow-hidden px-4 pb-4 text-white lg:hidden">
+      {/* ═══ Celular: la vía como cabecera, la tarjeta se monta encima ══ */}
+      <header className="sigov-fondo-marca relative flex h-52 shrink-0 items-start px-4 pt-8 text-white lg:hidden">
         <FotoVia compacta />
-        <div className="relative flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-sm bg-white">
-            <ServiconMark size={24} />
-          </span>
-          <div className="leading-none">
-            <span className="font-marca block text-xl font-bold text-white">
-              SIGO<span className="text-brand-lima">V</span>
-            </span>
-            <span className="mt-1 block text-xs text-white/80">{APP.tagline}</span>
-          </div>
-        </div>
+        <motion.div {...entrada(0)} className="relative">
+          <LogoSigov size={42} claro bajada={APP.tagline} />
+        </motion.div>
       </header>
 
       {/* ═══ El formulario ═══════════════════════════════════════════════ */}
-      <main className="relative flex flex-col items-center px-4 py-6 lg:justify-center lg:px-10 lg:py-12">
-        <div className="bg-card border-border relative w-full max-w-[420px] overflow-hidden rounded-md border p-6 sm:p-8">
-          <h2 className="text-heading text-xl leading-7 font-semibold">Ingresar al sistema</h2>
+      <main className="sigov-fondo-login relative flex flex-1 flex-col items-center px-4 pb-6 lg:justify-center lg:px-10 lg:py-12">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.1, ease: [0.2, 0.7, 0.2, 1] }}
+          className="bg-card border-border relative -mt-12 w-full max-w-[420px] overflow-hidden rounded-xl border p-6 shadow-[0_1px_2px_rgb(15_27_45/.05),0_24px_48px_-16px_rgb(1_50_102/.28)] sm:p-8 lg:mt-0"
+        >
+          {/* Filete superior con los colores de la marca */}
+          <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,#014B97,#0B8637_55%,#6BB43B)]" />
+          <h2 className="text-heading text-2xl leading-8 font-semibold tracking-[-0.01em]">Ingresar al sistema</h2>
           <p className="text-muted-foreground mt-1 text-[13px]">Con tu cuenta de {APP.org}.</p>
 
           <form
@@ -309,7 +328,7 @@ export function LoginClient() {
               </AnimatePresence>
             </>
           )}
-        </div>
+        </motion.div>
 
         {/* Pie en el celular: la marca de la empresa */}
         <div className="mt-6 flex flex-col items-center gap-2 lg:hidden">
@@ -322,23 +341,58 @@ export function LoginClient() {
   )
 }
 
+/** Entrada escalonada de las piezas del panel de marca */
+function entrada(retraso: number) {
+  return {
+    initial: { opacity: 0, y: 12 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.55, delay: retraso, ease: [0.2, 0.7, 0.2, 1] as const },
+  }
+}
+
+/** Las cuatro capacidades que nombra el párrafo del panel, sin agregar ninguna */
+const CAPACIDADES = [
+  { icono: CalendarRange, texto: 'Programación de cuadrillas' },
+  { icono: WifiOff, texto: 'Campo sin señal' },
+  { icono: MapPin, texto: 'Evidencia georreferenciada' },
+  { icono: ClipboardCheck, texto: 'PCIs de OSITRAN' },
+]
+
 /**
- * La foto: una carretera andina real bajo un velo navy plano (sin degradado,
- * sin acercamiento ni grano). Para el corredor del contrato conviene
- * cambiarla por una foto propia: basta con reemplazar /public/marca/via-login.webp.
+ * La foto: una carretera andina real. Rediseño 26/12: se funde con el fondo
+ * de marca (luminosidad, no un velo plano) y se acerca muy despacio, para
+ * que el panel respire. Para el corredor del contrato conviene cambiarla por
+ * una foto propia: basta con reemplazar /public/marca/via-login.webp.
  */
 function FotoVia({ compacta = false }: { compacta?: boolean }) {
   return (
-    <div aria-hidden className="bg-brand-deep pointer-events-none absolute inset-0 overflow-hidden">
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       <Image
         src="/marca/via-login.webp"
         alt=""
         fill
         priority
         sizes={compacta ? '100vw' : '56vw'}
-        className={cn('object-cover', compacta ? 'object-[50%_88%]' : 'object-[40%_82%]')}
+        className={cn(
+          'sigov-foto-login object-cover opacity-45 mix-blend-luminosity',
+          compacta ? 'object-[50%_88%]' : 'object-[40%_82%]'
+        )}
       />
-      <div className={cn('bg-brand-deep absolute inset-0', compacta ? 'opacity-80' : 'opacity-75')} />
+      {/* Caída hacia abajo: el texto del pie siempre sobre fondo oscuro */}
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(1_29_61/.15)_0%,rgb(1_29_61/.0)_40%,rgb(1_29_61/.75)_100%)]" />
+    </div>
+  )
+}
+
+/**
+ * La marca a gran escala, casi transparente, detrás del panel: las tres
+ * piezas del isotipo Servicon girando muy despacio. Da profundidad sin
+ * competir con el texto.
+ */
+function TrazoDeMarca() {
+  return (
+    <div aria-hidden className="sigov-marca-fondo pointer-events-none absolute -right-[14%] -bottom-[16%] opacity-[0.07]">
+      <MarcaServicon size={620} placa={false} titulo="" />
     </div>
   )
 }

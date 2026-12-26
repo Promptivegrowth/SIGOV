@@ -138,7 +138,7 @@ export function KpiSsoma({ icono, valor, texto, tono, cargando }: {
       label={texto}
       icon={icono}
       value={cargando || n == null || Number.isNaN(n) ? '—' : n}
-      tone={tono === 'rojo' ? (!cargando && (n ?? 0) > 0 ? 'danger' : 'default') : tono === 'verde' ? 'success' : tono === 'ambar' && !cargando && (n ?? 0) > 0 ? 'warning' : 'default'}
+      tone={tono === 'rojo' ? (!cargando && (n ?? 0) > 0 ? 'danger' : 'alerta') : tono === 'verde' ? 'success' : tono === 'ambar' ? 'warning' : 'primary'}
     />
   )
 }

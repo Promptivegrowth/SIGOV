@@ -10,6 +10,7 @@ import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { cn, fmtDate, fmtDateTime, fmtNumber } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
@@ -72,6 +73,8 @@ function Actividades({ d, ir }: { d: any; ir: (t: Tab) => void }) {
   const [v, setV] = React.useState<any>(null)
   const hist = useQuery({ queryKey: ['act-hist', sel?.id], enabled: !!sel, queryFn: async () => ((await sb.rpc('registro_historial' as any, { p_tabla: 'activities_catalog', p_id: sel.id } as any)).data ?? []) as any[] })
   const unidad = (id: string) => d.units.find((u: any) => u.id === id)?.symbol ?? '—'
+  // Lista del buscador: códigos y nombres del catálogo
+  const sugerencias = React.useMemo(() => sugerir((d.acts as any[]).map((a) => a.code), (d.acts as any[]).map((a) => a.name)), [d.acts])
   const filas = d.acts.filter((a: any) => (!f.estado || (f.estado === 'activo') === !!a.is_active) && (!f.unidad || a.unit_id === f.unidad)
     && (!f.q || `${a.code} ${a.name}`.toLowerCase().includes(f.q.toLowerCase())))
   // En el celular el panel va arriba de la lista: al abrir se lleva a la vista
@@ -112,7 +115,7 @@ function Actividades({ d, ir }: { d: any; ir: (t: Tab) => void }) {
           </div>
           <div className="flex flex-wrap items-end gap-3">
             <div className="relative min-w-56 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-              <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar código o actividad" className="pl-8" /></div>
+              <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar código o actividad" className="pl-8" sugerencias={sugerencias} /></div>
             <Elegir etiqueta="Estado:" valor={f.estado} cambiar={(x) => setF({ ...f, estado: x })} todos="Todos" opciones={[['activo', 'Activo'], ['inactivo', 'Inactivo']]} />
             <Elegir etiqueta="Unidad:" valor={f.unidad} cambiar={(x) => setF({ ...f, unidad: x })} todos="Todas" opciones={d.units.map((u: any) => [u.id, u.symbol])} />
           </div>
@@ -243,6 +246,11 @@ function Rendimientos({ d }: { d: any }) {
   }
   const act = (id: string) => d.acts.find((a: any) => a.id === id)
   // Lo configurado y, para cada actividad sin rendimiento general, una fila «Por configurar»
+  // Lista del buscador: nombres y códigos de las actividades activas
+  const sugerencias = React.useMemo(() => {
+    const activas = (d.acts as any[]).filter((a) => a.is_active)
+    return sugerir(activas.map((a) => a.name), activas.map((a) => a.code))
+  }, [d.acts])
   const filas = [...(r.data ?? []), ...d.acts.filter((a: any) => a.is_active && !(r.data ?? []).some((x) => x.activity_id === a.id && !x.crew_id))
     .map((a: any) => ({ id: '', activity_id: a.id, crew_id: null, metodo: a.metodo ?? 'Manual', unit_id: a.unit_id, cantidad: null }))]
     .filter((x) => (!f.metodo || x.metodo === f.metodo) && (!f.crew || (f.crew === 'todas' ? !x.crew_id : x.crew_id === f.crew))
@@ -272,7 +280,7 @@ function Rendimientos({ d }: { d: any }) {
       <Card className="min-w-0"><CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="relative min-w-56 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-            <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar por actividad o código..." className="pl-8" /></div>
+            <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar por actividad o código..." className="pl-8" sugerencias={sugerencias} /></div>
           <Elegir etiqueta="Método:" valor={f.metodo} cambiar={(x) => setF({ ...f, metodo: x })} todos="Todos" opciones={METODOS.map((m) => [m, m])} />
           <Elegir etiqueta="Cuadrilla:" valor={f.crew} cambiar={(x) => setF({ ...f, crew: x })} todos="Todas" opciones={[['todas', 'General (todas)'], ...d.crews.map((c: any) => [c.id, c.name] as [string, string])]} />
           <Button onClick={() => {

@@ -43,11 +43,11 @@ export function Etiqueta({ tono, className, children, title }: { tono: Tono; cla
  * Celda de cifra para un `StatStrip`: etiqueta 13/500 → valor 28 → meta 12.
  * Sin ícono ni burbuja; el filete superior lo pone la franja (tono por
  * posición). El valor solo se colorea si es un incumplimiento (tono «rojo»),
- * con un punto de 8 px junto a la etiqueta y el filete en rojo. El ícono se
- * acepta por compatibilidad pero no se pinta.
+ * con un punto de 8 px junto a la etiqueta y el filete en rojo. Si llega un
+ * ícono, va en una burbuja del tono de la celda (26/12).
  */
 export function Kpi({
-  etiqueta, tono, valor, de, pie, barra, href, onClick, className,
+  etiqueta, icono: Icono, tono, valor, de, pie, barra, href, onClick, className,
 }: {
   etiqueta: string
   icono?: LucideIcon
@@ -62,23 +62,27 @@ export function Kpi({
 }) {
   const alerta = tono === 'rojo'
   const clase = cn(
-    'bg-card flex h-full min-w-0 flex-col px-4 py-4 text-left lg:px-5',
+    'bg-card group flex h-full min-w-0 flex-col px-4 py-4 text-left lg:px-5 lg:py-5',
     (href || onClick) && 'hover:bg-surface-subtle cursor-pointer transition-colors duration-150 focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-inset',
     className,
   )
   const contenido = (
     <>
-      <span className="flex items-center gap-2">
-        {alerta && <span aria-hidden className="bg-destructive size-2 shrink-0 rounded-full" />}
-        <span className="text-text-secondary min-w-0 text-[13px] leading-4 font-medium">{etiqueta}</span>
+      {/* 26/12: etiqueta arriba y, si hay ícono, su burbuja en el tono de la celda */}
+      <span className="flex items-start gap-3">
+        <span className="flex min-w-0 flex-1 items-center gap-2 pt-0.5">
+          {alerta && <span aria-hidden className="sigov-punto-vivo bg-destructive size-2 shrink-0 rounded-full" />}
+          <span className="text-text-secondary min-w-0 text-[13px] leading-4 font-semibold">{etiqueta}</span>
+        </span>
+        {Icono && <span aria-hidden className="sigov-kpi-burbuja"><Icono className="size-[18px] stroke-[1.9]" /></span>}
       </span>
-      <span className="mt-2 flex items-baseline gap-1">
-        <span className={cn('text-xl leading-7 font-semibold tracking-[-0.01em] tabular-nums sm:text-[28px] sm:leading-8', alerta ? 'text-destructive' : 'text-foreground')}>{valor}</span>
+      <span className={cn('flex items-baseline gap-1', Icono ? 'mt-1 lg:-mt-2' : 'mt-2')}>
+        <span className={cn('text-2xl leading-8 font-bold tracking-[-0.02em] tabular-nums sm:text-[32px] sm:leading-9', alerta ? 'text-destructive' : 'text-foreground')}>{valor}</span>
         {de && <span className="text-text-secondary text-sm tabular-nums">/ {de}</span>}
       </span>
       {barra != null && (
-        <span className="bg-muted mt-2 block h-1 overflow-hidden rounded-[2px]">
-          <span className="block h-full bg-(--kpi,var(--tone-green))" style={{ width: `${Math.min(Math.max(barra, 0), 100)}%` }} />
+        <span className="sigov-riel mt-2.5 block h-1.5 overflow-hidden rounded-full">
+          <span className="sigov-crece sigov-barra-viva sigov-barra-kpi block h-full rounded-full [--kpi:var(--tone-green)]" style={{ width: `${Math.min(Math.max(barra, 0), 100)}%` }} />
         </span>
       )}
       {pie && <span className="text-muted-foreground mt-1 text-xs leading-4">{pie}</span>}
@@ -194,8 +198,8 @@ export function Plegable({
 /** Barra fina de avance (verde sobre gris), radio 2. */
 export function BarraAvance({ valor, className, tono = 'verde' }: { valor: number; className?: string; tono?: Tono }) {
   return (
-    <span className={cn('bg-muted block h-1.5 overflow-hidden rounded-[2px]', className)} role="img" aria-label={`${Math.round(valor)} %`}>
-      <span className={cn('block h-full', TONO[tono].barra)} style={{ width: `${Math.min(Math.max(valor, 0), 100)}%` }} />
+    <span className={cn('sigov-riel block h-2 overflow-hidden rounded-full', className)} role="img" aria-label={`${Math.round(valor)} %`}>
+      <span className={cn('sigov-crece sigov-barra-viva block h-full rounded-full', TONO[tono].barra)} style={{ width: `${Math.min(Math.max(valor, 0), 100)}%` }} />
     </span>
   )
 }

@@ -17,6 +17,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { SkeletonStatStrip, SkeletonChart } from '@/components/ui/skeleton'
@@ -190,6 +191,22 @@ export function InicioUnico({
       return (data ?? []) as any[]
     },
   })
+
+  // ── Listas de los buscadores ──────────────────────────────────────────
+  // PCI: la búsqueda va al servidor y la lista de PCI llega ya acotada, así que
+  // se acumulan los códigos vistos para que la lista no se encoja al escribir.
+  const vistosPci = React.useRef<string[]>([])
+  const sugerenciasPci = React.useMemo(() => {
+    vistosPci.current = sugerir(vistosPci.current, ((pci.data?.pcis ?? []) as any[]).map((p) => p.code))
+    return vistosPci.current
+  }, [pci.data])
+  // MR: actividades y códigos del período, y cuadrillas, sectores y progresivas del detalle
+  const sugerenciasMr = React.useMemo(() => {
+    const d = mr.data as any
+    const acts = (d?.por_actividad ?? []) as any[]
+    const det = (d?.detalle ?? []) as any[]
+    return sugerir(acts.map((x) => x.actividad), acts.map((x) => x.codigo), det.map((x) => x.cuadrilla), det.map((x) => x.sector), det.map((x) => x.prog_inicio != null ? fmtProgresiva(x.prog_inicio) : null))
+  }, [mr.data])
 
   // ── Exportar la misma consulta ────────────────────────────────────────
   const nombreCuadrilla = (cuadrillas.data ?? []).find((c: any) => c.id === f.crew)?.name
@@ -382,9 +399,9 @@ export function InicioUnico({
                   aria-selected={vista === v}
                   onClick={() => irAVista(v)}
                   className={cn(
-                    'relative min-h-11 px-1 text-sm transition-colors',
+                    'sigov-pestana relative min-h-11 px-1 text-sm transition-colors',
                     vista === v
-                      ? 'text-primary font-semibold after:bg-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5'
+                      ? 'text-primary font-semibold'
                       : 'text-text-secondary font-medium hover:text-foreground',
                   )}
                 >
@@ -413,12 +430,12 @@ export function InicioUnico({
               {f.tab === 'pci' ? (
                 <div className="relative min-w-60 flex-1">
                   <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-                  <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar PCI, ítem o actividad" className="pl-8" />
+                  <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar PCI, ítem o actividad" className="pl-8" sugerencias={sugerenciasPci} />
                 </div>
               ) : (
                 <div className="relative min-w-60 flex-1">
                   <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-                  <Input value={buscarMr} onChange={(e) => setBuscarMr(e.target.value)} placeholder="Buscar actividad o progresiva" className="pl-8" />
+                  <Input value={buscarMr} onChange={(e) => setBuscarMr(e.target.value)} placeholder="Buscar actividad o progresiva" className="pl-8" sugerencias={sugerenciasMr} />
                 </div>
               )}
             </div>
@@ -527,7 +544,7 @@ function Apiladas({ filas }: { filas: { etiqueta: string; a: number; b: number; 
       {filas.map((x) => (
         <div key={x.etiqueta} className="flex items-center gap-3">
           <span className="w-16 shrink-0 text-xs font-medium">{x.etiqueta}</span>
-          <div className="bg-muted flex h-5 flex-1 overflow-hidden rounded-sm">
+          <div className="sigov-revela bg-muted flex h-5 flex-1 overflow-hidden rounded-sm">
             {x.a > 0 && (
               <div className="flex items-center justify-center text-xs font-semibold text-white" style={{ width: `${(100 * x.a) / Math.max(x.total, 1)}%`, background: VERDE }}>
                 {x.a}
@@ -555,7 +572,7 @@ function Dona({ a, b, centro, etiquetaA, etiquetaB }: { a: number; b: number; ce
   return (
     <div className="flex flex-wrap items-center justify-center gap-5">
       <div className="relative size-32">
-        <svg viewBox="0 0 120 120" className="size-32 -rotate-90">
+        <svg viewBox="0 0 120 120" className="sigov-barrido-rot size-32 -rotate-90">
           <circle cx="60" cy="60" r={r} fill="none" stroke={total > 0 ? NARANJA : 'var(--secondary)'} strokeWidth="14" />
           {largoA > 0 && <circle cx="60" cy="60" r={r} fill="none" stroke={VERDE} strokeWidth="14" strokeDasharray={`${largoA} ${c}`} />}
         </svg>

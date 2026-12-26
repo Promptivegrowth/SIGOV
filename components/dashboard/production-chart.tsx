@@ -1,8 +1,9 @@
 'use client'
 
 import * as React from 'react'
+import { ANIMACION, ANIMACION_SEGUNDA } from '@/lib/graficos'
 import {
-  ComposedChart, CartesianGrid, Line, ResponsiveContainer,
+  Area, ComposedChart, CartesianGrid, Line, ResponsiveContainer,
   Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { Table2, ChartArea, Info } from 'lucide-react'
@@ -107,19 +108,25 @@ export function ProductionChart({ data, desde, hasta }: { data: FilaAvanceUnidad
               <div className="h-[220px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={serie} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
-                    <CartesianGrid stroke="var(--border)" vertical={false} />
+                    <defs>
+                      <linearGradient id="sigov-validado" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.28} />
+                        <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid stroke="var(--border)" strokeDasharray="3 4" vertical={false} />
                     <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
                       interval="preserveStartEnd" minTickGap={22} />
                     <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} width={56}
                       tickFormatter={(v) => new Intl.NumberFormat('es-PE', { notation: 'compact' }).format(v)} />
                     <Tooltip cursor={{ stroke: 'var(--muted-foreground)', strokeWidth: 1, strokeDasharray: '3 3' }}
                       content={<ChartTooltip unidad={unidad} />} />
-                    {/* Serie principal en el primario; el resto en neutros, sin rellenos */}
-                    <Line isAnimationActive={false} type="monotone" dataKey="validado" name="Validado" stroke="var(--primary)" strokeWidth={2}
-                      dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />
-                    <Line isAnimationActive={false} type="monotone" dataKey="registrado" name="Registrado (todos los estados)" stroke="var(--tone-lima)" strokeWidth={1.5}
+                    {/* Serie principal en el primario con un velo que cae (26/12); el resto en línea */}
+                    <Area {...ANIMACION} type="monotone" dataKey="validado" name="Validado" stroke="var(--primary)" strokeWidth={2.25}
+                      fill="url(#sigov-validado)" dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--card)' }} />
+                    <Line {...ANIMACION_SEGUNDA} type="monotone" dataKey="registrado" name="Registrado (todos los estados)" stroke="var(--tone-lima)" strokeWidth={1.5}
                       dot={false} activeDot={{ r: 3 }} />
-                    <Line isAnimationActive={false} type="monotone" dataKey="meta" name="Meta programada" stroke="var(--text-secondary)" strokeWidth={1.5}
+                    <Line {...ANIMACION_SEGUNDA} type="monotone" dataKey="meta" name="Meta programada" stroke="var(--text-secondary)" strokeWidth={1.5}
                       strokeDasharray="5 4" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />
                   </ComposedChart>
                 </ResponsiveContainer>

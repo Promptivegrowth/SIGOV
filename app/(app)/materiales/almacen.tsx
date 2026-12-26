@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input, Textarea, Field } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
@@ -48,6 +49,9 @@ export function AlmacenTab({ serviceId, can }: {
   const [registrar, setRegistrar] = React.useState<{ tipo: TipoMovimiento; insumo?: any } | null>(null)
   const [kardexDe, setKardexDe] = React.useState<any>(null)
 
+  // Sugerencias del buscador: nombres y códigos de los insumos activos
+  const sugerenciasInsumos = React.useMemo(() => sugerir((insumos.data ?? []).filter((s: any) => s.is_active).flatMap((s: any) => [s.name, s.code])), [insumos.data])
+
   const visibles = React.useMemo(() => {
     const t = paraBuscar(q)
     return (insumos.data ?? [])
@@ -72,7 +76,7 @@ export function AlmacenTab({ serviceId, can }: {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-72">
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar insumo por nombre o código" className="pl-9" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar insumo por nombre o código" sugerencias={sugerenciasInsumos} className="pl-9" />
         </div>
         <Selector value={categoria} onChange={setCategoria} className="w-full sm:w-56">
           <option value="">Todas las categorías</option>

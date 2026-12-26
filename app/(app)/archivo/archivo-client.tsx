@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input, Textarea, Field } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { ImageViewer } from '@/components/shared/image-viewer'
@@ -96,6 +97,13 @@ export function ArchivoClient() {
     },
   })
 
+  // Sugerencias del buscador: lo ya visto en la sesión (la búsqueda va al servidor y achica la lista)
+  const vistosDocs = React.useRef<string[]>([])
+  const sugerenciasDocs = React.useMemo(() => {
+    vistosDocs.current = sugerir(vistosDocs.current, (docs.data ?? []).flatMap((d: any) => [d.title, d.file_name]))
+    return vistosDocs.current
+  }, [docs.data])
+
   const stats = React.useMemo(() => {
     const rows = docs.data ?? []
     const byKind: Record<string, number> = {}
@@ -170,6 +178,7 @@ export function ArchivoClient() {
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
             <Input
               placeholder="Buscar por nombre, archivo o descripción…"
+              sugerencias={sugerenciasDocs}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               className="pl-9"

@@ -29,7 +29,7 @@ export function GestionNav({ activo }: { activo: string }) {
     <nav aria-label="Secciones de Gestión" className="no-scrollbar flex max-w-full gap-4 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)]">
       {RUTAS_GESTION.map((r) => (
         <Link key={r.href} href={r.href} aria-current={activo === r.href ? 'page' : undefined}
-          className={cn('flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 lg:min-h-10',
+          className={cn('sigov-pestana flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 lg:min-h-10',
             activo === r.href ? 'border-primary text-primary font-semibold' : 'text-text-secondary hover:text-foreground border-transparent font-medium')}>
           {r.t}
         </Link>
@@ -45,7 +45,7 @@ export function GestionNav({ activo }: { activo: string }) {
 export function Kpi({ icono, valor, etiqueta, tono }: { icono?: any; valor: any; etiqueta: string; tono: 'azul' | 'verde' | 'ambar' | 'rojo' }) {
   const n = typeof valor === 'number' ? valor : Number(String(valor ?? '').replace(/[^0-9.-]/g, ''))
   // Azul (o rojo/ámbar en cero) toma el tono de su posición en la franja
-  const tone = tono === 'rojo' ? (n > 0 ? 'danger' : 'default') : tono === 'verde' ? 'success' : tono === 'ambar' && n > 0 ? 'warning' : 'default'
+  const tone = tono === 'rojo' ? (n > 0 ? 'danger' : 'alerta') : tono === 'verde' ? 'success' : tono === 'ambar' ? 'warning' : 'primary'
   return <StatCard label={etiqueta} icon={icono} value={valor ?? '—'} tone={tone} />
 }
 

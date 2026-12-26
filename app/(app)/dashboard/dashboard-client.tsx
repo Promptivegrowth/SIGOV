@@ -445,7 +445,7 @@ function InventoryCard({ data }: { data: any }) {
             </div>
             <div className="bg-muted h-1 overflow-hidden rounded-[2px]">
               <div
-                className="h-full rounded-[2px]"
+                className="sigov-crece h-full rounded-[2px]"
                 style={{ width: `${total ? (r.value / total) * 100 : 0}%`, background: r.color }}
               />
             </div>

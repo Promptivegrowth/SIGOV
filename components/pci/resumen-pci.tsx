@@ -170,8 +170,8 @@ export function ResumenPci({
               {datos.plazos.map(([plazo, g]) => (
                 <li key={plazo} className="flex items-center gap-3 text-[13px]">
                   <span className="w-16 shrink-0">{plazo} {plazo === 1 ? 'día' : 'días'}</span>
-                  <span className="bg-muted h-1.5 flex-1 overflow-hidden rounded-[2px]" role="img" aria-label={`${g.hechos} de ${g.total} atendidos`}>
-                    <span className="bg-success block h-full" style={{ width: `${g.total ? (100 * g.hechos) / g.total : 0}%` }} />
+                  <span className="sigov-riel h-2 flex-1 overflow-hidden rounded-full" role="img" aria-label={`${g.hechos} de ${g.total} atendidos`}>
+                    <span className="sigov-crece sigov-barra-viva sigov-barra-success block h-full rounded-full" style={{ width: `${g.total ? (100 * g.hechos) / g.total : 0}%` }} />
                   </span>
                   <span className="w-16 shrink-0 text-right font-semibold tabular-nums">{fmtNumber(g.hechos)} / {fmtNumber(g.total)}</span>
                 </li>
@@ -252,7 +252,7 @@ function Dona({ segmentos, total, centro, pie }: { segmentos: { clave: string; c
   const suma = segmentos.reduce((s, x) => s + x.n, 0) || 1
   return (
     <div className="relative size-40 shrink-0">
-      <svg viewBox="0 0 128 128" className="size-40 -rotate-90" aria-hidden>
+      <svg viewBox="0 0 128 128" className="sigov-barrido-rot size-40 -rotate-90" aria-hidden>
         <circle cx="64" cy="64" r={r} fill="none" stroke="var(--secondary)" strokeWidth="14" />
         {total > 0 && segmentos.filter((s) => s.n > 0).map((s) => {
           const largo = (s.n / suma) * c

@@ -109,7 +109,7 @@ export function CuadrillasTab({ serviceId, can }: { serviceId: string; can: any 
             {(cuadrillas.data ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
           </Selector>
         </Field>
-        <Field label="Mes" className="w-44">
+        <Field label="Mes" className="w-56">
           <Input type="month" value={mes} onChange={(e) => setMes(e.target.value)} />
         </Field>
         <div className="ml-auto flex gap-2">

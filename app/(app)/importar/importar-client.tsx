@@ -15,6 +15,7 @@ import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Persona } from '@/components/shared/celdas'
 import { StatCard, StatStrip } from '@/components/shared/stat-card'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -1521,29 +1522,45 @@ function HistorialDeImportaciones({ serviceId }: { serviceId: string }) {
         </ul>
         {/* Escritorio: tabla */}
         <div className="hidden overflow-x-auto lg:block">
-          <table className="w-full text-[13px]">
-            <thead className="bg-surface-subtle text-text-secondary text-xs text-left">
+          {/* 26/12: ocho columnas que entran enteras; los conteos van juntos en
+              «Resultado» como chips (solo los que tienen dato) y el estado, fijo a la derecha */}
+          <table className="sigov-tabla w-full text-[13px]">
+            <thead className="text-text-secondary text-xs text-left">
               <tr>
-                {['Fecha', 'Tipo', 'Archivo', 'Importó', 'Filas', 'Válidas', 'Rechazadas', 'Advertencias', 'Nuevos', 'Repetidos', 'Acción', 'Estado'].map((h) => (
-                  <th key={h} className="h-10 px-3 font-semibold">{h}</th>
+                {['Fecha', 'Archivo · tipo', 'Importó', 'Filas', 'Resultado'].map((h) => (
+                  <th key={h} className={cn('h-11 px-3 font-semibold whitespace-nowrap', h === 'Filas' && 'text-right')}>{h}</th>
                 ))}
+                <th className="bg-surface-subtle sticky right-0 z-10 h-11 px-3 font-semibold shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)]">Estado</th>
               </tr>
             </thead>
             <tbody>
               {q.data.map((b: any) => (
-                <tr key={b.id} className="border-t border-border">
-                  <td className="px-3 py-2 whitespace-nowrap">{new Date(b.created_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}</td>
-                  <td className="px-3 py-2">{b.kind}</td>
-                  <td className="max-w-[220px] truncate px-3 py-2">{b.file_name ?? '—'}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{b.quien?.full_name ?? '—'}{b.rol ? ` · ${b.rol}` : ''}</td>
-                  <td className="px-3 py-2 tabular-nums">{fmtNumber(b.total_rows ?? 0)}</td>
-                  <td className="px-3 py-2 tabular-nums">{b.valid_rows != null ? fmtNumber(b.valid_rows) : '—'}</td>
-                  <td className="px-3 py-2 tabular-nums">{fmtNumber(b.error_rows ?? 0)}</td>
-                  <td className="px-3 py-2 tabular-nums">{b.warning_rows != null ? fmtNumber(b.warning_rows) : '—'}</td>
-                  <td className="px-3 py-2 tabular-nums">{b.nuevos != null ? fmtNumber(b.nuevos) : '—'}</td>
-                  <td className="px-3 py-2 tabular-nums">{b.duplicados != null ? fmtNumber(b.duplicados) : '—'}</td>
-                  <td className="px-3 py-2">{b.accion ? ACCION[b.accion] ?? b.accion : '—'}</td>
-                  <td className="px-3 py-2">{b.status}</td>
+                <tr key={b.id} className="group border-t border-border">
+                  <td className="px-3 py-2.5 whitespace-nowrap tabular-nums">{new Date(b.created_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                  {/* El tipo va bajo el archivo (antes era otra columna y a 1366 px no entraba) */}
+                  <td className="px-3 py-2.5">
+                    <span className="flex max-w-[220px] min-w-0 items-center gap-2" title={b.file_name ?? undefined}>
+                      <FileSpreadsheet aria-hidden className="text-success size-4 shrink-0" />
+                      <span className="truncate">{b.file_name ?? '—'}</span>
+                    </span>
+                    <span className="bg-info-bg text-info-ink border-info-border mt-1 inline-block rounded-md border px-1.5 py-0.5 text-[12px] leading-4 font-semibold whitespace-nowrap">{IMPORT_KINDS[b.kind as ImportKind['key']]?.label ?? b.kind}</span>
+                  </td>
+                  <td className="px-3 py-2.5"><Persona nombre={b.quien?.full_name} meta={b.rol ?? undefined} className="max-w-[160px]" /></td>
+                  <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{fmtNumber(b.total_rows ?? 0)}</td>
+                  <td className="min-w-[16rem] px-3 py-2.5">
+                    <span className="flex flex-wrap gap-1">
+                      {b.valid_rows != null && <span className="bg-success-bg text-success-ink rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums">{fmtNumber(b.valid_rows)} válidas</span>}
+                      <span className={cn('rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums', Number(b.error_rows ?? 0) > 0 ? 'bg-danger-bg text-danger-ink' : 'bg-neutral-bg text-neutral-ink')}>{fmtNumber(b.error_rows ?? 0)} rechazadas</span>
+                      {Number(b.warning_rows ?? 0) > 0 && <span className="bg-warning-bg text-warning-ink rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums">{fmtNumber(b.warning_rows)} advertencias</span>}
+                      {b.nuevos != null && <span className="bg-info-bg text-info-ink rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums">{fmtNumber(b.nuevos)} nuevos</span>}
+                      {b.duplicados != null && <span className="bg-neutral-bg text-neutral-ink rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums">{fmtNumber(b.duplicados)} repetidos</span>}
+                    </span>
+                  </td>
+                  <td className="bg-card group-hover:bg-surface-subtle sticky right-0 z-[1] px-3 py-2.5 shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)]">
+                    <Badge variant={b.status === 'completado' ? 'success' : b.status === 'error' || b.status === 'fallido' ? 'danger' : 'default'} className="capitalize">{b.status}</Badge>
+                    {/* La acción tomada, bajo el estado (antes era otra columna y no entraba) */}
+                    {b.accion && <span className="text-muted-foreground mt-1 block text-xs whitespace-nowrap">{ACCION[b.accion] ?? b.accion}</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>

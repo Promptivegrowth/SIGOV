@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { SkeletonList, SkeletonStatStrip } from '@/components/ui/skeleton'
 import { BandejaPartes } from '@/components/campo/bandeja-partes'
 import { EmptyState, rangeFromPreset, DATE_PRESETS, type DatePresetKey } from '@/components/shared/misc'
@@ -107,6 +108,12 @@ export function CampoClient() {
   const todayOrder = (orders.data ?? []).find(
     (o: any) => o.work_date === today && (!isField || o.crew_id === crew?.id)
   )
+
+  // Sugerencias del buscador: cuadrillas y fechas de los partes cargados
+  const sugerenciasPartes = React.useMemo(() => sugerir(
+    (orders.data ?? []).flatMap((o: any) => [o.crews?.name, o.crews?.code]),
+    (orders.data ?? []).map((o: any) => o.work_date && fmtDate(o.work_date)),
+  ), [orders.data])
 
   const filtered = (orders.data ?? []).filter((o: any) => {
     if (status !== 'todos' && o.status !== status) return false
@@ -237,7 +244,7 @@ export function CampoClient() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-full min-w-0 sm:max-w-xs sm:flex-1">
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-            <Input placeholder="Buscar cuadrilla o fecha…" aria-label="Buscar cuadrilla o fecha" value={q} onChange={(e) => setQ(e.target.value)} className="h-11 pl-9 sm:h-9" />
+            <Input placeholder="Buscar cuadrilla o fecha…" aria-label="Buscar cuadrilla o fecha" sugerencias={sugerenciasPartes} value={q} onChange={(e) => setQ(e.target.value)} className="h-11 pl-9 sm:h-9" />
           </div>
           {!esBandeja && <Select value={status} onValueChange={setStatus}>
             <SelectTrigger className="h-11 min-w-0 flex-1 sm:h-9 sm:w-44 sm:flex-none">

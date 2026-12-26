@@ -11,6 +11,7 @@ import { useCuadrillasDelAlcance } from '@/lib/hooks/use-cuadrillas-alcance'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
@@ -21,6 +22,7 @@ import { descargarExcel } from '@/lib/reports'
 import { ChipSsoma, TIPOS_DOCUMENTO, NotaSsoma, abrirArchivoSsoma, subirArchivoSsoma, usePagina, Paginador, KpiSsoma, PanelFiltros } from './comun-ssoma'
 import { LoadError, EmptyState } from '@/components/shared/misc'
 import { Elegir } from './control-ssoma'
+import { Tip } from '@/components/ui/primitives'
 
 /**
  * «Documentos y vigencias» (SSOMA_07/08): SOAT, revisión técnica, póliza,
@@ -53,6 +55,11 @@ export function DocumentosSsoma({ filtroObjeto }: { filtroObjeto?: { vehicle_id?
   if (filtroObjeto) filas = filas.filter((x) => (filtroObjeto.vehicle_id && x.vehicle_id === filtroObjeto.vehicle_id) || (filtroObjeto.equipment_id && x.equipment_id === filtroObjeto.equipment_id))
   const pag = usePagina(filas)
   const k = datos.data?.kpis ?? {}
+  // Lista desplegable del buscador: código, nombre y tipo de los documentos cargados
+  const sugerencias = React.useMemo(() => {
+    const fs: any[] = datos.data?.filas ?? []
+    return sugerir(fs.map((x) => x.codigo), fs.map((x) => x.nombre), fs.map((x) => (TIPOS_DOCUMENTO as Record<string, string>)[x.tipo] ?? x.tipo))
+  }, [datos.data])
   const puedeRevisar = ['ing_seguridad', 'admin'].includes(role)
   const refrescar = () => qc.invalidateQueries({ queryKey: ['ssoma-docs'] })
   const exportar = () => descargarExcel('Documentos_SSOMA', { titulo: 'SSOMA · Documentos y vigencias', servicio: service.name, periodo: fmtDate(new Date()), generadoPor: profile.full_name },
@@ -62,14 +69,45 @@ export function DocumentosSsoma({ filtroObjeto }: { filtroObjeto?: { vehicle_id?
     ], rows: filas.map((x) => ({ ...x, ver: `v${x.ultima?.version}`, vence: x.ultima?.vence_on ? fmtDate(x.ultima.vence_on) : 'No aplica', rev: x.ultima?.revision })) }])
 
   // Las mismas acciones en la tarjeta (celular) y en la tabla (escritorio)
+  const verArchivo = (x: any) => abrirArchivoSsoma(x.ultima.archivo_path).catch((e) => toast.error(mensajeAmigable(e)))
+  const puedeSubir = ['jefe_cuadrilla', 'admin', 'residente'].includes(role)
   const acciones = (x: any) => (
     <>
-      <Button size="sm" variant="outline" disabled={!x.ultima?.archivo_path} onClick={() => abrirArchivoSsoma(x.ultima.archivo_path).catch((e) => toast.error(mensajeAmigable(e)))}><Eye className="size-3.5" />Ver archivo</Button>
+      <Button size="sm" variant="outline" disabled={!x.ultima?.archivo_path} onClick={() => verArchivo(x)}><Eye className="size-3.5" />Ver archivo</Button>
       <Button size="sm" variant="outline" onClick={() => setAbierto(x.id)}><Layers className="size-3.5" />Ver versiones</Button>
-      {puedeRevisar && <Button size="sm" variant="outline" onClick={() => setAbierto(x.id)}><Pencil className="size-3.5" />Revisar</Button>}
-      {['jefe_cuadrilla', 'admin', 'residente'].includes(role) && <Button size="sm" variant="outline" onClick={() => setNueva(x)}><Upload className="size-3.5" />Nueva versión</Button>}
+      {puedeRevisar && <Button size="sm" onClick={() => setAbierto(x.id)}><Pencil className="size-3.5" />Revisar</Button>}
+      {puedeSubir && <Button size="sm" variant="outline" onClick={() => setNueva(x)}><Upload className="size-3.5" />Nueva versión</Button>}
     </>
   )
+  // Escritorio (26/12): todo en una sola línea. La acción principal con su
+  // texto; las demás como íconos con su nombre al pasar (y para lectores)
+  const accionesEnLinea = (x: any) => {
+    const sinArchivo = !x.ultima?.archivo_path
+    return (
+      <span className="flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap">
+        {puedeRevisar && (
+          <Button size="sm" className="h-8 px-3" onClick={() => setAbierto(x.id)}><Pencil className="size-3.5" />Revisar</Button>
+        )}
+        <Tip label={sinArchivo ? 'Sin archivo cargado' : 'Ver archivo'}>
+          {/* El span deja ver el aviso aunque el botón esté desactivado */}
+          <span className={cn('inline-flex', sinArchivo && 'cursor-not-allowed')}>
+            <Button size="icon-sm" variant="outline" aria-label={sinArchivo ? 'Ver archivo (sin archivo cargado)' : 'Ver archivo'} disabled={sinArchivo}
+              className={cn('size-8', sinArchivo && 'border-dashed bg-surface-subtle text-muted-foreground opacity-60')} onClick={() => verArchivo(x)}>
+              <Eye className="size-4" />
+            </Button>
+          </span>
+        </Tip>
+        <Tip label="Ver versiones">
+          <Button size="icon-sm" variant="outline" aria-label="Ver versiones" className="size-8" onClick={() => setAbierto(x.id)}><Layers className="size-4" /></Button>
+        </Tip>
+        {puedeSubir && (
+          <Tip label="Subir nueva versión">
+            <Button size="icon-sm" variant="outline" aria-label="Subir nueva versión" className="size-8" onClick={() => setNueva(x)}><Upload className="size-4" /></Button>
+          </Tip>
+        )}
+      </span>
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -84,15 +122,15 @@ export function DocumentosSsoma({ filtroObjeto }: { filtroObjeto?: { vehicle_id?
       {!filtroObjeto && (
         <PanelFiltros activos={[aplicado.q, aplicado.crew, aplicado.tipo, aplicado.vigencia, aplicado.revision].filter(Boolean).length}>
         <Card>
-          <CardContent className="grid grid-cols-2 items-end gap-3 p-4 lg:flex lg:flex-wrap">
-            <div className="relative col-span-2 min-w-0 flex-1 lg:min-w-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-              <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && setAplicado(f)} placeholder="Buscar documento (código, nombre, tipo)..." className="pl-8" /></div>
+          <CardContent className="grid grid-cols-2 items-end gap-3 p-4 lg:flex lg:flex-nowrap">
+            <div className="relative col-span-2 min-w-0 flex-1 lg:min-w-40"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+              <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && setAplicado(f)} placeholder="Buscar documento (código, nombre, tipo)..." sugerencias={sugerencias} className="pl-8" /></div>
             <Elegir etiqueta="Cuadrilla:" valor={f.crew} cambiar={(v) => setF({ ...f, crew: v })} todos="Todas" opciones={(cuadrillas.data ?? []).map((c) => [c.id, c.name])} />
             <Elegir etiqueta="Tipo:" valor={f.tipo} cambiar={(v) => setF({ ...f, tipo: v })} todos="Todos" opciones={Object.entries(TIPOS_DOCUMENTO)} />
             <Elegir etiqueta="Vigencia:" valor={f.vigencia} cambiar={(v) => setF({ ...f, vigencia: v })} todos="Todas" opciones={[['vigente', 'Vigente'], ['vencido', 'Vencido'], ['no_aplica', 'No aplica']]} />
             <Elegir etiqueta="Última revisión:" valor={f.revision} cambiar={(v) => setF({ ...f, revision: v })} todos="Todas" opciones={[['pendiente', 'Pendiente'], ['conforme', 'Conforme'], ['observado', 'Observado']]} />
-            <Button variant="outline" onClick={() => setAplicado(f)}><Filter className="size-4" />Aplicar</Button>
-            <SiPuede modulo="ssoma" accion="exportar"><Button variant="outline" onClick={exportar} disabled={!filas.length}><Download className="size-4" />Exportar</Button></SiPuede>
+            <Button className="shrink-0" onClick={() => setAplicado(f)}><Filter className="size-4" />Aplicar</Button>
+            <SiPuede modulo="ssoma" accion="exportar"><Button variant="outline" className="shrink-0" onClick={exportar} disabled={!filas.length}><Download className="size-4" />Exportar</Button></SiPuede>
           </CardContent>
         </Card>
         </PanelFiltros>
@@ -129,7 +167,7 @@ export function DocumentosSsoma({ filtroObjeto }: { filtroObjeto?: { vehicle_id?
             </ul>
             <Table className="hidden text-[13px] lg:table">
               <TableHeader><TableRow className="hover:bg-transparent">
-                <TableHead className="w-8" />{['Documento', 'Equipo/cuadrilla', 'Versión', 'Vencimiento', 'Vigencia', 'Última revisión', 'Acciones'].map((t) => <TableHead key={t}>{t}</TableHead>)}
+                <TableHead className="w-8" />{['Documento', 'Equipo/cuadrilla', 'Versión', 'Vencimiento', 'Vigencia', 'Última revisión', 'Acciones'].map((t) => <TableHead key={t} className={t === 'Acciones' ? 'text-right' : undefined}>{t}</TableHead>)}
               </TableRow></TableHeader>
               <TableBody>
                 {pag.visibles.map((x) => (
@@ -142,11 +180,7 @@ export function DocumentosSsoma({ filtroObjeto }: { filtroObjeto?: { vehicle_id?
                       <TableCell className="whitespace-nowrap tabular-nums">{x.ultima?.vence_on ? fmtDate(x.ultima.vence_on) : 'No aplica'}</TableCell>
                       <TableCell><ChipSsoma estado={x.vigencia} /></TableCell>
                       <TableCell><ChipSsoma estado={x.ultima?.revision} /></TableCell>
-                      <TableCell>
-                        <span className="flex flex-wrap gap-1">
-                          {acciones(x)}
-                        </span>
-                      </TableCell>
+                      <TableCell className="w-px">{accionesEnLinea(x)}</TableCell>
                     </TableRow>
                     {abierto === x.id && (
                       <TableRow className="hover:bg-transparent"><TableCell colSpan={8} className="bg-surface-subtle px-4 py-3"><PanelDocumento doc={x} puedeRevisar={puedeRevisar} alCambiar={refrescar} /></TableCell></TableRow>
@@ -227,16 +261,29 @@ function PanelDocumento({ doc, puedeRevisar, alCambiar }: { doc: any; puedeRevis
         <p className="mb-2 flex items-center gap-2 font-semibold"><Layers className="size-4" />Historial de versiones</p>
         <div className="overflow-x-auto">
         <Table className="bg-card min-w-[30rem] rounded-md border border-border">
-          <TableHeader><TableRow className="hover:bg-transparent"><TableHead>Versión</TableHead><TableHead>Estado</TableHead><TableHead>Vencimiento</TableHead><TableHead>Última revisión</TableHead><TableHead><span className="sr-only">Acciones</span></TableHead></TableRow></TableHeader>
+          <TableHeader><TableRow className="hover:bg-transparent"><TableHead>Versión</TableHead><TableHead>Estado</TableHead><TableHead>Vencimiento</TableHead><TableHead>Última revisión</TableHead><TableHead className="bg-surface-subtle sticky right-0 z-10 text-right shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)]">Acciones</TableHead></TableRow></TableHeader>
           <TableBody>
             {(doc.versiones as any[]).map((v) => (
-              <TableRow key={v.id} data-state={v.id === u.id ? 'selected' : undefined}>
+              <TableRow key={v.id} className="group" data-state={v.id === u.id ? 'selected' : undefined}>
                 <TableCell className="font-mono">v{v.version}</TableCell>
                 <TableCell><ChipSsoma estado={!v.vence_on ? 'no_aplica' : v.vence_on < new Date().toISOString().slice(0, 10) ? 'vencido' : 'vigente'} /></TableCell>
                 <TableCell className="tabular-nums">{v.vence_on ? fmtDate(v.vence_on) : '—'}</TableCell>
                 <TableCell><ChipSsoma estado={v.revision} /></TableCell>
-                <TableCell className="space-x-1 text-right whitespace-nowrap"><Button size="sm" variant="outline" disabled={!v.archivo_path} onClick={() => abrirArchivoSsoma(v.archivo_path).catch((e) => toast.error(mensajeAmigable(e)))}><Eye className="size-3.5" />Ver archivo</Button>
-                  {puedeRevisar && <Button size="sm" variant="outline" aria-pressed={v.id === u.id} className={cn(v.id === u.id && 'border-primary text-primary')} onClick={() => setVerId(v.id)}><Pencil className="size-3.5" />{v.id === u.id ? 'En revisión' : 'Revisar esta'}</Button>}</TableCell>
+                {/* Acciones en una línea, fijas a la derecha: el ícono del archivo con su nombre al pasar y la revisión compacta */}
+                <TableCell className={cn('sticky right-0 z-[1] text-right shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)] group-hover:bg-surface-subtle', v.id === u.id ? 'bg-surface-subtle' : 'bg-card')}>
+                  <span className="inline-flex flex-nowrap items-center justify-end gap-1.5">
+                    <Tip label={v.archivo_path ? 'Ver archivo' : 'Sin archivo cargado'}>
+                      <span className="inline-flex">
+                        <Button size="icon-sm" variant="outline" aria-label="Ver archivo" disabled={!v.archivo_path}
+                          className={cn(!v.archivo_path && 'border-dashed')}
+                          onClick={() => abrirArchivoSsoma(v.archivo_path).catch((e) => toast.error(mensajeAmigable(e)))}><Eye className="size-3.5" /></Button>
+                      </span>
+                    </Tip>
+                    {puedeRevisar && (v.id === u.id
+                      ? <span className="bg-info-bg text-info-ink border-info-border inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 text-xs font-semibold whitespace-nowrap"><Pencil className="size-3.5" />En revisión</span>
+                      : <Button size="sm" variant="outline" className="whitespace-nowrap" onClick={() => setVerId(v.id)}><Pencil className="size-3.5" />Revisar</Button>)}
+                  </span>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

@@ -11,6 +11,7 @@ import { SkeletonStatStrip, SkeletonList } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { StatStrip } from '@/components/shared/stat-card'
+import { CifraAnimada } from '@/components/shared/numero-animado'
 import { ProgressBar } from '@/components/shared/misc'
 import { cn, fmtDate, fmtNumber } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
@@ -242,7 +243,7 @@ export function ResumenInicio({
               <p className="text-[13px] font-medium">Nada pendiente por ahora: sin vencidos, observaciones ni validaciones en espera.</p>
             </div>
           ) : (
-            <ul className="bg-card divide-y divide-border overflow-hidden rounded-md border border-border">
+            <ul className="sigov-escalonado sigov-franja-panel bg-card divide-y divide-border overflow-hidden rounded-md border border-border">
               {acciones.map((a, i) => <FilaAccion key={a.clave} a={a} primaria={i === primera} />)}
             </ul>
           )}
@@ -255,11 +256,11 @@ export function ResumenInicio({
               {rol === 'supervisor' ? 'Mis cuadrillas' : 'Cuadrillas'}
             </Link>
           </div>
-          <div className="bg-card rounded-md border border-border px-4">
+          <div className="sigov-franja-panel bg-card rounded-md border border-border px-4">
             {plazos.length === 0 ? (
               <p className="text-muted-foreground py-8 text-center text-[13px]">Sin ítems en los PCI publicados.</p>
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="sigov-escalonado divide-y divide-border">
                 {plazos.map((p) => {
                   const t = Number(p.total)
                   const a = Number(p.atendidos)
@@ -325,12 +326,12 @@ function Kpi({ etiqueta, valor, de, pie, barra, href, onClick, alerta }: {
         )}
       </span>
       <span className="mt-2 flex items-baseline gap-1">
-        <span className={cn('text-xl leading-7 font-semibold tracking-[-0.01em] tabular-nums sm:text-[28px] sm:leading-8', alerta ? 'text-destructive' : 'text-foreground')}>{valor}</span>
+        <span className={cn('text-xl leading-7 font-semibold tracking-[-0.01em] tabular-nums sm:text-[28px] sm:leading-8', alerta ? 'text-destructive' : 'text-foreground')}><CifraAnimada texto={valor} /></span>
         {de && <span className="text-text-secondary text-sm leading-5 tabular-nums">/ {de}</span>}
       </span>
       {barra != null && (
-        <span className="bg-muted mt-2 block h-1 overflow-hidden rounded-[2px]">
-          <span className="block h-full rounded-[2px] bg-(--kpi,var(--tone-blue))" style={{ width: `${Math.min(Math.max(barra, 0), 100)}%` }} />
+        <span className="sigov-riel mt-2.5 block h-1.5 overflow-hidden rounded-full">
+          <span className="sigov-crece sigov-barra-viva sigov-barra-kpi block h-full rounded-full" style={{ width: `${Math.min(Math.max(barra, 0), 100)}%` }} />
         </span>
       )}
       {pie && <span className="text-muted-foreground mt-1.5 text-xs leading-4">{pie}</span>}
@@ -350,9 +351,9 @@ function FilaAccion({ a, primaria }: { a: Accion; primaria: boolean }) {
     <li>
       <Link
         href={a.href}
-        className="group hover:bg-surface-subtle focus-visible:ring-ring flex min-h-14 items-center gap-3 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="sigov-fila-accion group hover:bg-surface-subtle focus-visible:ring-ring flex min-h-14 items-center gap-3 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset"
       >
-        <span aria-hidden className={cn('mt-1.5 size-2 shrink-0 self-start rounded-full', t.punto)} />
+        <span aria-hidden className={cn('sigov-punto-vivo mt-1.5 size-2 shrink-0 self-start rounded-full', t.punto)} />
         <span className="min-w-0 flex-1">
           <span className="block text-sm leading-5 font-semibold">{a.titulo}</span>
           <span className="text-muted-foreground block text-xs leading-4">{a.detalle}</span>

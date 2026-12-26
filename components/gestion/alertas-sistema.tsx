@@ -10,6 +10,7 @@ import { useSession } from '@/lib/hooks/use-session'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { cn, fmtDateTime } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { Kpi } from './gestion-nav'
@@ -43,6 +44,11 @@ export function AlertasSistema() {
   const datos = useQuery({ queryKey: ['alertas-sistema', service.id], queryFn: async () => ((await sb.rpc('alertas_sistema' as any, { p_service: service.id } as any)).data ?? []) as any[] })
   const todas = datos.data ?? []
   const n = (s: string) => todas.filter((a) => a.severidad === s).length
+  // Lista del buscador: títulos y referencias de las alertas cargadas
+  const sugerencias = React.useMemo(() => {
+    const ts = (datos.data ?? []) as any[]
+    return sugerir(ts.map((a) => a.titulo), ts.map((a) => a.referencia))
+  }, [datos.data])
   const desdePeriodo = ff.periodo === 'hoy' ? Date.now() - 86400000 : ff.periodo === '7d' ? Date.now() - 7 * 86400000 : ff.periodo === '30d' ? Date.now() - 30 * 86400000 : 0
   const filas = todas.filter((a) => (filtro === 'todas' || a.severidad === filtro) && (!q || `${a.titulo} ${a.descripcion} ${a.referencia}`.toLowerCase().includes(q.toLowerCase()))
     && (!ff.area || a.area === ff.area || String(a.referencia ?? '').includes(ff.area)) && (!ff.origen || a.origen === ff.origen)
@@ -67,7 +73,7 @@ export function AlertasSistema() {
           <button key={k} onClick={() => setFiltro(k)} className={cn('flex items-center gap-1.5 rounded-md border px-3 py-1 text-[13px] font-medium', filtro === k ? 'border-primary bg-info-bg text-primary' : 'border-border')}><I className="size-3.5" />{t}</button>
         ))}
         <div className="relative min-w-56 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar alerta por título, contexto o referencia..." className="pl-8" /></div>
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar alerta por título, contexto o referencia..." className="pl-8" sugerencias={sugerencias} /></div>
         <Button variant="outline" onClick={() => setVerFiltros(!verFiltros)}><SlidersHorizontal className="size-4" />Filtros{Object.values(ff).some(Boolean) ? ' ●' : ''}</Button>
       </div>
       {verFiltros && (

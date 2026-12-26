@@ -237,7 +237,8 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
               <thead className="bg-brand-deep text-white [&_th]:border [&_th]:border-white/15 [&_th]:font-semibold">
                 <tr>
                   {['N°', 'Código', 'ST', 'PCI', 'Origen de partida', 'Código de partida', 'Descripción de partida', 'UND (unidad de trabajo)', 'Ítem'].map((t) => (
-                    <th key={t} rowSpan={3} className={cn('px-2 py-1.5', t.startsWith('Descripción') && 'min-w-52')}>{t}</th>
+                    // La descripción queda fija a la izquierda al desplazar la grilla (26/12): siempre se sabe qué partida es
+                    <th key={t} rowSpan={3} className={cn('px-2 py-1.5', t.startsWith('Descripción') && 'bg-brand-deep sticky left-0 z-20 max-w-72 min-w-52 shadow-[8px_0_12px_-10px_rgb(0_0_0/.45)]')}>{t}</th>
                   ))}
                   {DIAS.map((d, i) => (
                     <th key={d} colSpan={4} className="px-1 py-1.5 text-[13px]">
@@ -269,7 +270,7 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
                   return (
                     <tr key={l.clave + l.n} onClick={() => setSel(activa ? '' : l.clave + l.n)}
                       aria-selected={activa}
-                      className={cn('cursor-pointer text-center transition-colors',
+                      className={cn('group cursor-pointer text-center transition-colors',
                         activa ? 'bg-info-bg shadow-[inset_3px_0_0_var(--primary)]' : 'hover:bg-surface-subtle')}>
                       <td className="text-muted-foreground px-1.5 tabular-nums">{String(l.n).padStart(2, '0')}</td>
                       <td className="px-1.5 font-mono text-xs whitespace-nowrap">{l.codigo}</td>
@@ -277,7 +278,7 @@ export function GrillaSemanal({ rows, monday, semana, plan, cuadrilla, canEdit, 
                       <td className={cn('px-1', l.pci !== '—' && 'font-mono')}>{l.pci}</td>
                       <td className="px-1">{l.origen}</td>
                       <td className="px-1">{l.codPartida}</td>
-                      <td className="px-2 text-left">{l.descripcion}{obsDe(l).length > 0 && <Link2 className="text-info ml-1 inline size-3" />}</td>
+                      <td className={cn('sticky left-0 z-[1] max-w-72 min-w-52 px-2 text-left shadow-[8px_0_12px_-10px_rgb(15_27_45/.35)]', activa ? 'bg-info-bg' : 'bg-card group-hover:bg-surface-subtle')}>{l.descripcion}{obsDe(l).length > 0 && <Link2 className="text-info ml-1 inline size-3" />}</td>
                       <td className="px-1">{l.und}</td>
                       <td className="px-1">{l.item}</td>
                       {l.dias.map((d, i) => (

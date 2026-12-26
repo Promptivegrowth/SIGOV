@@ -12,6 +12,7 @@ import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { Kpi } from '@/components/gestion/gestion-nav'
@@ -71,6 +72,12 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
   const d = q.data
   const todos: any[] = d?.dispositivos ?? []
   const conflictos: any[] = d?.conflictos ?? []
+  // Lista desplegable del buscador: usuarios, cuadrillas, equipos y referencias (PCI, módulo) de los conflictos
+  const sugerencias = React.useMemo(() => {
+    const ds: any[] = d?.dispositivos ?? []
+    const ks: any[] = d?.conflictos ?? []
+    return sugerir(ds.map((x) => x.nombre), ds.map((x) => x.usuario), ds.map((x) => x.crew_code), ds.map((x) => x.crew_name), ds.map((x) => x.device_label), ks.map((k) => k.referencia))
+  }, [d])
   const filas = todos.filter((x) => (!f.crew || x.crew_code === f.crew) && (!f.usuario || x.profile_id === f.usuario)
     && (!f.plataforma || x.plataforma === f.plataforma) && (!f.estado || x.estado === f.estado)
     && (!f.modulo || conflictos.some((k) => k.profile_id === x.profile_id && k.tabla === f.modulo))
@@ -105,7 +112,7 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
       <PageBody className="space-y-4">
         <div role="tablist" className="no-scrollbar flex gap-4 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)] lg:flex-wrap">
           {([['dispositivos', 'Dispositivos', Laptop], ['sincronizaciones', 'Sincronizaciones', Layers], ['registros', 'Registros', FileText], ['configuracion', 'Configuración', Settings]] as const).map(([k, t, I]) => (
-            <button key={k} onClick={() => setPestana(k)} role="tab" aria-selected={pestana === k} className={cn('flex shrink-0 items-center gap-1.5 border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 max-lg:min-h-11 lg:min-h-10',
+            <button key={k} onClick={() => setPestana(k)} role="tab" aria-selected={pestana === k} className={cn('sigov-pestana flex shrink-0 items-center gap-1.5 border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 max-lg:min-h-11 lg:min-h-10',
               pestana === k ? 'border-primary text-primary font-semibold' : 'border-transparent text-text-secondary font-medium hover:text-foreground')}>
               {t}{k === 'registros' && conflictos.filter((c) => c.estado === 'abierto').length > 0 && <span className="bg-primary text-primary-foreground ml-1 rounded-sm px-1.5 text-xs font-semibold tabular-nums">{conflictos.filter((c) => c.estado === 'abierto').length}</span>}
             </button>
@@ -122,7 +129,8 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
         )}
 
         {pestana === 'dispositivos' && (
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+          // El panel de detalle solo ocupa su columna con un equipo elegido: vacío, la tabla usa todo el ancho
+          <div className={cn('grid grid-cols-1 gap-4', elegido && 'xl:grid-cols-[minmax(0,1fr)_minmax(340px,380px)]')}>
             <div className="min-w-0 space-y-3">
               <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                 <Filtro i={HardHat} t="Cuadrilla" v={f.crew} set={(v) => setF({ ...f, crew: v })} ops={opciones(todos.filter((x) => x.crew_code).map((x) => [x.crew_code, `${x.crew_code} · ${x.crew_name}`]))} todos="Todas" />
@@ -133,7 +141,7 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative min-w-0 flex-1 basis-full sm:min-w-64 sm:basis-auto"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-                  <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar registro por usuario, PCI, cuadrilla o módulo..." className="pl-9" /></div>
+                  <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar registro por usuario, PCI, cuadrilla o módulo..." sugerencias={sugerencias} className="pl-9" /></div>
                 {sel.size > 0 && <span className="bg-surface-subtle rounded-sm border border-border px-2 py-0.5 text-xs">Seleccionados: {sel.size}</span>}
                 <Button onClick={() => reintentar(todos.filter((x) => sel.has(clave(x))))} disabled={!sel.size}><RefreshCw className="size-4" />Reintentar seleccionados</Button>
                 <Button variant="outline" disabled={sel.size !== 1} onClick={() => setAbierto([...sel][0])}><Eye className="size-4" />Ver detalle</Button>
@@ -188,30 +196,36 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
                           <th className="w-9 px-3 py-2"><input type="checkbox" aria-label="Seleccionar todo" checked={filas.length > 0 && filas.every((x) => sel.has(clave(x)))}
                             onChange={(e) => setSel(e.target.checked ? new Set(filas.map(clave)) : new Set())} /></th>
                           <th className="px-3 py-2 font-semibold">Usuario</th><th className="px-3 py-2 font-semibold">Dispositivo</th>
-                          <th className="px-3 py-2 font-semibold">Último contacto</th><th className="px-3 py-2 font-semibold">Última confirmación</th>
-                          <th className="px-3 py-2 text-center font-semibold">Registros</th><th className="px-3 py-2 text-center font-semibold">Fotos</th>
-                          <th className="px-3 py-2 font-semibold">Estado</th><th className="px-3 py-2 text-center font-semibold">Acciones</th>
+                          <th className={cn('px-3 py-2 font-semibold', elegido && 'max-2xl:hidden')}>Último contacto</th><th className="px-3 py-2 font-semibold">Última confirmación</th>
+                          <th className={cn('px-3 py-2 font-semibold', elegido && 'max-2xl:hidden')}>Datos</th>
+                          <th className="px-3 py-2 font-semibold">Estado</th><th className="bg-surface-subtle sticky right-0 z-10 px-3 py-2 text-center font-semibold shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)]">Acciones</th>
                         </tr></thead>
                         <tbody className="divide-y divide-border">
                           {visibles.map((x) => {
                             const e = ESTADO[x.estado] ?? ESTADO.confirmado
                             const k = clave(x)
                             return (
-                              <tr key={k} className={cn('hover:bg-surface-subtle', (sel.has(k) || abierto === k) && 'bg-primary/5')}>
+                              <tr key={k} className={cn('group hover:bg-surface-subtle', (sel.has(k) || abierto === k) && 'bg-primary/5')}>
                                 <td className="px-3 py-2"><input type="checkbox" aria-label="Seleccionar" checked={sel.has(k)} onChange={() => { const n = new Set(sel); n.has(k) ? n.delete(k) : n.add(k); setSel(n) }} /></td>
                                 <td className="px-3 py-2"><div className="flex items-center gap-2"><span className="bg-primary/10 text-primary grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold">{iniciales(x.nombre)}</span>
-                                  <div className="min-w-40"><p className="font-semibold">{x.nombre}</p><p className="text-muted-foreground">{x.crew_code ? `Cuadrilla ${x.crew_code}` : x.usuario}</p></div></div></td>
+                                  <div className="max-w-44 min-w-36"><p className="truncate font-semibold" title={x.nombre}>{x.nombre}</p><p className="text-muted-foreground">{x.crew_code ? `Cuadrilla ${x.crew_code}` : x.usuario}</p></div></div></td>
                                 <td className="px-3 py-2"><p className="flex items-center gap-1.5">{x.plataforma === 'web' ? <Monitor className="size-3.5" /> : <Smartphone className="size-3.5" />}{x.plataforma === 'web' ? 'Web' : 'Android'}{x.app_version ? ` v${x.app_version}` : ''}</p>
-                                  <p className="text-muted-foreground max-w-40 truncate">{x.device_label ?? x.device_id}</p></td>
-                                <td className="px-3 py-2 whitespace-nowrap">{hora(x.ultimo_contacto)}</td>
+                                  <p className="text-muted-foreground max-w-36 truncate" title={x.device_label ?? x.device_id}>{x.device_label ?? x.device_id}</p></td>
+                                <td className={cn('px-3 py-2 whitespace-nowrap', elegido && 'max-2xl:hidden')}>{hora(x.ultimo_contacto)}</td>
                                 <td className="px-3 py-2 whitespace-nowrap"><span className="flex items-center gap-1.5"><e.i className={cn('size-3.5', x.estado === 'confirmado' ? 'text-success' : x.estado === 'error' ? 'text-destructive' : x.estado === 'sin_conexion' ? 'text-muted-foreground' : 'text-warning')} />{hora(x.ultima_confirmacion)}</span></td>
-                                <td className="px-3 py-2 text-center tabular-nums">{x.registros}</td>
-                                <td className="px-3 py-2 text-center tabular-nums">{x.fotos}</td>
+                                {/* 26/12: registros y fotos juntos en una celda compacta (la tabla entra a 1366 px) */}
+                                <td className={cn('px-3 py-2', elegido && 'max-2xl:hidden')}>
+                                  <span className="flex flex-col gap-0.5 text-xs whitespace-nowrap tabular-nums">
+                                    <span><span className="font-semibold">{x.registros}</span> <span className="text-muted-foreground">reg.</span></span>
+                                    <span><span className="font-semibold">{x.fotos}</span> <span className="text-muted-foreground">fotos</span></span>
+                                  </span>
+                                </td>
                                 <td className="px-3 py-2"><span className={cn('inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap', e.c)}><span aria-hidden className="size-1.5 rounded-full bg-current" />{e.t}</span>
                                   {x.reintento_pendiente && <p className="text-info mt-0.5 text-xs">Reintento pedido</p>}</td>
-                                <td className="px-3 py-2"><div className="flex justify-center gap-1">
-                                  <button title="Ver detalle" onClick={() => setAbierto(abierto === k ? null : k)} className="hover:bg-surface-subtle grid size-8 place-items-center rounded-md border border-border"><Eye className="size-4" /></button>
-                                  <button title="Reintentar" onClick={() => reintentar([x])} className="hover:bg-surface-subtle grid size-8 place-items-center rounded-md border border-border"><RefreshCw className="size-4" /></button>
+                                {/* Acciones fijas a la derecha: siempre a la vista aunque la tabla se desplace */}
+                                <td className={cn('sticky right-0 z-[1] px-3 py-2 shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)] group-hover:bg-surface-subtle', sel.has(k) || abierto === k ? 'bg-surface-subtle' : 'bg-card')}><div className="flex justify-center gap-1">
+                                  <button title="Ver detalle" aria-label={`Ver detalle de ${x.nombre}`} onClick={() => setAbierto(abierto === k ? null : k)} className="hover:bg-surface-subtle grid size-8 place-items-center rounded-md border border-border"><Eye className="size-4" /></button>
+                                  <button title="Reintentar" aria-label={`Reintentar ${x.nombre}`} onClick={() => reintentar([x])} className="hover:bg-surface-subtle grid size-8 place-items-center rounded-md border border-border"><RefreshCw className="size-4" /></button>
                                 </div></td>
                               </tr>
                             )
@@ -224,7 +238,7 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
                 </CardContent>
               </Card>
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span>Mostrando {fmtNumber(visibles.length)} de {fmtNumber(filas.length)} registros</span>
+                <span>Mostrando {fmtNumber(visibles.length)} de {fmtNumber(filas.length)} registros<span className="text-muted-foreground hidden xl:inline">{!elegido && ' · Elige un equipo para ver su detalle, sus conflictos y su historial'}</span></span>
                 <span className="flex items-center gap-2">Filas por página:
                   <select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} className="bg-card rounded-md border border-border px-2 py-1 max-lg:min-h-11">{[10, 25, 50].map((n) => <option key={n}>{n}</option>)}</select>
                   <button disabled={pagina === 0} onClick={() => setPagina(pagina - 1)} aria-label="Página anterior" className="px-2 disabled:opacity-40 max-lg:min-h-11 max-lg:min-w-11">‹</button>
@@ -233,7 +247,9 @@ export function GestionSincronizacion({ esteEquipo }: { esteEquipo: React.ReactN
                 </span>
               </div>
             </div>
-            <DetalleEquipo equipo={elegido} conflictos={conflictos} d={d} cerrar={() => setAbierto(null)} comparar={setComparar} />
+            <div className={cn(!elegido && 'xl:hidden')}>
+              <DetalleEquipo equipo={elegido} conflictos={conflictos} d={d} cerrar={() => setAbierto(null)} comparar={setComparar} />
+            </div>
           </div>
         )}
 

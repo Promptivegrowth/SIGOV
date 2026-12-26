@@ -6,7 +6,7 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Home, Image as ImageIcon, MessageSquare, MessageSquareWarning, History, FileText, CheckCircle2, AlertCircle, Download,
-  ExternalLink, ArrowLeftRight, ArrowLeft, Info, Upload, RotateCcw, Send, Calendar, Clock, MapPin, User, Ruler, Flag, ZoomIn,
+  ExternalLink, ArrowLeftRight, ArrowLeft, Info, Upload, RotateCcw, Send, Calendar, Clock, MapPin, User, Ruler, Flag, ZoomIn, Maximize2,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
@@ -945,10 +945,13 @@ export function RevisionRapida({ itemId }: { itemId: string }) {
     enabled: !!i?.assigned_crew_id,
     queryFn: async () => ((await sb.from('crews').select('profiles:supervisor_id(full_name)').eq('id', i.assigned_crew_id).maybeSingle()).data as any)?.profiles?.full_name as string | undefined,
   })
+  // La foto que se amplía desde la tarjeta de fase (ver y descargar sin bajar)
+  const [grande, setGrande] = React.useState<any | null>(null)
   if (item.isLoading) return <Card><CardContent className="p-4"><SkeletonList rows={4} /></CardContent></Card>
   if (!i) return <Card><CardContent className="text-muted-foreground p-4 text-[13px]">No tienes acceso a este ítem o ya no existe.</CardContent></Card>
   const pciCorto = String(i.pci_code ?? '').replace(/^PCI-\d{4}-0*/, 'PCI ')
   const n = (f: string) => autorizadas.filter((x: any) => x.phase === f).length
+  const primeraDe = (f: string) => autorizadas.find((x: any) => x.phase === f)
   const hitos = (historial.data ?? []).slice(-4)
   return (
     <div className="space-y-3">
@@ -969,14 +972,34 @@ export function RevisionRapida({ itemId }: { itemId: string }) {
               <p key={k} className="min-w-0 truncate" title={String(v)}><I className="text-muted-foreground mr-1 inline size-3.5" /><span className="text-muted-foreground">{k}:</span> <strong>{v}</strong></p>
             ))}
           </div>
+          {/* 26/12: cada fase con su miniatura; un clic la amplía con descarga, sin bajar por la lista */}
           <div className="grid grid-cols-3 gap-2">
             {FASES.map((f) => {
               const ok = n(f.v) > 0
+              const foto = primeraDe(f.v)
+              const tono = !ok ? 'border-danger-border bg-danger-bg text-danger-ink' : fueraDeEstandar(f.v, n(f.v)) ? 'border-warning-border bg-warning-bg text-warning-ink' : 'border-success-border bg-success-bg text-success-ink'
+              const rotulo = <>{f.t}: {ok ? `${n(f.v)} ${n(f.v) === 1 ? 'foto' : 'fotos'}` : 'falta'}</>
+              const titulo = `Archivo oficial ITEM_${i.item_number ?? ''}(${f.n}) · estándar ${f.v === 'despues' ? '1 a 3' : '1'}`
+              if (!ok || !foto?.mini) {
+                return (
+                  <div key={f.v} title={titulo} className={cn('flex min-h-[92px] flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-center text-[13px] font-medium', tono)}>
+                    <ImageIcon className="size-5" />{rotulo}
+                  </div>
+                )
+              }
               return (
-                <div key={f.v} title={`Archivo oficial ITEM_${i.item_number ?? ''}(${f.n}) · estándar ${f.v === 'despues' ? '1 a 3' : '1'}`} className={cn('flex items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-[13px] font-medium',
-                  !ok ? 'border-danger-border bg-danger-bg text-danger-ink' : fueraDeEstandar(f.v, n(f.v)) ? 'border-warning-border bg-warning-bg text-warning-ink' : 'border-success-border bg-success-bg text-success-ink')}>
-                  <ImageIcon className="size-3.5" />{f.t}: {ok ? `${n(f.v)} ${n(f.v) === 1 ? 'foto' : 'fotos'}` : 'falta'}{ok && !fueraDeEstandar(f.v, n(f.v)) && <CheckCircle2 className="size-3.5" />}
-                </div>
+                <button key={f.v} type="button" title={`${titulo} · clic para ampliar y descargar`} onClick={() => setGrande(foto)}
+                  className={cn('group/foto relative overflow-hidden rounded-lg border text-left outline-none focus-visible:ring-2 focus-visible:ring-ring', tono)}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- miniatura firmada de Storage */}
+                  <img src={foto.mini} alt={`${f.t}, ítem ${i.item_number}`} className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover/foto:scale-105" />
+                  <span className="flex items-center justify-between gap-1 px-2 py-1.5 text-xs font-semibold">
+                    <span className="truncate">{rotulo}</span>
+                    {fueraDeEstandar(f.v, n(f.v)) ? <ImageIcon className="size-3.5 shrink-0" /> : <CheckCircle2 className="size-3.5 shrink-0" />}
+                  </span>
+                  <span aria-hidden className="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-black/55 text-white opacity-0 transition-opacity group-hover/foto:opacity-100 group-focus-visible/foto:opacity-100">
+                    <Maximize2 className="size-3.5" />
+                  </span>
+                </button>
               )
             })}
           </div>
@@ -1002,6 +1025,17 @@ export function RevisionRapida({ itemId }: { itemId: string }) {
         </CardContent>
       </Card>
       <PanelDecision item={i} estado={estado.data} fotos={autorizadas} rol={role} alCambiar={refrescar} />
+      <Dialog open={!!grande} onOpenChange={(v) => !v && setGrande(null)}>
+        <DialogContent className="sm:max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>{faseLegible(grande?.phase)} · Ítem {i.item_number}</DialogTitle>
+            <DialogDescription>
+              Captura {grande && fechaDesconocida(grande) ? 'desconocida (galería sin fecha original)' : fmtDateTime(grande?.taken_at)} · Carga {fmtDateTime(grande?.cargada_at ?? grande?.created_at)}
+            </DialogDescription>
+          </DialogHeader>
+          {grande?.url && <ImageViewer src={grande.original ?? grande.url} alt="Foto" descargar={`ITEM_${i.item_number}(${FASES.find((x) => x.v === grande.phase)?.n ?? 'G'}).${grande.master_path ? 'jpg' : 'webp'}`} className="h-[calc(var(--vh)_*_65)] w-full" />}
+        </DialogContent>
+      </Dialog>
       <p className="text-muted-foreground flex items-center gap-1.5 text-xs"><Info className="size-3.5" />Acción según permisos. Conserva historial y originales.
         <Link href={`/pci/${i.pci_id}/item/${i.id}?tab=historial`} className="text-primary underline">Historial del ítem</Link></p>
     </div>

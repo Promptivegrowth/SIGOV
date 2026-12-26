@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { SkeletonTable, SkeletonStatStrip } from '@/components/ui/skeleton'
 import { EmptyState, Progresiva } from '@/components/shared/misc'
 import { StatCard, StatStrip } from '@/components/shared/stat-card'
@@ -96,6 +97,9 @@ export function InventarioClient() {
       return data
     },
   })
+
+  // Sugerencias del buscador: códigos, nombres, tramos y progresivas del inventario
+  const sugerenciasInventario = React.useMemo(() => sugerir((assets.data ?? []).flatMap((r: any) => [r.code, r.name, r.section_name, r.progresiva_txt])), [assets.data])
 
   const filtered = React.useMemo(() => {
     let rows = assets.data ?? []
@@ -204,7 +208,7 @@ export function InventarioClient() {
               <p className="text-text-secondary mb-2.5 text-[13px] font-medium">
                 Estado de conservación del inventario
               </p>
-              <div className="flex h-2.5 overflow-hidden rounded-full">
+              <div className="sigov-revela flex h-2.5 overflow-hidden rounded-full">
                 {(['bueno', 'regular', 'malo', 'critico', 'no_evaluado'] as const).map((k) => {
                   const v = stats.byCondition[k] ?? 0
                   if (!v) return null
@@ -242,7 +246,7 @@ export function InventarioClient() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative max-w-sm flex-1">
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
-            <Input placeholder="Buscar código, tramo o progresiva…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
+            <Input placeholder="Buscar código, tramo o progresiva…" sugerencias={sugerenciasInventario} value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
           </div>
           <Select value={type} onValueChange={setType}>
             <SelectTrigger className="w-52"><SelectValue placeholder="Tipo de elemento" /></SelectTrigger>

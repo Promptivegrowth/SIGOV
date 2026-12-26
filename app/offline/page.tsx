@@ -1,12 +1,12 @@
 import { WifiOff, RefreshCw } from 'lucide-react'
-import { ServiconMark } from '@/components/shared/logo'
+import { MarcaServicon } from '@/components/shared/logo-animado'
 
 export const metadata = { title: 'Sin conexión' }
 
 export default function OfflinePage() {
   return (
     <div className="flex min-h-[calc(var(--vh)_*_100)] flex-col items-center justify-center px-6 text-center">
-      <ServiconMark size={48} />
+      <MarcaServicon size={64} modo="entrada" className="shadow-[0_0_0_1px_var(--border),0_10px_24px_-10px_rgb(1_50_102/.35)]" />
       <h1 className="text-heading mt-6 flex items-center gap-2 text-xl leading-7 font-semibold">
         <WifiOff aria-hidden className="text-muted-foreground size-5" />
         Sin conexión

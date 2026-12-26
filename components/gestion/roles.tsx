@@ -10,6 +10,7 @@ import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { cn, fmtDateTime } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
 import { MODULOS_PERMISO, verPorDefecto, nombreModulo, type ModuloPermiso } from '@/lib/permisos'
@@ -32,6 +33,10 @@ const ALCANCE: Record<string, string> = {
   supervisor: 'Cuadrillas asignadas', jefe_cuadrilla: 'Su cuadrilla', residente: 'Todo el contrato', ing_seguridad: 'Todo el contrato (SSOMA)',
   visor: 'Solo lo publicado a COVINCA', admin: 'Todo el contrato',
 }
+
+
+// Lista del buscador de módulos: sus nombres (fijos)
+const SUGERENCIAS_MODULOS = sugerir(MODULOS_PERMISO.map((m) => m.t))
 
 export function RolesPermisos() {
   const { service } = useSession()
@@ -130,7 +135,7 @@ export function RolesPermisos() {
           <CardContent className="grid items-end gap-3 p-4 sm:flex sm:flex-wrap">
             <Elegir etiqueta="Rol:" valor={rol} cambiar={(v) => setRol(v || rol)} opciones={['supervisor', 'residente', 'jefe_cuadrilla', 'ing_seguridad', 'visor', 'admin'].map((r) => [r, nombreRol(r)])} />
             <div className="relative min-w-0 flex-1 sm:min-w-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar módulo (p. ej. Programación, PCI...)" className="pl-8" /></div>
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar módulo (p. ej. Programación, PCI...)" className="pl-8" sugerencias={SUGERENCIAS_MODULOS} /></div>
             <p className="text-[13px]"><span className="text-muted-foreground">Alcance:</span> <strong>{ALCANCE[rol]}</strong></p>
           </CardContent>
         </Card>

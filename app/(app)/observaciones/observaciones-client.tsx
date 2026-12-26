@@ -19,6 +19,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input, Textarea } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, SheetContent } from '@/components/ui/dialog'
 import { SkeletonTable } from '@/components/ui/skeleton'
@@ -111,6 +112,9 @@ export function ObservacionesClient() {
     actividades: [...new Map(todas.filter((o) => o.activity_code).map((o) => [o.activity_code, `${o.activity_code} · ${o.activity_name}`])).entries()].sort(),
     autores: [...new Set(todas.map((o) => o.created_by_name).filter(Boolean))].sort() as string[],
   }), [todas])
+
+  // Sugerencias del buscador: actividades, tramos, km, cuadrillas y autores de las observaciones cargadas
+  const sugerenciasObs = React.useMemo(() => sugerir((datos.data ?? []).flatMap((o: any) => [o.activity_name, o.activity_code, o.section_name, o.progresiva_txt, o.crew_name, o.created_by_name, o.sector_code])), [datos.data])
 
   const visibles = React.useMemo(() => {
     const t = q.trim().toLowerCase()
@@ -508,7 +512,7 @@ export function ObservacionesClient() {
           <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="h-11 w-[calc(50%-0.25rem)] lg:h-9 lg:w-36" aria-label="Hasta" />
           <div className="relative w-full min-w-0 sm:w-auto sm:min-w-52 sm:max-w-xs sm:flex-1">
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-            <Input placeholder="Buscar observación, actividad, km…" aria-label="Buscar observación" value={q} onChange={(e) => setQ(e.target.value)} className="h-11 pl-9 lg:h-9" />
+            <Input placeholder="Buscar observación, actividad, km…" aria-label="Buscar observación" sugerencias={sugerenciasObs} value={q} onChange={(e) => setQ(e.target.value)} className="h-11 pl-9 lg:h-9" />
             {q && <button onClick={() => setQ('')} className="text-muted-foreground absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center lg:size-9" aria-label="Limpiar"><X className="size-4" /></button>}
           </div>
         </div>

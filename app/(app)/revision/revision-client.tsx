@@ -14,6 +14,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from "@/components/ui/badge"
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { cn, fmtNumber } from '@/lib/utils'
@@ -74,6 +75,14 @@ export function RevisionClient() {
   })
   const d = datos.data
   const filas = (d?.filas ?? []) as any[]
+  // Sugerencias del buscador: códigos de PCI, ítems y motivos (la búsqueda va al servidor: se acumula lo visto)
+  const vistosRevision = React.useRef<string[]>([])
+  const sugerenciasRevision = React.useMemo(() => {
+    vistosRevision.current = sugerir(vistosRevision.current,
+      ((pcis.data ?? []) as any[]).map((p) => p.code),
+      ((d?.filas ?? []) as any[]).flatMap((o) => [o.motivo, o.codigo, o.item != null && String(o.item)]))
+    return vistosRevision.current
+  }, [pcis.data, d])
 
   return (
     <>
@@ -102,7 +111,7 @@ export function RevisionClient() {
           <CardContent className="flex flex-wrap items-end gap-3 p-4">
             <div className="relative min-w-60 flex-[2]">
               <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar PCI, ítem o motivo..." className="pl-8" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar PCI, ítem o motivo..." sugerencias={sugerenciasRevision} className="pl-8" />
             </div>
             <Filtro valor={f.pci} todos="PCI: Todos" alCambiar={(v) => fijar({ pci: v })} opciones={(pcis.data ?? []).map((p) => ({ v: p.id, t: p.code }))} />
             <Filtro valor={f.plazo} todos="Plazo: Todos" alCambiar={(v) => fijar({ plazo: v })} opciones={[1, 2, 3, 7, 10, 14, 15, 20, 30, 45].map((n) => ({ v: String(n), t: `${n} ${n === 1 ? 'día' : 'días'}` }))} />

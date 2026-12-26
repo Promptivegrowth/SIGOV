@@ -9,6 +9,7 @@ import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { cn, fmtDate, fmtDateTime, fmtNumber, toISODate, addDays } from '@/lib/utils'
 import { descargarExcel } from '@/lib/reports'
@@ -59,6 +60,11 @@ export function HistorialAccesos() {
   const filas = todos.filter((a) => (!f.usuario || a.profile_id === f.usuario) && (!f.rol || rolDe.get(a.profile_id) === f.rol)
     && (!f.dispositivo || a.dispositivo === f.dispositivo) && (!f.estado || a.resultado === f.estado)
     && (!f.q || `${a.profiles?.full_name ?? ''} ${a.usuario ?? ''} ${a.ip ?? ''} ${a.ciudad ?? ''} ${a.dispositivo ?? ''}`.toLowerCase().includes(f.q.toLowerCase())))
+  // Lista del buscador: personas, usuarios, IP, ciudades y dispositivos del historial
+  const sugerencias = React.useMemo(() => {
+    const ts = (q.data ?? []) as any[]
+    return sugerir(ts.map((a) => a.profiles?.full_name), ts.map((a) => a.usuario), ts.map((a) => a.ip), ts.map((a) => a.ciudad), ts.map((a) => a.dispositivo))
+  }, [q.data])
   const usuarios = [...new Map(todos.filter((a) => a.profile_id).map((a) => [a.profile_id, a.profiles?.full_name ?? a.usuario])).entries()]
   const exportar = () => descargarExcel('Historial_de_accesos', { titulo: 'Historial de accesos', servicio: service.name, periodo: `${f.desde} – ${f.hasta}`, generadoPor: profile.full_name },
     [{ name: 'Accesos', columns: [
@@ -85,7 +91,7 @@ export function HistorialAccesos() {
         <Card>
           <CardContent className="grid grid-cols-2 items-end gap-3 p-4 lg:flex lg:flex-wrap">
             <div className="relative col-span-2 min-w-0 flex-1 lg:min-w-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-              <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar en el historial (usuario, IP, dispositivo...)" className="pl-8" /></div>
+              <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar en el historial (usuario, IP, dispositivo...)" className="pl-8" sugerencias={sugerencias} /></div>
             <label className="min-w-0 text-[12px]"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Desde</span><Input type="date" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} className="h-9" /></label>
             <label className="min-w-0 text-[12px]"><span className="text-text-secondary mb-1 block text-[13px] font-medium">Hasta</span><Input type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} className="h-9" /></label>
             <Elegir etiqueta="Usuario" valor={f.usuario} cambiar={(v) => setF({ ...f, usuario: v })} todos="Todos" opciones={usuarios as any} />

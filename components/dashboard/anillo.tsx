@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { NumeroAnimado } from '@/components/shared/numero-animado'
 
 /**
  * El anillo de porcentaje de las láminas 5.2 y 5.5.
@@ -66,16 +67,19 @@ export function Anillo({
             fill="none"
             stroke={color}
             strokeWidth={grosor}
-            strokeLinecap="butt"
+            strokeLinecap={pct >= 4 && pct < 100 ? "round" : "butt"}
             strokeDasharray={circunferencia}
             strokeDashoffset={circunferencia * (1 - pct / 100)}
             transform={`rotate(-90 ${tamano / 2} ${tamano / 2})`}
+            // El arco se cierra desde cero al aparecer (26/12)
+            className="sigov-anillo"
+            style={{ '--vacio': circunferencia } as React.CSSProperties}
 
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-foreground text-2xl font-semibold leading-none tabular-nums">
-            {Math.round(pct)}
+            <NumeroAnimado valor={Math.round(pct)} />
             <span className="text-sm font-semibold">%</span>
           </span>
           {detalle && (

@@ -12,6 +12,7 @@ import { useCuadrillasDelAlcance } from '@/lib/hooks/use-cuadrillas-alcance'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { StatStrip } from '@/components/shared/stat-card'
@@ -85,6 +86,11 @@ export function HallazgosSsoma() {
   }, [datos.data, ordenLista])
   const pag = usePagina(filas)
   const k = datos.data?.kpis ?? {}
+  // Lista desplegable del buscador: códigos y el inicio de la descripción de los hallazgos cargados
+  const sugerencias = React.useMemo(() => {
+    const corta = (t?: string | null) => (t ? String(t).slice(0, 60) : t)
+    return sugerir(filas.map((x) => x.codigo), filas.map((x) => corta(x.descripcion)))
+  }, [filas])
   const h = filas.find((x) => x.id === sel) ?? filas[0]
   const exportar = () => descargarExcel('Hallazgos_SSOMA', { titulo: 'Seguimiento de hallazgos', servicio: service.name, periodo: `${fmtDate(aplicado.desde)} – ${fmtDate(aplicado.hasta)}`, generadoPor: profile.full_name },
     [{ name: 'Hallazgos', columns: [
@@ -105,7 +111,7 @@ export function HallazgosSsoma() {
       <Card>
         <CardContent className="grid grid-cols-2 items-end gap-3 p-4 lg:flex lg:flex-wrap">
           <div className="relative col-span-2 min-w-0 flex-1 lg:min-w-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-            <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && setAplicado(f)} placeholder="Buscar código o descripción del hallazgo..." className="pl-8" /></div>
+            <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && setAplicado(f)} placeholder="Buscar código o descripción del hallazgo..." sugerencias={sugerencias} className="pl-8" /></div>
           <Elegir etiqueta="Cuadrilla:" valor={f.crew} cambiar={(v) => setF({ ...f, crew: v })} todos="Todas" opciones={(cuadrillas.data ?? []).map((c) => [c.id, c.name])} />
           <Elegir etiqueta="Responsable:" valor={f.responsable} cambiar={(v) => setF({ ...f, responsable: v })} todos="Todos" opciones={((datos.data?.responsables ?? []) as any[]).map((r) => [r.id, r.nombre])} />
           <Elegir etiqueta="Estado:" valor={f.estado} cambiar={(v) => setF({ ...f, estado: v })} todos="Todos" opciones={[['abierto', 'Abierto'], ['por_verificar', 'Por verificar'], ['cerrado', 'Cerrado'], ['vencido', 'Vencido (fecha límite pasada)']]} />

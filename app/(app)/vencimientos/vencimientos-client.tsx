@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input, Field } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Tabs, TabsList, TabsTrigger, TabsContent, SegmentedControl } from '@/components/ui/primitives'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -162,6 +163,9 @@ export function VencimientosClient() {
       return data ?? []
     },
   })
+
+  // Sugerencias del buscador: códigos, tipos, ubicaciones y cuadrillas de los equipos
+  const sugerenciasEquipos = React.useMemo(() => sugerir((equipos.data ?? []).flatMap((e: any) => [e.code, TIPO_EQUIPO[e.kind as keyof typeof TIPO_EQUIPO], e.location, e.crew_name])), [equipos.data])
 
   const equiposVisibles = (equipos.data ?? []).filter((e: any) => {
     if (cuadrillaEquipo === 'ninguna' && e.crew_id) return false
@@ -340,6 +344,7 @@ export function VencimientosClient() {
               <Input
                 id="buscar-equipo"
                 placeholder="Buscar por código, tipo o ubicación…"
+                sugerencias={sugerenciasEquipos}
                 value={buscarEquipo}
                 onChange={(e) => setBuscarEquipo(e.target.value)}
                 className="max-w-xs"

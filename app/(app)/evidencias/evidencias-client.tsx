@@ -16,6 +16,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Checkbox, Tip } from '@/components/ui/primitives'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -166,6 +167,9 @@ export function EvidenciasClient() {
     for (const f of todas) if (esFotoPci(f)) m.set(f.pci_code!, (m.get(f.pci_code!) ?? 0) + 1)
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]))
   }, [todas])
+  // Lista desplegable del buscador (26/12): las mismas fuentes que el datalist anterior —
+  // actividades del catálogo y PCI del rango— con la lista de la marca
+  const sugerencias = React.useMemo(() => sugerir(catalogo.data ?? [], pcisDelRango.map(([c]) => pciCorto(c))), [catalogo.data, pcisDelRango])
 
   const visibles = React.useMemo(() => {
     const t = sinTildes(q.trim())
@@ -306,12 +310,8 @@ export function EvidenciasClient() {
                   onChange={(e) => setQ(e.target.value)}
                   className="h-11 pl-9 lg:h-9"
                   aria-label="Buscar evidencias"
-                  list="evidencias-sugerencias"
+                  sugerencias={sugerencias}
                 />
-                <datalist id="evidencias-sugerencias">
-                  {(catalogo.data ?? []).map((n) => <option key={n} value={n} />)}
-                  {pcisDelRango.map(([c]) => <option key={c} value={pciCorto(c)} />)}
-                </datalist>
                 {q && (
                   <button onClick={() => setQ('')} aria-label="Limpiar búsqueda"
                     className="text-muted-foreground hover:text-foreground absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center lg:size-9">

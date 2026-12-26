@@ -18,6 +18,7 @@ import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/primitives'
 import { SkeletonTable } from '@/components/ui/skeleton'
@@ -163,6 +164,12 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
       return filas
     },
   })
+
+  // Sugerencias del buscador: descripciones, tramos y números de ítem del PCI
+  const sugerenciasItems = React.useMemo(() => sugerir(
+    (items.data ?? []).flatMap((r: any) => [r.description, r.section_name]),
+    (items.data ?? []).map((r: any) => r.item_number != null && String(r.item_number)),
+  ), [items.data])
 
   const filtered = React.useMemo(() => {
     let rows = items.data ?? []
@@ -633,6 +640,7 @@ export function PciDetailClient({ pciId }: { pciId: string }) {
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
             <Input
               placeholder="Buscar ítem, descripción o tramo…"
+              sugerencias={sugerenciasItems}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               className="pl-9"

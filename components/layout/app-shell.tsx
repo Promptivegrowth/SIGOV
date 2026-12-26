@@ -38,6 +38,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => setMobileOpen(false), [pathname])
 
+  // Cada pantalla entra subiendo 8 px (26/12). Se reinicia la animación sobre
+  // el mismo nodo en vez de remontar la página: el estado de la pantalla y
+  // de los layouts anidados no se pierde.
+  const pagina = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    const el = pagina.current
+    if (!el) return
+    el.classList.remove('sigov-pagina-entra')
+    void el.offsetWidth
+    el.classList.add('sigov-pagina-entra')
+  }, [pathname])
+
   // Guardia de acceso: un módulo apagado para el servicio activo — o un módulo
   // fuera del rol — no debe ser alcanzable escribiendo la URL a mano. Mientras
   // se redirige no se muestra nada: ni un instante de la página ajena.
@@ -85,8 +97,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* El hueco inferior es para la barra web de campo; dentro de la app
             Android esa barra no se pinta (la pone la app) y el hueco sobra */}
         <main className="flex-1 pb-24 lg:pb-0 en-app:pb-4">
-          {/* Sin entrada animada entre pantallas: el contenido aparece tal cual */}
-          {bloqueada ? null : children}
+          <div ref={pagina} className="sigov-pagina sigov-pagina-entra">
+            {bloqueada ? null : children}
+          </div>
         </main>
       </div>
 

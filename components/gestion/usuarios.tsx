@@ -11,6 +11,7 @@ import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { SkeletonList } from '@/components/ui/skeleton'
@@ -53,6 +54,11 @@ export function GestionUsuarios() {
     queryFn: async () => { const { data, error } = await sb.rpc('usuarios_contrato' as any, { p_service: service.id } as any); if (error) throw error; return (data ?? []) as any[] },
   })
   const todos = q.data ?? []
+  // Lista del buscador: nombre, usuario y correo de cada persona
+  const sugerencias = React.useMemo(() => {
+    const us = (q.data ?? []) as any[]
+    return sugerir(us.map((u) => u.nombre), us.map((u) => usuarioDeCorreo(u.email)), us.map((u) => u.email))
+  }, [q.data])
   const cuadrillas = [...new Set(todos.flatMap((u) => String(u.cuadrilla ?? '').split(', ').filter(Boolean)))]
   const filas = todos.filter((u) => (!f.estado || u.estado === f.estado) && (!f.rol || u.rol === f.rol)
     && (!f.cuadrilla || String(u.cuadrilla ?? '').includes(f.cuadrilla))
@@ -82,7 +88,7 @@ export function GestionUsuarios() {
         <Card>
           <CardContent className="grid grid-cols-2 items-end gap-3 p-4 lg:flex lg:flex-wrap">
             <div className="relative col-span-2 min-w-0 flex-1 lg:min-w-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-              <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar por nombre, usuario o correo..." className="pl-8" /></div>
+              <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar por nombre, usuario o correo..." className="pl-8" sugerencias={sugerencias} /></div>
             <Elegir etiqueta="Estado:" valor={f.estado} cambiar={(v) => setF({ ...f, estado: v })} todos="Todos" opciones={Object.entries(ESTADO).map(([k, v]) => [k, v.t])} />
             <Elegir etiqueta="Rol:" valor={f.rol} cambiar={(v) => setF({ ...f, rol: v })} todos="Todos" opciones={Object.keys(ICONO_ROL).map((r) => [r, nombreRol(r)])} />
             <Elegir etiqueta="Cuadrilla/Área:" valor={f.cuadrilla} cambiar={(v) => setF({ ...f, cuadrilla: v })} todos="Todas" opciones={cuadrillas.map((c) => [c, c])} />

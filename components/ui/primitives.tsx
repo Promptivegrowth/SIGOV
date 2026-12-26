@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { motion } from 'motion/react'
 import * as AvatarPrimitive from '@radix-ui/react-avatar'
 import * as SeparatorPrimitive from '@radix-ui/react-separator'
 import * as ProgressPrimitive from '@radix-ui/react-progress'
@@ -156,7 +157,11 @@ function TabsList({
   className,
   variant = 'underline',
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.List> & { variant?: 'underline' | 'segmented' }) {
+}: React.ComponentProps<typeof TabsPrimitive.List> & {
+  /** `pildoras` (26/12): muchas secciones (Configuración); cada una es un botón
+   *  con borde y la activa en azul de marca, para que se lea como clicable */
+  variant?: 'underline' | 'segmented' | 'pildoras'
+}) {
   return (
     <TabsPrimitive.List
       data-variant={variant}
@@ -165,6 +170,8 @@ function TabsList({
         variant === 'underline'
           // El filete inferior va como sombra interior: no se corta al deslizar
           ? 'flex w-full gap-5 shadow-[inset_0_-1px_0_var(--border)]'
+          : variant === 'pildoras'
+          ? 'flex w-full flex-wrap gap-2 py-1'
           : 'border-border-strong bg-surface-subtle inline-flex h-8 gap-0.5 rounded-md border p-0.5 max-lg:h-auto',
         // En el celular las pestañas no se apilan ni se montan sobre el
         // contenido: corren en una sola fila que se desliza de lado
@@ -232,9 +239,10 @@ function PopoverContent({ className, align = 'center', sideOffset = 6, ...props 
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          'bg-popover text-popover-foreground z-50 w-72 rounded-md border border-border p-4 shadow-overlay outline-none',
+          'bg-popover text-popover-foreground z-50 w-72 rounded-xl border border-border p-4 shadow-overlay outline-none',
           'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-          'data-[state=closed]:zoom-out-98 data-[state=open]:zoom-in-98 duration-150',
+          'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 duration-200 ease-[cubic-bezier(.2,.8,.2,1)]',
+          'data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2',
           className
         )}
         {...props}
@@ -281,6 +289,8 @@ function SegmentedControl<T extends string>({
   optionClassName?: string
 }) {
   const tabs = mode === 'tabs'
+  // La píldora de la opción activa se desliza a la nueva (26/12); una por control
+  const pildora = React.useId()
   return (
     <div
       role={tabs ? 'tablist' : 'group'}
@@ -306,13 +316,21 @@ function SegmentedControl<T extends string>({
             title={o.title}
             onClick={() => onChange(o.value)}
             className={cn(
-              'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-sm border px-3 text-[13px] leading-4 font-medium whitespace-nowrap transition-colors duration-150 ease-out',
+              'relative isolate inline-flex shrink-0 items-center justify-center gap-1.5 rounded-sm border border-transparent px-3 text-[13px] leading-4 font-medium whitespace-nowrap transition-colors duration-200 ease-out',
               'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50',
               fill && 'flex-1 sm:flex-none',
-              on ? 'bg-card border-border-strong text-foreground' : 'text-text-secondary hover:text-foreground border-transparent',
+              on ? 'text-primary font-semibold' : 'text-text-secondary hover:text-foreground',
               optionClassName
             )}
           >
+            {on && (
+              <motion.span
+                layoutId={pildora}
+                aria-hidden
+                className="bg-card border-border-strong absolute inset-0 -z-10 rounded-[5px] border shadow-[0_1px_3px_rgb(15_27_45/.12)]"
+                transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+              />
+            )}
             {Icono && <Icono className="size-3.5 shrink-0" />}
             {o.label}
             {o.count != null && <span className="text-muted-foreground tabular-nums">{o.count}</span>}

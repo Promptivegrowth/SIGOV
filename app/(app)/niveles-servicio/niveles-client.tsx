@@ -15,6 +15,7 @@ import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { cn, fmtDate, fmtNumber, fmtProgresiva, toISODate, addDays } from '@/lib/utils'
@@ -58,6 +59,15 @@ export function NivelesClient() {
     },
   })
   const d = datos.data
+  // Sugerencias del buscador: actividades, códigos y cuadrillas (la búsqueda va al servidor: se acumula lo visto)
+  const vistosNiveles = React.useRef<string[]>([])
+  const sugerenciasNiveles = React.useMemo(() => {
+    vistosNiveles.current = sugerir(vistosNiveles.current,
+      ((d?.actividades ?? []) as any[]).flatMap((a) => [a.codigo, a.actividad]),
+      ((d?.intervenciones ?? []) as any[]).flatMap((x) => [x.codigo, x.actividad, x.cuadrilla]),
+      ((cuadrillas.data ?? []) as any[]).map((c) => c.name))
+    return vistosNiveles.current
+  }, [d, cuadrillas.data])
   // Selección y descarga (guía 9.8: «Descargar selección»), y fotos de cada intervención
   const [sel, setSel] = React.useState<Set<string>>(new Set())
   React.useEffect(() => { setSel(new Set()) }, [datos.data])
@@ -112,7 +122,7 @@ export function NivelesClient() {
           <CardContent className="flex flex-wrap items-end gap-3 p-4">
             <div className="relative min-w-0 basis-full sm:min-w-60 sm:basis-auto sm:flex-[2]">
               <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar código, actividad o cuadrilla" className="pl-8" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar código, actividad o cuadrilla" sugerencias={sugerenciasNiveles} className="pl-8" />
             </div>
             <label className="min-w-0 flex-1 text-[12px] sm:flex-none"><span className="text-muted-foreground">Desde</span><Input type="date" value={f.desde} onChange={(e) => fijar({ desde: e.target.value })} className="h-9" /></label>
             <label className="min-w-0 flex-1 text-[12px] sm:flex-none"><span className="text-muted-foreground">Hasta</span><Input type="date" value={f.hasta} onChange={(e) => fijar({ hasta: e.target.value })} className="h-9" /></label>
@@ -196,24 +206,33 @@ export function NivelesClient() {
                     <thead className="bg-surface-subtle text-text-secondary text-xs"><tr>
                       <th className="w-8 pl-3"><input type="checkbox" aria-label="Seleccionar todas" checked={sel.size > 0 && sel.size === (d.intervenciones as any[]).length}
                         onChange={(e) => setSel(e.target.checked ? new Set((d.intervenciones as any[]).map((x) => x.id)) : new Set())} /></th>
-                      <th className="px-3 py-2 text-left font-semibold">Fecha</th><th className="text-left font-semibold">Sector</th>
-                      <th className="text-left font-semibold">Actividad</th><th className="text-left font-semibold">Progresiva</th>
-                      <th className="text-right font-semibold">Metrado</th><th className="text-left font-semibold">Cuadrilla</th>
-                      <th className="text-center font-semibold">Fotos</th><th className="text-left font-semibold">Estado de revisión</th><th />
+                      {/* 26/12: la tabla comparte ancho con el panel de sectores; por debajo de 2xl,
+                          sector, progresiva, metrado y fotos van en una línea bajo la actividad */}
+                      <th className="px-3 py-2 text-left font-semibold">Fecha · cuadrilla</th><th className="text-left font-semibold max-2xl:hidden">Sector</th>
+                      <th className="text-left font-semibold">Actividad</th><th className="text-left font-semibold max-2xl:hidden">Progresiva</th>
+                      <th className="text-right font-semibold max-2xl:hidden">Metrado</th>
+                      <th className="text-center font-semibold max-2xl:hidden">Fotos</th><th className="text-left font-semibold whitespace-nowrap">Estado</th>
+                      <th className="bg-surface-subtle sticky right-0 z-10 shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)]"><span className="sr-only">Reporte</span></th>
                     </tr></thead>
                     <tbody>
                       {(d.intervenciones as any[]).map((x) => (
-                        <tr key={x.id} className="border-t border-border">
+                        <tr key={x.id} className="group border-t border-border">
                           <td className="pl-3"><input type="checkbox" aria-label="Seleccionar intervención" checked={sel.has(x.id)} onChange={(e) => setSel((s0) => { const n = new Set(s0); if (e.target.checked) n.add(x.id); else n.delete(x.id); return n })} /></td>
-                          <td className="px-3 py-2 whitespace-nowrap">{fmtDate(x.fecha)}</td>
-                          <td>{x.sector ?? <span className="text-warning cursor-help" title={x.sector_motivo ?? 'Sin sector'}>Sin sector</span>}{!x.sector && x.sector_motivo && <span className="text-muted-foreground block max-w-48 text-[12px] leading-tight">{x.sector_motivo}</span>}</td>
-                          <td><span className="font-mono text-[13px] font-medium">{x.codigo}</span> · {x.actividad}{x.pci_item_id && <Badge variant="info" className="ml-1">PCI</Badge>}</td>
-                          <td className="whitespace-nowrap"><MapPin className="mr-1 inline size-3" />{fmtProgresiva(x.prog_inicio)}{x.prog_fin && x.prog_fin !== x.prog_inicio ? ` – ${fmtProgresiva(x.prog_fin)}` : ''}</td>
-                          <td className="text-right tabular-nums">{fmtNumber(Number(x.metrado), 2)} {x.unidad}</td>
-                          <td>{x.cuadrilla}</td>
-                          <td className="text-center"><button disabled={!x.fotos} onClick={() => setFotosDe(x)} className="text-primary disabled:text-muted-foreground inline-flex items-center gap-1"><Camera className="size-3" />{x.fotos}</button></td>
-                          <td><Badge variant={estadoTono(x) as any}>{estadoTxt(x)}</Badge></td>
-                          <td className="pr-3 text-right"><Link className="text-primary inline-flex items-center gap-1" href={`/campo/${x.work_order_id}`}>Reporte<ArrowRight className="size-3" /></Link></td>
+                          <td className="px-3 py-2 whitespace-nowrap">{fmtDate(x.fecha)}{x.cuadrilla && <span className="text-muted-foreground block max-w-36 truncate text-[12px] leading-tight" title={x.cuadrilla}>{x.cuadrilla}</span>}</td>
+                          <td className="max-2xl:hidden">{x.sector ?? <span className="text-warning cursor-help" title={x.sector_motivo ?? 'Sin sector'}>Sin sector</span>}{!x.sector && x.sector_motivo && <span className="text-muted-foreground block max-w-48 text-[12px] leading-tight">{x.sector_motivo}</span>}</td>
+                          <td className="max-w-[20rem]"><span className="flex items-center gap-1.5"><span className="font-mono text-[13px] font-medium whitespace-nowrap">{x.codigo}</span>{x.pci_item_id && <Badge variant="info">PCI</Badge>}</span><span className="text-text-secondary block truncate text-[12px] leading-tight" title={x.actividad}>{x.actividad}</span>
+                            {/* Por debajo de 2xl: los datos de las columnas ocultas, en una línea */}
+                            <span className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] leading-tight 2xl:hidden">
+                              <span className={cn(!x.sector && 'text-warning-ink')}>{x.sector ? `Sector ${x.sector}` : 'Sin sector'}</span>
+                              <span className="inline-flex items-center gap-0.5 whitespace-nowrap"><MapPin className="size-3" />{fmtProgresiva(x.prog_inicio)}{x.prog_fin && x.prog_fin !== x.prog_inicio ? ` – ${fmtProgresiva(x.prog_fin)}` : ''}</span>
+                              <span className="text-foreground font-medium whitespace-nowrap tabular-nums">{fmtNumber(Number(x.metrado), 2)} {x.unidad}</span>
+                              <button disabled={!x.fotos} onClick={() => setFotosDe(x)} className="text-primary disabled:text-muted-foreground inline-flex items-center gap-0.5"><Camera className="size-3" />{x.fotos}</button>
+                            </span></td>
+                          <td className="whitespace-nowrap max-2xl:hidden"><MapPin className="mr-1 inline size-3" />{fmtProgresiva(x.prog_inicio)}{x.prog_fin && x.prog_fin !== x.prog_inicio ? ` – ${fmtProgresiva(x.prog_fin)}` : ''}</td>
+                          <td className="text-right whitespace-nowrap tabular-nums max-2xl:hidden">{fmtNumber(Number(x.metrado), 2)} {x.unidad}</td>
+                          <td className="text-center max-2xl:hidden"><button disabled={!x.fotos} onClick={() => setFotosDe(x)} className="text-primary disabled:text-muted-foreground inline-flex items-center gap-1"><Camera className="size-3" />{x.fotos}</button></td>
+                          <td><Badge variant={estadoTono(x) as any} className="whitespace-nowrap">{estadoTxt(x)}</Badge></td>
+                          <td className="bg-card group-hover:bg-surface-subtle sticky right-0 z-[1] pr-3 text-right shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)]"><Link className="text-primary inline-flex items-center gap-1 whitespace-nowrap" href={`/campo/${x.work_order_id}`}>Reporte<ArrowRight className="size-3" /></Link></td>
                         </tr>
                       ))}
                     </tbody>

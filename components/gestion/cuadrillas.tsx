@@ -12,6 +12,7 @@ import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { usePagina, Paginador } from '@/components/ssoma/comun-ssoma'
 import { SkeletonList } from '@/components/ui/skeleton'
@@ -57,6 +58,13 @@ export function GestionCuadrillas() {
   const filas = (d?.crews ?? []).filter((c) => (!f.estado || (f.estado === 'activo') === !!c.is_active) && (!f.sup || (f.sup === 'sin' ? !c.supervisor_id : c.supervisor_id === f.sup))
     && (!f.sector || (f.sector === 'sin' ? !(c.sectores ?? []).length : (c.sectores ?? []).includes(f.sector)))
     && (!f.q || `${c.name} ${c.code} ${nombre(c.leader_id)?.full_name ?? ''} ${c.jefe_nombre ?? ''}`.toLowerCase().includes(f.q.toLowerCase())))
+  // Lista del buscador: nombre y código de cada cuadrilla y el nombre de su jefe
+  const sugerencias = React.useMemo(() => {
+    const cs = (datos.data?.crews ?? []) as any[]
+    const ps = (datos.data?.personas ?? []) as any[]
+    const jefe = (id?: string | null) => ps.find((p) => p.id === id)?.full_name
+    return sugerir(cs.map((c) => c.name), cs.map((c) => c.code), cs.map((c) => jefe(c.leader_id)), cs.map((c) => c.jefe_nombre))
+  }, [datos.data])
   const pendientes = (d?.crews ?? []).filter((c) => !c.supervisor_id || !(c.sectores ?? []).length).length
   const c = d?.crews.find((x) => x.id === sel)
   const refrescar = () => { qc.invalidateQueries({ queryKey: ['gestion-crews'] }); qc.invalidateQueries({ queryKey: ['crew-hist'] }); qc.invalidateQueries({ queryKey: ['crew-miembros'] }) }
@@ -84,7 +92,7 @@ export function GestionCuadrillas() {
         <Card>
           <CardContent className="grid grid-cols-2 items-end gap-3 p-4 lg:flex lg:flex-wrap">
             <div className="relative col-span-2 min-w-0 flex-1 lg:min-w-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-              <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar por cuadrilla o jefe (nombre o apellido)..." className="pl-8" /></div>
+              <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar por cuadrilla o jefe (nombre o apellido)..." className="pl-8" sugerencias={sugerencias} /></div>
             <Elegir etiqueta="Estado:" valor={f.estado} cambiar={(v) => setF({ ...f, estado: v })} todos="Todos" opciones={[['activo', 'Activo'], ['inactivo', 'Inactivo']]} />
             <Elegir etiqueta="Supervisor:" valor={f.sup} cambiar={(v) => setF({ ...f, sup: v })} todos="Todos" opciones={[['sin', 'Por asignar'], ...(d?.personas ?? []).filter((p) => p.rol === 'supervisor').map((p) => [p.id, p.full_name] as [string, string])]} />
             <Elegir etiqueta="Sector:" valor={f.sector} cambiar={(v) => setF({ ...f, sector: v })} todos="Todos" opciones={[['sin', 'Por asignar'], ...(d?.sectores ?? []).map((s) => [s, `Sector ${s}`] as [string, string])]} />
@@ -231,6 +239,8 @@ function Integrantes({ crew, personas, alCambiar }: { crew: any; personas: any[]
   const activo = (x: any) => x.is_active && (!x.hasta || x.hasta >= hoy)
   const filas = (m.data ?? []).filter((x) => (!estado || (estado === 'activo') === activo(x)) && (!q || String(x.full_name).toLowerCase().includes(q.toLowerCase())))
   const pag = usePagina(filas, 15)
+  // Lista del buscador: los integrantes de la cuadrilla
+  const sugerencias = React.useMemo(() => sugerir(((m.data ?? []) as any[]).map((x) => x.full_name)), [m.data])
   const vigencia = (x: any, finalizar: boolean) => setVig({ x, finalizar, desde: x.desde ?? '', hasta: finalizar ? hoy : x.hasta ?? '', motivo: '' })
   const guardarVigencia = async () => {
     if (!vig) return
@@ -242,7 +252,7 @@ function Integrantes({ crew, personas, alCambiar }: { crew: any; personas: any[]
     <div className="space-y-2 text-[13px]">
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={() => setAgregar(true)}><UserPlus className="size-4" />Agregar integrante</Button>
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar integrante..." className="h-8 flex-1" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar integrante..." className="h-8 flex-1" sugerencias={sugerencias} />
         <Elegir etiqueta="" valor={estado} cambiar={setEstado} todos="Todos" opciones={[['activo', 'Activo'], ['finalizado', 'Finalizado']]} />
       </div>
       <table className="w-full">

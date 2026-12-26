@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { cn, fmtDate, fmtDateTime, fmtProgresiva } from '@/lib/utils'
 import { codigoDeLado } from '@/lib/lados'
@@ -71,6 +72,8 @@ export function DocumentosItem({ item, fotos, historial, publicaciones, esVisor,
   const [f, setF] = React.useState({ q: '', tipo: '', version: 'vigente', desde: '', hasta: '' })
   const vigentes = new Map<string, number>()
   for (const d of docs) vigentes.set(d.tipo + (d.parteId ?? ''), Math.max(vigentes.get(d.tipo + (d.parteId ?? '')) ?? 0, d.version))
+  // Lista desplegable del buscador: los nombres de los documentos del ítem
+  const sugerencias = React.useMemo(() => sugerir(docs.map((d) => d.nombre)), [docs])
   const filas = docs.filter((d) => (!f.q || d.nombre.toLowerCase().includes(f.q.toLowerCase())) && (!f.tipo || d.tipo === f.tipo)
     && (f.version === 'todas' || (f.version === 'vigente' ? d.version === vigentes.get(d.tipo + (d.parteId ?? '')) : String(d.version) === f.version))
     && (!f.desde || (d.fecha ?? '') >= f.desde) && (!f.hasta || String(d.fecha ?? '').slice(0, 10) <= f.hasta))
@@ -175,7 +178,7 @@ export function DocumentosItem({ item, fotos, historial, publicaciones, esVisor,
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-center gap-2 text-[13px]">
             <div className="relative min-w-44 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-              <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar documento" className="h-9 pl-8" /></div>
+              <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar documento" sugerencias={sugerencias} className="h-9 pl-8" /></div>
             <label className="flex items-center gap-1">Tipo<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })} className="bg-card h-9 rounded-md border border-border px-2">
               <option value="">Todos</option>{[...new Set(docs.map((d) => d.tipo))].map((t) => <option key={t}>{t}</option>)}</select></label>
             <label className="flex items-center gap-1">Versión<select value={f.version} onChange={(e) => setF({ ...f, version: e.target.value })} className="bg-card h-9 rounded-md border border-border px-2">

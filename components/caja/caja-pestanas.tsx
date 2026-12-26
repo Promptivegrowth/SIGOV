@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input, Textarea } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { cn, fmtDate, fmtDateTime, toISODate } from '@/lib/utils'
@@ -136,8 +137,9 @@ function TablaMovimientos({ filas, cargando, conTipo, elegido, elegir, acciones 
   const [menu, setMenu] = React.useState<string | null>(null)
   const val = (m: any, k: string) => (k === 'codigo' ? m.numero : k === 'fecha' ? m.fecha : k === 'cuadrilla' ? m.cuadrilla : k === 'estado' ? m.estado_ui : Number(m[k] ?? 0))
   const ordenadas = orden ? [...filas].sort((a, b) => { const x = val(a, orden.k), y = val(b, orden.k); const r = typeof x === 'number' ? x - (y as number) : String(x).localeCompare(String(y)); return orden.asc ? r : -r }) : filas
-  const Th = ({ k, t, der }: { k?: string; t: string; der?: boolean }) => (
-    <th className={cn('h-10 px-3 font-semibold whitespace-nowrap', der && 'text-right')}>
+  // `oculta`: columna secundaria que se esconde por debajo de 2xl cuando el panel de detalle está abierto
+  const Th = ({ k, t, der, oculta }: { k?: string; t: string; der?: boolean; oculta?: boolean }) => (
+    <th className={cn('h-10 px-3 font-semibold whitespace-nowrap', der && 'text-right', oculta && 'max-2xl:hidden')}>
       {k ? <button onClick={() => setOrden(orden?.k === k ? { k, asc: !orden.asc } : { k, asc: true })}>{t} ⇅</button> : t}
     </th>
   )
@@ -186,7 +188,7 @@ function TablaMovimientos({ filas, cargando, conTipo, elegido, elegir, acciones 
       <table className="w-full text-[13px]">
         <thead className="bg-surface-subtle text-text-secondary text-xs text-left"><tr>
           <Th k="codigo" t="ID" /><Th k="fecha" t="Fecha" /><Th k="cuadrilla" t="Cuadrilla" />{conTipo && <Th t="Tipo" />}<Th t="Concepto" />
-          <Th k="solicitado" t="Solicitado" der /><Th k="aprobado" t="Aprobado" der /><Th k="ejecutado" t="Ejecutado" der /><Th t="Comprobante" /><Th k="estado" t="Estado" /><th className="h-10 w-8 font-semibold" />
+          <Th k="solicitado" t="Solicitado" der oculta={!!elegido} /><Th k="aprobado" t="Aprobado" der oculta={!!elegido} /><Th k="ejecutado" t="Ejecutado" der /><Th t="Comprobante" oculta={!!elegido} /><Th k="estado" t="Estado" /><th className="bg-surface-subtle sticky right-0 z-10 h-10 w-10 font-semibold shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)]"><span className="sr-only">Acciones</span></th>
         </tr></thead>
         <tbody className="divide-y divide-border">
           {ordenadas.map((m) => {
@@ -194,18 +196,19 @@ function TablaMovimientos({ filas, cargando, conTipo, elegido, elegir, acciones 
             const T = TIPO[m.tipo]
             const TI = T?.[1]
             return (
-              <tr key={m.id} onClick={() => elegir(m)} className={cn('hover:bg-surface-subtle cursor-pointer', elegido === m.id && 'bg-surface-subtle')}>
+              <tr key={m.id} onClick={() => elegir(m)} className={cn('group hover:bg-surface-subtle cursor-pointer', elegido === m.id && 'bg-surface-subtle')}>
                 <td className="px-3 py-2 font-mono font-medium">{m.codigo}</td>
                 <td className="px-3 py-2 whitespace-nowrap">{fmtDate(m.fecha)}</td>
-                <td className="px-3 py-2">{m.cuadrilla}</td>
+                <td className="min-w-32 px-3 py-2">{m.cuadrilla}</td>
                 {conTipo && <td className="px-3 py-2"><span className="flex items-center gap-1.5">{TI && <TI className="text-muted-foreground size-3.5" />}{T?.[0] ?? m.tipo}</span></td>}
                 <td className="px-3 py-2"><span className="flex items-center gap-1.5"><I className="text-muted-foreground size-3.5" />{m.concepto}</span></td>
-                <td className="px-3 py-2 text-right tabular-nums">{soles(m.solicitado)}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{m.aprobado == null ? '—' : soles(m.aprobado)}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{soles(m.ejecutado)}</td>
-                <td className="px-3 py-2"><span className="flex items-center gap-1.5"><FileText className="text-muted-foreground size-3.5" />{m.comprobante}</span></td>
+                <td className={cn('px-3 py-2 text-right tabular-nums whitespace-nowrap', elegido && 'max-2xl:hidden')}>{soles(m.solicitado)}</td>
+                <td className={cn('px-3 py-2 text-right tabular-nums whitespace-nowrap', elegido && 'max-2xl:hidden')}>{m.aprobado == null ? '—' : soles(m.aprobado)}</td>
+                <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{soles(m.ejecutado)}</td>
+                <td className={cn('px-3 py-2', elegido && 'max-2xl:hidden')}><span className="flex items-center gap-1.5 whitespace-nowrap"><FileText className="text-muted-foreground size-3.5" />{m.comprobante}</span></td>
                 <td className="px-3 py-2"><Chip e={m.estado_ui} /></td>
-                <td className="relative px-2" onClick={(e) => e.stopPropagation()}>
+                {/* Menú de acciones fijo a la derecha: siempre a la vista aunque la tabla se desplace */}
+                <td className={cn('sticky right-0 z-[1] px-2 shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)] group-hover:bg-surface-subtle', elegido === m.id ? 'bg-surface-subtle' : 'bg-card')} onClick={(e) => e.stopPropagation()}>
                   <button onClick={() => setMenu(menu === m.id ? null : m.id)} className="hover:bg-secondary grid size-7 place-items-center rounded-md" aria-label="Acciones"><MoreVertical className="size-4" /></button>
                   {menu === m.id && (<>
                     <button className="fixed inset-0 z-10 cursor-default" onClick={() => setMenu(null)} aria-label="Cerrar" />
@@ -233,6 +236,11 @@ export function ResumenCaja({ cajas, onRevisar, verComprobante, irA }: { cajas: 
   const filas = ((q.data?.movimientos ?? []) as any[]).filter((m) => (!f.responsable || m.responsable_id === f.responsable) && (!f.estado || m.estado_ui === f.estado)
     && (!f.q || `${m.codigo} ${m.concepto} ${m.descripcion ?? ''} ${m.numero_comprobante ?? ''} ${m.proveedor ?? ''} ${m.cuadrilla}`.toLowerCase().includes(f.q.toLowerCase())))
   const responsables = [...new Map(cajas.filter((c) => c.holder_id).map((c) => [c.holder_id, c.holder_name ?? '—'])).entries()]
+  // Lista del buscador: lo que se puede buscar entre los movimientos del período
+  const sugerencias = React.useMemo(() => {
+    const ms = (q.data?.movimientos ?? []) as any[]
+    return sugerir(ms.map((m) => m.numero_comprobante), ms.map((m) => m.codigo), ms.map((m) => m.concepto), ms.map((m) => m.proveedor), ms.map((m) => m.cuadrilla))
+  }, [q.data])
   React.useEffect(() => { if (elegido && !filas.some((m) => m.id === elegido.id)) setElegido(null) }, [filas, elegido])
   const detalleRef = useTraerAVista(elegido?.id)
   const porRevisar = filas.filter((m) => m.tipo === 'gasto' && m.estado !== 'aprobado').length
@@ -249,16 +257,17 @@ export function ResumenCaja({ cajas, onRevisar, verComprobante, irA }: { cajas: 
       </Plegable>
       <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <div className="relative col-span-2 min-w-0 sm:min-w-64 sm:flex-1"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-          <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar comprobante (N.°, concepto, proveedor, etc.)" className="pl-9" /></div>
+          <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar comprobante (N.°, concepto, proveedor, etc.)" className="pl-9" sugerencias={sugerencias} /></div>
         <Button className="col-span-2 sm:col-auto" onClick={() => irA('movimientos:nuevo')}><Plus className="size-4" />Registrar movimiento</Button>
         <Button variant="outline" onClick={() => irA('rendiciones')}><CheckSquare className="size-4" />Revisar rendición</Button>
         <MenuExportar alElegir={(fmt) => exportar(fmt, 'Movimientos del período', filas, service, profile.full_name, `Del ${fmtDate(f.desde)} al ${fmtDate(f.hasta)}`)} />
       </div>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      {/* El panel de detalle solo ocupa su columna con un movimiento elegido: vacío, la tabla usa todo el ancho */}
+      <div className={cn('grid grid-cols-1 gap-4', elegido && 'xl:grid-cols-[minmax(0,1fr)_minmax(320px,360px)]')}>
         <Card className="min-w-0">
           <CardHeader className="flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 space-y-0 pb-2"><CardTitle className="text-sm">Movimientos del período
             {porRevisar > 0 && <Badge variant="warning" className="ml-2">{porRevisar} gasto{porRevisar === 1 ? '' : 's'} sin aprobar</Badge>}</CardTitle>
-            <span className="text-muted-foreground text-[12px]">Mostrando {filas.length} de {(q.data?.movimientos ?? []).length} movimientos</span></CardHeader>
+            <span className="text-muted-foreground text-[12px]">Mostrando {filas.length} de {(q.data?.movimientos ?? []).length} movimientos<span className="hidden xl:inline">{!elegido && ' · Elige un movimiento para ver el detalle de su rendición'}</span></span></CardHeader>
           <CardContent className="p-0">
             <TablaMovimientos filas={filas} cargando={q.isLoading} elegido={elegido?.id} elegir={setElegido}
               acciones={(m) => [{ t: 'Ver detalle', f: () => setElegido(m) }, ...(m.archivo ? [{ t: 'Ver comprobante', f: () => verComprobante(m.archivo) }] : []),
@@ -266,7 +275,7 @@ export function ResumenCaja({ cajas, onRevisar, verComprobante, irA }: { cajas: 
           </CardContent>
           <p className="bg-info-bg text-info-ink flex gap-2 border-t border-border px-4 py-2.5 text-[13px]"><Info className="mt-0.5 size-4 shrink-0" />Las transferencias internas son movimientos de reasignación de fondos y no constituyen doble gasto.</p>
         </Card>
-        <div ref={detalleRef} className="scroll-mt-24"><DetalleRendicion m={elegido} cerrar={() => setElegido(null)} onRevisar={onRevisar} verComprobante={verComprobante} /></div>
+        <div ref={detalleRef} className={cn('scroll-mt-24', !elegido && 'xl:hidden')}><DetalleRendicion m={elegido} cerrar={() => setElegido(null)} onRevisar={onRevisar} verComprobante={verComprobante} /></div>
       </div>
     </div>
   )
@@ -356,6 +365,11 @@ export function MovimientosCaja({ cajas, onRevisar, verComprobante, nuevo, extra
   const panelRef = useTraerAVista(form ? 'form' : elegido?.id)
   const filas = ((q.data?.movimientos ?? []) as any[]).filter((m) => (!f.tipo || m.tipo === f.tipo) && (!f.estado || m.estado_ui === f.estado)
     && (!f.q || `${m.codigo} ${m.concepto} ${m.numero_comprobante ?? ''} ${m.cuadrilla}`.toLowerCase().includes(f.q.toLowerCase())))
+  // Lista del buscador: N.°, concepto, comprobante y cuadrilla de los movimientos del período
+  const sugerencias = React.useMemo(() => {
+    const ms = (q.data?.movimientos ?? []) as any[]
+    return sugerir(ms.map((m) => m.codigo), ms.map((m) => m.numero_comprobante), ms.map((m) => m.concepto), ms.map((m) => m.cuadrilla))
+  }, [q.data])
   const hist = useQuery({
     queryKey: ['caja-mov-hist', elegido?.id],
     enabled: !!elegido,
@@ -426,7 +440,7 @@ export function MovimientosCaja({ cajas, onRevisar, verComprobante, nuevo, extra
     <div className="space-y-4">
       <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <div className="relative col-span-2 min-w-0 sm:min-w-64 sm:flex-1"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-          <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar movimiento (N.°, concepto, comprobante, etc.)" className="pl-9" /></div>
+          <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar movimiento (N.°, concepto, comprobante, etc.)" className="pl-9" sugerencias={sugerencias} /></div>
         <Button onClick={abrirNuevo}><Plus className="size-4" />Registrar movimiento</Button>
         <MenuExportar alElegir={(fmt) => exportar(fmt, 'Movimientos de caja', filas, service, profile.full_name, `Del ${fmtDate(f.desde)} al ${fmtDate(f.hasta)}`)} />
       </div>
@@ -437,11 +451,12 @@ export function MovimientosCaja({ cajas, onRevisar, verComprobante, nuevo, extra
         <Campo i={Activity} t="Estado"><Sel v={f.estado} set={(v) => setF({ ...f, estado: v })} ops={Object.entries(ESTADO).map(([k, [t]]) => [k, t])} /></Campo>
         {(f.caja || f.tipo || f.estado || f.q) && <button type="button" onClick={() => setF({ ...f, caja: '', tipo: '', estado: '', q: '' })} className="text-primary text-[13px] font-medium max-lg:min-h-11">Limpiar filtros</button>}
       </Plegable>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+      {/* El panel (registro o historial) solo ocupa su columna cuando hay algo que mostrar */}
+      <div className={cn('grid grid-cols-1 gap-4', (form || elegido) && 'xl:grid-cols-[minmax(0,1fr)_minmax(340px,380px)]')}>
         <div className="min-w-0 space-y-3">
           <Card>
             <CardHeader className="flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm">Movimientos del período</CardTitle>
-              <span className="text-muted-foreground text-[12px]">Mostrando {filas.length} de {(q.data?.movimientos ?? []).length} movimientos</span></CardHeader>
+              <span className="text-muted-foreground text-[12px]">Mostrando {filas.length} de {(q.data?.movimientos ?? []).length} movimientos<span className="hidden xl:inline">{!form && !elegido && ' · Registra un movimiento o elige uno para ver su historial'}</span></span></CardHeader>
             <CardContent className="p-0">
               <TablaMovimientos conTipo filas={filas} cargando={q.isLoading} elegido={elegido?.id} elegir={(m) => { setElegido(m); setForm(null) }}
                 acciones={(m) => [{ t: 'Ver historial', f: () => { setElegido(m); setForm(null) } }, ...(m.archivo ? [{ t: 'Ver comprobante', f: () => verComprobante(m.archivo) }] : []),
@@ -456,7 +471,7 @@ export function MovimientosCaja({ cajas, onRevisar, verComprobante, nuevo, extra
           </div>
           {extra}
         </div>
-        <div ref={panelRef} className="scroll-mt-24 max-xl:order-first">
+        <div ref={panelRef} className={cn('scroll-mt-24 max-xl:order-first', !form && !elegido && 'xl:hidden')}>
         {form ? (
           <Card className="h-fit">
             <CardHeader className="flex-row items-start justify-between space-y-0 pb-2"><CardTitle className="text-sm">Registro de movimiento</CardTitle>

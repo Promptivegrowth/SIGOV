@@ -98,7 +98,7 @@ export function HallazgoDetalle({ id }: { id: string }) {
         {/* Pestañas subrayadas (2 px en el activo), 44 px en el celular */}
         <div role="tablist" aria-label="Secciones del hallazgo" className="border-border flex gap-5 border-b">
           {([['detalle', 'Detalle', FileText], ['evidencias', 'Evidencias', ImageIcon], ['historial', 'Historial', Clock]] as const).map(([k, t, I]) => (
-            <button key={k} role="tab" aria-selected={tab === k} onClick={() => irA(k)} className={cn('-mb-px flex h-11 items-center justify-center gap-1.5 border-b-2 px-0.5 text-[14px] transition-colors lg:h-10',
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => irA(k)} className={cn('sigov-pestana -mb-px flex h-11 items-center justify-center gap-1.5 border-b-2 px-0.5 text-[14px] transition-colors lg:h-10',
               tab === k ? 'border-primary text-primary font-semibold' : 'text-text-secondary hover:text-foreground border-transparent font-medium')}><I className="size-4 shrink-0" />{t}</button>
           ))}
         </div>

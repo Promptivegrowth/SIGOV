@@ -10,12 +10,14 @@ import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/misc'
+import { NumeroAnimado } from '@/components/shared/numero-animado'
 import { StatStrip } from '@/components/shared/stat-card'
 import { Badge } from '@/components/ui/badge'
 import { Kpi, Plegable } from '@/components/pci/ux-pci'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { SkeletonStatStrip, SkeletonList } from '@/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { FormDialog, type FormField } from '@/components/forms/form-dialog'
@@ -122,6 +124,9 @@ export function PciListClient() {
       return acc
     },
   })
+
+  // Sugerencias del buscador: códigos y títulos de los PCI
+  const sugerenciasPci = React.useMemo(() => sugerir((data ?? []).flatMap((p: any) => [p.code, p.title])), [data])
 
   const filtered = (data ?? []).filter((p: any) => {
     if (priority !== 'todas' && p.priority !== priority) return false
@@ -240,6 +245,7 @@ export function PciListClient() {
             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
             <Input
               placeholder="Buscar por código o título…"
+              sugerencias={sugerenciasPci}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               className="pl-9 max-sm:h-11"
@@ -277,7 +283,7 @@ export function PciListClient() {
             </CardContent>
           </Card>
         ) : (
-          <ul className="bg-card divide-border divide-y overflow-hidden rounded-lg border border-border">
+          <ul className="sigov-escalonado sigov-franja-panel bg-card divide-border divide-y overflow-hidden rounded-lg border border-border">
             {filtered.map((p: any) => (
               <PciCard key={p.id} pci={p} semaforo={semaforos?.[p.id] ?? {}} visor={role === 'visor'} />
             ))}
@@ -402,14 +408,14 @@ function PciCard({ pci, semaforo, visor }: { pci: any; semaforo: Record<string, 
               <div className="mb-1.5 flex items-baseline justify-between gap-2">
                 <span className="text-text-secondary text-xs">{visor ? 'Atendidos / publicados' : 'Levantamiento'}</span>
                 <span className="text-[13px] font-semibold tabular-nums">
-                  {fmtNumber(done)}<span className="text-muted-foreground font-normal">/{fmtNumber(total)}</span>
-                  <span className="text-muted-foreground ml-1.5 text-xs font-normal">{fmtNumber(pct, 0)} %</span>
+                  <NumeroAnimado valor={done} /><span className="text-muted-foreground font-normal">/{fmtNumber(total)}</span>
+                  <span className="text-muted-foreground ml-1.5 text-xs font-normal"><NumeroAnimado valor={Math.round(pct)} /> %</span>
                 </span>
               </div>
               {visor && (pci.items_total ?? 0) > visibles && (
                 <p className="text-muted-foreground mb-1 text-xs">{fmtNumber(visibles)} publicados a COVINCA de {fmtNumber(pci.items_total)} ítems del PCI (universo)</p>
               )}
-              <div className="bg-muted flex h-1.5 overflow-hidden rounded-[2px]" role="img" aria-label={`${done} de ${total} culminados`}>
+              <div className="sigov-revela sigov-riel sigov-riel-vivo flex h-2.5 gap-[2px] overflow-hidden rounded-full" role="img" aria-label={`${done} de ${total} culminados`}>
                 {ORDEN_SEMAFORO.map((k) => {
                   const v = semaforo[k] ?? 0
                   if (!v) return null
@@ -417,7 +423,7 @@ function PciCard({ pci, semaforo, visor }: { pci: any; semaforo: Record<string, 
                     <span
                       key={k}
                       title={`${SEMAFORO[k].label}: ${v}`}
-                      className="h-full"
+                      className="sigov-tramo h-full first:rounded-l-full last:rounded-r-full"
                       style={{ width: `${(v / total) * 100}%`, background: `var(--sem-${k})` }}
                     />
                   )
@@ -431,7 +437,7 @@ function PciCard({ pci, semaforo, visor }: { pci: any; semaforo: Record<string, 
                     <span key={k} className="flex items-center gap-1.5 text-xs leading-4">
                       <span aria-hidden className="size-1.5 rounded-full" style={{ background: `var(--sem-${k})` }} />
                       <span className="text-muted-foreground">{SEMAFORO[k].label}</span>
-                      <span className={cn('font-medium tabular-nums', k === 'vencido' && 'text-destructive font-semibold')}>{fmtNumber(v)}</span>
+                      <span className={cn('font-medium tabular-nums', k === 'vencido' && 'text-destructive font-semibold')}><NumeroAnimado valor={v} /></span>
                     </span>
                   )
                 })}

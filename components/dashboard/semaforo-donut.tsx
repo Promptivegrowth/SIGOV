@@ -1,12 +1,14 @@
 'use client'
 
 import * as React from 'react'
+import { ANIMACION } from '@/lib/graficos'
 import Link from 'next/link'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { ArrowRight } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { fmtNumber } from '@/lib/utils'
+import { NumeroAnimado } from '@/components/shared/numero-animado'
 
 /**
  * Semáforo de vencimientos de PCI.
@@ -39,13 +41,14 @@ export function SemaforoDonut({ data, total }: { data: Record<string, any>; tota
         <div className="relative h-[168px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
-              <Pie isAnimationActive={false}
+              <Pie {...ANIMACION}
                 data={rows}
                 dataKey="value"
                 nameKey="label"
                 innerRadius={54}
                 outerRadius={78}
                 paddingAngle={2}
+                cornerRadius={3}
                 startAngle={90}
                 endAngle={-270}
                 stroke="var(--card)"
@@ -61,13 +64,13 @@ export function SemaforoDonut({ data, total }: { data: Record<string, any>; tota
 
           {/* Cifra protagonista al centro */}
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-2xl font-semibold leading-none tabular-nums">{fmtNumber(total)}</span>
+            <span className="text-2xl font-semibold leading-none tabular-nums"><NumeroAnimado valor={total} /></span>
             <span className="text-muted-foreground mt-1 text-xs">ítems</span>
           </div>
         </div>
 
         {/* Leyenda con etiqueta + cifra: nunca color solo */}
-        <ul className="mt-3 space-y-1.5">
+        <ul className="sigov-escalonado mt-3 space-y-1.5">
           {SLICES.map((s) => {
             const value = Number(data?.[s.key] ?? 0)
             return (

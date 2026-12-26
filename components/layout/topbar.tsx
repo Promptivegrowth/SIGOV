@@ -16,7 +16,7 @@ import { CommandPalette } from './command-palette'
 import { useSession } from '@/lib/hooks/use-session'
 import { NAV, ROLES, rotuloDeNav } from '@/lib/constants'
 import { cn, initials } from '@/lib/utils'
-import { ServiconMark } from '@/components/shared/logo'
+import { MarcaServicon } from '@/components/shared/logo-animado'
 import { pedirCierreDeSesion } from '@/components/shared/despedida'
 import { SyncPill } from './sync-pill'
 import { grupoDeRuta } from './menu-grupos'
@@ -85,7 +85,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
         {/* Celular: el isotipo y el apartado, en una sola línea compacta
             (la banda de marca de 62 px ya no encabeza la pantalla) */}
         <div className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
-          <ServiconMark size={24} />
+          <MarcaServicon size={30} modo="entrada" className="shadow-[0_0_0_1px_var(--border)]" />
           <div className="min-w-0">
             <p className="text-heading truncate text-[16px] leading-5 font-semibold">{titulo}</p>
             {subpaginas.length > 0 && (

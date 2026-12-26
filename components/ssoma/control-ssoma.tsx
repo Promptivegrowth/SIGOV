@@ -14,6 +14,7 @@ import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { SkeletonList } from '@/components/ui/skeleton'
@@ -70,6 +71,12 @@ export function ControlSsoma({ pestana, titulo, subtitulo, esInicio }: { pestana
   const cuadrillas = useCuadrillasDelAlcance('id, code, name')
   const d = panel.data
   const k = d?.kpis ?? {}
+  // Lista desplegable del buscador: inspecciones y objetos de la página cargada, y las cuadrillas del alcance
+  const sugerencias = React.useMemo(() => {
+    const fs: any[] = d?.filas ?? []
+    const cs: any[] = (cuadrillas.data ?? []) as any[]
+    return sugerir(fs.map((x) => x.codigo), fs.map((x) => x.objeto), cs.map((c) => c.name), cs.map((c) => c.code), fs.map((x) => x.crew_name))
+  }, [d, cuadrillas.data])
   const puedeRevisar = ['ing_seguridad', 'admin'].includes(role)
   const [nueva, setNueva] = React.useState(false)
   // La hora se pinta en el navegador: renderizarla en el servidor no coincidiría al hidratar
@@ -129,8 +136,8 @@ export function ControlSsoma({ pestana, titulo, subtitulo, esInicio }: { pestana
             </Card>
             </PanelFiltros>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-0 flex-1 basis-64"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-                <Input value={borrador.q} onChange={(e) => setBorrador({ ...borrador, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && aplicar({})}
+              <div className="relative min-w-0 flex-1 basis-64 max-sm:basis-full"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+                <Input value={borrador.q} onChange={(e) => setBorrador({ ...borrador, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && aplicar({})} sugerencias={sugerencias}
                   placeholder="Buscar inspección, cuadrilla o equipo..." className="pl-8" /></div>
               {puedeRevisar && <Button onClick={() => setNueva(true)} className="max-sm:flex-1"><Plus className="size-4" />Nueva inspección</Button>}
               <SiPuede modulo="ssoma" accion="exportar"><Button variant="outline" onClick={exportar}><Download className="size-4" />Exportar</Button></SiPuede>
@@ -255,7 +262,7 @@ export function Elegir({ etiqueta, valor, cambiar, opciones, todos }: { etiqueta
   return (
     <label className="block min-w-0 text-[12px]"><span className="text-muted-foreground block">{etiqueta}</span>
       <Select value={valor || '__'} onValueChange={(v) => cambiar(v === '__' ? '' : v)}>
-        <SelectTrigger className="h-9 w-full min-w-36"><SelectValue /></SelectTrigger>
+        <SelectTrigger className="h-9 w-full min-w-32"><SelectValue /></SelectTrigger>
         <SelectContent>{todos && <SelectItem value="__">{todos}</SelectItem>}{opciones.map(([k, t]) => <SelectItem key={k} value={k}>{t}</SelectItem>)}</SelectContent>
       </Select>
     </label>

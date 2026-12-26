@@ -28,6 +28,7 @@ import { Tip, Tabs, TabsList, TabsTrigger } from '@/components/ui/primitives'
 import { StatCard, StatStrip } from '@/components/shared/stat-card'
 import { MenuFila } from '@/components/shared/menu-fila'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { FormDialog, ConfirmDialog, type FormField } from '@/components/forms/form-dialog'
@@ -134,6 +135,9 @@ export function ProgramacionClient() {
     if (role === 'jefe_cuadrilla' && crew) return all.filter((c: any) => c.id === crew.id)
     return all
   }, [crews.data, role, crew])
+
+  // Sugerencias del buscador: actividades, tramos, cuadrillas y progresivas de la programación cargada
+  const sugerenciasProgramacion = React.useMemo(() => sugerir((items.data ?? []).flatMap((r: any) => [r.activity_name, r.section_name, r.crew_name, r.prog_start_txt])), [items.data])
 
   const rows = React.useMemo(() => {
     let all = items.data ?? []
@@ -608,6 +612,7 @@ export function ProgramacionClient() {
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <Input
               placeholder="Buscar actividad, tramo o progresiva..."
+              sugerencias={sugerenciasProgramacion}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               className="h-11 pl-9 lg:h-9"
@@ -1008,9 +1013,9 @@ function PlanChip({ item, canEdit, onEdit }: { item: any; canEdit?: boolean; onE
           ) : fromPci ? (
             <Badge variant="outline" className="max-w-full truncate font-mono">{item.pci_code}</Badge>
           ) : (
-            <span className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full">
+            <span className="sigov-riel h-2 flex-1 overflow-hidden rounded-full">
               <span
-                className={cn('block h-full rounded-full', pct >= 100 ? 'bg-success' : 'bg-primary')}
+                className={cn('sigov-crece sigov-barra-viva block h-full rounded-full', pct >= 100 ? 'sigov-barra-success' : 'sigov-barra-primary')}
                 style={{ width: `${Math.min(pct, 100)}%` }}
               />
             </span>

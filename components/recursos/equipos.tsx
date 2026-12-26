@@ -14,6 +14,7 @@ import { useSession } from '@/lib/hooks/use-session'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Kpi } from '@/components/gestion/gestion-nav'
 import { StatStrip } from '@/components/shared/stat-card'
 import { cn, fmtDate, fmtDateTime, fmtNumber, toISODate } from '@/lib/utils'
@@ -61,6 +62,11 @@ export function EquiposOperativos() {
     },
   })
   const todos = d.data?.e ?? []
+  // Lista desplegable del buscador: código, nombre, serie y modelo de los equipos
+  const sugerencias = React.useMemo(() => {
+    const es = d.data?.e ?? []
+    return sugerir(es.map((x) => x.codigo), es.map((x) => x.nombre), es.map((x) => x.serie), es.map((x) => x.modelo))
+  }, [d.data])
   const filas = todos.filter((x) => (!f.crew || x.crew_id === f.crew) && (!f.responsable || x.responsable_id === f.responsable) && (!f.estado || x.estado === f.estado)
     && (!f.mant || x.mantenimiento_estado === f.mant)
     && (!f.q || `${x.codigo} ${x.nombre} ${x.serie ?? ''} ${x.modelo ?? ''}`.toLowerCase().includes(f.q.toLowerCase())))
@@ -95,7 +101,7 @@ export function EquiposOperativos() {
       </StatStrip>
       <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <div className="relative col-span-2 min-w-0 sm:min-w-64 sm:flex-1"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-          <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar equipo (ej. EQ-DEMO01, hidrolavadora, serie...)" className="pl-9" /></div>
+          <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar equipo (ej. EQ-DEMO01, hidrolavadora, serie...)" sugerencias={sugerencias} className="pl-9" /></div>
         <Button onClick={() => { setNuevo(true); setAbierto(null) }}><Plus className="size-4" />Registrar equipo</Button>
         <Button variant="outline" onClick={exportar} disabled={!filas.length}><Download className="size-4" />Exportar</Button>
       </div>
@@ -111,8 +117,10 @@ export function EquiposOperativos() {
         <Sel i={CalendarDays} t="Mantenimiento" v={f.mant} set={(v) => setF({ ...f, mant: v })} ops={Object.entries(MANT).map(([k, [t]]) => [k, t])} />
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+      {/* El panel (ficha o alta) solo ocupa su columna cuando hay algo que mostrar */}
+      <div className={cn('grid grid-cols-1 gap-4', (nuevo || abierto) && 'xl:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]')}>
         <Card className="min-w-0"><CardContent className="p-0">
+          {!nuevo && !abierto && filas.length > 0 && <p className="text-muted-foreground hidden border-b border-border px-4 py-2 text-[12px] xl:block">Elige «Ver ficha» para ver el uso acumulado, editar o asignar un equipo.</p>}
           {d.isLoading ? <p className="text-muted-foreground p-6 text-[13px]">Cargando…</p> : filas.length === 0 ? (
             <p className="text-muted-foreground p-8 text-center text-[13px]">{todos.length ? 'Sin equipos con estos filtros.' : 'Aún no hay equipos registrados. Registra el primero (hidrolavadora, desbrozadora, compactadora…).'}</p>
           ) : (
@@ -139,20 +147,26 @@ export function EquiposOperativos() {
               ))}
             </ul>
             <div className="hidden overflow-x-auto lg:block"><table className="w-full text-[13px]">
-              <thead className="bg-surface-subtle text-text-secondary text-xs text-left"><tr>{['Equipo', 'Tipo', 'Serie', 'Modelo', 'Responsable', 'Estado', 'Mantenimiento', 'Acciones'].map((t) => <th key={t} className="h-10 px-3 font-semibold">{t}</th>)}</tr></thead>
+              <thead className="bg-surface-subtle text-text-secondary text-xs text-left"><tr>
+                <th className="h-10 px-3 font-semibold">Equipo</th><th className="h-10 px-3 font-semibold">Tipo</th>
+                <th className={cn('h-10 px-3 font-semibold', abierto && 'max-2xl:hidden')}>Serie</th><th className={cn('h-10 px-3 font-semibold', abierto && 'max-2xl:hidden')}>Modelo</th>
+                <th className="h-10 px-3 font-semibold">Responsable</th><th className="h-10 px-3 font-semibold">Estado</th><th className={cn('h-10 px-3 font-semibold', abierto && 'max-2xl:hidden')}>Mantenimiento</th>
+                <th className="bg-surface-subtle sticky right-0 z-10 h-10 px-3 font-semibold shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)]">Acciones</th>
+              </tr></thead>
               <tbody className="divide-y divide-border">
                 {visibles.map((x) => (
-                  <tr key={x.id} className={cn('hover:bg-surface-subtle', abierto === x.id && 'bg-surface-subtle')}>
-                    <td className="px-3 py-2"><p className="font-semibold">{x.codigo}</p><p className="text-muted-foreground">{x.nombre}</p></td>
+                  <tr key={x.id} className={cn('group hover:bg-surface-subtle', abierto === x.id && 'bg-surface-subtle')}>
+                    <td className="min-w-36 px-3 py-2"><p className="font-semibold whitespace-nowrap">{x.codigo}</p><p className="text-muted-foreground">{x.nombre}</p></td>
                     <td className="px-3 py-2"><Badge>{x.tipo}</Badge></td>
-                    <td className="px-3 py-2">{x.serie ?? '—'}</td><td className="px-3 py-2">{x.modelo ?? '—'}</td>
+                    <td className={cn('px-3 py-2', abierto && 'max-2xl:hidden')}>{x.serie ?? '—'}</td><td className={cn('px-3 py-2', abierto && 'max-2xl:hidden')}>{x.modelo ?? '—'}</td>
                     <td className="px-3 py-2"><User className="mr-1 inline size-3.5" />{x.responsable_usuario ?? x.responsable_nombre ?? '—'}</td>
                     <td className="px-3 py-2"><Badge variant={tonoBadge(ESTADO[x.estado]?.[1])}>{ESTADO[x.estado]?.[0]}</Badge></td>
-                    <td className={cn('px-3 py-2 whitespace-nowrap', MANT[x.mantenimiento_estado]?.[1])}><CalendarDays className="mr-1 inline size-3.5" />{MANT[x.mantenimiento_estado]?.[0]}{x.mantenimiento_on ? ` (${fmtDate(x.mantenimiento_on)})` : ''}</td>
-                    <td className="px-3 py-2"><div className="flex gap-1">
-                      <Button size="sm" variant="outline" onClick={() => { setAbierto(x.id); setNuevo(false) }}><Eye className="size-3.5" />Ver ficha</Button>
-                      <Button size="sm" variant="outline" onClick={() => { setAbierto(x.id + '|asignacion'); setNuevo(false) }}><UserPlus className="size-3.5" />Asignar</Button>
-                      <Button size="sm" variant="outline" onClick={() => { setAbierto(x.id + '|historial'); setNuevo(false) }}><History className="size-3.5" />Historial</Button>
+                    <td className={cn('px-3 py-2 whitespace-nowrap', MANT[x.mantenimiento_estado]?.[1], abierto && 'max-2xl:hidden')}><CalendarDays className="mr-1 inline size-3.5" />{MANT[x.mantenimiento_estado]?.[0]}{x.mantenimiento_on ? ` (${fmtDate(x.mantenimiento_on)})` : ''}</td>
+                    {/* Acciones fijas a la derecha; con la ficha abierta, solo íconos por debajo de 2xl */}
+                    <td className={cn('sticky right-0 z-[1] px-3 py-2 shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)] group-hover:bg-surface-subtle', abierto === x.id ? 'bg-surface-subtle' : 'bg-card')}><div className="flex gap-1">
+                      <Button size="sm" variant="outline" aria-label="Ver ficha" title="Ver ficha" onClick={() => { setAbierto(x.id); setNuevo(false) }}><Eye className="size-3.5" /><span className={cn(abierto && 'hidden 2xl:inline')}>Ver ficha</span></Button>
+                      <Button size="sm" variant="outline" aria-label="Asignar" title="Asignar" onClick={() => { setAbierto(x.id + '|asignacion'); setNuevo(false) }}><UserPlus className="size-3.5" /><span className={cn(abierto && 'hidden 2xl:inline')}>Asignar</span></Button>
+                      <Button size="sm" variant="outline" aria-label="Historial" title="Historial" onClick={() => { setAbierto(x.id + '|historial'); setNuevo(false) }}><History className="size-3.5" /><span className={cn(abierto && 'hidden 2xl:inline')}>Historial</span></Button>
                     </div></td>
                   </tr>
                 ))}
@@ -171,7 +185,7 @@ export function EquiposOperativos() {
             </div>
           )}
         </CardContent></Card>
-        <div ref={panelRef} className="scroll-mt-24">
+        <div ref={panelRef} className={cn('scroll-mt-24', !nuevo && !abierto && 'xl:hidden')}>
         {nuevo ? <NuevoEquipo cuadrillas={d.data?.c ?? []} personas={personas} cerrar={() => setNuevo(false)} alGuardar={(id) => { setNuevo(false); refrescar(); setAbierto(id) }} />
           : elegido || abierto ? <FichaEquipo key={abierto} e={elegido ?? todos.find((x) => abierto?.startsWith(x.id))} pestana={(abierto?.split('|')[1] as any) ?? 'detalle'}
               cuadrillas={d.data?.c ?? []} personas={personas} cerrar={() => setAbierto(null)} alGuardar={refrescar} />

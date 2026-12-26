@@ -3,7 +3,8 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { TrendingUp, TrendingDown, Minus, ArrowRight } from 'lucide-react'
-import { cn, fmtNumber } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+import { NumeroAnimado } from '@/components/shared/numero-animado'
 
 export interface StatCardProps {
   label: string
@@ -39,7 +40,7 @@ export interface StatCardProps {
   index?: number
 }
 
-export type StatTone = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'navy' | 'lima' | 'orange'
+export type StatTone = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'alerta' | 'info' | 'navy' | 'lima' | 'orange'
 
 /** El color de acento de cada tono (`default` hereda el de la franja) */
 const ACENTO: Record<Exclude<StatTone, 'default'>, string> = {
@@ -48,6 +49,8 @@ const ACENTO: Record<Exclude<StatTone, 'default'>, string> = {
   success: 'var(--tone-green)',
   warning: 'var(--warning)',
   danger: 'var(--sem-rojo)',
+  // Rojo de acento sin pintar la cifra: el indicador es de fallos, pero hoy no hay ninguno
+  alerta: 'var(--sem-rojo)',
   navy: 'var(--tone-navy)',
   lima: 'var(--tone-lima)',
   orange: 'var(--tone-orange)',
@@ -59,8 +62,8 @@ const ACENTO: Record<Exclude<StatTone, 'default'>, string> = {
  * Etiqueta → valor → meta. La identidad de la celda es pequeña: un filete de
  * 3 × 20 px arriba y, si lo hay, el ícono de 16 px junto a la etiqueta, ambos
  * en el tono de la celda. El número queda siempre oscuro salvo un
- * incumplimiento (`tone="danger"`), que va en rojo. Sin burbuja, count-up
- * ni elevación. Va dentro de un `StatStrip`, que pone el borde, los
+ * incumplimiento (`tone="danger"`), que va en rojo. Sin burbuja ni elevación;
+ * la cifra llega contando (26/12) y las celdas entran en cascada. Va dentro de un `StatStrip`, que pone el borde, los
  * divisores y reparte los tonos por posición.
  * El valor baja a 20/28 en el celular para que los montos quepan en 2 columnas.
  */
@@ -81,32 +84,38 @@ export function StatCard({
   const inner = (
     <div
       className={cn(
-        'bg-card group flex h-full flex-col px-4 py-4 transition-colors duration-150 ease-out lg:px-5',
+        // 26/12 (jerarquía de marca): etiqueta arriba, burbuja del ícono a la
+        // derecha en el tono de la celda, cifra grande; el tinte y el filete
+        // superior los pone la franja (.sigov-franja en globals.css)
+        'bg-card group relative flex h-full flex-col px-4 py-4 transition-colors duration-150 ease-out lg:px-5 lg:py-5',
         clicable && 'hover:bg-surface-subtle cursor-pointer',
         pressed && 'bg-surface-subtle'
       )}
     >
-      <div className="flex items-center gap-2">
-        {Icon ? (
-          <Icon aria-hidden className="size-4 shrink-0 stroke-[1.75] text-(--kpi,var(--tone-blue))" />
-        ) : alerta ? (
-          <span aria-hidden className="bg-destructive size-2 shrink-0 rounded-full" />
-        ) : null}
-        <span className="text-text-secondary min-w-0 flex-1 text-[13px] leading-4 font-medium">{label}</span>
-        {clicable && (
-          <ArrowRight aria-hidden className="text-muted-foreground group-hover:text-primary size-3.5 shrink-0 transition-[color,transform] duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transform-none" />
+      <div className="flex items-start gap-3">
+        <span className="flex min-w-0 flex-1 items-center gap-2 pt-0.5">
+          {alerta && <span aria-hidden className="sigov-punto-vivo bg-destructive size-2 shrink-0 rounded-full" />}
+          <span className="text-text-secondary min-w-0 text-[13px] leading-4 font-semibold">{label}</span>
+          {clicable && (
+            <ArrowRight aria-hidden className="text-muted-foreground group-hover:text-primary size-3.5 shrink-0 transition-[color,transform] duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transform-none" />
+          )}
+        </span>
+        {Icon && (
+          <span aria-hidden className="sigov-kpi-burbuja">
+            <Icon className="size-[18px] stroke-[1.9]" />
+          </span>
         )}
       </div>
 
-      <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-1">
+      <div className={cn('flex min-w-0 flex-wrap items-baseline gap-x-1', Icon ? 'mt-1 lg:-mt-2' : 'mt-2')}>
         <span
           className={cn(
-            'min-w-0 text-xl leading-7 font-semibold tracking-[-0.01em] tabular-nums break-words',
-            !textual && 'sm:text-[28px] sm:leading-8',
+            'min-w-0 text-2xl leading-8 font-bold tracking-[-0.02em] tabular-nums break-words',
+            !textual && 'sm:text-[32px] sm:leading-9',
             alerta ? 'text-destructive' : 'text-foreground'
           )}
         >
-          {typeof value === 'number' ? fmtNumber(value, decimals) : value}
+          {typeof value === 'number' ? <NumeroAnimado valor={value} decimales={decimals} /> : value}
         </span>
         {unit && <span className="text-text-secondary text-sm leading-5">{unit}</span>}
       </div>
@@ -182,7 +191,7 @@ export function StatStrip({
   columnas?: 2 | 3 | 4 | 5 | 6
 }) {
   return (
-    <div {...rest} className={cn('border-border bg-card overflow-hidden rounded-md border', className)}>
+    <div {...rest} className={cn('sigov-franja-panel border-border bg-card overflow-hidden rounded-md border', className)}>
       <div
         className={cn(
           // sigov-franja (globals.css): filete corto de cada celda y tonos por posición
@@ -209,7 +218,7 @@ function Sparkline({ data }: { data: number[] }) {
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="mt-3 h-6 w-full text-(--kpi,var(--tone-blue))" aria-hidden="true">
-      <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <polyline className="sigov-sparkline" points={points} pathLength={100} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   )
 }

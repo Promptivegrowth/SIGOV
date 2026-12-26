@@ -22,6 +22,7 @@ import { Skeleton, SkeletonList, SkeletonStatStrip } from '@/components/ui/skele
 import { EmptyState, ProgressBar } from '@/components/shared/misc'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Checkbox, Tip } from '@/components/ui/primitives'
 import { FormDialog, ConfirmDialog, type FormField } from '@/components/forms/form-dialog'
@@ -160,6 +161,9 @@ export function SsomaClient() {
     },
   })
 
+  // Sugerencias del buscador: temas, expositores y cuadrillas de las charlas cargadas
+  const sugerenciasCharlas = React.useMemo(() => sugerir((talks.data ?? []).flatMap((x: any) => [x.topic, x.speaker_name, x.crews?.name])), [talks.data])
+
   const filteredTalks = React.useMemo(() => {
     const all = talks.data ?? []
     if (!q) return all
@@ -243,6 +247,7 @@ export function SsomaClient() {
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
             <Input
               placeholder="Buscar por tema, expositor o cuadrilla..."
+              sugerencias={sugerenciasCharlas}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               className="pl-9"

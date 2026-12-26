@@ -125,11 +125,12 @@ export function ProgressBar({
   const pct = Math.min((value / (max || 1)) * 100, 100)
   const auto = pct >= 100 ? 'success' : pct >= 60 ? 'primary' : pct >= 30 ? 'warning' : 'danger'
   const t = tone ?? auto
+  // Cada tono, con su degradado (claro → pleno) y el color de su halo
   const colors = {
-    primary: 'bg-primary',
-    success: 'bg-success',
-    warning: 'bg-warning',
-    danger: 'bg-destructive',
+    primary: 'sigov-barra-primary',
+    success: 'sigov-barra-success',
+    warning: 'sigov-barra-warning',
+    danger: 'sigov-barra-danger',
   }
   return (
     <div className={className}>
@@ -139,9 +140,10 @@ export function ProgressBar({
           {showValue && <span className="text-text-secondary font-semibold tabular-nums">{pct.toFixed(0)}%</span>}
         </div>
       )}
-      {/* Barra fina, radio 2, en el color del estado; sin animación de llenado */}
-      <div className="bg-muted h-1 overflow-hidden rounded-[2px]">
-        <div className={cn('h-full rounded-[2px]', colors[t])} style={{ width: `${pct}%` }} />
+      {/* 26/12 (2.ª ronda): riel hundido de 8 px; la barra se llena al aparecer,
+          con degradado del tono, un brillo que la recorre y la punta encendida */}
+      <div className="sigov-riel h-2 overflow-hidden rounded-full">
+        {pct > 0 && <div className={cn('sigov-crece sigov-barra-viva h-full rounded-full', colors[t])} style={{ width: `${Math.max(pct, 2)}%` }} />}
       </div>
     </div>
   )

@@ -6,7 +6,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import {
   ClipboardCheck, Eye, HardHat, ShieldCheck, Settings2, Users, type LucideIcon,
 } from 'lucide-react'
-import { ServiconMark } from '@/components/shared/logo'
+import { MarcaServicon } from '@/components/shared/logo-animado'
+import { RutaDeHitos } from '@/components/shared/ruta-de-hitos'
 import { ROLES, APP, type Role } from '@/lib/constants'
 
 /**
@@ -25,7 +26,7 @@ export interface DatosBienvenida {
 
 const EVENTO = 'sigov:bienvenida'
 // Breve: se lee el nombre y el rol, y el sistema ya está detrás
-const MINIMO_MS = 1400
+const MINIMO_MS = 1500
 // Tope por si algo falla; holgado porque en desarrollo la primera carga de una ruta compila
 const TOPE_MS = 15000
 
@@ -39,6 +40,8 @@ export const ICONO_ROL: Record<Role, LucideIcon> = {
 }
 
 const PASOS = ['Sesión iniciada', 'Cargando tu contrato', 'Preparando tu espacio de trabajo']
+// Las mismas etapas, en corto, para los hitos de la ruta
+const HITOS = ['Sesión', 'Contrato', 'Tu espacio']
 
 export function mostrarBienvenida(datos: DatosBienvenida) {
   window.dispatchEvent(new CustomEvent<DatosBienvenida>(EVENTO, { detail: datos }))
@@ -66,21 +69,28 @@ export function useOcultarCargas(activa: boolean) {
  * retícula ni carril). Se conserva la firma; el color del rol ya no tiñe.
  */
 export function FondoDeTransicion(_props: { color: string }) {
-  return <div aria-hidden className="bg-brand-deep absolute inset-0" />
+  return <div aria-hidden className="sigov-fondo-marca absolute inset-0" />
 }
 
-/** La marca de las transiciones: isotipo en placa blanca y «SIGOV» con la V lima */
+/** La marca de las transiciones: el isotipo Servicon en ciclo, con su aro, y «SIGOV» con la V lima */
 export function MarcaDeTransicion() {
   return (
-    <div className="flex items-center gap-3">
-      <span className="grid size-12 place-items-center rounded-sm bg-white">
-        <ServiconMark size={34} />
-      </span>
-      <span className="font-marca text-2xl leading-none font-bold text-white">
+    <div className="flex flex-col items-center gap-4">
+      <MarcaServicon size={72} modo="ciclo" anillo titulo="" className="shadow-[0_14px_36px_-12px_rgb(0_0_0/.6)]" />
+      <span className="sigov-logo-palabra font-marca text-2xl leading-none font-bold tracking-[0.04em] text-white">
         SIGO<span className="text-brand-lima">V</span>
       </span>
     </div>
   )
+}
+
+/** Entrada de cada línea de la transición: sube y aparece, en cascada */
+export function aparece(retraso: number) {
+  return {
+    initial: { opacity: 0, y: 10, filter: 'blur(4px)' },
+    animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
+    transition: { duration: 0.5, delay: retraso, ease: [0.2, 0.7, 0.2, 1] as const },
+  }
 }
 
 export function Bienvenida() {
@@ -104,7 +114,7 @@ export function Bienvenida() {
     if (!datos) return
     const minimo = setTimeout(() => setMinimoCumplido(true), MINIMO_MS)
     const tope = setTimeout(() => setDatos(null), TOPE_MS)
-    const rotar = setInterval(() => setPaso((p) => Math.min(p + 1, PASOS.length - 1)), 900)
+    const rotar = setInterval(() => setPaso((p) => Math.min(p + 1, PASOS.length - 1)), 600)
     return () => { clearTimeout(minimo); clearTimeout(tope); clearInterval(rotar) }
   }, [datos])
 
@@ -132,7 +142,7 @@ export function Bienvenida() {
           key="bienvenida"
           role="status"
           aria-live="polite"
-          className="bg-brand-deep fixed inset-0 z-[200] flex items-center justify-center overflow-hidden text-white"
+          className="sigov-fondo-marca fixed inset-0 z-[200] flex items-center justify-center overflow-hidden text-white"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.2, ease: 'easeOut' } }}
@@ -142,20 +152,24 @@ export function Bienvenida() {
           <div className="relative z-10 flex w-full max-w-md flex-col items-center px-6 text-center">
             <MarcaDeTransicion />
 
-            <p className="mt-10 text-[13px] font-medium text-white/75">Te damos la bienvenida</p>
-            <h2 aria-hidden className="mt-2 text-[28px] leading-8 font-semibold tracking-[-0.01em] text-white">
-              {nombreCorto(datos.nombre)}
+            <motion.p {...aparece(0.35)} className="mt-9 text-[13px] font-medium text-white/75">Te damos la bienvenida</motion.p>
+            <h2 aria-hidden className="mt-2 text-[32px] leading-9 font-semibold tracking-[-0.01em] text-white">
+              {nombreCorto(datos.nombre).split(' ').map((palabra, i) => (
+                <motion.span key={i} {...aparece(0.45 + i * 0.1)} className="inline-block not-last:mr-[0.25em]">
+                  {palabra}
+                </motion.span>
+              ))}
             </h2>
-            <p className="mt-2 flex items-center gap-2 text-sm text-white/85">
+            <motion.p {...aparece(0.7)} className="mt-3 flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3 py-1 text-sm text-white/90 backdrop-blur-sm">
               <Icono aria-hidden className="size-4 text-white/70" />
               {rol.label}
               <span className="text-white/60">· {rol.alias}</span>
-            </p>
+            </motion.p>
 
-            <div className="mt-10 w-full max-w-[220px]">
-              <span className="sigov-barra block h-[3px] w-full overflow-hidden rounded-[2px] bg-white/15" />
-              <p aria-hidden className="mt-3 text-xs text-white/75">{PASOS[paso]}…</p>
-            </div>
+            <motion.div {...aparece(0.85)} className="mt-10 w-full max-w-[300px]">
+              <RutaDeHitos pasos={HITOS} actual={paso} />
+              <p aria-hidden className="mt-4 text-xs text-white/75">{PASOS[paso]}…</p>
+            </motion.div>
           </div>
 
           <p className="absolute bottom-[max(20px,env(safe-area-inset-bottom))] text-xs text-white/65">

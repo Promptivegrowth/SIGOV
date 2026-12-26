@@ -11,6 +11,7 @@ import { useSession } from '@/lib/hooks/use-session'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { cn, fmtDate, fmtDateTime, toISODate, addDays } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
@@ -101,6 +102,11 @@ export function Rendiciones({ cajas }: { cajas: any[] }) {
   const filas = (q.data ?? []).filter((r) => (!f.caja || r.cash_box_id === f.caja) && (!f.estado || r.estado === f.estado)
     && (!f.q || `${r.codigo} ${r.concepto} ${r.crews?.name ?? ''} ${r.responsable?.full_name ?? ''}`.toLowerCase().includes(f.q.toLowerCase())))
     .sort((a, b) => { const x = a[orden.k], y = b[orden.k]; const c = typeof x === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? '')); return orden.asc ? c : -c })
+  // Lista del buscador: N.°, concepto, cuadrilla y responsable de las rendiciones cargadas
+  const sugerencias = React.useMemo(() => {
+    const rs = (q.data ?? []) as any[]
+    return sugerir(rs.map((r) => r.codigo), rs.map((r) => r.concepto), rs.map((r) => r.crews?.name), rs.map((r) => r.responsable?.full_name))
+  }, [q.data])
   const kp = [[Database, (per.data as any)?.fondo, 'Fondo', 'border-info text-info-ink bg-info-bg'],
     [CheckCircle2, filas.filter((r) => r.estado === 'aprobada').reduce((s, r) => s + r.aprobado, 0), 'Rendido aprobado', 'border-success text-success-ink bg-success-bg'],
     [Clock, filas.filter((r) => r.estado === 'por_revisar').reduce((s, r) => s + r.rendido, 0), 'Por revisar', 'border-warning text-warning-ink bg-warning-bg'],
@@ -114,7 +120,7 @@ export function Rendiciones({ cajas }: { cajas: any[] }) {
     <div className="space-y-4">
     <CifrasCaja cifras={kp} cargando={per.isLoading} />
     <div className="flex flex-wrap items-end gap-2">
-      <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar rendición (N.°, concepto, cuadrilla...)" className="h-9 w-full sm:max-w-xs" />
+      <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar rendición (N.°, concepto, cuadrilla...)" className="h-9 w-full sm:max-w-xs" sugerencias={sugerencias} />
       <Elegir etiqueta="Cuadrilla" valor={f.caja} cambiar={(x) => setF({ ...f, caja: x })} todos="Todas" opciones={cajas.map((c) => [c.id, c.crew_name ?? c.name])} />
       <Elegir etiqueta="Estado" valor={f.estado} cambiar={(x) => setF({ ...f, estado: x })} todos="Todos" opciones={[['por_revisar', 'Por revisar'], ['aprobada', 'Aprobada'], ['observada', 'Observada']]} />
       <SiPuede modulo="caja" accion="exportar"><Button variant="outline" className="ml-auto" onClick={exportar} disabled={!filas.length}><Download className="size-4" />Exportar</Button></SiPuede>
@@ -156,17 +162,18 @@ export function Rendiciones({ cajas }: { cajas: any[] }) {
           <table className="w-full text-[13px]">
             <thead className="bg-surface-subtle text-text-secondary text-xs"><tr>
               <Th k="codigo" t="N.° Rendición" /><Th k="creado_at" t="Fecha" /><th className="h-10 px-3 text-left whitespace-nowrap font-semibold">Cuadrilla</th><th className="h-10 px-3 text-left whitespace-nowrap font-semibold">Concepto</th>
-              <Th k="solicitado" t="Solicitado" /><Th k="aprobadoMonto" t="Aprobado" /><Th k="rendido" t="Ejecutado" /><Th k="estado" t="Estado" /><th />
+              <Th k="solicitado" t="Solicitado" /><Th k="aprobadoMonto" t="Aprobado" /><Th k="rendido" t="Ejecutado" /><Th k="estado" t="Estado" /><th className="bg-surface-subtle sticky right-0 z-10 h-10 px-3 shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)]"><span className="sr-only">Acciones</span></th>
             </tr></thead>
             <tbody>
               {filas.length === 0 && <tr><td colSpan={9} className="text-muted-foreground px-3 py-6 text-center">Sin rendiciones con estos filtros.</td></tr>}
               {filas.map((r) => (
-                <tr key={r.id} className={cn('h-10 border-t border-border', sel?.id === r.id && 'bg-surface-subtle')}>
+                <tr key={r.id} className={cn('group h-10 border-t border-border hover:bg-surface-subtle', sel?.id === r.id && 'bg-surface-subtle')}>
                   <td className="px-3 py-2 font-mono font-medium">{r.codigo}</td><td className="px-3">{fmtDate(r.creado_at)}</td><td className="px-3">{r.crews?.name ?? r.cash_boxes?.name}<span className="text-muted-foreground block">{r.responsable?.full_name ?? ''}</span></td>
                   <td className="px-3">{r.concepto}<span className="text-muted-foreground block">{fmtDate(r.desde)} – {fmtDate(r.hasta)}</span></td>
                   <td className="px-3 text-right tabular-nums">{soles(r.solicitado)}</td><td className="px-3 text-right tabular-nums">{soles(r.aprobadoMonto)}</td><td className="px-3 text-right tabular-nums">{soles(r.rendido)}</td>
                   <td className="px-3"><Badge variant={ESTADO_RND[r.estado]}>{r.estado === 'por_revisar' ? 'Por revisar' : r.estado === 'aprobada' ? 'Aprobada' : 'Observada'}</Badge></td>
-                  <td className="px-3"><Button size="sm" variant={r.estado === 'por_revisar' && puedeRevisar ? 'default' : 'outline'} onClick={() => setSel(r)}>{r.estado === 'por_revisar' && puedeRevisar ? <><CheckCircle2 className="size-3.5" />Revisar</> : <><Eye className="size-3.5" />Ver</>}</Button></td>
+                  {/* Acción fija a la derecha: siempre a la vista aunque la tabla se desplace */}
+                  <td className={cn('sticky right-0 z-[1] px-3 shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)] group-hover:bg-surface-subtle', sel?.id === r.id ? 'bg-surface-subtle' : 'bg-card')}><Button size="sm" variant={r.estado === 'por_revisar' && puedeRevisar ? 'default' : 'outline'} onClick={() => setSel(r)}>{r.estado === 'por_revisar' && puedeRevisar ? <><CheckCircle2 className="size-3.5" />Revisar</> : <><Eye className="size-3.5" />Ver</>}</Button></td>
                 </tr>
               ))}
             </tbody>

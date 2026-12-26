@@ -9,6 +9,7 @@ import { useSession } from '@/lib/hooks/use-session'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { cn, fmtDate, fmtDateTime } from '@/lib/utils'
@@ -41,6 +42,8 @@ export function HistorialSsoma({ eventos, titulo, alcance }: { eventos: any[]; t
     abrirArchivoSsoma((data as any).archivo_path).catch((er) => toast.error(mensajeAmigable(er)))
   }
   const actores = [...new Set(eventos.map((e) => e.actor))]
+  // Lista desplegable del buscador: códigos, títulos, actores y versiones de los eventos
+  const sugerencias = React.useMemo(() => sugerir(eventos.map((e) => e.codigo), eventos.map((e) => e.titulo), eventos.map((e) => e.actor), eventos.map((e) => (e.version ? `v${e.version}` : null))), [eventos])
   const filas = eventos.filter((e) => (!f.actor || e.actor === f.actor) && (!f.evento || e.tipo === f.evento)
     && (!f.desde || e.cuando.slice(0, 10) >= f.desde) && (!f.hasta || e.cuando.slice(0, 10) <= f.hasta)
     && (!f.q || `${e.codigo} ${e.titulo} ${e.detalle ?? ''} ${e.actor} v${e.version ?? ''}`.toLowerCase().includes(f.q.toLowerCase())))
@@ -61,7 +64,7 @@ export function HistorialSsoma({ eventos, titulo, alcance }: { eventos: any[]; t
           <label><span className="text-muted-foreground block">Desde</span><Input type="date" value={b.desde} onChange={(e) => setB({ ...b, desde: e.target.value })} className="h-9" /></label>
           <label><span className="text-muted-foreground block">Hasta</span><Input type="date" value={b.hasta} onChange={(e) => setB({ ...b, hasta: e.target.value })} className="h-9" /></label>
           <div className="relative min-w-56 flex-1"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-            <Input value={b.q} onChange={(e) => setB({ ...b, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && setF(b)} placeholder="Buscar evento (código, descripción, actor, versión...)" className="pl-8" /></div>
+            <Input value={b.q} onChange={(e) => setB({ ...b, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && setF(b)} placeholder="Buscar evento (código, descripción, actor, versión...)" sugerencias={sugerencias} className="pl-8" /></div>
           <Button size="sm" variant="outline" onClick={() => setF(b)}>Aplicar</Button>
           <Button size="sm" variant="outline" onClick={() => { setB(vacio); setF(vacio) }}>Limpiar</Button>
           <SiPuede modulo="ssoma" accion="exportar"><Button size="sm" variant="outline" onClick={exportar} disabled={!filas.length}><Download className="size-4" />Exportar historial</Button></SiPuede>

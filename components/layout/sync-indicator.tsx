@@ -125,7 +125,7 @@ export function SyncIndicator({ collapsed }: { collapsed?: boolean }) {
             </div>
             <div className="bg-muted mt-1 h-1 overflow-hidden rounded-[2px]">
               <div
-                className={cn('h-full rounded-[2px]', storage.pct > 85 ? 'bg-destructive' : 'bg-primary')}
+                className={cn('sigov-crece h-full rounded-[2px]', storage.pct > 85 ? 'bg-destructive' : 'bg-primary')}
                 style={{ width: `${Math.min(storage.pct, 100)}%` }}
               />
             </div>

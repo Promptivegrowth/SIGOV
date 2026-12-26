@@ -417,7 +417,7 @@ export function ConfiguracionClient() {
 
       <PageBody>
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="flex-wrap">
+          <TabsList variant="pildoras">
             {can.admin && <TabsTrigger value="contrato"><Settings className="size-3.5" />Contrato</TabsTrigger>}
             {can.admin && <TabsTrigger value="marca"><Palette className="size-3.5" />Marca y formatos</TabsTrigger>}
             {can.admin && <TabsTrigger value="alertas"><BellRing className="size-3.5" />Alertas</TabsTrigger>}
@@ -1102,7 +1102,7 @@ function DeviceSettings() {
               </div>
               <div className="bg-secondary mt-2 h-2 overflow-hidden rounded-full">
                 <div
-                  className={cn('h-full rounded-full', storage.pct > 85 ? 'bg-destructive' : 'bg-primary')}
+                  className={cn('sigov-crece h-full rounded-full', storage.pct > 85 ? 'bg-destructive' : 'bg-primary')}
                   style={{ width: `${Math.min(storage.pct, 100)}%` }}
                 />
               </div>

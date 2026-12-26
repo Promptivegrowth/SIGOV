@@ -14,6 +14,7 @@ import { Chip, Rotulo, AtajosFecha, ArbolZip } from '@/components/paquetes/desca
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { SkeletonList } from '@/components/ui/skeleton'
@@ -109,6 +110,9 @@ export function ExpedienteClient() {
   })
   const plazos = [...new Set((items.data ?? []).map((i) => i.term_days))].sort((a, b) => a - b)
   const cuadrillas = [...new Set((items.data ?? []).map((i) => i.crew_name).filter(Boolean))] as string[]
+
+  // Sugerencias del buscador: los números de ítem del expediente
+  const sugerenciasExpediente = React.useMemo(() => sugerir((items.data ?? []).map((i: any) => i.item_number != null && String(i.item_number))), [items.data])
 
   const visibles = (items.data ?? []).filter((i) => {
     if (plazo && String(i.term_days) !== plazo) return false
@@ -324,7 +328,7 @@ export function ExpedienteClient() {
                     <SelectItem value="incompleto">Con faltantes</SelectItem><SelectItem value="observado">Observado</SelectItem></SelectContent></Select>
               </div>
               <div className="relative"><Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar ítem..." className="pl-8" /></div>
+                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar ítem..." sugerencias={sugerenciasExpediente} className="pl-8" /></div>
               <div>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
                   <strong>Ítems ({fmtNumber(elegidos.length)} de {fmtNumber(visibles.length)})</strong>

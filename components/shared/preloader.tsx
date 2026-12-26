@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { ServiconMark } from '@/components/shared/logo'
+import { ETAPAS_DE_CARGA, PARTICULAS } from '@/components/shared/boot-screen'
 
 /**
  * El isotipo en movimiento.
@@ -64,6 +64,11 @@ export function LogoEnMovimiento({
  * Aparece mientras se resuelve la sesión y se bajan los datos del contrato.
  * Dice qué está haciendo —no solo que espere— porque en obra la conexión es
  * mala y un cartel mudo durante ocho segundos parece una aplicación colgada.
+ *
+ * 26/12 (3.ª ronda): es el MISMO dibujo que el arranque (`boot-screen.tsx`,
+ * clases `.sgc-*`), para que al recargar se vea una sola espera y no dos.
+ * Mientras el arranque está en pantalla, esta queda oculta por CSS. El
+ * mensaje empieza por el de la ruta y sigue por las etapas de carga.
  */
 export function PantallaDeCarga({
   mensaje = 'Preparando tu espacio de trabajo',
@@ -72,30 +77,46 @@ export function PantallaDeCarga({
   mensaje?: string
   className?: string
 }) {
+  const etapas = React.useMemo(() => [mensaje, ...ETAPAS_DE_CARGA.filter((e) => e !== mensaje)], [mensaje])
+  const [paso, setPaso] = React.useState(0)
+  React.useEffect(() => {
+    const t = setInterval(() => setPaso((p) => Math.min(p + 1, etapas.length - 1)), 1700)
+    return () => clearInterval(t)
+  }, [etapas])
+
   return (
-    <div
-      className={cn(
-        'sigov-pantalla-carga fixed inset-0 z-[100] flex flex-col items-center justify-center gap-7',
-        'bg-brand-deep text-white',
-        className
-      )}
-    >
-      {/* Sobrio (DESIGN.md): isotipo quieto en placa blanca, «SIGOV» con la V lima y la barra indeterminada */}
-      <span className="grid size-14 place-items-center rounded-sm bg-white">
-        <ServiconMark size={38} />
+    <div role="status" className={cn('sigov-pantalla-carga sgc z-[100]', className)}>
+      <span aria-hidden className="sgc-luz" />
+      <span aria-hidden className="sgc-part">
+        {PARTICULAS.map(([x, retraso, dura], k) => (
+          <i key={k} style={{ left: `${x}%`, animationDuration: `${dura}s`, animationDelay: `${retraso}s` }} />
+        ))}
       </span>
-
-      <div className="flex flex-col items-center gap-1">
-        <p className="font-marca text-[28px] leading-8 font-bold text-white">
-          SIGO<span className="text-brand-lima">V</span>
-        </p>
-        <p className="text-[13px] font-medium text-white/75">Gestión operativa vial</p>
+      <div className="sgc-in">
+        <div aria-hidden className="sgc-logo">
+          <span className="sgc-orbita"><span><i /><i /><i /></span></span>
+          <span className="sgc-halo" />
+          <span className="sgc-aro" />
+          <span className="sgc-placa" />
+          <span className="sgc-giro">
+            {/* eslint-disable-next-line @next/next/no-img-element -- las tres capas del isotipo oficial, iguales al arranque inline */}
+            <img className="sgc-az" src="/marca/piezas/azul.png" alt="" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="sgc-ve" src="/marca/piezas/verde.png" alt="" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="sgc-na" src="/marca/piezas/naranja.png" alt="" />
+          </span>
+        </div>
+        <p className="sgc-word">SIGO<b>V</b></p>
+        <p className="sgc-tag">Gestión Operativa Vial 4.0</p>
+        <div aria-hidden className="sgc-ruta">
+          <span className="sgc-regla" />
+          <span className="sgc-linea" />
+          <span className="sgc-viaje"><span className="sgc-estela" /></span>
+        </div>
+        <p className="sgc-msg"><span key={paso}>{etapas[paso]}</span></p>
       </div>
-
-      <div className="flex flex-col items-center gap-3">
-        <span className="sigov-barra block h-[3px] w-44 overflow-hidden rounded-[2px] bg-white/15" />
-        <p className="text-xs text-white/75">{mensaje}</p>
-      </div>
+      <div className="sgc-pie">Grupo Servicon V&amp;D EIRL · Promptive</div>
     </div>
   )
 }

@@ -13,6 +13,7 @@ import { useSession } from '@/lib/hooks/use-session'
 import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { RevisionRapida } from '@/components/pci/revision-item'
@@ -67,6 +68,9 @@ const TONO: Record<Tono, { chip: string; texto: string; borde: string }> = {
 const pciCorto = (c: unknown) => String(c ?? '').replace(/^PCI-\d{4}-0*/, 'PCI ')
 const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios)
 
+/** Reportes por tanda en la lista */
+const POR_TANDA = 10
+
 export function BandejaClient() {
   const { service, role } = useSession()
   const sb = React.useMemo(() => createClient(), [])
@@ -118,7 +122,14 @@ export function BandejaClient() {
   })
   const d = datos.data
   const filas = (d?.filas ?? []) as any[]
-  React.useEffect(() => { setMarcados([]) }, [f.tab, f.crew, f.pci, f.sup, f.desde, f.hasta, f.q])
+  // Lista desplegable del buscador: PCI, cuadrillas y actividades de la bandeja cargada
+  const sugerencias = React.useMemo(() => {
+    const fs: any[] = d?.filas ?? []
+    return sugerir(fs.map((x) => x.pci_code), fs.map((x) => x.cuadrilla_nombre ?? x.cuadrilla), fs.map((x) => x.actividad))
+  }, [d])
+  // La lista se muestra de a 10 (26/12): «Ver más» suma otros 10; vuelve a 10 al cambiar pestaña, filtros o búsqueda
+  const [mostrar, setMostrar] = React.useState(POR_TANDA)
+  React.useEffect(() => { setMarcados([]); setMostrar(POR_TANDA) }, [f.tab, f.crew, f.pci, f.sup, f.desde, f.hasta, f.q])
 
   const publicarVarios = async () => {
     setPublicando(true)
@@ -150,6 +161,12 @@ export function BandejaClient() {
   const idxActual = filas.findIndex((x) => x.id === f.item)
   const siguiente = filas.length ? (idxActual >= 0 ? filas[idxActual + 1] : filas[0]) : undefined
   const actual = idxActual >= 0 ? filas[idxActual] : undefined
+  // Si el reporte elegido (o el «Siguiente») cae más abajo de lo mostrado, la lista se abre hasta él
+  React.useEffect(() => {
+    if (idxActual >= mostrar) setMostrar(Math.ceil((idxActual + 1) / POR_TANDA) * POR_TANDA)
+  }, [idxActual, mostrar])
+  const visibles = filas.slice(0, mostrar)
+  const restantes = filas.length - visibles.length
   const porValidar = Number(c.por_validar ?? 0)
   const filtrosActivos = [f.crew, f.pci, f.sup, f.desde, f.hasta].filter(Boolean).length
   const pestanaActual = pestanas.find((p) => p.k === f.tab) ?? pestanas[0]
@@ -230,7 +247,7 @@ export function BandejaClient() {
           </Button>
           <div className="relative min-w-0 flex-1 basis-56">
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} className="h-11 pl-9 sm:h-9" aria-label="Buscar"
+            <Input value={q} onChange={(e) => setQ(e.target.value)} sugerencias={sugerencias} className="h-11 pl-9 sm:h-9" aria-label="Buscar"
               placeholder={esSupervisor ? 'Buscar por PCI, ítem, actividad o progresiva...' : 'Buscar PCI, ítem, cuadrilla o progresiva...'} />
           </div>
         </div>
@@ -290,8 +307,9 @@ export function BandejaClient() {
                 {(filtrosActivos > 0 || f.q) && <p className="text-muted-foreground text-[13px]">Prueba quitando filtros o cambiando la búsqueda.</p>}
               </div>
             ) : (
-              <ul className="divide-y divide-border">
-                {filas.map((x) => {
+              <>
+              <ul className="sigov-escalonado divide-y divide-border">
+                {visibles.map((x) => {
                   const sel = f.item === x.id
                   const chip = CHIP[x.grupo] ?? CHIP.por_validar
                   const faltan = [x.antes > 0 ? null : 'Antes', x.durante > 0 ? null : 'Durante', x.despues > 0 ? null : 'Después'].filter(Boolean) as string[]
@@ -345,13 +363,26 @@ export function BandejaClient() {
                   )
                 })}
               </ul>
+              {restantes > 0 && (
+                <div className="border-border bg-surface-subtle/60 flex flex-col items-center gap-1.5 border-t px-4 py-3">
+                  <Button variant="outline" className="sigov-chip min-h-11 px-5 lg:min-h-9" onClick={() => setMostrar((m) => m + POR_TANDA)}
+                    aria-label={`Ver ${Math.min(POR_TANDA, restantes)} reportes más de ${restantes} restantes`}>
+                    <ChevronDown className="size-4" />Ver más
+                    <span className="sigov-chip-cuenta">{fmtNumber(restantes)} restantes</span>
+                  </Button>
+                  <p className="text-muted-foreground text-xs">Mostrando {fmtNumber(visibles.length)} de {fmtNumber(filas.length)}</p>
+                </div>
+              )}
+              </>
             )}
           </section>
 
-          <div ref={fichaRef} className="min-w-0 scroll-mt-24 space-y-3 xl:sticky xl:top-20">
+          {/* La ficha queda fija a la vista y se desplaza sola (26/12): fotos, descarga y decisión
+              sin bajar por toda la lista */}
+          <div ref={fichaRef} className="min-w-0 scroll-mt-24 space-y-3 xl:sticky xl:top-20 xl:max-h-[calc(var(--vh)_*_100_-_6rem)] xl:overflow-y-auto xl:overscroll-contain xl:pr-1">
             {f.item ? (
               <>
-                <div className="bg-card flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2">
+                <div className="bg-card flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2 xl:sticky xl:top-0 xl:z-10 xl:shadow-[0_6px_12px_-10px_rgb(15_27_45/.35)]">
                   <Button size="sm" variant="ghost" className="min-h-11 lg:hidden" onClick={volverALista}><ArrowLeft className="size-4" />Volver a la lista</Button>
                   <p className="text-muted-foreground hidden min-w-0 flex-1 text-[13px] lg:block">
                     {actual ? <>Revisando <strong className="text-foreground">ítem {actual.item}</strong> · {idxActual + 1} de {filas.length}</> : 'Revisando el reporte elegido'}

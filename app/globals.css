@@ -105,7 +105,7 @@
   --sem-ok: #5E6B7E;
 
   /* Sombra: solo en overlays (popover, diálogo, menú) */
-  --overlay-shadow: 0 8px 24px -8px rgb(15 27 45 / .18);
+  --overlay-shadow: 0 2px 6px rgb(15 27 45 / .06), 0 18px 44px -14px rgb(1 29 61 / .30);
 
   /* Vida y color (22/12): los tonos de la marca para acentos pequeños
      (filete de KPI, ícono de celda, marca de título, serie de gráfico).
@@ -224,6 +224,8 @@
   --sem-ok: #8292A8;
 
   --overlay-shadow: 0 8px 24px -8px rgb(0 0 0 / .5);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / .25), 0 2px 10px -3px rgb(0 0 0 / .35);
+  --card-shadow-hover: 0 2px 4px rgb(0 0 0 / .3), 0 10px 24px -8px rgb(0 0 0 / .5);
 
   --tone-blue: #5B9BE0;
   --tone-green: #3FB96A;
@@ -363,6 +365,8 @@
   --radius-3xl: calc(var(--radius) + 4px);
 
   --shadow-overlay: var(--overlay-shadow);
+  --shadow-card: var(--card-shadow);
+  --shadow-card-hover: var(--card-shadow-hover);
 
   --font-sans: var(--font-cuerpo), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-marca: var(--font-marca), var(--font-cuerpo), ui-sans-serif, system-ui, sans-serif;
@@ -413,14 +417,20 @@
 
 @layer utilities {
   /* La barra lateral es navy plano; el foco va en blanco sobre el azul */
-  .sigov-sidebar { background: var(--sidebar); }
+  /* Profundidad (26/12): navy con una caída leve hacia el pie, no plano */
+  .sigov-sidebar { background: var(--sidebar) linear-gradient(180deg, rgb(255 255 255 / .05) 0%, rgb(255 255 255 / 0) 38%, rgb(0 0 0 / .18) 100%); }
   .sigov-sidebar :focus-visible { outline-color: #FFFFFF; }
 
   /* ── Texto numérico tabular para tablas de metrados ───────────────── */
   .tnum { font-variant-numeric: tabular-nums; }
 
-  /* ── Skeleton: fondo sutil estático, sin brillo ───────────────────── */
-  .skeleton { background: var(--muted); }
+  /* ── Skeleton: un brillo que recorre el bloque (26/12); quieto con
+     «reducir movimiento» ──────────────────────────────────────────── */
+  .skeleton {
+    background: var(--muted) linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--card) 65%, transparent) 50%, transparent 100%) no-repeat;
+    background-size: 45% 100%;
+    animation: sigov-brillo 1.5s ease-in-out infinite;
+  }
 
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -609,3 +619,808 @@ html[data-transicion] #sigov-boot { display: none !important; }
   z-index: 1;
 }
 @media (min-width: 1024px) { .sigov-franja > *::before { left: 20px; } }
+
+/* ═══ Movimiento y profundidad (26/12, observación del supervisor) ═══════
+   «Las barras, los gráficos y el tablero tienen que ser animados; que el
+   sistema no se vea tan plano.» La regla: el movimiento cuenta algo —un dato
+   que llega, una pantalla que abre— y termina; nada queda en bucle salvo
+   las esperas. Todo se apaga con «reducir movimiento» (bloque de arriba).
+
+   · .sigov-pagina: la pantalla entra subiendo 8 px (la reinicia el shell en
+     cada cambio de ruta). Solo `backwards`: al terminar no deja transform,
+     que rompería los `fixed` de dentro.
+   · Franja de KPI y listas .sigov-escalonado: celdas y filas en cascada.
+   · .sigov-crece: una barra de avance se llena desde la izquierda.
+   · .sigov-revela: una barra apilada se descubre de izquierda a derecha
+     como un solo bloque (crecer cada tramo dejaría huecos).
+   · Paneles con sombra corta; lo clicable sube al pasar.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+@keyframes sigov-subir {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes sigov-aparecer {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes sigov-crece {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes sigov-revela {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+@keyframes sigov-brillo {
+  0%   { background-position: -60% 0; }
+  100% { background-position: 160% 0; }
+}
+
+.sigov-pagina.sigov-pagina-entra {
+  animation: sigov-subir 420ms cubic-bezier(.2, .7, .2, 1) backwards;
+}
+
+/* Cascada: celdas de la franja y filas marcadas */
+.sigov-franja > *,
+.sigov-escalonado > * {
+  animation: sigov-subir 650ms cubic-bezier(.2, .7, .2, 1) backwards;
+}
+.sigov-franja > :nth-child(2), .sigov-escalonado > :nth-child(2) { animation-delay: 90ms; }
+.sigov-franja > :nth-child(3), .sigov-escalonado > :nth-child(3) { animation-delay: 180ms; }
+.sigov-franja > :nth-child(4), .sigov-escalonado > :nth-child(4) { animation-delay: 270ms; }
+.sigov-franja > :nth-child(5), .sigov-escalonado > :nth-child(5) { animation-delay: 360ms; }
+.sigov-franja > :nth-child(6), .sigov-escalonado > :nth-child(6) { animation-delay: 450ms; }
+.sigov-franja > :nth-child(n + 7), .sigov-escalonado > :nth-child(n + 7) { animation-delay: 520ms; }
+
+.sigov-crece {
+  transform-origin: left center;
+  animation: sigov-crece 1700ms cubic-bezier(.25, .8, .25, 1) 250ms backwards;
+}
+.sigov-revela {
+  animation: sigov-revela 1900ms cubic-bezier(.25, .8, .25, 1) 250ms backwards;
+}
+
+/* El filete de la celda de KPI se estira al pasar sobre una celda clicable */
+.sigov-franja > *::before { transition: width 260ms cubic-bezier(.2, .7, .2, 1); }
+.sigov-franja > :is(a, button):hover::before,
+.sigov-franja > * :is(a, button):hover::before { width: 48px; }
+
+/* Paneles: sombra corta; si son un link, suben al pasar */
+[data-slot='card'] {
+  box-shadow: var(--card-shadow);
+  animation: sigov-aparecer 360ms ease-out backwards;
+}
+a[data-slot='card'], a > [data-slot='card'], [data-slot='card'][data-clicable] {
+  transition: box-shadow 200ms ease-out, transform 200ms ease-out, border-color 200ms ease-out;
+}
+a[data-slot='card']:hover, a:hover > [data-slot='card'], [data-slot='card'][data-clicable]:hover {
+  box-shadow: var(--card-shadow-hover);
+  transform: translateY(-2px);
+  border-color: var(--info-border);
+}
+.sigov-franja { box-shadow: none; }
+.sigov-franja-panel { box-shadow: var(--card-shadow); }
+
+/* Gráficos: el texto de los ejes no salta mientras la serie se dibuja */
+.recharts-surface { overflow: visible; }
+
+/* Trazos que se dibujan (sparkline, check) y el salto de aparición */
+@keyframes sigov-trazo {
+  from { stroke-dashoffset: 101; }
+  to   { stroke-dashoffset: 0; }
+}
+@keyframes sigov-pin {
+  0%   { transform: scale(0); opacity: 0; }
+  70%  { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sigov-pagina, .sigov-franja > *, .sigov-escalonado > *, .sigov-crece, .sigov-revela,
+  [data-slot='card'], .skeleton { animation: none !important; }
+  a[data-slot='card']:hover, a:hover > [data-slot='card'] { transform: none; }
+}
+
+/* Sparkline de la celda: la tendencia se traza al llegar */
+.sigov-sparkline {
+  stroke-dasharray: 100 200;
+  animation: sigov-trazo 1.8s cubic-bezier(.25, .8, .25, 1) 300ms backwards;
+}
+@media (prefers-reduced-motion: reduce) { .sigov-sparkline { animation: none; } }
+
+/* El anillo de porcentaje se cierra desde cero */
+@keyframes sigov-anillo { from { stroke-dashoffset: var(--vacio); } }
+.sigov-anillo { animation: sigov-anillo 1.9s cubic-bezier(.25, .8, .25, 1) 300ms backwards; }
+@media (prefers-reduced-motion: reduce) { .sigov-anillo { animation: none; } }
+
+/* ═══ El fondo de marca (preloader, bienvenida, despedida, login) ═══════
+   Navy de Servicon con profundidad: dos luces difusas —azul arriba a la
+   derecha, lima muy tenue abajo a la izquierda— y una caída hacia el borde.
+   Las luces derivan despacio mientras se espera. */
+.sigov-fondo-marca {
+  background:
+    radial-gradient(70% 55% at 88% -8%, rgb(47 128 208 / .50), transparent 62%),
+    radial-gradient(60% 50% at -8% 108%, rgb(107 180 59 / .20), transparent 60%),
+    linear-gradient(160deg, #013D7C 0%, #013266 46%, #011D3D 100%);
+  overflow: hidden;
+}
+.sigov-fondo-marca::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(35% 30% at 30% 35%, rgb(91 155 224 / .22), transparent 70%);
+  animation: sigov-deriva 14s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes sigov-deriva {
+  from { transform: translate3d(-4%, -3%, 0) scale(1); }
+  to   { transform: translate3d(8%, 6%, 0) scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) { .sigov-fondo-marca::before { animation: none; } }
+
+/* La palabra y la barra del preloader entran cuando la vía ya se trazó */
+.sigov-carga-texto { animation: sigov-subir 500ms cubic-bezier(.2, .7, .2, 1) .55s backwards; }
+.sigov-carga-texto-2 { animation-delay: .8s; }
+@media (prefers-reduced-motion: reduce) { .sigov-carga-texto { animation: none; } }
+
+/* ═══ Login (26/12) ═════════════════════════════════════════════════════ */
+/* La foto se acerca muy despacio: el panel respira sin distraer */
+@keyframes sigov-acercar {
+  from { transform: scale(1.02); }
+  to   { transform: scale(1.1); }
+}
+.sigov-foto-login { animation: sigov-acercar 24s ease-in-out infinite alternate; }
+/* Lado del formulario: el fondo de página con una luz azul muy tenue */
+.sigov-fondo-login {
+  background:
+    radial-gradient(60% 45% at 100% 0%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, color-mix(in srgb, var(--tone-green) 6%, transparent), transparent 70%),
+    var(--background);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sigov-foto-login { animation: none; }
+}
+
+/* Donas de varios tramos: se descubren en barrido desde las 12, como una
+   sola pieza (animar cada tramo por separado dejaría huecos) */
+@property --barrido {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 360deg;
+}
+@keyframes sigov-barrido { from { --barrido: 0deg; } }
+.sigov-barrido, .sigov-barrido-rot {
+  -webkit-mask-image: conic-gradient(#000 var(--barrido), transparent var(--barrido));
+  mask-image: conic-gradient(#000 var(--barrido), transparent var(--barrido));
+  animation: sigov-barrido 1.9s cubic-bezier(.25, .8, .25, 1) .3s backwards;
+}
+/* El SVG girado -90° gira también la máscara: se compensa para empezar arriba */
+.sigov-barrido-rot {
+  -webkit-mask-image: conic-gradient(from 90deg, #000 var(--barrido), transparent var(--barrido));
+  mask-image: conic-gradient(from 90deg, #000 var(--barrido), transparent var(--barrido));
+}
+@media (prefers-reduced-motion: reduce) { .sigov-barrido, .sigov-barrido-rot { animation: none; } }
+
+/* ═══ El isotipo Servicon animado (26/12, 2.ª ronda) ════════════════════
+   Las tres piezas del logotipo oficial, superpuestas en el mismo marco.
+   Cada una sabe hacia dónde queda «su lado» (--dx, --dy): la azul a la
+   izquierda, la verde arriba a la derecha, la naranja abajo a la derecha.
+   Giran alrededor del centro del marco, que es el centro de la marca. */
+.sigov-logo-pieza { transform-origin: 50% 50%; will-change: transform, opacity; }
+.sigov-logo-azul    { --dx: -46%; --dy: 6%; }
+.sigov-logo-verde   { --dx: 30%;  --dy: -44%; }
+.sigov-logo-naranja { --dx: 30%;  --dy: 44%; }
+
+/* Entrada: llegan girando desde su lado y encajan con un leve rebote */
+@keyframes sigov-pieza-entra {
+  0%   { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(-140deg) scale(.4); }
+  55%  { opacity: 1; }
+  80%  { transform: translate(calc(var(--dx) * -0.06), calc(var(--dy) * -0.06)) rotate(6deg) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+.sigov-logo-entrada .sigov-logo-pieza,
+.sigov-logo-ciclo .sigov-logo-pieza {
+  animation: sigov-pieza-entra 1400ms cubic-bezier(.22, .9, .3, 1) backwards;
+}
+.sigov-logo-entrada .sigov-logo-verde, .sigov-logo-ciclo .sigov-logo-verde { animation-delay: 180ms; }
+.sigov-logo-entrada .sigov-logo-naranja, .sigov-logo-ciclo .sigov-logo-naranja { animation-delay: 360ms; }
+/* La placa aparece primero, creciendo */
+@keyframes sigov-placa-entra {
+  from { opacity: 0; transform: scale(.6); }
+  to   { opacity: 1; transform: none; }
+}
+.sigov-logo-entrada .sigov-logo-placa,
+.sigov-logo-ciclo .sigov-logo-placa { animation: sigov-placa-entra 420ms cubic-bezier(.3, 1.3, .5, 1) backwards; }
+/* La palabra junto a la marca entra cuando las piezas ya encajaron */
+.sigov-logo-palabra { animation: sigov-subir 700ms cubic-bezier(.2, .7, .2, 1) 900ms backwards; }
+
+/* Al pasar el mouse, un tercio de vuelta: cada figura toma el lugar de la siguiente */
+.sigov-logo-giro { transition: transform 1100ms cubic-bezier(.6, 0, .2, 1); }
+a:hover .sigov-logo-entrada .sigov-logo-giro,
+.sigov-logo-entrada:hover .sigov-logo-giro { transform: rotate(120deg); }
+
+/* Ciclo (esperas): gira por tercios con pausa; en cada paso las piezas se
+   separan un poco y vuelven, como si el ciclo tomara aire */
+@keyframes sigov-ciclo-giro {
+  0%, 12%   { transform: rotate(0deg); animation-timing-function: cubic-bezier(.65, 0, .25, 1); }
+  30%, 45%  { transform: rotate(120deg); animation-timing-function: cubic-bezier(.65, 0, .25, 1); }
+  63%, 78%  { transform: rotate(240deg); animation-timing-function: cubic-bezier(.65, 0, .25, 1); }
+  96%, 100% { transform: rotate(360deg); }
+}
+@keyframes sigov-ciclo-aire {
+  0%, 12%, 30%, 45%, 63%, 78%, 96%, 100% { translate: 0 0; }
+  21%, 54%, 87% { translate: calc(var(--dx) * .16) calc(var(--dy) * .16); }
+}
+.sigov-logo-ciclo .sigov-logo-giro { animation: sigov-ciclo-giro 5.4s 1.6s infinite; }
+.sigov-logo-ciclo .sigov-logo-pieza {
+  animation: sigov-pieza-entra 1400ms cubic-bezier(.22, .9, .3, 1) backwards,
+             sigov-ciclo-aire 5.4s cubic-bezier(.45, 0, .55, 1) 1.6s infinite;
+}
+.sigov-logo-ciclo .sigov-logo-verde { animation-delay: 180ms, 1.6s; }
+.sigov-logo-ciclo .sigov-logo-naranja { animation-delay: 360ms, 1.6s; }
+
+/* El aro de la marca: azul, verde, lima y naranja girando alrededor de la
+   placa, con un halo difuso detrás */
+@property --sigov-giro {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes sigov-giro { to { --sigov-giro: 360deg; } }
+.sigov-logo-anillo, .sigov-logo-halo {
+  position: absolute;
+  pointer-events: none;
+  background: conic-gradient(from var(--sigov-giro), #2F80D0, #0B8637, #6BB43B, #F08A4B, transparent 78%, #2F80D0);
+  animation: sigov-giro 3.6s linear infinite, sigov-aparecer 700ms ease-out 400ms backwards;
+}
+.sigov-logo-anillo {
+  inset: -5px;
+  padding: 2.5px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.sigov-logo-halo { inset: -10px; filter: blur(16px); opacity: .55; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sigov-logo-pieza, .sigov-logo-placa, .sigov-logo-giro, .sigov-logo-palabra,
+  .sigov-logo-anillo, .sigov-logo-halo { animation: none !important; transition: none !important; }
+}
+
+/* ═══ La ruta de hitos (indicador de espera, 26/12) ═════════════════════
+   Regla de progresivas: una marca fina cada 10 px y una más alta cada
+   50 px, como el kilometraje de una vía. */
+.sigov-ruta-regla {
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / .28) 0 1px, transparent 1px 50px),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / .14) 0 1px, transparent 1px 10px);
+  background-size: 100% 100%, 100% 50%;
+  background-position: 0 0, 0 50%;
+  background-repeat: no-repeat;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+/* Tramo recorrido: avanza con suavidad de un hito al siguiente */
+.sigov-ruta-tramo {
+  background: linear-gradient(90deg, #2F80D0, #0B8637 60%, #6BB43B);
+  box-shadow: 0 0 12px rgb(107 180 59 / .55);
+  transition: width 1200ms cubic-bezier(.65, 0, .25, 1);
+}
+/* El cometa: núcleo blanco, halo lima que respira */
+.sigov-ruta-cometa {
+  width: 10px; height: 10px; border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(107 180 59 / .45), 0 0 16px 4px rgb(107 180 59 / .7);
+  animation: sigov-cometa-respira 1.2s ease-in-out infinite;
+}
+@keyframes sigov-cometa-respira {
+  0%, 100% { box-shadow: 0 0 0 3px rgb(107 180 59 / .45), 0 0 14px 3px rgb(107 180 59 / .6); }
+  50%      { box-shadow: 0 0 0 6px rgb(107 180 59 / .18), 0 0 22px 6px rgb(107 180 59 / .8); }
+}
+/* El hito en curso late */
+.sigov-ruta-latido { animation: sigov-latido-hito 1.4s ease-out infinite; }
+@keyframes sigov-latido-hito {
+  0%   { box-shadow: 0 0 0 0 rgb(255 255 255 / .45); }
+  100% { box-shadow: 0 0 0 10px rgb(255 255 255 / 0); }
+}
+/* El check del hito cumplido aparece con un pequeño salto */
+.sigov-ruta-check { animation: sigov-pin 380ms cubic-bezier(.3, 1.5, .5, 1) backwards; }
+
+/* Sin etapas: la estela recorre la regla de lado a lado */
+.sigov-ruta-estela {
+  width: 38%;
+  left: -38%;
+  background: linear-gradient(90deg, transparent, #2F80D0 35%, #6BB43B 80%, #fff);
+  box-shadow: 0 0 14px rgb(107 180 59 / .6);
+  animation: sigov-estela 2.4s cubic-bezier(.65, 0, .35, 1) infinite;
+}
+.sigov-ruta-estela::after {
+  content: '';
+  position: absolute; right: -4px; top: 50%;
+  width: 9px; height: 9px; border-radius: 9999px;
+  transform: translateY(-50%);
+  background: #fff;
+  box-shadow: 0 0 12px 3px rgb(107 180 59 / .8);
+}
+@keyframes sigov-estela {
+  from { left: -38%; }
+  to   { left: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sigov-ruta-tramo { transition: none; }
+  .sigov-ruta-cometa, .sigov-ruta-latido, .sigov-ruta-check, .sigov-ruta-estela { animation: none !important; }
+  .sigov-ruta-viaje { display: none; }
+}
+
+/* Check que se dibuja (despedida): el aro y luego el trazo */
+.sigov-check-aro { stroke-dasharray: 100 200; animation: sigov-trazo 600ms cubic-bezier(.65, 0, .35, 1) .7s backwards; }
+.sigov-check-trazo { stroke-dasharray: 100 200; animation: sigov-trazo 420ms cubic-bezier(.65, 0, .35, 1) 1.2s backwards; }
+@media (prefers-reduced-motion: reduce) { .sigov-check-aro, .sigov-check-trazo { animation: none; } }
+
+/* La marca gigante del login gira muy despacio */
+@keyframes sigov-giro-lento { to { transform: rotate(360deg); } }
+.sigov-marca-fondo > * { animation: sigov-giro-lento 90s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .sigov-marca-fondo > * { animation: none; } }
+
+/* ═══ Botones sólidos con la marca (26/12, 2.ª ronda) ════════════════════
+   Velo de luz en la mitad superior, sombra del color del botón (--btn-sombra),
+   suben 1 px al pasar con un brillo diagonal que los cruza, y se hunden al
+   presionar. Con «reducir movimiento», sin desplazamiento ni brillo. */
+.sigov-btn-solido {
+  /* Posicionado solo aquí (el brillo va detrás con z-index -1): en la base del
+     botón, todos se pintaban sobre las cabeceras fijas de las tablas */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image: linear-gradient(180deg, rgb(255 255 255 / .16), rgb(255 255 255 / 0) 62%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 1px 2px rgb(15 27 45 / .18), 0 6px 14px -6px var(--btn-sombra, rgb(1 75 151 / .55));
+}
+.sigov-btn-solido:hover {
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 2px 4px rgb(15 27 45 / .16), 0 12px 24px -8px var(--btn-sombra, rgb(1 75 151 / .6));
+}
+.sigov-btn-solido:active {
+  transform: translateY(0) scale(.98);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / .22);
+}
+.sigov-btn-solido::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / .32) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 750ms cubic-bezier(.2, .7, .2, 1);
+  pointer-events: none;
+}
+.sigov-btn-solido:hover::after { transform: translateX(120%); }
+.dark .sigov-btn-solido { --btn-sombra: rgb(0 0 0 / .55); }
+@media (prefers-reduced-motion: reduce) {
+  .sigov-btn-solido:hover, .sigov-btn-solido:active { transform: none; }
+  .sigov-btn-solido::after { display: none; }
+}
+
+/* ═══ Barras de avance vivas (26/12, 2.ª ronda) ══════════════════════════
+   Riel hundido; la barra con el degradado de su tono, un brillo que la
+   recorre cada pocos segundos y la punta encendida. */
+.sigov-riel {
+  background: var(--muted);
+  box-shadow: inset 0 1px 2px rgb(15 27 45 / .10);
+}
+.sigov-barra-primary { --b1: #3D8BDA; --b2: var(--primary); --bh: rgb(1 75 151 / .45); }
+.sigov-barra-success { --b1: #4CC27A; --b2: var(--success); --bh: rgb(11 134 55 / .45); }
+.sigov-barra-warning { --b1: #F2C14E; --b2: var(--warning); --bh: rgb(201 138 0 / .45); }
+.sigov-barra-danger  { --b1: #F0776C; --b2: var(--sem-rojo); --bh: rgb(217 45 32 / .45); }
+.sigov-barra-kpi { --b2: var(--kpi, var(--tone-blue)); --b1: color-mix(in srgb, var(--b2) 55%, #FFFFFF); --bh: color-mix(in srgb, var(--b2) 45%, transparent); }
+.dark .sigov-barra-primary { --b1: #8FBAEB; }
+.sigov-barra-primary, .sigov-barra-success, .sigov-barra-warning, .sigov-barra-danger, .sigov-barra-kpi {
+  background: linear-gradient(90deg, var(--b1), var(--b2));
+  box-shadow: 0 0 10px -2px var(--bh);
+}
+/* Brillo y punta: valen sobre cualquier color de barra */
+.sigov-barra-viva {
+  position: relative;
+  overflow: hidden;
+}
+/* El brillo: entra después de llenarse y repite cada 3,2 s */
+.sigov-barra-viva::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .55), transparent);
+  width: 40%;
+  transform: translateX(-120%);
+  animation: sigov-barra-brillo 3.2s ease-in-out 1.1s infinite;
+}
+/* La punta: un punto claro en el extremo */
+.sigov-barra-viva::after {
+  content: '';
+  position: absolute;
+  right: 1px; top: 50%;
+  width: 4px; height: 4px;
+  border-radius: 9999px;
+  transform: translateY(-50%);
+  background: rgb(255 255 255 / .9);
+  box-shadow: 0 0 6px 1px rgb(255 255 255 / .7);
+}
+@keyframes sigov-barra-brillo {
+  0%   { transform: translateX(-120%); }
+  45%, 100% { transform: translateX(260%); }
+}
+@media (prefers-reduced-motion: reduce) { .sigov-barra-viva::before { animation: none; display: none; } }
+
+/* ═══ Pestañas (26/12, 2.ª ronda) ════════════════════════════════════════
+   Un solo subrayado para todas: degradado azul → verde de la marca que
+   crece desde el centro al activarse; al pasar sobre una inactiva asoma uno
+   tenue. Vale para las pestañas Radix (TabsList subrayado) y para las hechas
+   a mano con `.sigov-pestana`. */
+.sigov-pestana, [data-variant='underline'] > [role='tab'] {
+  position: relative;
+  border-bottom-color: transparent !important;
+}
+.sigov-pestana::after, [data-variant='underline'] > [role='tab']::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 2.5px;
+  border-radius: 3px 3px 0 0;
+  background: var(--border-strong);
+  opacity: 0;
+  transform: scaleX(.3);
+  transition: transform 320ms cubic-bezier(.2, .8, .2, 1), opacity 200ms ease-out;
+  pointer-events: none;
+}
+.sigov-pestana:hover::after, [data-variant='underline'] > [role='tab']:hover::after { opacity: .6; transform: scaleX(.6); }
+.sigov-pestana:is([aria-selected='true'], [aria-current='page'], [data-state='active'])::after,
+[data-variant='underline'] > [role='tab'][data-state='active']::after {
+  opacity: 1;
+  transform: scaleX(1);
+  background: linear-gradient(90deg, var(--primary), var(--tone-green));
+  animation: sigov-subrayado 420ms cubic-bezier(.2, .8, .2, 1) backwards;
+}
+@keyframes sigov-subrayado { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .sigov-pestana::after, [data-variant='underline'] > [role='tab']::after { transition: none; animation: none !important; }
+}
+
+/* Barra lateral: el ítem activo llega con su barra lima creciendo y un fondo
+   que se enciende desde la izquierda */
+@keyframes sigov-indicador { from { transform: scaleY(0); opacity: 0; } }
+.sigov-indicador {
+  box-shadow: 0 0 10px rgb(107 180 59 / .7);
+  animation: sigov-indicador 380ms cubic-bezier(.3, 1.3, .5, 1) backwards;
+}
+.sigov-item-activo {
+  background-image: linear-gradient(90deg, rgb(107 180 59 / .16), rgb(255 255 255 / 0) 70%);
+  animation: sigov-aparecer 300ms ease-out backwards;
+}
+@media (prefers-reduced-motion: reduce) { .sigov-indicador, .sigov-item-activo { animation: none; } }
+
+/* Punto de estado que late (filas que piden acción): un aro que se expande */
+.sigov-punto-vivo { position: relative; }
+.sigov-punto-vivo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: sigov-ping 2s cubic-bezier(0, 0, .2, 1) infinite;
+}
+@keyframes sigov-ping {
+  0%        { transform: scale(1); opacity: .6; }
+  70%, 100% { transform: scale(2.8); opacity: 0; }
+}
+/* La fila de acción: un filete de color asoma a la izquierda al pasar */
+.sigov-fila-accion { position: relative; transition: background-color 200ms ease-out, padding-left 200ms ease-out; }
+.sigov-fila-accion::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 10px; bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--primary), var(--tone-green));
+  transform: scaleY(0);
+  transition: transform 220ms cubic-bezier(.2, .8, .2, 1);
+}
+.sigov-fila-accion:hover::before { transform: scaleY(1); }
+.sigov-fila-accion:hover { padding-left: 20px; }
+/* La campana, si hay avisos sin leer, se mece al llegar */
+@keyframes sigov-campana {
+  0%, 60%, 100% { transform: rotate(0); }
+  10% { transform: rotate(14deg); } 20% { transform: rotate(-12deg); }
+  30% { transform: rotate(8deg); }  40% { transform: rotate(-5deg); } 50% { transform: rotate(2deg); }
+}
+.sigov-campana { transform-origin: 50% 2px; animation: sigov-campana 1.4s ease-in-out .8s 2; }
+.sigov-contador { animation: sigov-pin 420ms cubic-bezier(.3, 1.5, .5, 1) .6s backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .sigov-punto-vivo::after, .sigov-campana, .sigov-contador { animation: none; }
+  .sigov-fila-accion:hover { padding-left: 16px; }
+}
+
+/* ═══ Barra apilada de los PCI (26/12, 3.ª ronda) ════════════════════════
+   Riel hundido; cada tramo con su color de semáforo, un velo de luz arriba
+   y 2 px de aire entre tramos; un brillo recorre la barra cada pocos
+   segundos. En la lista, cada fila se descubre un poco después que la
+   anterior, para que el ojo siga el llenado. */
+.sigov-tramo {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / .28), rgb(255 255 255 / 0) 70%);
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / .12);
+}
+.sigov-riel-vivo { position: relative; }
+.sigov-riel-vivo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .45), transparent);
+  transform: translateX(-120%);
+  animation: sigov-barra-brillo 4s ease-in-out 2.2s infinite;
+  pointer-events: none;
+}
+.sigov-escalonado > :nth-child(2) .sigov-revela { animation-delay: 400ms; }
+.sigov-escalonado > :nth-child(3) .sigov-revela { animation-delay: 550ms; }
+.sigov-escalonado > :nth-child(4) .sigov-revela { animation-delay: 700ms; }
+.sigov-escalonado > :nth-child(5) .sigov-revela { animation-delay: 850ms; }
+.sigov-escalonado > :nth-child(n + 6) .sigov-revela { animation-delay: 1000ms; }
+.sigov-escalonado > :nth-child(2) .sigov-crece { animation-delay: 400ms; }
+.sigov-escalonado > :nth-child(3) .sigov-crece { animation-delay: 550ms; }
+.sigov-escalonado > :nth-child(4) .sigov-crece { animation-delay: 700ms; }
+.sigov-escalonado > :nth-child(5) .sigov-crece { animation-delay: 850ms; }
+.sigov-escalonado > :nth-child(n + 6) .sigov-crece { animation-delay: 1000ms; }
+@media (prefers-reduced-motion: reduce) { .sigov-riel-vivo::after { animation: none; display: none; } }
+
+/* ═══ Jerarquía de marca en los indicadores (26/12, 4.ª ronda) ══════════
+   «Un brandeado para distinguir el contenido, darle jerarquía.» Cada celda
+   de una franja de KPI se identifica por su tono (--kpi, el de su posición o
+   el que fija la celda):
+   · filete superior a todo el ancho, del tono pleno a casi transparente;
+   · un tinte muy leve del tono que cae desde la esquina superior;
+   · el ícono en una burbuja redondeada del tono (.sigov-kpi-burbuja);
+   · al pasar sobre una celda clicable, el filete engrosa y el tinte sube.
+   Vale para todas las celdas de StatStrip del sistema. */
+.sigov-franja > *::before {
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 3px;
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--kpi, var(--tone-blue)), color-mix(in srgb, var(--kpi, var(--tone-blue)) 30%, transparent));
+  transition: height 220ms cubic-bezier(.2, .8, .2, 1);
+}
+@media (min-width: 1024px) { .sigov-franja > *::before { left: 0; } }
+.sigov-franja > :is(a, button):hover::before,
+.sigov-franja > * :is(a, button):hover::before { width: auto; height: 5px; }
+.sigov-franja > *::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--kpi, var(--tone-blue)) 10%, transparent), transparent 62%);
+  transition: opacity 220ms ease-out;
+}
+.sigov-franja > :is(a, button):hover::after { opacity: 1.6; background: radial-gradient(120% 100% at 100% 0%, color-mix(in srgb, var(--kpi, var(--tone-blue)) 16%, transparent), transparent 70%); }
+.dark .sigov-franja > *::after { background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--kpi, var(--tone-blue)) 16%, transparent), transparent 62%); }
+
+.sigov-kpi-burbuja {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--kpi, var(--tone-blue));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--kpi, var(--tone-blue)) 18%, transparent), color-mix(in srgb, var(--kpi, var(--tone-blue)) 8%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kpi, var(--tone-blue)) 22%, transparent);
+  transition: transform 300ms cubic-bezier(.3, 1.4, .5, 1);
+  animation: sigov-pin 600ms cubic-bezier(.3, 1.4, .5, 1) 350ms backwards;
+}
+.group:hover .sigov-kpi-burbuja { transform: scale(1.08) rotate(-4deg); }
+@media (prefers-reduced-motion: reduce) {
+  .sigov-kpi-burbuja { animation: none; }
+  .group:hover .sigov-kpi-burbuja { transform: none; }
+}
+
+/* ═══ Píldoras de filtro con marca (.sigov-chip) ═════════════════════════
+   Inactiva: superficie con el ícono en su tono. Activa: relleno del azul de
+   la marca con texto blanco, sombra de color y el contador en una cápsula. */
+.sigov-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  color: var(--text-secondary);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgb(15 27 45 / .05);
+  transition: background-color 200ms ease-out, color 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out, transform 200ms ease-out;
+}
+.sigov-chip:hover { border-color: color-mix(in srgb, var(--primary) 45%, transparent); color: var(--primary); transform: translateY(-1px); box-shadow: 0 6px 14px -8px rgb(1 75 151 / .45); }
+.sigov-chip[aria-pressed='true'], .sigov-chip[aria-selected='true'] {
+  border-color: transparent;
+  color: var(--primary-foreground);
+  background: var(--primary) linear-gradient(180deg, rgb(255 255 255 / .16), rgb(255 255 255 / 0) 62%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 6px 14px -6px rgb(1 75 151 / .55);
+}
+.sigov-chip[aria-pressed='true'] svg, .sigov-chip[aria-selected='true'] svg { color: currentColor !important; }
+.sigov-chip-cuenta {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-subtle);
+  color: var(--foreground);
+}
+.sigov-chip[aria-pressed='true'] .sigov-chip-cuenta, .sigov-chip[aria-selected='true'] .sigov-chip-cuenta { background: rgb(255 255 255 / .22); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .sigov-chip:hover { transform: none; } }
+
+/* ═══ Cabecera de página con jerarquía (26/12, 4.ª ronda) ════════════════ */
+/* La placa del apartado: ícono blanco sobre el degradado azul de la marca */
+.sigov-placa-modulo {
+  place-items: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  margin-top: 2px;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(145deg, #2F80D0 0%, #014B97 52%, #013266 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 10px 22px -10px rgb(1 50 102 / .65);
+  animation: sigov-placa-entra 600ms cubic-bezier(.3, 1.3, .5, 1) backwards;
+  position: relative;
+  overflow: hidden;
+}
+/* Un brillo que la cruza al abrir la pantalla */
+.sigov-placa-modulo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .38) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: sigov-placa-brillo 1.4s cubic-bezier(.2, .7, .2, 1) .5s backwards;
+}
+@keyframes sigov-placa-brillo { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+.dark .sigov-placa-modulo { background: linear-gradient(145deg, #5B9BE0 0%, #2A6FBF 55%, #164A86 100%); }
+/* El velo de la cabecera: una luz azul que cae desde la derecha */
+/* Sin overflow:hidden: los menús de acciones que no usan portal no se recortan */
+.sigov-cabecera::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(45% 140% at 100% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 70%),
+    radial-gradient(30% 90% at 0% 100%, color-mix(in srgb, var(--tone-green) 6%, transparent), transparent 70%);
+}
+@media (prefers-reduced-motion: reduce) { .sigov-placa-modulo, .sigov-placa-modulo::after { animation: none; } }
+
+/* ═══ Tablas con más vida (26/12, 5.ª ronda) ═════════════════════════════
+   En capa base: cualquier utilidad de la pantalla (cabecera navy de la
+   grilla COVINCA, filas marcadas) sigue mandando. A todas las tablas:
+   filete de marca bajo la cabecera, cebra muy leve y, al pasar, la fila se
+   tiñe de azul con un filete a la izquierda. */
+@layer base {
+  main table > thead > tr > th {
+    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--primary) 22%, transparent);
+  }
+  main table > tbody > tr { transition: background-color 180ms ease-out, box-shadow 180ms ease-out; }
+  main table > tbody > tr:nth-child(even) { background-color: color-mix(in srgb, var(--surface-subtle) 55%, transparent); }
+  main table > tbody > tr:hover {
+    background-color: color-mix(in srgb, var(--info-bg) 50%, transparent);
+    box-shadow: inset 3px 0 0 var(--primary);
+  }
+}
+/* .sigov-tabla: además, cabecera con el velo de la marca y títulos en tinta navy */
+.sigov-tabla thead { background: linear-gradient(180deg, var(--header-surface), var(--surface-subtle)); }
+.sigov-tabla thead th { color: var(--heading); letter-spacing: .01em; }
+.sigov-tabla tbody tr { animation: sigov-subir 500ms cubic-bezier(.2, .7, .2, 1) backwards; }
+.sigov-tabla tbody tr:nth-child(2) { animation-delay: 60ms; }
+.sigov-tabla tbody tr:nth-child(3) { animation-delay: 120ms; }
+.sigov-tabla tbody tr:nth-child(4) { animation-delay: 180ms; }
+.sigov-tabla tbody tr:nth-child(5) { animation-delay: 240ms; }
+.sigov-tabla tbody tr:nth-child(n + 6) { animation-delay: 300ms; }
+@media (prefers-reduced-motion: reduce) { .sigov-tabla tbody tr { animation: none; } }
+
+/* ═══ Pestañas en píldoras (TabsList variant="pildoras", 26/12) ══════════
+   Cada sección es un botón con borde, ícono en azul y sombra corta; al
+   pasar sube y se tiñe; la activa va rellena del azul de la marca. Se lee
+   de inmediato qué se puede tocar. */
+[data-variant='pildoras'] > [role='tab'] {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgb(15 27 45 / .06);
+  transition: background-color 200ms ease-out, color 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out, transform 200ms ease-out;
+}
+[data-variant='pildoras'] > [role='tab'] svg { color: var(--primary); }
+[data-variant='pildoras'] > [role='tab']:hover {
+  border-color: color-mix(in srgb, var(--primary) 50%, transparent);
+  background: color-mix(in srgb, var(--info-bg) 60%, var(--card));
+  color: var(--primary);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -8px rgb(1 75 151 / .45);
+}
+[data-variant='pildoras'] > [role='tab'][data-state='active'] {
+  border-color: transparent;
+  color: var(--primary-foreground);
+  font-weight: 600;
+  background: var(--primary) linear-gradient(180deg, rgb(255 255 255 / .16), rgb(255 255 255 / 0) 62%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 6px 14px -6px rgb(1 75 151 / .55);
+}
+[data-variant='pildoras'] > [role='tab'][data-state='active'] svg { color: currentColor; }
+@media (max-width: 1023.98px) { [data-variant='pildoras'] > [role='tab'] { height: 44px; } }
+@media (prefers-reduced-motion: reduce) { [data-variant='pildoras'] > [role='tab']:hover { transform: none; } }
+
+/* Botones de solo ícono dentro de una fila (editar, clave, eliminar…): en
+   reposo ya se ven como botón —borde, fondo y sombra corta—; al pasar se
+   tiñen de azul y suben. Los destructivos (texto rojo) se tiñen de rojo. */
+main td :is(button, a)[data-variant='ghost'][data-size^='icon'] {
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(15 27 45 / .06);
+}
+main td :is(button, a)[data-variant='ghost'][data-size^='icon']:hover {
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  background: color-mix(in srgb, var(--info-bg) 70%, var(--card));
+  color: var(--primary);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 12px -8px rgb(1 75 151 / .5);
+}
+main td :is(button, a)[data-variant='ghost'][data-size^='icon']:is(:has(.text-destructive), [class*='text-destructive']):hover {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--destructive);
+}
+@media (prefers-reduced-motion: reduce) { main td :is(button, a)[data-variant='ghost'][data-size^='icon']:hover { transform: none; } }
+
+/* Cabeceras y barras fijas (`sticky`) siempre por encima del contenido que se
+   desplaza debajo: botones, insignias y chips posicionados de las filas ya no
+   las atraviesan. En capa base: si la pantalla fija su z-index, manda ella. */
+@layer base {
+  main .sticky { z-index: 5; }
+  main thead.sticky, main thead .sticky, main thead[class*='sticky'] { z-index: 6; }
+}
+
+/* Lista desplegable de los buscadores: entra deslizando desde el campo */
+@keyframes sigov-sugerencias { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@keyframes sigov-sugerencias-arriba { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+.sigov-sugerencias { animation: sigov-sugerencias 160ms cubic-bezier(.2, .8, .2, 1); transform-origin: top; }
+.sigov-sugerencias-arriba { animation-name: sigov-sugerencias-arriba; transform-origin: bottom; }
+@media (prefers-reduced-motion: reduce) { .sigov-sugerencias { animation: none; } }
+
+/* ═══ Campos de fecha, mes y hora (26/12) ════════════════════════════════
+   El ícono del calendario con aire a su izquierda, centrado, en el azul de la
+   marca al pasar y con cursor de mano; el campo de mes con ancho para «Diciembre
+   de 2026». En capa base: un ancho fijado por la pantalla manda. */
+@layer base {
+  input:is([type='date'], [type='month'], [type='time'], [type='datetime-local'], [type='week']) {
+    padding-right: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type='month'] { min-width: 13rem; }
+  input:is([type='date'], [type='month'], [type='time'], [type='datetime-local'], [type='week'])::-webkit-calendar-picker-indicator {
+    margin-left: 8px;
+    padding: 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    opacity: .65;
+    transition: opacity 150ms ease-out, background-color 150ms ease-out;
+  }
+  input:is([type='date'], [type='month'], [type='time'], [type='datetime-local'], [type='week'])::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+    background-color: var(--info-bg);
+  }
+  .dark input:is([type='date'], [type='month'], [type='time'], [type='datetime-local'], [type='week'])::-webkit-calendar-picker-indicator { filter: invert(1); }
+}

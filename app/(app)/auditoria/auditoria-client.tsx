@@ -13,6 +13,7 @@ import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { Kpi } from '@/components/gestion/gestion-nav'
 import { StatStrip } from '@/components/shared/stat-card'
@@ -70,6 +71,8 @@ export function AuditoriaClient() {
     },
   })
   const todos = q.data ?? []
+  // Sugerencias del buscador: registros, acciones, usuarios y módulos de lo cargado
+  const sugerenciasBitacora = React.useMemo(() => sugerir((q.data ?? []).flatMap((e: any) => [e.codigo, e.accion, e.usuario, moduloDe(e), e.referencia])), [q.data])
   const base = todos.filter((e) => (!f.usuario || e.usuario === f.usuario) && (!f.modulo || moduloDe(e) === f.modulo)
     && (!f.accion || e.accion === f.accion) && (!f.resultado || e.resultado === f.resultado)
     && (!f.q || `${e.codigo} ${e.usuario} ${e.accion} ${moduloDe(e)} ${e.referencia ?? ''} ${e.record_id ?? ''} ${e.motivo ?? ''}`.toLowerCase().includes(f.q.toLowerCase())))
@@ -106,18 +109,20 @@ export function AuditoriaClient() {
           <Kpi icono={XCircle} valor={fmtNumber(cuenta('fallido'))} etiqueta="Fallidos" tono="rojo" />
         </StatStrip>
         <div className="no-scrollbar -mx-4 flex w-0 min-w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 lg:mx-0 lg:w-auto lg:min-w-0 lg:flex-wrap lg:overflow-visible lg:px-0">
-          {([['todos', `Todos (${base.length})`, List, ''], ['correcto', `Correctos (${cuenta('correcto')})`, CheckCircle2, 'text-success'],
-            ['advertencia', `Advertencias (${cuenta('advertencia')})`, AlertTriangle, 'text-warning'], ['fallido', `Fallidos (${cuenta('fallido')})`, XCircle, 'text-destructive'],
-            ['accesos', 'Accesos', KeyRound, '']] as const).map(([k, t, I, c]) => (
-            <button key={k} type="button" aria-pressed={pildora === k} onClick={() => setPildora(k)} className={cn('flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap lg:min-h-0',
-              pildora === k ? 'border-primary bg-info-bg text-primary' : 'bg-card border-border-strong text-text-secondary hover:bg-surface-subtle')}>
-              <I className={cn('size-4', pildora !== k && c)} />{t}
+          {/* Píldoras de filtro con marca: la activa en azul sólido, el contador en su cápsula */}
+          {([['todos', 'Todos', base.length, List, 'text-primary'], ['correcto', 'Correctos', cuenta('correcto'), CheckCircle2, 'text-success'],
+            ['advertencia', 'Advertencias', cuenta('advertencia'), AlertTriangle, 'text-warning'], ['fallido', 'Fallidos', cuenta('fallido'), XCircle, 'text-destructive'],
+            ['accesos', 'Accesos', null, KeyRound, 'text-tone-navy']] as const).map(([k, t, n, I, c]) => (
+            <button key={k} type="button" aria-pressed={pildora === k} onClick={() => setPildora(k)}
+              className="sigov-chip min-h-11 shrink-0 px-3.5 py-1.5 text-[13px] whitespace-nowrap lg:min-h-9">
+              <I className={cn('size-4', c)} />{t}
+              {n != null && <span className="sigov-chip-cuenta">{fmtNumber(n)}</span>}
             </button>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1 basis-full sm:basis-64"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-            <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar por evento o registro..." className="pl-9" /></div>
+            <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar por evento o registro..." sugerencias={sugerenciasBitacora} className="pl-9" /></div>
           <Button variant="outline" className="flex-1 sm:flex-none lg:hidden" aria-expanded={verFiltros} onClick={() => setVerFiltros((v) => !v)}>
             <SlidersHorizontal className="size-4" />Filtros{nFiltros > 0 && <span className="bg-primary text-primary-foreground rounded-sm px-1.5 py-0.5 text-xs font-medium">{nFiltros}</span>}
             <ChevronDown className={cn('size-4 transition-transform', verFiltros && 'rotate-180')} />
@@ -136,11 +141,13 @@ export function AuditoriaClient() {
           {hayFiltros && <button type="button" onClick={() => setF({ ...f, q: '', usuario: '', modulo: '', accion: '', resultado: '' })} className="text-info flex min-h-11 items-center gap-1 text-[13px] font-semibold lg:min-h-0"><Filter className="size-3.5" />Limpiar filtros</button>}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+        {/* El panel de detalle solo ocupa su columna cuando hay un evento elegido:
+            vacío, la tabla usa todo el ancho y no se esconde ninguna columna */}
+        <div className={cn('grid grid-cols-1 gap-4', elegido && 'xl:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]')}>
           <Card className="min-w-0">
             <CardHeader className="flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 space-y-0 pb-2">
               <CardTitle className="text-sm">Registros de bitácora ({fmtNumber(filas.length)} eventos)</CardTitle>
-              <span className="text-muted-foreground text-[12px]">Mostrando {fmtNumber(visibles.length)} de {fmtNumber(filas.length)}</span>
+              <span className="text-muted-foreground text-[12px]">Mostrando {fmtNumber(visibles.length)} de {fmtNumber(filas.length)}<span className="hidden xl:inline">{!elegido && ' · Elige «Ver detalle» en un evento para ver qué cambió'}</span></span>
             </CardHeader>
             <CardContent className="p-0">
               {q.isLoading ? <div className="p-4"><SkeletonList rows={8} /></div> : q.isError ? <p className="text-destructive p-5 text-[13px]">{mensajeAmigable(q.error, 'No se pudo cargar la bitácora')}</p>
@@ -180,24 +187,24 @@ export function AuditoriaClient() {
                   <table className="w-full text-[13px]">
                     <thead className="bg-surface-subtle text-text-secondary text-left text-xs"><tr>
                       <th className="w-8 h-10 px-3"></th><th className="h-10 px-3 font-semibold">Fecha y hora</th><th className="h-10 px-3 font-semibold">Usuario</th>
-                      <th className="h-10 px-3 font-semibold">Módulo</th><th className="h-10 px-3 font-semibold">Acción</th><th className="h-10 px-3 font-semibold">Registro</th>
-                      <th className="h-10 px-3 font-semibold">Resultado</th><th className="h-10 px-3 text-center font-semibold">Acciones</th>
+                      <th className={cn('h-10 px-3 font-semibold', elegido && 'max-2xl:hidden')}>Módulo</th><th className="h-10 px-3 font-semibold">Acción</th><th className="h-10 px-3 font-semibold">Registro</th>
+                      <th className={cn('h-10 px-3 font-semibold', elegido && 'max-2xl:hidden')}>Resultado</th><th className="bg-surface-subtle sticky right-0 z-10 h-10 px-3 text-center font-semibold shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)]">Acciones</th>
                     </tr></thead>
                     <tbody className="divide-y divide-border">
                       {visibles.map((e) => {
                         const R = RES[e.resultado] ?? RES.correcto
                         return (
-                          <tr key={e.id} id={'evento-' + e.id} className={cn('scroll-mt-24 hover:bg-surface-subtle', abierto === e.id && 'bg-surface-subtle outline outline-1 outline-primary/40')}>
-                            <td className="px-3 py-2"><span className="flex items-center gap-1.5"><R.i className={cn('size-4', R.tono)} />
-                              {/* La acción visible sin desplazar la tabla en el celular */}
-                              <Button size="sm" variant={abierto === e.id ? 'default' : 'outline'} className="h-7 px-2 xl:hidden" aria-label="Ver detalle" onClick={() => alternar(e.id)}><Eye className="size-3.5" /></Button></span></td>
+                          <tr key={e.id} id={'evento-' + e.id} className={cn('group scroll-mt-24 hover:bg-surface-subtle', abierto === e.id && 'bg-surface-subtle outline outline-1 outline-primary/40')}>
+                            <td className="px-3 py-2"><R.i className={cn('size-4', R.tono)} aria-label={R.t} /></td>
                             <td className="px-3 py-2 whitespace-nowrap">{fmtDateTime(e.at)}</td>
                             <td className="px-3 py-2"><span className="flex items-center gap-1.5"><span className="bg-surface-subtle text-heading border border-border grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold" aria-hidden>{iniciales(e.usuario)}</span>{e.usuario}</span></td>
-                            <td className="px-3 py-2">{moduloDe(e)}</td>
+                            <td className={cn('px-3 py-2', elegido && 'max-2xl:hidden')}>{moduloDe(e)}</td>
                             <td className="px-3 py-2 whitespace-nowrap">{e.accion}</td>
-                            <td className="px-3 py-2"><p className="font-mono text-[13px] font-medium whitespace-nowrap">{e.codigo}</p>{e.referencia && <p className="text-muted-foreground max-w-48 truncate">{e.referencia}</p>}</td>
-                            <td className="px-3 py-2"><span className={cn('rounded-sm border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap', R.c)}>{R.t}</span></td>
-                            <td className="px-3 py-2 text-center"><Button size="sm" variant={abierto === e.id ? 'default' : 'outline'} onClick={() => alternar(e.id)}><Eye className="size-3.5" />Ver detalle</Button></td>
+                            <td className="px-3 py-2"><p className="font-mono text-[13px] font-medium whitespace-nowrap">{e.codigo}</p>{e.referencia && <p className="text-muted-foreground max-w-40 truncate" title={e.referencia}>{e.referencia}</p>}</td>
+                            {/* Con el detalle abierto, en pantallas medianas el resultado lo dicen el ícono de la primera columna y el panel */}
+                            <td className={cn('px-3 py-2', elegido && 'max-2xl:hidden')}><span className={cn('rounded-sm border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap', R.c)}>{R.t}</span></td>
+                            <td className={cn('sticky right-0 z-[1] px-3 py-2 text-center shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)] group-hover:bg-surface-subtle', abierto === e.id ? 'bg-surface-subtle' : 'bg-card')}>
+                              <Button size="sm" variant={abierto === e.id ? 'default' : 'outline'} onClick={() => alternar(e.id)} aria-label="Ver detalle"><Eye className="size-3.5" /><span className={cn(elegido && 'hidden 2xl:inline')}>Ver detalle</span></Button></td>
                           </tr>
                         )
                       })}
@@ -218,7 +225,7 @@ export function AuditoriaClient() {
               </div>
             )}
           </Card>
-          <div ref={detalleRef} className="scroll-mt-24">
+          <div ref={detalleRef} className={cn('scroll-mt-24', !elegido && 'xl:hidden')}>
             <DetalleEvento e={elegido} cerrar={() => {
               const id = abierto
               setAbierto(null)

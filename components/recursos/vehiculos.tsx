@@ -13,6 +13,7 @@ import { useSession } from '@/lib/hooks/use-session'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Kpi } from '@/components/gestion/gestion-nav'
 import { StatStrip } from '@/components/shared/stat-card'
 import { cn, fmtDate, fmtDateTime, fmtNumber, toISODate } from '@/lib/utils'
@@ -103,6 +104,8 @@ export function VehiculosTab({ v, a, c, onEditar, onAsignar }: { v: any[]; a: an
   const [abierto, setAbierto] = React.useState<{ id: string; tab: 'detalle' | 'asignacion' | 'historial' } | null>(null)
   const [menu, setMenu] = React.useState<string | null>(null)
   const crew = (id: string | null) => c.find((x) => x.id === id)
+  // Lista desplegable del buscador: placa, código, tipo y marca de los vehículos
+  const sugerencias = React.useMemo(() => sugerir(v.map((x) => x.plate), v.map((x) => x.code), v.map((x) => x.kind), v.map((x) => [x.brand, x.model].filter(Boolean).join(' '))), [v])
   const filas = v.filter((x) => (!f.crew || x.crew_id === f.crew) && (!f.mec || mecanico(x) === f.mec) && (!f.doc || (aptitud(x).apto ? 'apto' : 'no_apto') === f.doc)
     && (!f.est || estadoV(x) === f.est) && (!f.q || `${x.code ?? ''} ${x.plate ?? ''} ${x.kind ?? ''} ${x.brand ?? ''} ${x.model ?? ''}`.toLowerCase().includes(f.q.toLowerCase())))
   React.useEffect(() => setPagina(0), [f])
@@ -120,7 +123,7 @@ export function VehiculosTab({ v, a, c, onEditar, onAsignar }: { v: any[]; a: an
       </StatStrip>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 basis-full sm:basis-64"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-          <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar por placa o recurso (ej. DEM001, camión...)" className="pl-9" /></div>
+          <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar por placa o recurso (ej. DEM001, camión...)" sugerencias={sugerencias} className="pl-9" /></div>
         <Button className="max-sm:w-full" onClick={() => onEditar({ status: 'operativo', kind: 'camioneta' })}><Plus className="size-4" />Registrar recurso</Button>
       </div>
       <Filtros n={nFiltros}>
@@ -129,8 +132,10 @@ export function VehiculosTab({ v, a, c, onEditar, onAsignar }: { v: any[]; a: an
         <Sel i={FileText} t="Documental" v={f.doc} set={(x) => setF({ ...f, doc: x })} ops={[['apto', 'Apto'], ['no_apto', 'No apto']]} />
         <Sel i={Activity} t="Estado" v={f.est} set={(x) => setF({ ...f, est: x })} ops={Object.entries(EST).map(([k, [t]]) => [k, t])} />
       </Filtros>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+      {/* La ficha solo ocupa su columna con un vehículo elegido: vacía, la tabla usa todo el ancho */}
+      <div className={cn('grid grid-cols-1 gap-4', sel && 'xl:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]')}>
         <Card className="min-w-0"><CardContent className="p-0">
+          {!sel && <p className="text-muted-foreground hidden border-b border-border px-4 py-2 text-[12px] xl:block">Elige «Ver ficha» para ver la documentación, la asignación vigente y el historial.</p>}
           {/* Celular y tableta: una tarjeta por vehículo, con lo que decide si sale (apto o no) a la vista */}
           <ul className="divide-y divide-border lg:hidden">
             {visibles.length === 0 && <li className="text-muted-foreground px-4 py-8 text-center text-[13px]">Sin vehículos con estos filtros.</li>}
@@ -163,7 +168,13 @@ export function VehiculosTab({ v, a, c, onEditar, onAsignar }: { v: any[]; a: an
             })}
           </ul>
           <div className="hidden overflow-x-auto lg:block"><table className="w-full text-[13px]">
-            <thead className="bg-surface-subtle text-text-secondary text-xs text-left"><tr>{['Recurso / Placa', 'Tipo', 'Base / Cuadrilla', 'Mecánico', 'Documental', 'Estado', 'Acciones'].map((t) => <th key={t} className="h-10 px-3 font-semibold">{t}</th>)}</tr></thead>
+            <thead className="bg-surface-subtle text-text-secondary text-xs text-left"><tr>
+              <th className="h-10 px-3 font-semibold whitespace-nowrap">Recurso / Placa</th>
+              <th className={cn('h-10 px-3 font-semibold', sel && 'max-2xl:hidden')}>Tipo</th>
+              <th className={cn('h-10 px-3 font-semibold whitespace-nowrap', sel && 'max-2xl:hidden')}>Base / Cuadrilla</th>
+              <th className="h-10 px-3 font-semibold">Mecánico</th><th className="h-10 px-3 font-semibold">Documental</th><th className="h-10 px-3 font-semibold">Estado</th>
+              <th className="bg-surface-subtle sticky right-0 z-10 h-10 px-3 font-semibold shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)]">Acciones</th>
+            </tr></thead>
             <tbody className="divide-y divide-border">
               {visibles.length === 0 && <tr><td colSpan={7} className="text-muted-foreground px-3 py-8 text-center">Sin vehículos con estos filtros.</td></tr>}
               {visibles.map((x) => {
@@ -171,18 +182,19 @@ export function VehiculosTab({ v, a, c, onEditar, onAsignar }: { v: any[]; a: an
                 const e = EST[estadoV(x)]
                 const cr = crew(x.crew_id)
                 return (
-                  <tr key={x.id} className={cn('hover:bg-surface-subtle', abierto?.id === x.id && 'bg-surface-subtle')}>
-                    <td className="px-3 py-2"><span className="flex items-center gap-2"><span className="text-muted-foreground grid shrink-0 place-items-center"><Truck className="size-4" /></span>
-                      <span><strong>{x.plate ?? x.code}</strong><span className="text-muted-foreground block">{[x.kind, x.brand, x.model].filter(Boolean).join(' ')}</span></span></span></td>
-                    <td className="px-3"><Badge>Vehículo</Badge></td>
-                    <td className="px-3"><MapPin className="text-muted-foreground mr-1 inline size-3.5" /><strong>{cr?.name?.split('·').pop()?.trim() ?? 'Sin base'}</strong><span className="text-muted-foreground block">{cr ? `Cuadrilla ${cr.code}` : '—'}</span></td>
+                  <tr key={x.id} className={cn('group hover:bg-surface-subtle', abierto?.id === x.id && 'bg-surface-subtle')}>
+                    <td className="min-w-44 px-3 py-2"><span className="flex items-center gap-2"><span className="text-muted-foreground grid shrink-0 place-items-center"><Truck className="size-4" /></span>
+                      <span className="min-w-0"><strong className="whitespace-nowrap">{x.plate ?? x.code}</strong><span className="text-muted-foreground block">{[x.kind, x.brand, x.model].filter(Boolean).join(' ')}</span></span></span></td>
+                    <td className={cn('px-3', sel && 'max-2xl:hidden')}><Badge>Vehículo</Badge></td>
+                    <td className={cn('min-w-32 px-3', sel && 'max-2xl:hidden')}><MapPin className="text-muted-foreground mr-1 inline size-3.5" /><strong>{cr?.name?.split('·').pop()?.trim() ?? 'Sin base'}</strong><span className="text-muted-foreground block">{cr ? `Cuadrilla ${cr.code}` : '—'}</span></td>
                     <td className={cn('px-3 font-semibold whitespace-nowrap', MEC[mecanico(x)][1])}>{MEC[mecanico(x)][0]}</td>
                     <td className="px-3 whitespace-nowrap">{ap.apto ? <span className="text-success-ink font-semibold">✓ Apto</span> : <span className="text-destructive font-semibold">⊗ NO APTO<span className="block text-[12px] font-normal">{ap.motivo}</span></span>}</td>
                     <td className="px-3"><Badge variant={tonoBadge(e[1])}>{e[0]}</Badge></td>
-                    <td className="relative px-3 py-1.5"><div className="flex gap-1">
-                      <Button size="sm" variant="outline" onClick={() => setAbierto({ id: x.id, tab: 'detalle' })}><Eye className="size-3.5" />Ver ficha</Button>
-                      <Button size="sm" variant="outline" onClick={() => onAsignar({ vehicle_id: x.id })}><UserPlus className="size-3.5" />Asignar</Button>
-                      <Button size="sm" variant="outline" onClick={() => setAbierto({ id: x.id, tab: 'historial' })}><History className="size-3.5" />Historial</Button>
+                    {/* Acciones fijas a la derecha; con la ficha abierta, solo íconos por debajo de 2xl */}
+                    <td className={cn('sticky right-0 z-[1] px-3 py-1.5 shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)] group-hover:bg-surface-subtle', abierto?.id === x.id ? 'bg-surface-subtle' : 'bg-card')}><div className="flex gap-1">
+                      <Button size="sm" variant="outline" aria-label="Ver ficha" title="Ver ficha" onClick={() => setAbierto({ id: x.id, tab: 'detalle' })}><Eye className="size-3.5" /><span className={cn(sel && 'hidden 2xl:inline')}>Ver ficha</span></Button>
+                      <Button size="sm" variant="outline" aria-label="Asignar" title="Asignar" onClick={() => onAsignar({ vehicle_id: x.id })}><UserPlus className="size-3.5" /><span className={cn(sel && 'hidden 2xl:inline')}>Asignar</span></Button>
+                      <Button size="sm" variant="outline" aria-label="Historial" title="Historial" onClick={() => setAbierto({ id: x.id, tab: 'historial' })}><History className="size-3.5" /><span className={cn(sel && 'hidden 2xl:inline')}>Historial</span></Button>
                       <button onClick={() => setMenu(menu === x.id ? null : x.id)} className="hover:bg-secondary grid size-8 place-items-center rounded-md" aria-label="Más"><MoreVertical className="size-4" /></button>
                     </div>
                       {menu === x.id && (<>
@@ -200,7 +212,7 @@ export function VehiculosTab({ v, a, c, onEditar, onAsignar }: { v: any[]; a: an
           <Paginar total={filas.length} pagina={pagina} setPagina={setPagina} porPagina={porPagina} setPorPagina={setPorPagina} etiqueta="vehículos" />
         </CardContent></Card>
         {sel ? <div ref={fichaRef} className="scroll-mt-24"><FichaVehiculo v={sel} a={a.filter((x) => x.vehicle_id === sel.id)} c={c} tab={abierto!.tab} setTab={(t) => setAbierto({ id: sel.id, tab: t })} cerrar={() => setAbierto(null)} onAsignar={onAsignar} /></div>
-          : <Card className="h-fit max-xl:hidden"><CardContent className="text-muted-foreground p-8 text-center text-[13px]">Elige «Ver ficha» para ver la documentación, la asignación vigente y el historial.</CardContent></Card>}
+          : null}
       </div>
     </div>
   )
@@ -306,6 +318,8 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
   const [pagina, setPagina] = React.useState(0)
   const [porPagina, setPorPagina] = React.useState(10)
   const [abierto, setAbierto] = React.useState<string | null>(null)
+  // Lista desplegable del buscador: recursos, códigos, cuadrillas de destino y de origen
+  const sugerencias = React.useMemo(() => sugerir(todas.map((x) => x.recurso), todas.map((x) => x.codigo), todas.map((x) => x.destino), todas.map((x) => x.origen)), [todas])
   const filas = todas.filter((x) => (!f.tipo || x.tipo === f.tipo) && (!f.crew || x.crew_id === f.crew) && (!f.est || x.estado === f.est) && (!f.desde || String(x.hasta ?? '9999') >= f.desde)
     && (!f.q || `${x.codigo ?? ''} ${x.recurso ?? ''} ${x.destino ?? ''} ${x.origen ?? ''}`.toLowerCase().includes(f.q.toLowerCase())))
   React.useEffect(() => setPagina(0), [f])
@@ -330,7 +344,7 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
       </StatStrip>
       <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <div className="relative col-span-2 min-w-0 sm:min-w-64 sm:flex-1"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-          <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar asignación (recurso, cuadrilla, destino...)" className="pl-9" /></div>
+          <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar asignación (recurso, cuadrilla, destino...)" sugerencias={sugerencias} className="pl-9" /></div>
         <Button onClick={onNueva}><Plus className="size-4" />Nueva asignación</Button>
         <Button variant="outline" onClick={exportar} disabled={!filas.length}><Download className="size-4" />Exportar</Button>
       </div>
@@ -341,8 +355,10 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
           <input type="date" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} className="min-w-0 flex-1 bg-transparent outline-none lg:flex-none" /></label>
         <Sel i={Activity} t="Estado" v={f.est} set={(x) => setF({ ...f, est: x })} ops={Object.entries(E).map(([k, [t]]) => [k, t])} />
       </Filtros>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+      {/* El detalle solo ocupa su columna con una asignación elegida: vacío, la tabla usa todo el ancho */}
+      <div className={cn('grid grid-cols-1 gap-4', sel && 'xl:grid-cols-[minmax(0,1fr)_minmax(340px,380px)]')}>
         <Card className="min-w-0"><CardContent className="p-0">
+          {!sel && <p className="text-muted-foreground hidden border-b border-border px-4 py-2 text-[12px] xl:block">Elige «Ver» para el detalle y el historial de la asignación.</p>}
           {/* Celular y tableta: una tarjeta por asignación */}
           <ul className="divide-y divide-border lg:hidden">
             {visibles.length === 0 && <li className="text-muted-foreground px-4 py-8 text-center text-[13px]">Sin asignaciones con estos filtros.</li>}
@@ -367,21 +383,28 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
             })}
           </ul>
           <div className="hidden overflow-x-auto lg:block"><table className="w-full text-[13px]">
-            <thead className="bg-surface-subtle text-text-secondary text-xs text-left"><tr>{['Asignación', 'Recurso', 'Origen', 'Destino', 'Desde', 'Hasta', 'Estado', 'Acciones'].map((t) => <th key={t} className="h-10 px-3 font-semibold">{t}</th>)}</tr></thead>
+            <thead className="bg-surface-subtle text-text-secondary text-xs text-left"><tr>
+              <th className="h-10 px-3 font-semibold">Asignación</th><th className="h-10 px-3 font-semibold">Recurso</th>
+              <th className={cn('h-10 px-3 font-semibold', sel && 'max-2xl:hidden')}>Origen</th><th className="h-10 px-3 font-semibold">Destino</th>
+              <th className="h-10 px-3 font-semibold">Desde</th><th className={cn('h-10 px-3 font-semibold', sel && 'max-2xl:hidden')}>Hasta</th><th className="h-10 px-3 font-semibold">Estado</th>
+              <th className="bg-surface-subtle sticky right-0 z-10 h-10 px-3 font-semibold shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)]">Acciones</th>
+            </tr></thead>
             <tbody className="divide-y divide-border">
               {visibles.length === 0 && <tr><td colSpan={8} className="text-muted-foreground px-3 py-8 text-center">Sin asignaciones con estos filtros.</td></tr>}
               {visibles.map((x) => {
                 const e = E[x.estado]
                 const Ic = e[2]
                 return (
-                  <tr key={x.id} className={cn('hover:bg-surface-subtle', abierto === x.id && 'bg-surface-subtle')}>
-                    <td className="px-3 py-2 font-semibold"><Layers className="text-muted-foreground mr-1 inline size-3.5" />{x.codigo}</td>
-                    <td className="px-3">{x.tipo === 'vehiculo' ? <Truck className="text-muted-foreground mr-1 inline size-3.5" /> : <Wrench className="text-muted-foreground mr-1 inline size-3.5" />}{x.recurso}<span className="text-muted-foreground block">{x.codigo}</span></td>
-                    <td className="px-3"><MapPin className="text-muted-foreground mr-1 inline size-3.5" />{x.origen}</td>
-                    <td className="px-3"><MapPin className="text-muted-foreground mr-1 inline size-3.5" /><strong>{x.destino ?? '—'}</strong></td>
-                    <td className="px-3 whitespace-nowrap">{fmtDate(x.desde)}</td><td className="px-3 whitespace-nowrap">{x.hasta ? fmtDate(x.hasta) : 'Sin fecha'}</td>
+                  <tr key={x.id} className={cn('group hover:bg-surface-subtle', abierto === x.id && 'bg-surface-subtle')}>
+                    {/* Códigos y placas en una sola línea: antes se partían letra a letra */}
+                    <td className="px-3 py-2 font-semibold whitespace-nowrap"><Layers className="text-muted-foreground mr-1 inline size-3.5" />{x.codigo}</td>
+                    <td className="min-w-32 px-3 py-2"><span className="flex items-center gap-1.5 font-medium whitespace-nowrap">{x.tipo === 'vehiculo' ? <Truck className="text-muted-foreground size-3.5 shrink-0" /> : <Wrench className="text-muted-foreground size-3.5 shrink-0" />}{x.recurso}</span>
+                      {x.codigo && x.codigo !== x.recurso && <span className="text-muted-foreground block pl-5 whitespace-nowrap">{x.codigo}</span>}</td>
+                    <td className={cn('min-w-32 px-3', sel && 'max-2xl:hidden')}><span className="flex items-start gap-1"><MapPin className="text-muted-foreground mt-0.5 size-3.5 shrink-0" />{x.origen}</span></td>
+                    <td className="min-w-40 px-3"><span className="flex items-start gap-1"><MapPin className="text-muted-foreground mt-0.5 size-3.5 shrink-0" /><strong>{x.destino ?? '—'}</strong></span></td>
+                    <td className="px-3 whitespace-nowrap">{fmtDate(x.desde)}</td><td className={cn('px-3 whitespace-nowrap', sel && 'max-2xl:hidden')}>{x.hasta ? fmtDate(x.hasta) : 'Sin fecha'}</td>
                     <td className="px-3"><Badge variant={tonoBadge(e[1])}><Ic className="size-3" />{e[0]}</Badge></td>
-                    <td className="px-3"><Button size="sm" variant="outline" onClick={() => setAbierto(x.id)}><Eye className="size-3.5" />Ver</Button></td>
+                    <td className={cn('sticky right-0 z-[1] px-3 shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)] group-hover:bg-surface-subtle', abierto === x.id ? 'bg-surface-subtle' : 'bg-card')}><Button size="sm" variant="outline" aria-label="Ver detalle" onClick={() => setAbierto(x.id)}><Eye className="size-3.5" />Ver</Button></td>
                   </tr>
                 )
               })}
@@ -417,7 +440,7 @@ export function AsignacionesTab({ a, c, onNueva }: { a: any[]; c: any[]; onNueva
             </ul>
           </CardContent></Card>
           </div>
-        ) : <Card className="h-fit max-xl:hidden"><CardContent className="text-muted-foreground p-8 text-center text-[13px]">Elige «Ver» para el detalle y el historial de la asignación.</CardContent></Card>}
+        ) : null}
       </div>
     </div>
   )

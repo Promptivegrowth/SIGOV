@@ -65,10 +65,10 @@ export function NotificationsBell() {
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="relative" aria-label={unread > 0 ? `Notificaciones: ${unread} sin leer` : 'Notificaciones'}>
-          <Bell className="size-4.5" />
+          <Bell className={cn('size-4.5', unread > 0 && 'sigov-campana')} />
           {unread > 0 && (
             // El número cabe entero (antes un punto de 16 px con texto de 12 px recortaba el «9+»)
-            <span aria-hidden className="bg-primary text-primary-foreground ring-card absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-[4px] px-1 text-[12px] leading-none font-semibold tabular-nums ring-2">
+            <span aria-hidden className="sigov-contador bg-primary text-primary-foreground ring-card absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-[4px] px-1 text-[12px] leading-none font-semibold tabular-nums ring-2">
               {unread > 9 ? '9+' : unread}
             </span>
           )}

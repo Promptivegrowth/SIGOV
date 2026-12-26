@@ -456,7 +456,7 @@ export function CentroReportes() {
             <div role="tablist" aria-label="Familia de reporte" className="no-scrollbar flex w-0 min-w-full items-center gap-4 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)] lg:w-auto lg:flex-wrap lg:overflow-visible">
               {principales.map((x) => (
                 <button key={x.key} type="button" role="tab" aria-selected={x.key === fam.key} onClick={() => x.key !== fam.key && irAFamilia(x.key)}
-                  className={cn('flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 lg:min-h-10',
+                  className={cn('sigov-pestana flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-sm whitespace-nowrap transition-colors duration-150 lg:min-h-10',
                     x.key === fam.key ? 'border-primary text-primary font-semibold' : 'border-transparent text-text-secondary font-medium hover:text-foreground')}>
                   {x.label}
                 </button>
@@ -613,7 +613,7 @@ export function CentroReportes() {
                               onChange={() => setSeleccion(todasMarcadas ? new Set() : new Set(ordenadas.map((r) => indice.get(r)!)))} />
                           </th>
                           {columnasPantalla.map((c) => (
-                            <th key={c.k} className={cn('h-10 px-3 font-semibold whitespace-nowrap', c.alinear === 'right' && 'text-right', c.alinear === 'center' && 'text-center')}>
+                            <th key={c.k} className={cn('h-10 px-2.5 font-semibold whitespace-nowrap', c.alinear === 'right' && 'text-right', c.alinear === 'center' && 'text-center')}>
                               {c.orden ? (
                                 <button className="inline-flex items-center gap-1" onClick={() => setOrden(orden?.k === c.k ? { k: c.k, asc: !orden.asc } : { k: c.k, asc: true })}>
                                   {c.t}<ArrowUpDown className={cn('size-3.5', orden?.k === c.k ? 'text-primary' : 'text-muted-foreground')} />
@@ -621,22 +621,23 @@ export function CentroReportes() {
                               ) : c.t}
                             </th>
                           ))}
-                          <th className="h-10 px-3 text-center font-semibold">Acciones</th>
+                          <th className="bg-surface-subtle sticky right-0 z-10 h-10 px-3 text-center font-semibold shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)]">Acciones</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
                         {visibles.map((r) => {
                           const i = indice.get(r)!
                           return (
-                            <tr key={i} className={cn('hover:bg-surface-subtle h-10 transition-colors duration-150', seleccion.has(i) && 'bg-primary/5')}>
+                            <tr key={i} className={cn('group hover:bg-surface-subtle h-10 transition-colors duration-150', seleccion.has(i) && 'bg-primary/5')}>
                               <td className="px-3 py-2"><input type="checkbox" aria-label="Seleccionar" checked={seleccion.has(i)}
                                 onChange={() => { const n = new Set(seleccion); n.has(i) ? n.delete(i) : n.add(i); setSeleccion(n) }} /></td>
                               {columnasPantalla.map((c) => (
-                                <td key={c.k} className={cn('px-3 py-2', c.alinear === 'right' && 'text-right tabular-nums', c.alinear === 'center' && 'text-center')}>
+                                <td key={c.k} className={cn('px-2.5 py-2', c.alinear === 'right' && 'text-right tabular-nums', c.alinear === 'center' && 'text-center')}>
                                   {c.ver ? c.ver(r) : c.v(r)}
                                 </td>
                               ))}
-                              <td className="px-3 py-1.5"><Acciones fam={fam} r={r} rol={role} /></td>
+                              {/* Acciones fijas a la derecha (26/12): siempre a la vista aunque la tabla se desplace */}
+                              <td className="bg-card group-hover:bg-surface-subtle sticky right-0 z-[1] px-3 py-1.5 shadow-[-8px_0_12px_-10px_rgb(15_27_45/.35)] focus-within:z-30"><Acciones fam={fam} r={r} rol={role} /></td>
                             </tr>
                           )
                         })}
@@ -822,8 +823,8 @@ function Acciones({ fam, r, rol }: { fam: Familia; r: any; rol: string }) {
   const items = accionesDe(fam, r, rol)
   return (
     <div className="relative flex items-center justify-center gap-1">
-      {items.map((x) => (
-        <Link key={x.t} href={x.href} title={x.t} className="hover:bg-surface-subtle text-text-secondary hover:text-foreground hidden size-8 place-items-center rounded-md md:grid"><x.i className="size-4" /></Link>
+      {items.map((x, k) => (
+        <Link key={x.t} href={x.href} title={x.t} aria-label={x.t} className={cn('hover:bg-surface-subtle text-text-secondary hover:text-foreground hidden size-8 place-items-center rounded-md', k === 0 ? 'md:grid' : '2xl:grid')}><x.i className="size-4" /></Link>
       ))}
       <button onClick={() => setAbierto(!abierto)} className="hover:bg-surface-subtle grid size-8 place-items-center rounded-md" aria-label="Más acciones"><MoreVertical className="size-4" /></button>
       {abierto && (

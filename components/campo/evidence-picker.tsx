@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input, Textarea } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState, DateRangeTabs, rangeFromPreset, type DatePresetKey } from '@/components/shared/misc'
 import { ImageViewer } from '@/components/shared/image-viewer'
@@ -153,6 +154,11 @@ export function EvidencePicker({
   }
 
   const rows = gallery.data ?? []
+  // Lista desplegable del buscador: actividades, tramos y progresivas de las fotos ya cargadas
+  const sugerencias = React.useMemo(() => {
+    const rs: any[] = gallery.data ?? []
+    return sugerir(rs.map((e) => e.activity_name), rs.map((e) => e.section_name), rs.map((e) => e.progresiva_txt))
+  }, [gallery.data])
   const excepciones = rows.filter((e: any) => selected.has(e.id) && (e.diferencias ?? []).length > 0)
   const origenTxt = (e: any) => [e.progresiva_txt ?? '—', codigoDeLado(e.origen_lado) || '—', e.origen_fecha ? fmtDate(e.origen_fecha) : '—', e.activity_name ?? 'sin actividad'].join(' · ')
   const d = destino.data
@@ -179,6 +185,7 @@ export function EvidencePicker({
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
             <Input
               placeholder="Buscar por actividad, tramo o cuadrilla…"
+              sugerencias={sugerencias}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               className="pl-9"

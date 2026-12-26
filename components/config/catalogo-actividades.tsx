@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Tip } from '@/components/ui/primitives'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/shared/misc'
@@ -70,6 +71,9 @@ export function CatalogoActividades({
     }
     return [...m.entries()].map(([nombre, total]) => ({ nombre, total }))
   }, [lista])
+
+  // Lista del buscador: códigos, nombres y unidades del catálogo
+  const sugerencias = React.useMemo(() => sugerir(lista.map((a) => a.code), lista.map((a) => a.name), lista.map((a) => a.units?.name)), [lista])
 
   const buscando = q.trim().length > 0
   const filtradas = React.useMemo(() => {
@@ -147,6 +151,7 @@ export function CatalogoActividades({
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Buscar por código, nombre o unidad"
+                sugerencias={sugerencias}
                 aria-label="Buscar actividad"
                 className="pr-10 pl-9"
               />

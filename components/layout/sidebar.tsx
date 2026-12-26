@@ -4,7 +4,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
-import { ServiconMark } from '@/components/shared/logo'
+import { ServiconLogo } from '@/components/shared/logo'
+import { MarcaServicon } from '@/components/shared/logo-animado'
 import { ServiceSwitcher } from './service-switcher'
 import { SyncIndicator } from './sync-indicator'
 import { useSession } from '@/lib/hooks/use-session'
@@ -92,15 +93,15 @@ export function Sidebar({
           // 44 px de alto en el celular (dedo); 36 px en escritorio (ratón)
           'group relative flex min-h-11 items-center gap-3 rounded-md px-3 text-[14px] leading-5 transition-colors duration-150 ease-out lg:min-h-9',
           active
-            ? 'bg-white/[0.12] font-semibold text-white'
+            ? 'sigov-item-activo bg-white/[0.12] font-semibold text-white'
             : 'font-medium text-[#E6ECF3] hover:bg-white/[0.06] hover:text-white',
           collapsed && 'lg:justify-center lg:px-0'
         )}
       >
-        {/* El ítem activo: barra lima de 3 px a la izquierda, sin brillo */}
-        {active && <span aria-hidden className="bg-brand-lima absolute inset-y-1.5 left-0 w-[3px] rounded-r-[2px]" />}
+        {/* El ítem activo: barra lima de 3 px que crece al llegar, con un halo leve (26/12) */}
+        {active && <span aria-hidden className="sigov-indicador bg-brand-lima absolute inset-y-1.5 left-0 w-[3px] rounded-r-[2px]" />}
         {/* Vida y color (22/12): el ícono activo en lima; al pasar, toma un tinte lima suave */}
-        <item.icon className={cn('size-[18px] shrink-0 stroke-[1.75] transition-colors duration-150 ease-out', active ? 'text-brand-lima' : 'text-[#C3D2E4] group-hover:text-[#CFE8BE]')} />
+        <item.icon className={cn('size-[18px] shrink-0 stroke-[1.75] transition-[color,transform] duration-200 ease-out group-hover:scale-110 motion-reduce:group-hover:scale-100', active ? 'text-brand-lima' : 'text-[#C3D2E4] group-hover:text-[#CFE8BE]')} />
         <span className={cn('flex-1 truncate', collapsed && 'lg:hidden')}>{rotuloDeNav(item, role)}</span>
         {badge > 0 && collapsed && (
           <span aria-hidden className={cn('absolute top-1.5 right-2 hidden size-2 rounded-full ring-2 ring-[#013266] lg:block dark:ring-[#0A1A30]', hayVencidos(item.badge) ? 'bg-[#F04438]' : 'bg-white/80')} />
@@ -136,15 +137,13 @@ export function Sidebar({
 
   const content = (
     <>
-      {/* La marca y el rol de quien entró: el isotipo en su placa blanca,
-          SIGOV con la uve lima y el rol debajo. Sin halo. */}
+      {/* La marca y el rol de quien entró: el isotipo Servicon animado (26/12),
+          la palabra con la uve lima y el rol debajo. */}
       <div className={cn(
         'flex h-16 shrink-0 items-center gap-3 px-4',
         collapsed && 'lg:justify-center lg:px-0'
       )}>
-        <span className="grid size-8 shrink-0 place-items-center rounded-[4px] bg-white">
-          <ServiconMark size={24} />
-        </span>
+        <MarcaServicon size={38} modo="entrada" titulo="" className="shadow-[0_0_0_1px_rgb(255_255_255/.16),0_6px_16px_-4px_rgb(0_0_0/.45)]" />
         <div className={cn('min-w-0', collapsed && 'lg:hidden')}>
           <div className="font-marca text-[20px] leading-5 font-bold text-white">
             SIGO<span className="text-brand-lima">V</span>
@@ -234,8 +233,10 @@ export function Sidebar({
           {!collapsed && <span>Contraer</span>}
         </button>
         {!collapsed && (
-          <div className="px-3 pt-2 text-[12px] leading-4 text-[#9FB3CC]">
-            v{APP.version} · {APP.builtBy}
+          <div className="flex items-center justify-between gap-2 px-3 pt-3">
+            {/* La empresa que responde por el sistema, en su versión clara */}
+            <ServiconLogo width={96} claro className="opacity-80" />
+            <span className="text-[12px] leading-4 text-[#9FB3CC]">v{APP.version}</span>
           </div>
         )}
       </div>

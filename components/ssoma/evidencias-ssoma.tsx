@@ -10,6 +10,7 @@ import { useSession } from '@/lib/hooks/use-session'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { Badge } from '@/components/ui/badge'
 import { cn, fmtDateTime } from '@/lib/utils'
 import { mensajeAmigable } from '@/lib/errores'
@@ -59,6 +60,8 @@ export function EvidenciasSsoma({ objetoTipo, objetoId, codigoObjeto, evidencias
   const tipoDe = (t: any) => (String(t.mime ?? t.nombre ?? '').toLowerCase().includes('pdf') || /\.pdf$/i.test(t.nombre ?? '') ? 'pdf' : /image|\.(jpe?g|png|webp)$/i.test(`${t.mime ?? ''} ${t.nombre ?? ''}`) ? 'imagen' : 'otro')
   const fechaDe = (t: any) => String(t.tomada_at ?? t.subida_at ?? '').slice(0, 10)
   const hoyIso = new Date().toISOString().slice(0, 10)
+  // Lista desplegable del buscador: nombres y códigos de los archivos adjuntos
+  const sugerencias = React.useMemo(() => sugerir(evidencias.map((e: any) => e.nombre), evidencias.map((e: any) => e.codigo), fotosOrigen.map((f) => f.nombre)), [evidencias, fotosOrigen])
   const visibles = todas.filter((t: any) => (!filtro.tipo || tipoDe(t) === filtro.tipo) && (!filtro.origen || (t.origen ?? '') === filtro.origen)
     && (!filtro.fecha || (filtro.fecha === 'hoy' ? fechaDe(t) === hoyIso : filtro.fecha === '7d' ? fechaDe(t) >= new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10) : fechaDe(t) >= new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)))
     && (!filtro.q || `${t.nombre ?? ''} ${t.codigo ?? ''}`.toLowerCase().includes(filtro.q.toLowerCase())))
@@ -103,7 +106,7 @@ export function EvidenciasSsoma({ objetoTipo, objetoId, codigoObjeto, evidencias
                   <option value="">{k === 'fecha' ? 'Todas' : 'Todos'}</option>{ops.map(([v, x]) => <option key={v} value={v}>{x}</option>)}</select></label>
             ))}
             <Input value={borradorF.q} onChange={(e) => setBorradorF({ ...borradorF, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && setFiltro(borradorF)}
-              placeholder="Buscar por nombre de archivo..." className="h-8 max-w-60" />
+              placeholder="Buscar por nombre de archivo..." sugerencias={sugerencias} className="h-8 max-w-60" />
             <Button size="sm" variant="outline" onClick={() => setFiltro(borradorF)}>Aplicar</Button>
             <span className="text-muted-foreground ml-auto">{visibles.length} {visibles.length === 1 ? 'evidencia' : 'evidencias'}</span>
           </div>

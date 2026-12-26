@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { ANIMACION } from '@/lib/graficos'
 import { useQuery } from '@tanstack/react-query'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Users } from 'lucide-react'
@@ -72,7 +73,13 @@ export function CrewChart({
         <div className="h-[200px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={rows} margin={{ top: 8, right: 8, left: -18, bottom: 0 }} barCategoryGap="26%">
-              <CartesianGrid stroke="var(--border)" vertical={false} />
+              <defs>
+                <linearGradient id="sigov-barra-cuadrilla" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--primary)" stopOpacity={1} />
+                  <stop offset="100%" stopColor="var(--primary)" stopOpacity={0.55} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke="var(--border)" strokeDasharray="3 4" vertical={false} />
               <XAxis
                 dataKey="crew_name"
                 tickLine={false}
@@ -87,15 +94,15 @@ export function CrewChart({
                 width={56}
                 tickFormatter={(v) => new Intl.NumberFormat('es-PE', { notation: 'compact' }).format(v)}
               />
-              <Tooltip cursor={{ fill: 'var(--muted)', opacity: 0.4 }} content={<CrewTooltip />} />
+              <Tooltip cursor={{ fill: 'var(--info-bg)', opacity: 0.6, radius: 4 } as any} content={<CrewTooltip />} />
               {/* Una sola serie: el primario; la cuadrilla se nombra en el eje y en la lista */}
-              <Bar isAnimationActive={false} dataKey="metrado" name="Metrado" fill="var(--primary)" radius={[2, 2, 0, 0]} maxBarSize={48} />
+              <Bar {...ANIMACION} dataKey="metrado" name="Metrado" fill="url(#sigov-barra-cuadrilla)" radius={[5, 5, 0, 0]} maxBarSize={48} />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
         {/* Detalle por cuadrilla: identidad por nombre + color, nunca solo color */}
-        <ul className="mt-4 divide-y divide-border">
+        <ul className="sigov-escalonado mt-4 divide-y divide-border">
           {rows.map((r) => (
             <li key={r.crew_id} className="flex items-center gap-2.5 py-2">
               <span className="min-w-0 flex-1 truncate text-xs font-medium sm:w-40 sm:flex-none">

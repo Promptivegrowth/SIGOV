@@ -10,9 +10,11 @@ import { PageHeader, PageBody } from '@/components/shared/page-header'
 import { StatCard, StatStrip } from '@/components/shared/stat-card'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { sugerir } from '@/components/ui/sugerencias'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { cn, fmtDate, toISODate } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
+import { Persona, CodigoChip, tonoDe } from '@/components/shared/celdas'
 import { aptitud } from './vehiculos'
 import { SupervisorDashboard } from '@/app/(app)/dashboard/supervisor-dashboard'
 
@@ -53,6 +55,11 @@ function VistaContrato() {
     },
   })
   const d = datos.data
+  // Lista desplegable del buscador: códigos y nombres de cuadrilla, jefes y supervisores
+  const sugerencias = React.useMemo(() => {
+    const cs = d?.crews ?? []
+    return sugerir(cs.map((c) => c.code), cs.map((c) => c.name), cs.map((c) => c.leader?.full_name), cs.map((c) => c.sup?.full_name))
+  }, [d])
   const filas = (d?.crews ?? []).filter((c) => !q || `${c.code} ${c.name} ${c.leader?.full_name ?? ''} ${c.sup?.full_name ?? ''}`.toLowerCase().includes(q.toLowerCase()))
   const total = (k: 'vehs' | 'eqs') => (d?.[k] ?? []).length
   return (
@@ -66,7 +73,7 @@ function VistaContrato() {
           ))}
         </StatStrip>
         <div className="relative max-w-md"><Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cuadrilla, jefe o supervisor" aria-label="Buscar cuadrilla, jefe o supervisor" className="h-11 pl-9 lg:h-9" /></div>
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cuadrilla, jefe o supervisor" sugerencias={sugerencias} aria-label="Buscar cuadrilla, jefe o supervisor" className="h-11 pl-9 lg:h-9" /></div>
         {/* Celular y tableta: una tarjeta compacta por cuadrilla */}
         {!datos.isLoading && (
           <ul className="grid gap-2.5 sm:grid-cols-2 lg:hidden">
@@ -106,9 +113,11 @@ function VistaContrato() {
         )}
         <Card className={cn(!datos.isLoading && 'hidden lg:block')}><CardContent className="overflow-x-auto p-0">
           {datos.isLoading ? <div className="p-4"><SkeletonList rows={5} /></div> : (
-            <table className="w-full text-[13px]">
-              <thead className="bg-surface-subtle text-text-secondary text-xs"><tr>
-                {['Cuadrilla', 'Jefe', 'Supervisor', 'Sectores', 'Integrantes', 'Vehículos asignados', 'Equipos asignados'].map((t) => <th key={t} className="h-10 px-3 text-left font-semibold">{t}</th>)}
+            // 26/12 (5.ª ronda): cada cuadrilla con su color (sale del código), personas con
+            // avatar, sectores como chips, integrantes en cápsula y vehículos en tarjetas cortas
+            <table className="sigov-tabla w-full text-[13px]">
+              <thead className="text-text-secondary text-xs"><tr>
+                {['Cuadrilla', 'Jefe', 'Supervisor', 'Sectores', 'Integrantes', 'Vehículos asignados', 'Equipos asignados'].map((t) => <th key={t} className={cn('h-11 px-3 text-left leading-4 font-semibold', t === 'Integrantes' && 'text-center')}>{t}</th>)}
               </tr></thead>
               <tbody>
                 {filas.map((c) => {
@@ -116,18 +125,46 @@ function VistaContrato() {
                   const eqs = (d?.eqs ?? []).filter((x) => x.crew_id === c.id)
                   const integ = (d?.miembros ?? []).filter((x) => x.crew_id === c.id && x.is_active && (!x.hasta || x.hasta >= hoy)).length
                   return (
-                    <tr key={c.id} className="border-t border-border align-top">
-                      <td className="px-3 py-2"><strong>{c.code}</strong><span className="text-muted-foreground block">{c.name}</span></td>
-                      <td className="px-3 py-2">{c.leader?.full_name ?? <span className="text-warning-ink">Sin jefe</span>}</td>
-                      <td className="px-3 py-2">{c.sup?.full_name ?? <span className="text-warning-ink">Sin supervisor</span>}</td>
-                      <td className="px-3 py-2">{(c.sectores ?? []).join(', ') || '—'}</td>
-                      <td className="px-3 py-2">{integ}</td>
-                      <td className="px-3 py-2">{vehs.length === 0 ? '—' : vehs.map((x, i) => {
-                        const a = aptitud(x.vehicles ?? {})
-                        return <span key={i} className="block">{x.vehicles?.plate ?? x.vehicles?.code} <Badge variant={tonoBadge(a.apto ? 'bg-success-bg text-success-ink' : 'bg-danger-bg text-danger-ink')}>{a.apto ? 'Apto' : a.motivo}</Badge>
-                          <span className="text-muted-foreground"> · desde {fmtDate(x.start_on)}{x.end_on ? ` hasta ${fmtDate(x.end_on)}` : ''}</span></span>
-                      })}</td>
-                      <td className="px-3 py-2">{eqs.length === 0 ? '—' : eqs.map((x, i) => <span key={i} className="block">{x.equipos?.codigo} · {x.equipos?.nombre}<span className="text-muted-foreground"> · {fmtDate(x.desde)}{x.hasta ? `–${fmtDate(x.hasta)}` : ''}</span></span>)}</td>
+                    <tr key={c.id} className="border-t border-border align-middle">
+                      <td className="px-3 py-3">
+                        <span className="flex items-center gap-3">
+                          <span aria-hidden className={cn('grid size-9 shrink-0 place-items-center rounded-xl border', tonoDe(c.code).fondo, tonoDe(c.code).texto, tonoDe(c.code).borde)}><HardHat className="size-[18px]" /></span>
+                          <span className="min-w-0"><span className="text-heading block font-mono text-[13px] font-bold">{c.code}</span><span className="text-muted-foreground block max-w-48 truncate text-xs" title={c.name}>{c.name}</span></span>
+                        </span>
+                      </td>
+                      <td className="max-w-52 px-3 py-3"><Persona nombre={c.leader?.full_name} meta="Jefe de cuadrilla" vacio="Sin jefe" className="max-w-full" /></td>
+                      <td className="max-w-52 px-3 py-3"><Persona nombre={c.sup?.full_name} meta="Supervisor" vacio="Sin supervisor" className="max-w-full" /></td>
+                      <td className="px-3 py-3">{(c.sectores ?? []).length === 0 ? <span className="text-muted-foreground">—</span> : (
+                        <span className="flex max-w-40 flex-wrap gap-1">{(c.sectores ?? []).map((sx: string) => <span key={sx} className="bg-surface-subtle text-text-secondary border-border rounded-md border px-1.5 py-0.5 text-[12px] leading-4 font-medium tabular-nums">{sx}</span>)}</span>
+                      )}</td>
+                      <td className="px-3 py-3 text-center">
+                        <span className={cn('inline-flex min-w-12 items-center justify-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold tabular-nums', integ > 0 ? 'bg-info-bg text-info-ink' : 'bg-warning-bg text-warning-ink')}>
+                          <Users aria-hidden className="size-3.5" />{integ}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3">{vehs.length === 0 ? <span className="text-muted-foreground">—</span> : (
+                        <span className="flex flex-col gap-1.5">{vehs.map((x, i) => {
+                          const a = aptitud(x.vehicles ?? {})
+                          return (
+                            <span key={i} className="flex flex-wrap items-center gap-1.5">
+                              <Truck aria-hidden className={cn('size-4 shrink-0', a.apto ? 'text-success' : 'text-destructive')} />
+                              <CodigoChip>{x.vehicles?.plate ?? x.vehicles?.code ?? '—'}</CodigoChip>
+                              <Badge variant={tonoBadge(a.apto ? 'bg-success-bg text-success-ink' : 'bg-danger-bg text-danger-ink')}>{a.apto ? 'Apto' : a.motivo}</Badge>
+                              <span className="text-muted-foreground text-xs whitespace-nowrap">desde {fmtDate(x.start_on)}{x.end_on ? ` hasta ${fmtDate(x.end_on)}` : ''}</span>
+                            </span>
+                          )
+                        })}</span>
+                      )}</td>
+                      <td className="px-3 py-3">{eqs.length === 0 ? <span className="text-muted-foreground">—</span> : (
+                        <span className="flex flex-col gap-1.5">{eqs.map((x, i) => (
+                          <span key={i} className="flex flex-wrap items-center gap-1.5">
+                            <Wrench aria-hidden className="text-tone-navy size-4 shrink-0" />
+                            <CodigoChip>{x.equipos?.codigo ?? '—'}</CodigoChip>
+                            <span className="truncate">{x.equipos?.nombre}</span>
+                            <span className="text-muted-foreground text-xs whitespace-nowrap">{fmtDate(x.desde)}{x.hasta ? `–${fmtDate(x.hasta)}` : ''}</span>
+                          </span>
+                        ))}</span>
+                      )}</td>
                     </tr>
                   )
                 })}

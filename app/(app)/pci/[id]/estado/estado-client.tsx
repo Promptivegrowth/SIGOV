@@ -448,7 +448,7 @@ function BarrasPorPlazo({ plazos, corte }: { plazos: EstadoSituacional['plazos']
               </p>
             </div>
             <div className="bg-muted h-6 overflow-hidden rounded-sm">
-              <div className="flex h-full" style={{ width: `${largo}%` }}>
+              <div className="sigov-crece flex h-full" style={{ width: `${largo}%` }}>
                 {g.atendidos > 0 && (
                   <div
                     className="bg-success flex h-full items-center justify-center text-xs font-medium text-white tabular-nums"
@@ -512,7 +512,7 @@ function Dona({ estado: e }: { estado: EstadoSituacional }) {
   return (
     <div className="flex flex-col items-center gap-4">
       <div className="relative" style={{ width: tam, height: tam }}>
-        <svg width={tam} height={tam} viewBox={`0 0 ${tam} ${tam}`} role="img" aria-label={`Avance ${e.avance.toFixed(1)} por ciento`}>
+        <svg className="sigov-barrido" width={tam} height={tam} viewBox={`0 0 ${tam} ${tam}`} role="img" aria-label={`Avance ${e.avance.toFixed(1)} por ciento`}>
           <circle cx={tam / 2} cy={tam / 2} r={r} fill="none" stroke="var(--muted)" strokeWidth={grosor} />
           <g transform={`rotate(-90 ${tam / 2} ${tam / 2})`}>
             {partes.map((p) => {
@@ -756,7 +756,7 @@ function ResumenEnPantalla({
           <span className="text-text-secondary text-[13px] font-medium">Avance al {fmtDate(corte)}</span>
           <span className="text-[28px] leading-8 font-semibold tabular-nums">{fmtNumber(e.avance, 1)} %</span>
         </div>
-        <div className="bg-muted mt-3 flex h-1.5 overflow-hidden rounded-[2px]" role="img" aria-label={`${e.atendidos} atendidos, ${e.enPlazo} en plazo, ${e.vencidos} vencidos`}>
+        <div className="sigov-revela bg-muted mt-3 flex h-1.5 overflow-hidden rounded-[2px]" role="img" aria-label={`${e.atendidos} atendidos, ${e.enPlazo} en plazo, ${e.vencidos} vencidos`}>
           {e.total > 0 && (
             <>
               <span className="bg-success h-full" style={{ width: `${(100 * e.atendidos) / e.total}%` }} />
