@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { PantallaDeCarga } from '@/components/shared/preloader'
 
 /** Marca de que la sesión del navegador es propia (emitida para la web interna), y de quién. */
 const PROPIA = 'sigov-sesion-propia'
@@ -78,9 +79,14 @@ export default function EntradaDesdeApp() {
         : 'No se pudo abrir la sección. Revisa la señal y vuelve a intentarlo.')
     })()
   }, [])
+  // Mientras se abre, la misma pantalla de carga del sistema (26/12): la app la
+  // reconoce como «todavía cargando» y sigue cubriendo con la suya, idéntica,
+  // hasta que el destino terminó de abrir. Antes se veía un instante un texto
+  // suelto sobre blanco entre la carga de la app y el sistema.
+  if (!error) return <PantallaDeCarga mensaje="Abriendo SIGOV" />
   return (
     <main className="flex min-h-[calc(var(--vh)_*_100)] items-center justify-center p-6 text-center text-[14px]">
-      {error ? <p className="text-destructive">{error}</p> : <p className="text-muted-foreground">Abriendo SIGOV…</p>}
+      <p className="text-destructive">{error}</p>
     </main>
   )
 }
