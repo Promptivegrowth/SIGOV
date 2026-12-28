@@ -17,7 +17,10 @@
 
 alter function public.inventario_para_campo(uuid) set work_mem = '32MB';
 alter function public.assets_geojson(uuid, text[], text[], text[], uuid) set work_mem = '32MB';
-alter role authenticated set work_mem = '8MB';
+-- NO poner work_mem en el ROL (28/12/2026): PostgREST aplica los ajustes del
+-- rol pasándolos a minúsculas («8mb»), Postgres lo rechaza (22023) y TODA
+-- consulta con sesión fallaba: el sistema quedaba en un bucle de recarga.
+-- Se revirtió con «alter role authenticated reset work_mem». En la función sí vale.
 notify pgrst, 'reload config';
 
 -- Revertir (si hiciera falta):
