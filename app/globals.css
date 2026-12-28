@@ -1441,3 +1441,171 @@ main td :is(button, a)[data-variant='ghost'][data-size^='icon']:is(:has(.text-de
     main { overflow-wrap: anywhere; }
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PROPUESTA ENTERPRISE (28/12/2026) · rama propuesta/enterprise-ui
+   Una dirección alternativa para comparar con la vigente: consola de
+   gestión clara y estructurada. Lienzo neutro, superficies blancas con
+   sombra mínima, barra lateral clara, cabeceras planas, tablas tipo ERP y
+   movimiento corto (≤ 260 ms) que acompaña sin demorar. La marca Servicon
+   se conserva (isotipo, azul de la acción, lima en la palabra SIGOV).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root { --radius: 0.5rem; }
+
+:root:not(.dark) {
+  --background: #F5F6F8;
+  --foreground: #101828;
+  --card-foreground: #101828;
+  --popover-foreground: #101828;
+  --surface-subtle: #F7F8FA;
+  --secondary: #F2F4F7;
+  --secondary-foreground: #101828;
+  --muted: #F2F4F7;
+
+  --text-secondary: #475467;
+  --text-tertiary: #667085;
+  --muted-foreground: #5D6B82;
+  --heading: #0B1F3A;
+
+  --primary-hover: #013C7A;
+
+  --border: #E4E7EC;
+  --border-strong: #D0D5DD;
+  --input: #D0D5DD;
+
+  --header-surface: #FFFFFF;
+  --header-caption: #5D6B82;
+  --nav-pill: #EAF1FB;
+
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #344054;
+  --sidebar-muted: #667085;
+  --sidebar-accent: #F2F4F7;
+  --sidebar-border: #E4E7EC;
+
+  --card-shadow: 0 1px 2px rgb(16 24 40 / .05), 0 1px 3px rgb(16 24 40 / .03);
+  --card-shadow-hover: 0 1px 2px rgb(16 24 40 / .04), 0 8px 20px -6px rgb(16 24 40 / .12);
+  --overlay-shadow: 0 1px 3px rgb(16 24 40 / .06), 0 20px 40px -12px rgb(16 24 40 / .22);
+}
+
+/* Oscuro: grafito neutro (no azul noche), para que el azul de la acción resalte */
+.dark {
+  --background: #0C111B;
+  --card: #121826;
+  --popover: #151C2B;
+  --surface-subtle: #171E2D;
+  --secondary: #1A2232;
+  --muted: #1A2232;
+  --neutral-bg: #1A2232;
+  --neutral-border: #283143;
+  --border: #232B3B;
+  --border-strong: #313B4E;
+  --input: #313B4E;
+  --header-surface: #121826;
+  --header-caption: #98A2B3;
+  --sidebar: #0F1520;
+  --sidebar-border: #1E2635;
+  --text-secondary: #B0BAC9;
+  --text-tertiary: #8A95A8;
+  --muted-foreground: #8A95A8;
+  --nav-pill: color-mix(in srgb, #5B9BE0 16%, transparent);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / .3);
+  --card-shadow-hover: 0 1px 2px rgb(0 0 0 / .3), 0 10px 24px -8px rgb(0 0 0 / .55);
+}
+
+@layer base {
+  body { letter-spacing: -0.003em; }
+  h1, h2, h3 { letter-spacing: -0.018em; }
+}
+
+/* ── Entrada de pantalla: corta y sin rebote ────────────────────────────── */
+@keyframes sigov-entra-sobria { from { opacity: 0; transform: translateY(4px); } }
+.sigov-pagina.sigov-pagina-entra { animation: sigov-entra-sobria 240ms cubic-bezier(.2, .8, .2, 1) backwards; }
+[data-slot='card'] { animation: sigov-aparecer 220ms ease-out backwards; }
+.sigov-item-activo { animation: none; }
+
+/* ── Cabecera de página: banda blanca y plana ───────────────────────────── */
+.sigov-cabecera::before { display: none; }
+.sigov-placa-modulo {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  color: var(--primary);
+  background: var(--info-bg);
+  box-shadow: inset 0 0 0 1px var(--info-border);
+  animation: sigov-aparecer 240ms ease-out backwards;
+}
+.sigov-placa-modulo::after { display: none; }
+.dark .sigov-placa-modulo { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
+.sigov-placa-modulo svg { width: 22px; height: 22px; }
+
+/* ── Indicadores: tarjetas separadas, sin filete ni velo de color ───────── */
+.sigov-franja > *::before, .sigov-franja > *::after { display: none; }
+.sigov-franja > * { box-shadow: var(--card-shadow); transition: box-shadow 200ms ease-out, transform 200ms ease-out, border-color 200ms ease-out; }
+.sigov-franja > :is(a, button):hover,
+.sigov-franja > :has(> :is(a, button):hover) {
+  box-shadow: var(--card-shadow-hover);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+.sigov-franja-panel { box-shadow: var(--card-shadow); }
+.sigov-kpi-burbuja {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kpi, var(--tone-blue)) 10%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kpi, var(--tone-blue)) 18%, transparent);
+  animation: none;
+}
+.group:hover .sigov-kpi-burbuja { transform: none; }
+@media (prefers-reduced-motion: reduce) { .sigov-franja > * { transition: none; transform: none !important; } }
+
+/* ── Tarjetas: al pasar sube la sombra, no se desplazan ─────────────────── */
+a[data-slot='card']:hover, a:hover > [data-slot='card'], [data-slot='card'][data-clicable]:hover {
+  transform: none;
+  border-color: var(--border-strong);
+}
+
+/* ── Botones: sólidos sobrios (sin brillo que cruza ni salto) ───────────── */
+.sigov-btn-solido {
+  background-image: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 1px 2px rgb(16 24 40 / .14);
+}
+.sigov-btn-solido:hover { transform: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 2px 6px -1px rgb(16 24 40 / .22); }
+.sigov-btn-solido:active { transform: scale(.985); box-shadow: inset 0 1px 2px rgb(0 0 0 / .2); }
+.sigov-btn-solido::after { display: none; }
+
+/* ── Píldoras de filtro: sin salto; activa en azul tenue con borde ──────── */
+.sigov-chip:hover { transform: none; box-shadow: 0 1px 2px rgb(16 24 40 / .06); border-color: var(--border-strong); color: var(--foreground); }
+.sigov-chip[aria-pressed='true'], .sigov-chip[aria-selected='true'] {
+  background: var(--nav-pill);
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+  box-shadow: none;
+}
+.sigov-chip[aria-pressed='true'] .sigov-chip-cuenta, .sigov-chip[aria-selected='true'] .sigov-chip-cuenta { background: var(--primary); color: var(--primary-foreground); }
+
+/* ── Tablas tipo ERP: cabecera en versales, sin cebra, hover neutro ─────── */
+@layer base {
+  main table > thead > tr > th {
+    box-shadow: inset 0 -1px 0 var(--border);
+    background-color: var(--surface-subtle);
+    color: var(--text-tertiary);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  main table > tbody > tr:nth-child(even) { background-color: transparent; }
+  main table > tbody > tr:hover {
+    background-color: var(--surface-subtle);
+    box-shadow: inset 2px 0 0 var(--primary);
+  }
+}
+.sigov-tabla thead { background: var(--surface-subtle); }
+.sigov-tabla thead th { color: var(--text-tertiary); letter-spacing: .04em; }
+.sigov-tabla tbody tr { animation: none; }
+
+/* ── Overlays: velo con desenfoque leve ─────────────────────────────────── */
+[data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'] { backdrop-filter: blur(3px); }

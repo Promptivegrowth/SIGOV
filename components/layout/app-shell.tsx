@@ -36,6 +36,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
+  // Atajo «[»: contrae o expande la barra lateral (fuera de campos de texto)
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '[' || e.metaKey || e.ctrlKey || e.altKey) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+      toggleCollapsed()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [toggleCollapsed])
+
   React.useEffect(() => setMobileOpen(false), [pathname])
 
   // Cada pantalla entra subiendo 8 px (26/12). Se reinicia la animación sobre
@@ -84,7 +96,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div
         className={cn(
           'flex min-h-[calc(var(--vh)_*_100)] flex-col transition-[padding] duration-200 ease-out motion-reduce:transition-none',
-          collapsed ? 'lg:pl-[72px]' : 'lg:pl-[248px]'
+          collapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'
         )}
       >
         {/* Dirección sobria (22/12): sin banda de marca ni pie de campaña en

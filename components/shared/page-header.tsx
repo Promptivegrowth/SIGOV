@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { NAV } from '@/lib/constants'
 import { grupoDeRuta } from '@/components/layout/menu-grupos'
 import { cn } from '@/lib/utils'
+import { AccesosRapidos } from '@/components/inicio/accesos-rapidos'
 
 /**
  * La cabecera de cada apartado.
@@ -67,10 +68,12 @@ export function PageHeader({
   const caption = delTitulo ?? grupo
   const Icono = icon ?? actual?.icon
   const apilar = contarAcciones(actions) >= 3
-  const conPie = Boolean(children || tabs)
+  // El Inicio de cada rol lleva sus accesos rápidos bajo el título
+  const accesos = pathname === '/dashboard'
+  const conPie = Boolean(children || tabs || accesos)
 
   return (
-    <header className={cn('sigov-cabecera bg-header-surface border-border relative border-b px-4 pt-4 lg:px-8 lg:pt-6', !conPie && 'pb-3 lg:pb-5', className)}>
+    <header className={cn('sigov-cabecera bg-header-surface border-border relative border-b px-4 pt-4 lg:px-8 lg:pt-6', (!conPie || (accesos && !children && !tabs)) && 'pb-4 lg:pb-5', className)}>
       <div className={cn('relative flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-3', apilar && 'max-xl:flex-col max-xl:items-stretch')}>
         {/* basis-72 pide ancho en fila; apilado (columna) sería alto: se anula */}
         <div className={cn('flex min-w-0 flex-1 basis-72 items-start gap-4', apilar && 'max-xl:basis-auto')}>
@@ -102,6 +105,7 @@ export function PageHeader({
           </div>
         )}
       </div>
+      {accesos && <AccesosRapidos />}
       {children && <div className="relative mt-4">{children}</div>}
       {tabs && (
         <div className="relative -mb-px mt-4 flex min-w-0 items-end justify-between gap-3">

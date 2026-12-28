@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Saira, Geist_Mono } from 'next/font/google'
+import { Geist, Saira, Geist_Mono } from 'next/font/google'
 import { Providers } from '@/components/providers'
 import { BootScreen } from '@/components/shared/boot-screen'
 import './globals.css'
@@ -15,10 +15,10 @@ const saira = Saira({
   display: 'swap',
 })
 
-const inter = Inter({
+// Propuesta Enterprise (28/12): Geist en la UI, a juego con Geist Mono de los códigos
+const geist = Geist({
   variable: '--font-cuerpo',
   subsets: ['latin'],
-  axes: ['opsz'],
   display: 'swap',
 })
 
@@ -64,8 +64,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F7F8FC' },
-    { media: '(prefers-color-scheme: dark)', color: '#072D70' },
+    { media: '(prefers-color-scheme: light)', color: '#F5F6F8' },
+    { media: '(prefers-color-scheme: dark)', color: '#0C111B' },
   ],
   width: 'device-width',
   initialScale: 1,
@@ -90,7 +90,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${inter.variable} ${saira.variable} ${geistMono.variable} font-sans`}>
+      <body className={`${geist.variable} ${saira.variable} ${geistMono.variable} font-sans`}>
         <Providers>{children}</Providers>
       </body>
     </html>

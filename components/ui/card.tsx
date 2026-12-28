@@ -6,8 +6,8 @@ function Card({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="card"
       className={cn(
-        // Sin sombra: la separación la hace el borde
-        'bg-card text-card-foreground rounded-lg border border-border',
+        // Propuesta Enterprise: borde + sombra mínima (--card-shadow), radio de 10 px
+        'bg-card text-card-foreground rounded-xl border border-border',
         className
       )}
       {...props}

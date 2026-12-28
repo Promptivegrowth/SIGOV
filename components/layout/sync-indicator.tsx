@@ -45,11 +45,11 @@ export function SyncIndicator({ collapsed }: { collapsed?: boolean }) {
   const meta = {
     // `barra`: el tono sobre el navy de la barra lateral (blanco/80 o lima, legible);
     // `color`/`dot`: el tono dentro del panel, sobre la superficie clara
-    offline: { icon: CloudOff, label: 'Sin conexión', barra: 'text-white/80', color: 'text-muted-foreground', dot: 'bg-muted-foreground' },
-    syncing: { icon: RefreshCw, label: 'Sincronizando…', barra: 'text-white/80', color: 'text-primary', dot: 'bg-primary' },
-    error: { icon: CloudAlert, label: `${failed} con error`, barra: 'text-[#FFB4AB]', color: 'text-destructive', dot: 'bg-destructive' },
-    pending: { icon: Cloud, label: `${pending} pendiente${pending === 1 ? '' : 's'}`, barra: 'text-white/80', color: 'text-text-secondary', dot: 'bg-white/80' },
-    ok: { icon: CloudCheck, label: 'Todo sincronizado', barra: 'text-white/80', color: 'text-success', dot: 'bg-success' },
+    offline: { icon: CloudOff, label: 'Sin conexión', barra: 'text-text-secondary', color: 'text-muted-foreground', dot: 'bg-muted-foreground' },
+    syncing: { icon: RefreshCw, label: 'Sincronizando…', barra: 'text-primary', color: 'text-primary', dot: 'bg-primary' },
+    error: { icon: CloudAlert, label: `${failed} con error`, barra: 'text-destructive', color: 'text-destructive', dot: 'bg-destructive' },
+    pending: { icon: Cloud, label: `${pending} pendiente${pending === 1 ? '' : 's'}`, barra: 'text-warning-ink', color: 'text-text-secondary', dot: 'bg-white/80' },
+    ok: { icon: CloudCheck, label: 'Todo sincronizado', barra: 'text-text-secondary', color: 'text-success', dot: 'bg-success' },
   }[status]
 
   const Icon = meta.icon
@@ -57,7 +57,7 @@ export function SyncIndicator({ collapsed }: { collapsed?: boolean }) {
   const trigger = (
     <button
       className={cn(
-        'flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left transition-colors duration-150 ease-out hover:bg-white/[0.06] lg:min-h-10',
+        'flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left transition-colors duration-150 ease-out hover:bg-surface-subtle lg:min-h-10',
         collapsed && 'lg:justify-center lg:px-0'
       )}
     >
@@ -65,7 +65,7 @@ export function SyncIndicator({ collapsed }: { collapsed?: boolean }) {
         <Icon className={cn('size-4', meta.barra, state.running && 'animate-spin motion-reduce:animate-none')} />
         {/* El punto dice el estado: lima = al día (solo sobre navy), rojo = error */}
         {(pending > 0 || failed > 0 || status === 'ok') && !state.running && (
-          <span className={cn('absolute -top-0.5 -right-0.5 size-2 rounded-full ring-2 ring-[#013266] dark:ring-[#0A1A30]', status === 'error' ? 'bg-[#F04438]' : status === 'ok' ? 'bg-brand-lima' : 'bg-white/80')} />
+          <span className={cn('absolute -top-0.5 -right-0.5 size-2 rounded-full ring-2 ring-sidebar', status === 'error' ? 'bg-[#F04438]' : status === 'ok' ? 'bg-success' : 'bg-warning')} />
         )}
       </span>
       {!collapsed && (
@@ -73,7 +73,7 @@ export function SyncIndicator({ collapsed }: { collapsed?: boolean }) {
           <span className={cn('block truncate text-[12px] leading-4 font-medium', meta.barra)}>
             {meta.label}
           </span>
-          <span className="block truncate text-[12px] leading-4 text-[#9FB3CC]">
+          <span className="block truncate text-[12px] leading-4 text-muted-foreground">
             {state.lastSyncAt ? fmtRelative(new Date(state.lastSyncAt)) : 'sin sincronizar aún'}
           </span>
         </span>

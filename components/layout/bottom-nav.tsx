@@ -50,8 +50,8 @@ export function BottomNav() {
   return (
     <nav
       // en-app:hidden evita que la barra web asome un instante antes de la hidratación
-      // Fondo sólido con filete superior de 1 px: sin sombra ni vidrio (se lavaba al sol)
-      className="safe-bottom bg-card border-border fixed inset-x-0 bottom-0 z-40 border-t lg:hidden en-app:hidden"
+      // Propuesta Enterprise: barra flotante con radio y sombra; el fondo sigue sólido (el vidrio se lavaba al sol)
+      className="bg-card border-border fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+10px)] z-40 overflow-hidden rounded-2xl border shadow-[0_12px_32px_-12px_rgb(16_24_40/.35)] lg:hidden en-app:hidden"
       aria-label="Navegación de campo"
     >
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0,1fr))` }}>

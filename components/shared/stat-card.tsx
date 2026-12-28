@@ -191,11 +191,12 @@ export function StatStrip({
   columnas?: 2 | 3 | 4 | 5 | 6
 }) {
   return (
-    <div {...rest} className={cn('sigov-franja-panel border-border bg-card overflow-hidden rounded-md border', className)}>
+    <div {...rest} className={cn('sigov-franja-tarjetas', className)}>
       <div
         className={cn(
-          // sigov-franja (globals.css): filete corto de cada celda y tonos por posición
-          'sigov-franja -mr-px -mb-px grid [&>*]:border-border [&>*]:bg-card [&>*]:border-r [&>*]:border-b',
+          // Propuesta Enterprise (28/12): cada indicador es su propia tarjeta,
+          // con separación entre ellas; los tonos por posición siguen en .sigov-franja
+          'sigov-franja grid gap-3 lg:gap-4 [&>*]:border-border [&>*]:bg-card [&>*]:overflow-hidden [&>*]:rounded-xl [&>*]:border',
           movil === 2 ? 'grid-cols-2' : 'grid-cols-1',
           COLUMNAS[columnas]
         )}

@@ -20,13 +20,13 @@ export function ServiceSwitcher({ collapsed }: { collapsed?: boolean }) {
     <button
       aria-label={`Contrato activo: ${service.name}. Cambiar de contrato`}
       className={cn(
-        // Un campo plano sobre el navy: borde blanco al 16 %, sin relleno
-        'group flex min-h-11 w-full items-center gap-2.5 rounded-md border border-white/[0.16] px-2 py-1.5 text-left transition-colors duration-150 ease-out hover:bg-white/[0.06]',
+        // Propuesta Enterprise: el contrato como «espacio de trabajo», una tarjeta clara con sombra mínima
+        'group bg-card border-border flex min-h-11 w-full items-center gap-2.5 rounded-lg border px-2 py-1.5 text-left shadow-[0_1px_2px_rgb(16_24_40/.05)] transition-[border-color,box-shadow] duration-150 ease-out hover:border-border-strong hover:shadow-[0_2px_6px_-1px_rgb(16_24_40/.10)]',
         collapsed && 'lg:justify-center lg:border-transparent lg:px-0'
       )}
     >
       <span
-        className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-[4px] text-[12px] leading-4 font-semibold text-white"
+        className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md text-[12px] leading-4 font-semibold text-white"
         style={{ background: service.color }}
         title={service.code}
       >
@@ -35,15 +35,15 @@ export function ServiceSwitcher({ collapsed }: { collapsed?: boolean }) {
       {!collapsed && (
         <>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] leading-4 font-semibold text-white">
+            <span className="block truncate text-[13px] leading-4 font-semibold text-foreground">
               {service.name}
             </span>
-            <span className="mt-0.5 block truncate text-[12px] leading-4 text-[#9FB3CC]">
+            <span className="mt-0.5 block truncate text-[12px] leading-4 text-muted-foreground">
               {ROLES[role].label}
               {service.contract_code ? ` · ${service.contract_code}` : ''}
             </span>
           </span>
-          <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-[#9FB3CC] transition-colors group-hover:text-white" />
+          <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
         </>
       )}
     </button>

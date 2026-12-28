@@ -7,7 +7,7 @@ const badgeVariants = cva(
   // Rediseño sobrio (22/12/2026): rectángulo de 4 px con filete de 1 px,
   // neutro por defecto. El tono solo para estados reales; el texto usa la
   // «tinta» de cada estado, que pasa AA sobre su fondo tenue.
-  'inline-flex items-center justify-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs leading-4 font-medium w-fit whitespace-nowrap shrink-0 tabular-nums [&>svg]:size-3 transition-colors',
+  'inline-flex items-center justify-center gap-1 rounded-full border px-2 py-0.5 text-xs leading-4 font-medium w-fit whitespace-nowrap shrink-0 tabular-nums [&>svg]:size-3 transition-colors',
   {
     variants: {
       variant: {
