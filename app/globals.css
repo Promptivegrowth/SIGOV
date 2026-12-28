@@ -1609,3 +1609,113 @@ a[data-slot='card']:hover, a:hover > [data-slot='card'], [data-slot='card'][data
 
 /* ── Overlays: velo con desenfoque leve ─────────────────────────────────── */
 [data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'] { backdrop-filter: blur(3px); }
+
+/* ═══ Propuesta Enterprise · 2.ª vuelta (28/12): brandeado azul ══════════
+   «Está muy blanco: brandeado con los colores del logo.» La estructura sigue
+   siendo la de la consola; el azul Servicon entra en el marco y en los
+   acentos: barra lateral navy, cabecera con banda azul y filete tricolor,
+   placa e indicadores en azul, cabeceras de tabla en tinta navy. */
+
+/* Barra lateral: navy de la marca con caída al azul. Dentro se redefinen los
+   tokens, así el selector de contrato, la sincronización y los ítems se tiñen
+   solos. El activo es una píldora blanca con texto navy. */
+.sigov-lateral-marca {
+  --sidebar: #013266;
+  --sidebar-border: rgb(255 255 255 / .10);
+  --foreground: #FFFFFF;
+  --heading: #FFFFFF;
+  --text-secondary: #D5DFEC;
+  --text-tertiary: #9FB3CC;
+  --muted-foreground: #9FB3CC;
+  --surface-subtle: rgb(255 255 255 / .08);
+  --card: rgb(255 255 255 / .06);
+  --border: rgb(255 255 255 / .14);
+  --border-strong: rgb(255 255 255 / .26);
+  --nav-pill: #FFFFFF;
+  --primary: #013266;
+  --primary-foreground: #FFFFFF;
+  --warning: #F5B83D;
+  --success: #6BB43B;
+  background: linear-gradient(180deg, #013266 0%, #013A75 55%, #014B97 130%);
+  color: var(--text-secondary);
+}
+.sigov-lateral-marca :focus-visible { outline-color: #FFFFFF; }
+.sigov-lateral-marca .sigov-indicador { background: var(--brand-lima); }
+.sigov-lateral-marca [aria-current='page'] { box-shadow: 0 6px 16px -8px rgb(0 0 0 / .55); }
+.sigov-lateral-marca [aria-current='page'] svg { color: #014B97; }
+.dark .sigov-lateral-marca { background: linear-gradient(180deg, #0A1A30 0%, #0D2342 100%); --nav-pill: #E6EEF8; }
+
+/* Cabecera de página: velo azul de la marca y filete tricolor al pie */
+.sigov-cabecera {
+  background:
+    radial-gradient(60% 140% at 100% 0%, rgb(1 75 151 / .14), transparent 70%),
+    linear-gradient(180deg, #E8F0FA 0%, #F4F8FD 100%);
+  border-bottom-color: transparent;
+}
+.sigov-cabecera::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  /* Los tres colores del isotipo Servicon, en tramos: azul · verde · naranja */
+  background: linear-gradient(90deg, #185090 0 46%, #009038 46% 58%, #68B038 58% 76%, #F86010 76% 100%);
+  pointer-events: none;
+}
+.dark .sigov-cabecera { background: radial-gradient(60% 140% at 100% 0%, rgb(91 155 224 / .16), transparent 70%), #101C30; }
+.sigov-placa-modulo {
+  color: #FFFFFF;
+  background: linear-gradient(145deg, #2F80D0 0%, #014B97 55%, #013266 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 8px 18px -8px rgb(1 50 102 / .6);
+}
+.dark .sigov-placa-modulo { color: #FFFFFF; background: linear-gradient(145deg, #5B9BE0 0%, #2A6FBF 55%, #164A86 100%); }
+.sigov-cabecera h1 { color: #013266; }
+.dark .sigov-cabecera h1 { color: var(--heading); }
+
+/* Indicadores: los tonos por posición son los del logo (azul, verde, naranja, lima);
+   una tarjeta con tono propio (alerta, ámbar) lo conserva en línea */
+.sigov-franja > :nth-child(4n + 1) { --kpi: #185090; }
+.sigov-franja > :nth-child(4n + 2) { --kpi: #009038; }
+.sigov-franja > :nth-child(4n + 3) { --kpi: #F86010; }
+.sigov-franja > :nth-child(4n + 4) { --kpi: #68B038; }
+.dark .sigov-franja > :nth-child(4n + 1) { --kpi: #5B9BE0; }
+.dark .sigov-franja > :nth-child(4n + 2) { --kpi: #3FB96A; }
+.dark .sigov-franja > :nth-child(4n + 3) { --kpi: #F08A4B; }
+.dark .sigov-franja > :nth-child(4n + 4) { --kpi: #8CCB5E; }
+/* Filete superior en el tono de la tarjeta y burbuja sólida */
+.sigov-franja > * { border-top: 3px solid var(--kpi, var(--tone-blue)) !important; }
+.sigov-kpi-burbuja {
+  color: #FFFFFF;
+  background: var(--kpi, var(--tone-blue));
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--kpi, var(--tone-blue)) 70%, transparent);
+}
+
+/* Accesos rápidos: el ícono en azul sólido */
+nav[aria-label='Accesos rápidos'] a > span:first-child { color: #FFFFFF; background: var(--acceso, #185090); box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--acceso, #185090) 70%, transparent); }
+nav[aria-label='Accesos rápidos'] li:nth-child(3n + 1) { --acceso: #185090; }
+nav[aria-label='Accesos rápidos'] li:nth-child(3n + 2) { --acceso: #009038; }
+nav[aria-label='Accesos rápidos'] li:nth-child(3n + 3) { --acceso: #F86010; }
+nav[aria-label='Accesos rápidos'] a:hover { border-color: color-mix(in srgb, var(--acceso, #185090) 50%, transparent); }
+
+/* Tablas: cabecera con velo azul y títulos en tinta navy */
+@layer base {
+  main table > thead > tr > th {
+    background-color: #EAF1FA;
+    color: #013266;
+    box-shadow: inset 0 -2px 0 color-mix(in srgb, #014B97 30%, transparent);
+  }
+  .dark main table > thead > tr > th { background-color: #14233A; color: #A9C4E6; }
+}
+.sigov-tabla thead { background: #EAF1FA; }
+.sigov-tabla thead th { color: #013266; }
+.dark .sigov-tabla thead { background: #14233A; }
+.dark .sigov-tabla thead th { color: #A9C4E6; }
+
+/* Lienzo con un tinte azul muy leve (no gris puro) */
+:root:not(.dark) { --background: #F1F5FA; --surface-subtle: #F4F7FB; }
+
+/* La barra superior lleva el mismo filete tricolor, fino, al pie */
+header.sticky.top-0.z-30 { border-bottom-color: transparent; background-image: linear-gradient(90deg, #185090 0 46%, #009038 46% 58%, #68B038 58% 76%, #F86010 76% 100%); background-size: 100% 2px; background-position: bottom; background-repeat: no-repeat; }
+/* El ítem activo de la barra lateral: filete lima del logo */
+.sigov-lateral-marca .sigov-indicador { background: #68B038; }

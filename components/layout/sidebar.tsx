@@ -23,7 +23,9 @@ import { usePendingCounts } from '@/lib/hooks/use-pending-counts'
  * neutro para que el contenido mande. Qué destinos aparecen lo siguen
  * decidiendo NAV, el rol, los módulos del contrato y «Ver» por módulo.
  */
-const BARRA = 'bg-sidebar border-sidebar-border border-r'
+// 28/12 (2.ª vuelta): «muy blanco» → la barra va en el navy de la marca;
+// .sigov-lateral-marca redefine los tokens dentro de ella (globals.css)
+const BARRA = 'sigov-lateral-marca bg-sidebar border-sidebar-border border-r'
 
 export function Sidebar({
   collapsed,
@@ -231,8 +233,7 @@ export function Sidebar({
         </button>
         {!collapsed && (
           <div className="flex items-center justify-between gap-2 px-3 pt-3">
-            <ServiconLogo width={92} className="opacity-80 dark:hidden" />
-            <ServiconLogo width={92} claro className="hidden opacity-80 dark:block" />
+            <ServiconLogo width={92} claro className="opacity-85" />
             <span className="text-muted-foreground font-mono text-[12px] leading-4">v{APP.version}</span>
           </div>
         )}
