@@ -46,7 +46,7 @@ export function SyncIndicator({ collapsed }: { collapsed?: boolean }) {
     // `barra`: el tono sobre el navy de la barra lateral (blanco/80 o lima, legible);
     // `color`/`dot`: el tono dentro del panel, sobre la superficie clara
     offline: { icon: CloudOff, label: 'Sin conexión', barra: 'text-text-secondary', color: 'text-muted-foreground', dot: 'bg-muted-foreground' },
-    syncing: { icon: RefreshCw, label: 'Sincronizando…', barra: 'text-primary', color: 'text-primary', dot: 'bg-primary' },
+    syncing: { icon: RefreshCw, label: 'Sincronizando…', barra: 'text-foreground', color: 'text-primary', dot: 'bg-primary' },
     error: { icon: CloudAlert, label: `${failed} con error`, barra: 'text-destructive', color: 'text-destructive', dot: 'bg-destructive' },
     pending: { icon: Cloud, label: `${pending} pendiente${pending === 1 ? '' : 's'}`, barra: 'text-warning-ink', color: 'text-text-secondary', dot: 'bg-white/80' },
     ok: { icon: CloudCheck, label: 'Todo sincronizado', barra: 'text-text-secondary', color: 'text-success', dot: 'bg-success' },
