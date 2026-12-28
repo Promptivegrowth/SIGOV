@@ -89,11 +89,12 @@ export function PageHeader({
               <span aria-hidden className="bg-brand-lima h-[3px] w-4 shrink-0 rounded-full" />{caption}
             </p>
           )}
-          <h1 className={cn('text-heading text-[20px] leading-7 font-semibold tracking-[-0.01em] text-balance sm:text-[24px] sm:leading-8', mono && 'font-mono tracking-normal')}>
+          {/* El saludo («Buenas tardes») y las fechas dependen de la hora local: el servidor (UTC) puede diferir del celular (Lima) */}
+          <h1 suppressHydrationWarning className={cn('text-heading text-[20px] leading-7 font-semibold tracking-[-0.01em] text-balance sm:text-[24px] sm:leading-8', mono && 'font-mono tracking-normal')}>
             {h1}
           </h1>
           {description && (
-            <p className="text-text-secondary mt-1 line-clamp-2 max-w-3xl text-[13px] leading-5 sm:line-clamp-none">{description}</p>
+            <p suppressHydrationWarning className="text-text-secondary mt-1 line-clamp-2 max-w-3xl text-[13px] leading-5 sm:line-clamp-none">{description}</p>
           )}
           </div>
         </div>
