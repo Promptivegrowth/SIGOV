@@ -1719,3 +1719,125 @@ nav[aria-label='Accesos rápidos'] a:hover { border-color: color-mix(in srgb, va
 header.sticky.top-0.z-30 { border-bottom-color: transparent; background-image: linear-gradient(90deg, #185090 0 46%, #009038 46% 58%, #68B038 58% 76%, #F86010 76% 100%); background-size: 100% 2px; background-position: bottom; background-repeat: no-repeat; }
 /* El ítem activo de la barra lateral: filete lima del logo */
 .sigov-lateral-marca .sigov-indicador { background: #68B038; }
+
+/* ═══ Propuesta Enterprise · 3.ª vuelta (28/12): filas y acciones con vida ══
+   «A todas las tablas: una franja de color, otra blanca. A los botones su
+   toque de modernidad; a "Ver detalle", "Acciones"… un brandeado para que el
+   cliente se guíe.» Vale para toda tabla <table> y toda lista de filas
+   (ul/ol con divisores) del sistema, en pantallas y en diálogos.
+   · Cebra: fila par en celeste de la marca; al pasar, celeste más intenso
+     con un filete azul a la izquierda.
+   · Botones de ícono en una fila: placa con el color de lo que hacen
+     (ver = azul, editar = verde, clave = naranja, eliminar = rojo); al
+     pasar se rellenan del color con el ícono en blanco.
+   · Acciones de texto en una fila («Ver perfil ›», «Editar ámbito ›»,
+     «Ver detalle», «Acciones ▾», «Revisar»): píldora azul de la marca. */
+
+:root { --zebra: #EFF5FC; --zebra-hover: #DFEBF8; --fila-acento: #185090; }
+.dark { --zebra: rgb(91 155 224 / .07); --zebra-hover: rgb(91 155 224 / .15); --fila-acento: #5B9BE0; }
+
+/* ── Cebra ──────────────────────────────────────────────────────────────── */
+@layer base {
+  :is(main, [role='dialog']) table > tbody > tr:nth-child(even),
+  :is(main, [role='dialog']) :is(ul, ol).divide-y > li:nth-child(even) {
+    background-color: var(--zebra);
+  }
+  :is(main, [role='dialog']) table > tbody > tr,
+  :is(main, [role='dialog']) :is(ul, ol).divide-y > li {
+    transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
+  }
+  :is(main, [role='dialog']) table > tbody > tr:hover,
+  :is(main, [role='dialog']) :is(ul, ol).divide-y > li:hover {
+    background-color: var(--zebra-hover);
+    box-shadow: inset 3px 0 0 var(--fila-acento);
+  }
+  [role='dialog'] table > thead > tr > th {
+    background-color: #EAF1FA;
+    color: #013266;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .dark [role='dialog'] table > thead > tr > th { background-color: #14233A; color: #A9C4E6; }
+}
+
+/* ── Botones de ícono en una fila: el color dice la acción ──────────────── */
+:is(main, [role='dialog']) :is(td, li) :is(button, a)[data-size^='icon']:is([data-variant='outline'], [data-variant='ghost']) {
+  --acc: #185090;
+  --acc-tinta: #185090;
+  color: var(--acc-tinta);
+  background: color-mix(in srgb, var(--acc) 9%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--acc) 28%, transparent);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(16 24 40 / .06);
+  transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out, transform 160ms ease-out;
+}
+:is(main, [role='dialog']) :is(td, li) :is(button, a)[data-size^='icon']:is([aria-label*='ditar' i], [aria-label*='odificar' i], [title*='ditar' i]) { --acc: #009038; --acc-tinta: #0B6B2E; }
+:is(main, [role='dialog']) :is(td, li) :is(button, a)[data-size^='icon']:is([aria-label*='contraseña' i], [aria-label*='clave' i], [aria-label*='restablecer' i]) { --acc: #F86010; --acc-tinta: #B4470A; }
+:is(main, [role='dialog']) :is(td, li) :is(button, a)[data-size^='icon']:is([aria-label*='limin' i], [aria-label*='borrar' i], [aria-label*='anular' i], [aria-label*='quitar' i], [aria-label*='desactiv' i], [title*='limin' i], .text-destructive) { --acc: #D92D20; --acc-tinta: #B42318; }
+:is(main, [role='dialog']) :is(td, li) :is(button, a)[data-size^='icon']:is([data-variant='outline'], [data-variant='ghost']):hover:not(:disabled) {
+  color: #FFFFFF;
+  background: var(--acc);
+  border-color: var(--acc);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--acc) 75%, transparent);
+}
+.dark :is(main, [role='dialog']) :is(td, li) :is(button, a)[data-size^='icon']:is([data-variant='outline'], [data-variant='ghost']) { --acc-tinta: #8FBAEB; }
+
+/* ── Acciones de texto en una fila: píldora azul de la marca ────────────── */
+:is(main, [role='dialog']) :is(td, li) :is(button, a):is([data-variant='ghost'], [data-variant='link'], [data-variant='outline']):not([data-size^='icon']),
+:is(main, [role='dialog']) :is(td, li) button.text-primary:not([data-slot]):not([data-variant]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, #185090 30%, transparent);
+  background: color-mix(in srgb, #185090 8%, var(--card));
+  color: #185090;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgb(16 24 40 / .05);
+  transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+:is(main, [role='dialog']) :is(td, li) :is(button, a):is([data-variant='ghost'], [data-variant='link'], [data-variant='outline']):not([data-size^='icon']):hover:not(:disabled),
+:is(main, [role='dialog']) :is(td, li) button.text-primary:not([data-slot]):not([data-variant]):hover {
+  background: #185090;
+  border-color: #185090;
+  color: #FFFFFF;
+  text-decoration: none;
+  box-shadow: 0 6px 14px -6px rgb(24 80 144 / .6);
+}
+:is(main, [role='dialog']) :is(td, li) :is(button, a):is([data-variant='ghost'], [data-variant='link'], [data-variant='outline']):not([data-size^='icon']) svg { color: currentColor; }
+.dark :is(main, [role='dialog']) :is(td, li) :is(button, a):is([data-variant='ghost'], [data-variant='link'], [data-variant='outline']):not([data-size^='icon']),
+.dark :is(main, [role='dialog']) :is(td, li) button.text-primary:not([data-slot]):not([data-variant]) { color: #8FBAEB; border-color: rgb(143 186 235 / .35); background: rgb(91 155 224 / .10); }
+@media (max-width: 1023.98px) {
+  :is(main, [role='dialog']) :is(td, li) :is(button, a):is([data-variant='ghost'], [data-variant='link'], [data-variant='outline']):not([data-size^='icon']),
+  :is(main, [role='dialog']) :is(td, li) button.text-primary:not([data-slot]):not([data-variant]) { min-height: 44px; }
+}
+
+/* ── Botones en general: un toque más moderno ───────────────────────────── */
+/* Sólidos: degradado vertical del color, filete de luz arriba y sombra de su tono */
+.sigov-btn-solido[data-variant='default'], .sigov-btn-solido[data-variant='accent'] {
+  background-image: linear-gradient(180deg, #2466B0 0%, #185090 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(16 24 40 / .16), 0 4px 12px -6px rgb(24 80 144 / .55);
+}
+.sigov-btn-solido[data-variant='default']:hover, .sigov-btn-solido[data-variant='accent']:hover {
+  background-image: linear-gradient(180deg, #185090 0%, #013266 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 8px 18px -8px rgb(24 80 144 / .7);
+}
+.sigov-btn-solido[data-variant='success'] { background-image: linear-gradient(180deg, #13A048 0%, #009038 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 4px 12px -6px rgb(0 144 56 / .55); }
+.sigov-btn-solido[data-variant='success']:hover { background-image: linear-gradient(180deg, #009038 0%, #0B6B2E 100%); }
+.dark .sigov-btn-solido[data-variant='default'], .dark .sigov-btn-solido[data-variant='accent'] { background-image: linear-gradient(180deg, #79AEE8 0%, #5B9BE0 100%); }
+/* Contorno: el ícono en azul de la marca; al pasar, se tiñe de celeste con borde azul */
+[data-variant='outline']:not([data-size^='icon']) svg { color: #185090; }
+.dark [data-variant='outline']:not([data-size^='icon']) svg { color: #8FBAEB; }
+[data-variant='outline']:hover:not(:disabled) { border-color: color-mix(in srgb, #185090 45%, transparent); background: #EEF4FB; color: #185090; }
+.dark [data-variant='outline']:hover:not(:disabled) { background: rgb(91 155 224 / .12); color: #8FBAEB; }
+@media (prefers-reduced-motion: reduce) {
+  :is(main, [role='dialog']) :is(td, li) :is(button, a)[data-size^='icon']:hover { transform: none; }
+}
